@@ -9,6 +9,10 @@ commands:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
     aliases: [sp, plugintest]
+  abbrechen:
+    description: Bricht das Spiel ab, bei dem du gerade mitmachst
+    usage: /<command>
+    aliases: [abbruch, spielstop]
   schneeball:
     description: Startet eine Schneeballschlacht oder tritt ihr bei
     usage: /<command> [verlassen|stop]
@@ -55,6 +59,9 @@ commands:
     permission: teleport.all
 
 permissions:
+  spiele.abbrechen:
+    description: Darf laufende Spiele abbrechen, ohne selbst mitzuspielen
+    default: op
   rennen.play:
     description: Darf Schlittenrennen und Rentierreiten starten und mitspielen
     default: true

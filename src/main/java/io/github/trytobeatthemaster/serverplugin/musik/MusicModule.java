@@ -66,7 +66,8 @@ public final class MusicModule implements TabExecutor, Listener {
 
     private void select(Player player, String choice, String title) {
         music.choose(player, choice);
-        player.sendActionBar(Component.text("♪ " + title, NamedTextColor.AQUA));
+        boolean afterGame = choice.equals(MusicPlayer.OFF) && music.isInGame(player);
+        player.sendActionBar(Component.text("♪ " + (afterGame ? "Musik geht nach dem Spiel aus" : title), NamedTextColor.AQUA));
     }
 
     @Override

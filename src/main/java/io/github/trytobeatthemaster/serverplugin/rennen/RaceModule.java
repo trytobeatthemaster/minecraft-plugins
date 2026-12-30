@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.rennen;
 
+import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import java.util.List;
@@ -42,6 +43,10 @@ public final class RaceModule {
     /** Spielt mit oder hat sich gerade angemeldet. */
     public boolean isPlaying(Player player) {
         return races.stream().anyMatch(race -> race.isPlaying(player));
+    }
+
+    public List<AbortCommand.Game> games() {
+        return races.stream().map(race -> new AbortCommand.Game(race.title(), race::isPlaying, race::isActive, race::stop)).toList();
     }
 
     public void disable() {

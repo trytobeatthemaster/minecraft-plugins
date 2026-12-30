@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
+import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
@@ -277,6 +278,7 @@ final class SnowballGame {
         for (Fighter fighter : fighters.values()) {
             fighter.player.getWorld().spawnParticle(Particle.CLOUD, fighter.player.getLocation(), 60, 0.6, 0.2, 0.6, 0.15);
             fighter.player.playSound(fighter.player, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 0.8f);
+            fighter.player.sendMessage(AbortCommand.hint());
         }
     }
 
@@ -1073,6 +1075,10 @@ final class SnowballGame {
     }
 
     // --------------------------------------------------------------- Abfragen
+
+    boolean isActive() {
+        return phase != Phase.IDLE;
+    }
 
     boolean isFighting(Player player) {
         return fighters.containsKey(player.getUniqueId());
