@@ -14,6 +14,16 @@ commands:
     usage: /<command> [verlassen|stop]
     aliases: [schnee, sb]
     permission: schneeball.play
+  schlitten:
+    description: Startet ein Schlittenrennen oder tritt ihm bei
+    usage: /<command> [verlassen|stop]
+    aliases: [schlittenrennen, rennen]
+    permission: rennen.play
+  rentier:
+    description: Startet das Rentierreiten oder tritt ihm bei
+    usage: /<command> [verlassen|stop]
+    aliases: [rentierreiten]
+    permission: rennen.play
   musik:
     description: Weihnachtsmusik auswählen
     usage: /<command> [Lied|mix|aus]
@@ -39,8 +49,21 @@ commands:
     description: Teleport-Anfrage ablehnen
     usage: /<command> [Spieler]
     aliases: [tpdeny]
+  tpall:
+    description: Alle anderen Spieler zu dir teleportieren
+    usage: /<command>
+    permission: teleport.all
 
 permissions:
+  rennen.play:
+    description: Darf Schlittenrennen und Rentierreiten starten und mitspielen
+    default: true
+  rennen.stop:
+    description: Darf ein laufendes Rennen für alle beenden
+    default: op
+  teleport.all:
+    description: Darf mit /tpall alle zu sich holen
+    default: op
   schneeball.play:
     description: Darf Schneeballschlachten starten und mitspielen
     default: true

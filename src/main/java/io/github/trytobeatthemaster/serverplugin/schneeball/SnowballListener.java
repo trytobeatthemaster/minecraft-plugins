@@ -14,6 +14,8 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.ItemMergeEvent;
@@ -23,11 +25,13 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.EquipmentSlot;
 
 /** Leitet Ereignisse aus der Arena ans Spiel weiter und schützt Arena und Mitspieler. */
 final class SnowballListener implements Listener {
@@ -48,6 +52,32 @@ final class SnowballListener implements Listener {
     public void onLaunch(ProjectileLaunchEvent event) {
         if (event.getEntity() instanceof Snowball ball
             && ball.getShooter() instanceof Player player && game.isFighting(player) && !game.onThrow(player, ball)) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Der Bogen verschießt Schneebälle statt Pfeile. */
+    @EventHandler
+    public void onBow(EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player player && game.isFighting(player)) {
+            event.setCancelled(true);
+            game.shoot(player, Weapon.BOGEN, event.getForce());
+        }
+    }
+
+    @EventHandler
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getAction().isRightClick() && event.getHand() == EquipmentSlot.HAND
+            && event.getMaterial() == Weapon.FLINTE.material && game.isFighting(event.getPlayer())) {
+            event.setCancelled(true);
+            game.shoot(event.getPlayer(), Weapon.FLINTE, 1);
+        }
+    }
+
+    /** Die Herzen zeigen die Leben im Spiel, sie dürfen nicht von selbst nachwachsen. */
+    @EventHandler
+    public void onHeal(EntityRegainHealthEvent event) {
+        if (event.getEntity() instanceof Player player && game.isFighting(player)) {
             event.setCancelled(true);
         }
     }
@@ -92,7 +122,7 @@ final class SnowballListener implements Listener {
         Player player = event.getPlayer();
         if (snapshots.exists(player)) {
             player.sendMessage(SnowballGame.info(snapshots.restore(player)
-                ? "Du bist aus der Schneeballschlacht zurück, dein Inventar ist wieder da."
+                ? "Du bist aus dem Spiel zurück, dein Inventar ist wieder da."
                 : "Dein Inventar ist gesichert, konnte aber nicht zurückgegeben werden. Bitte einem Admin melden."));
         }
     }
