@@ -1,0 +1,28 @@
+# MCP-Zugang: darüber kann eine KI (z. B. Claude) live auf den Server zugreifen.
+# Ohne Token bleibt der Zugang komplett aus.
+# Umgebungsvariablen (z. B. in Coolify) haben Vorrang vor dieser Datei.
+mcp:
+  # Zugangsschlüssel, mindestens 32 Zeichen, erzeugen mit: openssl rand -hex 32
+  # Für mehrere Personen je ein eigener mit Namen: 'Tom:SCHLUESSEL1,Anna:SCHLUESSEL2'
+  # Umgebungsvariable: MCP_TOKEN (empfohlen, dann steht der Schlüssel nicht in dieser Datei)
+  token: ''
+
+  # Umgebungsvariablen: MCP_HOST, MCP_PORT
+  host: 0.0.0.0
+  port: 8765
+
+  # true: Die KI darf nur lesen, also keine Befehle ausführen und nichts in den Chat schreiben.
+  # Umgebungsvariable: MCP_READ_ONLY
+  read-only: false
+
+  # Diese Befehle lehnt der MCP-Zugang ab, auch hinter "execute ... run".
+  blocked-commands:
+    - op
+    - deop
+    - stop
+    - restart
+    - reload
+
+  # Webseiten, die den Zugang direkt aus dem Browser nutzen dürfen (Schutz vor DNS-Rebinding).
+  # Claude Code und Claude-Connectors brauchen hier keinen Eintrag.
+  allowed-origins: []

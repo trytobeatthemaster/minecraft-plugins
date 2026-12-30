@@ -7,6 +7,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Neue Befehle, Berechtigungen und Abhängigkeiten in `src/main/resources/plugin.yml` eintragen
 - Texte an Spieler mit Adventure-Components (`Component.text(...)`), keine `§`-Farbcodes
 - Listener in `onEnable()` registrieren; lange Aufgaben nie im Haupt-Thread ausführen
+- MCP-Zugang für KIs liegt in `mcp/`: neue Werkzeuge in `ServerTools.all()` eintragen. Handler laufen außerhalb des
+  Haupt-Threads, Zugriffe auf die Bukkit-API nur über `onMainThread(...)`
+- `MCP_TOKEN` nie ins Repo schreiben oder loggen
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`
 - Jeder Push auf `main` baut die Jar und veröffentlicht sie als Release. Der Server lädt
   beim nächsten Neustart automatisch `releases/latest/download/ServerPlugin.jar`

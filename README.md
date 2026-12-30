@@ -16,6 +16,53 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
     gradle build       # baut build/libs/ServerPlugin.jar
     gradle runServer   # startet einen lokalen Paper-Testserver mit dem Plugin
 
+## KI-Zugang (MCP)
+
+Das Plugin enthält einen MCP-Server. Darüber kann eine KI wie Claude live auf den Minecraft-Server zugreifen.
+Ohne `MCP_TOKEN` ist er aus.
+
+| Werkzeug | Zweck |
+| - | - |
+| `server_status` | Version, TPS, Speicher, Welten, Plugins, wer online ist |
+| `get_player` | Position, Leben, Effekte und Inventar eines Spielers |
+| `get_events` | Chat, Beitritte, Tode, Fortschritte, auch live mitlesen |
+| `read_log` | Server-Log, IP-Adressen ausgeblendet |
+| `read_area` | Blöcke in einem Bereich lesen |
+| `send_message` | In den Chat schreiben, als `[KI Tom]` |
+| `run_command` | Befehle mit Konsolenrechten ausführen |
+
+### Einrichten in Coolify
+
+1. Für jede Person einen eigenen Schlüssel erzeugen: `openssl rand -hex 32`
+2. Beim Minecraft-Service die Umgebungsvariable `MCP_TOKEN` setzen, mit Namen und Komma getrennt:
+   `Tom:SCHLUESSEL1,Anna:SCHLUESSEL2`. Ein einzelner Schlüssel ohne Namen geht auch. Bei Docker Compose muss
+   die Variable auch unter `environment` stehen: `MCP_TOKEN: '${MCP_TOKEN}'`
+3. Dem Service eine Domain mit Port 8765 geben, z. B. `https://mcp.example.de:8765`. Coolify leitet dann
+   `https://mcp.example.de` mit TLS an Port 8765 im Container weiter. Den Port nicht unter `ports` freigeben, sonst
+   ist der Zugang unverschlüsselt erreichbar
+4. Service neu starten. Im Log steht dann `MCP-Zugang läuft auf 0.0.0.0:8765/mcp für KI Tom, KI Anna`
+
+### Verbinden
+
+Mehrere Agenten können gleichzeitig verbunden sein, jede Person nimmt ihren eigenen Schlüssel.
+
+Claude Code:
+
+    claude mcp add --transport http minecraft https://mcp.example.de/mcp --header "Authorization: Bearer DEIN_TOKEN"
+
+Claude im Web oder in der App: eigenen Connector mit der Adresse `https://mcp.example.de/mcp` hinzufügen, als
+Anmeldung „API key“ mit „Authorization: Bearer“ wählen und den Schlüssel eintragen.
+
+### Sicherheit
+
+- Wer den Schlüssel hat, steuert den Server fast wie an der Konsole. Alle Schlüssel haben dieselben Rechte. Nie ins
+  Repo oder in den Chat schreiben. Zum Sperren einer Person ihren Eintrag aus `MCP_TOKEN` löschen und neu starten
+- `op`, `deop`, `stop`, `restart` und `reload` sind gesperrt, die Liste steht in `plugins/ServerPlugin/config.yml`
+- `MCP_READ_ONLY=true` lässt die KI nur lesen
+- Spieler können im Chat versuchen, der KI Anweisungen zu geben. Befehle deshalb in Claude einzeln bestätigen lassen
+- Jeder ausgeführte Befehl steht mit dem Namen aus `MCP_TOKEN` im Server-Log
+- Befehle wirken sofort. Vor größeren Umbauten die Welt sichern
+
 ## Versionen
 
 Server und Plugin laufen auf Paper 26.3. Bei einem Versionswechsel drei Stellen anpassen:

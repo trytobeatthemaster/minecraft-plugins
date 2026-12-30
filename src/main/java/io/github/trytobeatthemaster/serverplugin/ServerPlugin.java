@@ -1,5 +1,10 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
+import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
+import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
+import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
+import java.io.IOException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.event.EventHandler;
@@ -9,10 +14,42 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
+    private McpServer mcpServer;
+
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
+        startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
+    }
+
+    @Override
+    public void onDisable() {
+        if (mcpServer != null) {
+            mcpServer.close();
+            mcpServer = null;
+        }
+    }
+
+    // Ein Fehler hier darf den Rest des Plugins nicht mitreißen
+    private void startMcp() {
+        try {
+            McpConfig config = McpConfig.load(getConfig());
+            if (config.tokens().isEmpty()) {
+                getLogger().info("MCP-Zugang ist aus (kein MCP_TOKEN gesetzt)");
+                return;
+            }
+            EventLog events = new EventLog();
+            mcpServer = new McpServer(config, getPluginMeta().getVersion(),
+                new ServerTools(this, config, events).all(), getLogger());
+            getServer().getPluginManager().registerEvents(events, this);
+            getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
+                + String.join(", ", config.tokens().keySet())
+                + (config.readOnly() ? " (nur lesen)" : ""));
+        } catch (IOException | IllegalArgumentException e) {
+            getLogger().severe("MCP-Zugang konnte nicht starten: " + e.getMessage());
+        }
     }
 
     @EventHandler
