@@ -63,7 +63,7 @@ final class VillageLife implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onSnowball(ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof Snowball ball) || !(ball.getShooter() instanceof Player player)
-            || !stage.present(player)) {
+            || !stage.present(player) || !stage.home(player.getWorld())) {
             return;
         }
         Entity hit = event.getHitEntity();
@@ -137,7 +137,7 @@ final class VillageLife implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onKill(EntityDeathEvent event) {
         Player player = event.getEntity().getKiller();
-        if (!stage.settings.villagers() || player == null || !stage.present(player)
+        if (!stage.settings.villagers() || player == null || !stage.present(player) || !stage.home(player.getWorld())
             || !(event.getEntity() instanceof Enemy)) {
             return;
         }
@@ -177,7 +177,7 @@ final class VillageLife implements Listener {
             alarmed.prune(now);
         }
         for (Creatures.Creature creature : creatures.all()) {
-            if (creature.kind.gang() && !stage.playersNear(creature.mob.getLocation(), 48).isEmpty()) {
+            if (creature.kind.gang() && stage.home(creature.mob.getWorld()) && !stage.playersNear(creature.mob.getLocation(), 48).isEmpty()) {
                 raiseAlarm(creature.mob, now);
             }
         }
@@ -223,7 +223,8 @@ final class VillageLife implements Listener {
 
     private void chat() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (stage.present(player) && bubbles.quiet(player) && ThreadLocalRandom.current().nextInt(CHAT_CHANCE) == 0) {
+            if (stage.present(player) && stage.home(player.getWorld()) && bubbles.quiet(player)
+                && ThreadLocalRandom.current().nextInt(CHAT_CHANCE) == 0) {
                 nearestFree(player.getLocation(), 8).ifPresent(villager -> {
                     bubbles.say(villager, Line.EVERYDAY);
                     Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_AMBIENT, 0.4f, 1);
@@ -235,7 +236,7 @@ final class VillageLife implements Listener {
     /** Aufgestellte Wichtel und Weihnachtsmänner antworten, erkannt am Namen. */
     @EventHandler(ignoreCancelled = true)
     public void onTalk(PlayerInteractEntityEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || !stage.settings.villagers()
+        if (event.getHand() != EquipmentSlot.HAND || !stage.settings.villagers() || !stage.home(event.getPlayer().getWorld())
             || !(event.getRightClicked() instanceof Mannequin figure) || figure.customName() == null) {
             return;
         }

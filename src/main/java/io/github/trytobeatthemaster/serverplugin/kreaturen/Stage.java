@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
@@ -34,16 +35,23 @@ final class Stage {
     /** Anzeige, Interaktionsfläche oder Ähnliches */
     final NamespacedKey helperKey;
     final NamespacedKey iceBallKey;
+    private final SurvivalWorld survival;
     private final Predicate<Player> playing;
 
     Stage(JavaPlugin plugin, Settings settings, Predicate<Player> playing) {
         this.plugin = plugin;
         this.settings = settings;
         this.playing = playing;
+        survival = SurvivalWorld.load(plugin.getConfig());
         kindKey = new NamespacedKey(plugin, "kreatur");
         eventKey = new NamespacedKey(plugin, "ereignis");
         helperKey = new NamespacedKey(plugin, "kreatur_hilfe");
         iceBallKey = new NamespacedKey(plugin, "eisball");
+    }
+
+    /** Hier passiert auch ohne Admin-Befehl etwas. */
+    boolean home(World world) {
+        return survival.is(world);
     }
 
     static int now() {

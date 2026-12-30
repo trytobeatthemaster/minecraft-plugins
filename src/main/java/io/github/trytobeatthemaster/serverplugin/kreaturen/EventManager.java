@@ -258,7 +258,8 @@ final class EventManager implements Listener {
         Player player = event.getPlayer();
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
             || event.getClickedBlock().getType() != Material.BELL || !player.isSneaking()
-            || event.useInteractedBlock() == Event.Result.DENY || !stage.settings.festival() || !stage.present(player)) {
+            || event.useInteractedBlock() == Event.Result.DENY || !stage.settings.festival() || !stage.present(player)
+            || !stage.home(player.getWorld())) {
             return;
         }
         ItemStack hand = player.getInventory().getItemInMainHand();
@@ -299,7 +300,7 @@ final class EventManager implements Listener {
         Map<Location, Integer> before = stays;
         Map<Location, Integer> next = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!stage.vulnerable(player) || player.getWorld().getEnvironment() != World.Environment.NORMAL) {
+            if (!stage.vulnerable(player) || !stage.home(player.getWorld())) {
                 continue;
             }
             bells(player.getLocation()).stream().map(Block::getLocation)

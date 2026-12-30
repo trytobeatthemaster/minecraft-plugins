@@ -61,7 +61,7 @@ final class TraderTalk implements Listener {
     /** Jede Sekunde. */
     void tick() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (stage.present(player)) {
+            if (stage.present(player) && stage.home(player.getWorld())) {
                 player.getWorld().getNearbyEntitiesByType(WanderingTrader.class, player.getLocation(), GREET_RADIUS, Stage::real)
                     .forEach(trader -> greet(trader, player));
             }
@@ -89,7 +89,8 @@ final class TraderTalk implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof WanderingTrader trader) || !Stage.real(trader)) {
+        if (!(event.getRightClicked() instanceof WanderingTrader trader) || !Stage.real(trader)
+            || !stage.home(trader.getWorld())) {
             return;
         }
         Player player = event.getPlayer();
@@ -172,7 +173,7 @@ final class TraderTalk implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onTrade(PlayerTradeEvent event) {
-        if (!(event.getVillager() instanceof WanderingTrader trader)
+        if (!(event.getVillager() instanceof WanderingTrader trader) || !stage.home(trader.getWorld())
             || !customers.computeIfAbsent(trader.getUniqueId(), id -> new HashSet<>()).add(event.getPlayer().getUniqueId())) {
             return;
         }

@@ -68,10 +68,10 @@ final class Illagers implements Listener {
         archerKey = GoalKey.of(Pillager.class, new NamespacedKey(stage.plugin, "schuetze"));
     }
 
-    /** Überfälle und unsere Ereignisse haben ihre eigenen Regeln. */
+    /** Fremde nur in der Survival-Welt. Überfälle und unsere Ereignisse haben ihre eigenen Regeln. */
     private boolean concerns(Illager illager) {
         Creatures.Creature creature = creatures.get(illager);
-        return illager.getRaid() == null && (creature == null || !creature.event);
+        return illager.getRaid() == null && (creature == null ? stage.home(illager.getWorld()) : !creature.event);
     }
 
     // -------------------------------------------------------------------- Horn

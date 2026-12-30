@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 /** Lässt eigene Mobs ab und zu dort auftauchen, wo sie hingehören, aber nur in der Nähe von Spielern. */
@@ -43,7 +42,7 @@ final class WildSpawns {
         }
         List<Place> known = places.get();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (stage.present(player) && player.getWorld().getEnvironment() == World.Environment.NORMAL) {
+            if (stage.present(player) && stage.home(player.getWorld())) {
                 HOMES.keySet().forEach(kind -> attempt(kind, player, known));
             }
         }
