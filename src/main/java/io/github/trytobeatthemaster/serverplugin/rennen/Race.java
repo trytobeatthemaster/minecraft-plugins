@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.rennen;
 
+import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.Menu;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
@@ -271,6 +272,7 @@ abstract class Race<R extends Racer> {
         addComputers();
         placeProps();
         updateSidebar();
+        players().forEach(player -> player.sendMessage(AbortCommand.hint()));
     }
 
     private void enter(Player player) {
@@ -584,6 +586,14 @@ abstract class Race<R extends Racer> {
             }
         }
         return null;
+    }
+
+    String title() {
+        return title;
+    }
+
+    boolean isActive() {
+        return phase != Phase.IDLE;
     }
 
     boolean isRacing(Entity player) {

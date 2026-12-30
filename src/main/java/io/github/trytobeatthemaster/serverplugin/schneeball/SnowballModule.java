@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
+import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +31,10 @@ public final class SnowballModule implements TabExecutor {
         }
         command.setExecutor(this);
         command.setTabCompleter(this);
+    }
+
+    public AbortCommand.Game game() {
+        return new AbortCommand.Game("Schneeballschlacht", game::isPlaying, game::isActive, game::stop);
     }
 
     public void setBusyElsewhere(Predicate<Player> busyElsewhere) {

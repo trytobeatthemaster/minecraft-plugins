@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -32,10 +33,20 @@ public final class MusicPlayer {
 
     private final NamespacedKey choiceKey;
     private final Map<UUID, Deck> decks = new HashMap<>();
+    private Predicate<Player> inGame = player -> false;
 
     public MusicPlayer(Plugin plugin) {
         choiceKey = new NamespacedKey(plugin, "musik");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+    }
+
+    /** Im Spiel läuft immer Musik, auch bei "aus". Danach gilt wieder die eigene Auswahl. */
+    public void setInGame(Predicate<Player> inGame) {
+        this.inGame = inGame;
+    }
+
+    boolean isInGame(Player player) {
+        return inGame.test(player);
     }
 
     String choice(Player player) {
@@ -91,21 +102,23 @@ public final class MusicPlayer {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Deck deck = deck(player);
             if (!deck.playlist.isEmpty()) {
-                play(player, deck);
+                play(player, deck, deck.playlist);
+            } else if (inGame.test(player)) {
+                play(player, deck, Songs.ALL);
             }
         }
     }
 
-    private static void play(Player player, Deck deck) {
+    private static void play(Player player, Deck deck, List<Songs.Song> playlist) {
         if (deck.wait-- > 0) {
             return;
         }
-        Songs.Song song = deck.interlude != null ? deck.interlude : deck.playlist.get(deck.song);
+        Songs.Song song = deck.interlude != null ? deck.interlude : playlist.get(deck.song);
         if (deck.note >= song.notes().size()) {
             if (deck.interlude != null) {
                 deck.interlude = null;
             } else {
-                deck.song = (deck.song + 1) % deck.playlist.size();
+                deck.song = (deck.song + 1) % playlist.size();
             }
             deck.note = 0;
             deck.wait = PAUSE_TICKS;
