@@ -66,6 +66,10 @@ commands:
     usage: /<command> [hier|sofort|abbauen]
     aliases: [markt, wm]
     permission: weihnachtsmarkt.bauen
+  weihnacht:
+    description: Weihnachtliche Strukturen finden, bauen und eigene speichern
+    usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
+    aliases: [weihnachten, xmas]
 
 permissions:
   spiele.hinzufuegen:
@@ -91,4 +95,7 @@ permissions:
     default: true
   schneeball.stop:
     description: Darf eine laufende Runde für alle beenden
+    default: op
+  weihnacht.bauen:
+    description: Darf Strukturen bauen, speichern und entfernen
     default: op
