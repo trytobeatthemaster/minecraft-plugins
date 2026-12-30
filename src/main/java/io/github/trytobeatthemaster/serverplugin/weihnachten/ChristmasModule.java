@@ -38,10 +38,13 @@ public final class ChristmasModule {
         figures = new Figures(skins);
         finds = new FindLog(folder.resolve("fundorte.csv"), plugin.getLogger());
         spacing = config.getInt("weihnachten.abstand");
+        int zoneSpacing = config.getBoolean("weihnachten.landschaften")
+            ? Math.max(ZoneMap.MIN_SPACING, config.getInt("weihnachten.landschaften-abstand")) : 0;
         reload();
 
-        if (config.getBoolean("weihnachten.generieren")) {
-            populator = new ChristmasPopulator(spacing,
+        boolean structures = config.getBoolean("weihnachten.generieren");
+        if (structures || zoneSpacing > 0) {
+            populator = new ChristmasPopulator(spacing, structures, zoneSpacing,
                 Set.copyOf(config.getStringList("weihnachten.ausgeschlossene-biome")), () -> buildings, finds,
                 plugin.getLogger());
             worlds().forEach(populator::attach);
@@ -53,6 +56,7 @@ public final class ChristmasModule {
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         plugin.getServer().getPluginManager().registerEvents(executor, plugin);
+        plugin.getServer().getPluginManager().registerEvents(new QuestGuard(), plugin);
     }
 
     public void disable() {
@@ -82,6 +86,11 @@ public final class ChristmasModule {
 
     Grid grid(World world) {
         return new Grid(world.getSeed(), spacing);
+    }
+
+    /** Verteilung der Landschaften, null wenn sie abgeschaltet sind. */
+    ZoneMap zones(World world) {
+        return populator == null ? null : populator.zones(world);
     }
 
     // ------------------------------------------------------- Eigene Strukturen

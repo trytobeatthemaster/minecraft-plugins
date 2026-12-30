@@ -44,7 +44,11 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
             public void place(Area area, int x, int y, int z) {
                 blocks.forEach((pos, block) -> area.set(x + pos.x(), y + pos.y(), z + pos.z(), block));
                 Random content = new Random(seed);
-                plan.loot().forEach(pos -> Gifts.fill(area, x + pos.x(), y + pos.y(), z + pos.z(), content));
+                for (int i = 0; i < plan.loot().size(); i++) {
+                    Plan.Pos pos = plan.loot().get(i);
+                    Gifts.fill(area, x + pos.x(), y + pos.y(), z + pos.z(), design.id(), i == 0, content);
+                }
+                plan.signs().forEach(sign -> area.write(x + sign.pos().x(), y + sign.pos().y(), z + sign.pos().z(), sign.lines()));
                 plan.actors().forEach(actor -> figures.spawn(area, actor, x, y, z));
             }
         };

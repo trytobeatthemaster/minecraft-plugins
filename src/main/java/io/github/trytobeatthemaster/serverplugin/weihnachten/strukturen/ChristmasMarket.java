@@ -59,6 +59,8 @@ public final class ChristmasMarket {
         Parts.gift(plan, 16, 1, 13, 3, random);
         Parts.gift(plan, 13, 1, 17, 2, random);
         plan.loot(16, 1, 16, "south");
+        plan.put(0, 1, 14, "bell[attachment=floor,facing=north]");
+        plan.sign(-10, 1, -14, 12, "Balduin Beutel", "bin gleich da", "(seit Montag)");
     }
 
     private enum Goods {

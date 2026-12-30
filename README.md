@@ -31,6 +31,12 @@ Geschenkeberg. In den Kisten liegen Geschenke. Gebaut wird nur auf natürlichem 
 | `/weihnacht entfernen <name>` | Eigene Struktur nicht mehr verwenden (Admins) |
 
 Bei eigenen Bauwerken ist die unterste Schicht der Auswahl der Boden, höchstens 41 x 41 Blöcke und 49 hoch.
+In neuen Gebieten liegen außerdem weihnachtliche Landschaften: Zuckerstangenwald, Lebkuchenhügel, Frostlichtwald und
+Nordpolebene. `/weihnacht finde zuckerstangenwald` zeigt die nächste unerforschte. Passende Strukturen stehen dort öfter.
+
+In den Kisten liegen je nach Struktur andere Dinge, dazu besondere Fundstücke (`Treasure`) und Bücher mit der Geschichte
+(`Writing`). Kennungen von Fundstücken nie ändern, Quests erkennen sie daran.
+
 Abstand, Biome und Häufigkeit stehen in `plugins/ServerPlugin/config.yml` unter `weihnachten`.
 
 Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` und eine Zeile in `Designs.java`.

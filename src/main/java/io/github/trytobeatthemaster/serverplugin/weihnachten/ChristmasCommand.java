@@ -81,6 +81,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 .append(Component.text(" " + building.title() + (building.weight() == 0 ? ", wird nicht generiert" : ""),
                     NamedTextColor.GRAY)));
         }
+        tell(sender, "Und diese Landschaften: " + String.join(", ", Stream.of(Zone.values()).map(Zone::id).toList()));
     }
 
     // ---------------------------------------------------------------- Finden
@@ -91,6 +92,12 @@ final class ChristmasCommand implements TabExecutor, Listener {
             return;
         }
         String id = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null;
+        for (Zone zone : Zone.values()) {
+            if (zone.id().equals(id)) {
+                findZone(player, zone);
+                return;
+            }
+        }
         if (id != null && module.building(id) == null) {
             tellUnknown(sender, id);
             return;
@@ -109,6 +116,33 @@ final class ChristmasCommand implements TabExecutor, Listener {
         if (nearest.isEmpty() || id == null) {
             hintUnexplored(player);
         }
+    }
+
+    private void findZone(Player player, Zone zone) {
+        World world = player.getWorld();
+        ZoneMap zones = module.zones(world);
+        if (zones == null || world.getEnvironment() != World.Environment.NORMAL) {
+            tell(player, "Weihnachtliche Landschaften gibt es hier nicht.");
+            return;
+        }
+        Location here = player.getLocation();
+        int cellX = Math.floorDiv(here.getBlockX(), zones.size());
+        int cellZ = Math.floorDiv(here.getBlockZ(), zones.size());
+        List<ZoneMap.Center> centers = new ArrayList<>();
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                ZoneMap.Center center = zones.centerIn(cellX + dx, cellZ + dz);
+                if (center != null) {
+                    centers.add(center);
+                }
+            }
+        }
+        centers.stream()
+            .filter(center -> center.zone() == zone && !world.isChunkGenerated(center.x() >> 4, center.z() >> 4))
+            .min(Comparator.comparingDouble(center -> Math.hypot(center.x() - here.getX(), center.z() - here.getZ())))
+            .ifPresentOrElse(center -> tell(player, "Unerforscht: Bei " + center.x() + " " + center.z() + " sollte "
+                    + zone.title() + " liegen, " + distance(here, center.x(), center.z())),
+                () -> tell(player, "In der Nähe ist alles erforscht."));
     }
 
     /** Nächster möglicher Bauplatz, den noch niemand betreten hat. */
@@ -293,7 +327,9 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 : Stream.of("liste", "finde");
         } else if (args.length == 2) {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
-                case "finde", "bau" -> module.buildings().stream().map(Building::id);
+                case "finde" -> Stream.concat(module.buildings().stream().map(Building::id),
+                    Stream.of(Zone.values()).map(Zone::id));
+                case "bau" -> module.buildings().stream().map(Building::id);
                 case "entfernen" -> module.buildings().stream().filter(CustomBuilding.class::isInstance).map(Building::id);
                 default -> Stream.empty();
             };

@@ -73,6 +73,10 @@ public final class IcePalace {
         plan.box(-1, 3, -11, -1, 4, -11, "blue_ice").box(1, 3, -11, 1, 4, -11, "blue_ice");
         plan.box(-1, 1, -8, 1, 1, -8, "quartz_stairs[facing=north]").box(-1, 2, -9, 1, 2, -9, "quartz_stairs[facing=north]");
         plan.loot(-3, 3, -11, "south").loot(3, 3, -11, "south").loot(11, 1, -11, "west");
+        // Verstecktes Sockenlager im Turm hinten links
+        plan.box(-11, 1, -12, -11, 2, -12, "air").loot(-14, 1, -16, "south");
+        plan.put(-15, 1, -16, "white_wool").put(-13, 1, -16, "light_gray_wool").put(-15, 2, -16, "gray_wool").put(-16, 1, -15, "white_wool");
+        plan.sign(-12, 1, -14, 14, "Sockenlager", "Jahr 1 bis 299", "Zutritt nur mit", "kalten Füßen");
         // Kronleuchter
         plan.box(0, 14, 0, 0, 18, 0, "iron_chain").box(-2, 13, 0, 2, 13, 0, "blue_ice").box(0, 13, -2, 0, 13, 2, "blue_ice");
         for (int[] end : new int[][] {{-2, 0}, {2, 0}, {0, -2}, {0, 2}}) {

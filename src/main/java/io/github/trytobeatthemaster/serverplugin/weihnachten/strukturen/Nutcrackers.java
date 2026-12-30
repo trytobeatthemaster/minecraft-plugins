@@ -26,6 +26,7 @@ public final class Nutcrackers {
         }
         plan.put(0, 9, 0, "shroomlight").put(0, 7, 0, "lantern[hanging=true]");
         plan.loot(-11, 1, 3, "south").loot(11, 1, 3, "south");
+        plan.sign(2, 1, 5, 0, "Durchgang nur", "für Höfliche", "Bitte und Danke", "Die Wache");
         Parts.gift(plan, -12, 1, -3, 2, random);
         Parts.gift(plan, 11, 1, -3, 2, random);
         Parts.lamp(plan, -3, 1, 6);

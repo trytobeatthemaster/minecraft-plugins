@@ -43,6 +43,9 @@ public final class ReindeerSleigh {
             reindeer(plan, 2, z, "brown_terracotta");
         }
         reindeer(plan, 0, 15, "redstone_block");
+        // Platz für das fehlende achte Rentier
+        plan.box(3, 1, 14, 3, 2, 14, "dark_oak_fence").box(3, 1, 16, 3, 2, 16, "dark_oak_fence").put(3, 1, 17, "hay_block");
+        plan.sign(3, 1, 12, 12, "Nummer Acht", "Platz frei", "seit Dienstag");
         // Zügel
         plan.box(-2, 4, -4, -2, 4, 0, "iron_chain[axis=z]").box(2, 4, -4, 2, 4, 0, "iron_chain[axis=z]");
     }

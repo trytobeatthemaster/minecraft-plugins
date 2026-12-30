@@ -2,14 +2,18 @@ package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Building.Column;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
 import org.bukkit.Material;
 import org.bukkit.RegionAccessor;
 import org.bukkit.Tag;
 import org.bukkit.World;
+import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.sign.Side;
 import org.bukkit.generator.LimitedRegion;
 
 /**
@@ -69,8 +73,29 @@ final class Area {
         }
     }
 
+    /** Beschriftet ein Schild, das schon steht. Gewachst, damit niemand es versehentlich ändert. */
+    void write(int x, int y, int z, List<String> lines) {
+        if (!(region.getBlockState(x, y, z) instanceof Sign sign)) {
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            sign.getSide(Side.FRONT).line(i, Component.text(lines.get(i)));
+        }
+        sign.setWaxed(true);
+        if (region instanceof LimitedRegion limited) {
+            limited.setBlockState(x, y, z, sign);
+        } else {
+            sign.update(true, false);
+        }
+    }
+
     int surface(int x, int z) {
-        return region.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE);
+        int y = region.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE);
+        // Bei der Weltgenerierung liefert die Abfrage die Luft darüber, in der fertigen Welt den Block selbst
+        while (y > world.getMinHeight() && get(x, y, z).isAir()) {
+            y--;
+        }
+        return y;
     }
 
     /** Höhe des natürlichen Bodens unter Bäumen und Pflanzen, sonst {@link #NO_GROUND}. */
