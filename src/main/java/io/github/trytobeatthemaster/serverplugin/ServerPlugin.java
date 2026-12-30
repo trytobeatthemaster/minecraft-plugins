@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
@@ -29,6 +30,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
+    private GeldModule geld;
     private HomeFlight homeFlight;
     private SnowballModule snowball;
     private RaceModule races;
@@ -42,6 +44,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
+        geld = new GeldModule(this, this::isPlaying);
         MusicModule music = new MusicModule(this);
         SnapshotStore snapshots = new SnapshotStore(this);
         homeFlight = new HomeFlight(this, snapshots);
@@ -90,6 +93,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (christmas != null) {
             christmas.disable();
+        }
+        if (geld != null) {
+            geld.disable();
         }
     }
 

@@ -14,6 +14,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
+- Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht und meldet es dem Spieler), Quellen mit
+  Tagesgrenze stehen in `Source`. Nichts verkaufen, was sich teurer zurückgeben lässt
 - `MCP_TOKEN` nie ins Repo schreiben oder loggen
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`
 - Jeder Push auf `main` baut die Jar und veröffentlicht sie als Release. Der Server lädt

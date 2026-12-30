@@ -61,6 +61,10 @@ commands:
     description: Alle anderen Spieler zu dir teleportieren
     usage: /<command>
     permission: teleport.all
+  taler:
+    description: Dein Konto mit Weihnachtstalern, Taler verschicken
+    usage: /<command> [verlauf | senden <Spieler> <Betrag>]
+    aliases: [geld, konto]
   weihnachtsmarkt:
     description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz
     usage: /<command> [hier|sofort|abbauen]
@@ -72,6 +76,9 @@ commands:
     aliases: [weihnachten, xmas]
 
 permissions:
+  geld.verwalten:
+    description: Darf mit /taler geben und /taler setzen Konten ändern
+    default: op
   spiele.hinzufuegen:
     description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen
     default: op

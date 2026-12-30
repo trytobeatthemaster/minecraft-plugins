@@ -1,0 +1,33 @@
+package io.github.trytobeatthemaster.serverplugin.geld;
+
+/** Womit man Taler verdient und wie viele es davon höchstens am Tag gibt. Kennungen stehen in der Datei, nie ändern. */
+public enum Source {
+
+    GAMES("spiele", "Spiele", 150),
+    SALES("verkauf", "Verkaufen", 120),
+    FINDS("funde", "Fundorte", 90),
+    TASKS("aufgaben", "Tagesaufgaben", 75),
+    STORY("geschichte", "Geschichte", 150);
+
+    private final String id;
+    private final String title;
+    private final long perDay;
+
+    Source(String id, String title, long perDay) {
+        this.id = id;
+        this.title = title;
+        this.perDay = perDay;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public long perDay() {
+        return perDay;
+    }
+
+    String id() {
+        return id;
+    }
+}

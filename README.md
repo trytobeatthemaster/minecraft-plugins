@@ -16,6 +16,20 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
     gradle build       # baut build/libs/ServerPlugin.jar
     gradle runServer   # startet einen lokalen Paper-Testserver mit dem Plugin
 
+## Weihnachtstaler
+
+Jeder hat ein Konto mit Weihnachtstalern, zum Start sind 100 drauf. Es gibt keine Münzen, also geht beim Tod nichts
+verloren. Taler gibt es fürs Spielen, je Quelle mit einer Obergrenze am Tag (`Source`).
+
+| Befehl | Zweck |
+| - | - |
+| `/taler` | Konto öffnen, auch `/geld` und `/konto` |
+| `/taler senden <Spieler> <Betrag>` | Taler verschicken, auch an Leute, die offline sind |
+| `/taler verlauf` | Die letzten 20 Buchungen |
+| `/taler geben <Spieler> <Betrag>`, `/taler setzen <Spieler> <Betrag>` | Konto ändern (Admins, `geld.verwalten`) |
+
+Die Konten stehen in `plugins/ServerPlugin/taler.tsv`. Die Datei nur bearbeiten, wenn der Server aus ist.
+
 ## Weihnachtliche Strukturen
 
 In neuen, noch nie besuchten Gebieten der Oberwelt entstehen von selbst Weihnachtsmarkt, Riesenbaum, Werkstatt,
