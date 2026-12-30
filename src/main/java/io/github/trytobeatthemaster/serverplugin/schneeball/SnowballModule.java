@@ -1,0 +1,79 @@
+package io.github.trytobeatthemaster.serverplugin.schneeball;
+
+import java.util.List;
+import java.util.Locale;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** Verbindet das Minispiel mit dem Plugin und stellt den Befehl /schneeball bereit. */
+public final class SnowballModule implements TabExecutor {
+
+    private static final String STOP_PERMISSION = "schneeball.stop";
+
+    private final SnowballGame game;
+
+    private SnowballModule(SnowballGame game) {
+        this.game = game;
+    }
+
+    public static SnowballModule enable(JavaPlugin plugin) {
+        Arena arena = Arena.load(plugin);
+        SnapshotStore snapshots = new SnapshotStore(plugin);
+        SnowballGame game = new SnowballGame(plugin, arena, snapshots);
+        SnowballModule module = new SnowballModule(game);
+        plugin.getServer().getPluginManager().registerEvents(new SnowballListener(game, arena, snapshots), plugin);
+        PluginCommand command = plugin.getCommand("schneeball");
+        if (command == null) {
+            throw new IllegalStateException("Befehl schneeball fehlt in plugin.yml");
+        }
+        command.setExecutor(module);
+        command.setTabCompleter(module);
+        return module;
+    }
+
+    public void disable() {
+        game.stop();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (action.equals("stop")) {
+            if (sender.hasPermission(STOP_PERMISSION)) {
+                game.stop();
+                sender.sendMessage(SnowballGame.info("Schneeballschlacht beendet."));
+            } else {
+                sender.sendMessage(SnowballGame.info("Nur Admins können die Runde für alle beenden."));
+            }
+            return true;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(SnowballGame.info("Das geht nur im Spiel."));
+            return true;
+        }
+        switch (action) {
+            case "" -> game.join(player);
+            case "verlassen" -> game.leave(player);
+            case "musik" -> game.toggleMusic(player);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length != 1) {
+            return List.of();
+        }
+        return List.of("verlassen", "musik", "stop").stream()
+            .filter(option -> option.startsWith(args[0].toLowerCase(Locale.ROOT)))
+            .filter(option -> !option.equals("stop") || sender.hasPermission(STOP_PERMISSION))
+            .toList();
+    }
+}

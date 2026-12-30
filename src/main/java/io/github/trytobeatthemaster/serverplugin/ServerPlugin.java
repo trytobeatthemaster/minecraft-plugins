@@ -4,6 +4,7 @@ import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
 import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
+import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import java.io.IOException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -14,12 +15,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
+    private SnowballModule snowball;
     private McpServer mcpServer;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
+        snowball = SnowballModule.enable(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }
@@ -29,6 +32,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (snowball != null) {
+            snowball.disable();
         }
     }
 
