@@ -150,7 +150,7 @@ final class ChristmasPopulator extends BlockPopulator {
         Zone zone = zoneSpacing > 0 ? zones(info).at(x, z) : null;
         for (Building building : WeightedOrder.shuffle(buildings.get(), building -> weight(building, zone), random)) {
             Building.Shape shape = building.shape(random, random.nextInt(4));
-            Site site = new Site(area, shape, x, z);
+            Site site = new Site(area, shape, x, z, false);
             int floor = site.findFloor();
             if (floor != Area.NO_GROUND) {
                 site.build(floor);

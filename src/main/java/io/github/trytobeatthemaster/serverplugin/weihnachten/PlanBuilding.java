@@ -21,7 +21,13 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
     @Override
     public PlanShape shape(Random random, int quarterTurns) {
         Plan plan = new Plan().insert(design.plan(random), 0, 0, 0, quarterTurns);
-        return new PlanShape(this, plan, random.nextLong());
+        return new PlanShape(this, plan, random.nextLong(), 0, quarterTurns);
+    }
+
+    @Override
+    public PlanShape shape(long seed, int quarterTurns) {
+        PlanShape shape = shape(new Random(seed), quarterTurns);
+        return new PlanShape(this, shape.plan, shape.contentSeed, seed, quarterTurns);
     }
 
     static final class PlanShape implements Shape {
@@ -31,12 +37,17 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
         private final Map<Plan.Pos, String> blocks;
         private final Set<Column> columns = new HashSet<>();
         private final int height;
+        private final long contentSeed;
+        /** Damit lässt sich dieselbe Ausführung später wieder herstellen. */
         private final long seed;
+        private final int quarterTurns;
 
-        private PlanShape(PlanBuilding building, Plan plan, long seed) {
+        private PlanShape(PlanBuilding building, Plan plan, long contentSeed, long seed, int quarterTurns) {
             this.building = building;
             this.plan = plan;
+            this.contentSeed = contentSeed;
             this.seed = seed;
+            this.quarterTurns = quarterTurns;
             blocks = plan.blocks();
             int top = 0;
             for (Plan.Pos pos : blocks.keySet()) {
@@ -56,6 +67,18 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
             return height;
         }
 
+        String id() {
+            return building.id();
+        }
+
+        long seed() {
+            return seed;
+        }
+
+        int quarterTurns() {
+            return quarterTurns;
+        }
+
         String title() {
             return building.title();
         }
@@ -72,7 +95,7 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
 
         /** Füllt Kisten, beschriftet Schilder und stellt Figuren auf, sobald die Blöcke stehen. */
         void furnish(Area area, int x, int y, int z) {
-            Random content = new Random(seed);
+            Random content = new Random(contentSeed);
             for (int i = 0; i < plan.loot().size(); i++) {
                 Plan.Pos pos = plan.loot().get(i);
                 Gifts.fill(area, x + pos.x(), y + pos.y(), z + pos.z(), building.id(), i == 0, content);

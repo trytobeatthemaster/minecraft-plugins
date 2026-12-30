@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.UUID;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
@@ -32,6 +31,8 @@ final class Worksites implements Listener {
 
     static final int MOST = 3;
     private static final int AUDIENCE = 100;
+    /** So hoch kann ein Hang über dem Boden liegen, den der Trupp noch abträgt. */
+    private static final int MAX_HILL = 26;
 
     /** Alles, was nötig ist, um denselben Bau noch einmal zu beginnen. */
     private record Order(String id, UUID world, int x, int floor, int z, long seed, int turns) {
@@ -61,7 +62,7 @@ final class Worksites implements Listener {
 
         @Override
         public double standingHeight(double dx, double dz) {
-            for (int y = Builder.DEPTH; y >= -Builder.DEPTH; y--) {
+            for (int y = MAX_HILL; y >= -Builder.DEPTH; y--) {
                 Block block = block(new Pos((int) Math.round(dx), y, (int) Math.round(dz)));
                 if (block.isSolid() && !Area.isVegetation(block.getType())) {
                     return y + 1;
@@ -94,9 +95,9 @@ final class Worksites implements Listener {
         return sites.size() >= MOST;
     }
 
-    /** Der Platz muss geprüft und ringsum angeglichen sein. */
-    void start(PlanBuilding building, World world, int x, int floor, int z, long seed, int turns) {
-        open(new Order(building.id(), world.getUID(), x, floor, z, seed, turns), building, world);
+    /** Der Platz muss geprüft und sein Unterbau fertig sein. */
+    void start(PlanBuilding.PlanShape shape, World world, int x, int floor, int z) {
+        open(new Order(shape.id(), world.getUID(), x, floor, z, shape.seed(), shape.quarterTurns()), shape, world);
         write();
     }
 
@@ -105,9 +106,8 @@ final class Worksites implements Listener {
             && Math.abs(site.spot().x() - x) <= reach + site.extent() && Math.abs(site.spot().z() - z) <= reach + site.extent());
     }
 
-    private void open(Order order, PlanBuilding building, World world) {
-        PlanBuilding.PlanShape shape = building.shape(new Random(order.seed()), order.turns());
-        CrewPlan plan = new CrewPlan(building.title(), shape.blocks(), shape.columns());
+    private void open(Order order, PlanBuilding.PlanShape shape, World world) {
+        CrewPlan plan = new CrewPlan(shape.title(), shape.blocks(), shape.columns());
         Spot spot = new Spot(world, order.x(), order.floor(), order.z());
         keepLoaded(spot, plan.extent(), true);
         sites.add(new Site(order, spot, shape, plan.extent(), new Builder(spot, plan)));
@@ -182,7 +182,7 @@ final class Worksites implements Listener {
                     Order order = Order.parse(line);
                     World world = plugin.getServer().getWorld(order.world());
                     if (world != null && module.building(order.id()) instanceof PlanBuilding building) {
-                        open(order, building, world);
+                        open(order, building.shape(order.seed(), order.turns()), world);
                     } else {
                         waiting.add(order);
                     }
