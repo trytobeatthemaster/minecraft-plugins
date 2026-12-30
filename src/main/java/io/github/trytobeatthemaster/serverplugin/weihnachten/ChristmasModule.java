@@ -44,7 +44,7 @@ public final class ChristmasModule {
             populator = new ChristmasPopulator(spacing,
                 Set.copyOf(config.getStringList("weihnachten.ausgeschlossene-biome")), () -> buildings, finds,
                 plugin.getLogger());
-            worlds().forEach(populator::attach);
+            worlds().forEach(this::attach);
         } else {
             populator = null;
         }
@@ -59,6 +59,13 @@ public final class ChristmasModule {
         if (populator != null) {
             populator.stop();
             plugin.getServer().getWorlds().forEach(populator::detach);
+        }
+    }
+
+    /** Für Welten, die erst nach dem Start dazukommen. */
+    public void attach(World world) {
+        if (populator != null) {
+            populator.attach(world);
         }
     }
 

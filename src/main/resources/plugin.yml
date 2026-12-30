@@ -70,8 +70,36 @@ commands:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
     usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
+  survival:
+    description: In die Survival-Welt wechseln, mit eigenem Inventar
+    usage: /<command>
+  creativ:
+    description: In die Kreativwelt wechseln, mit eigenem Inventar
+    usage: /<command>
+    aliases: [kreativ, creative]
+  time:
+    description: Zeit umstellen, night und day als Kurzform
+    usage: /<command> <night|day|set|add|query>
+  check:
+    description: Eigene Punkte setzen und dorthin teleportieren
+    usage: /<command> [Name]
+    aliases: [punkte, checkpoint]
+  effekt:
+    description: Schneekanone, Drohnenshow, Feuerwerk und andere Effekte starten
+    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|zuender|fluegel|stop]
+    aliases: [effekte, fx, show]
+    permission: effekte.nutzen
 
 permissions:
+  zeit.setzen:
+    description: Darf mit /time night und /time day auch in Survival die Zeit umstellen
+    default: op
+  effekte.nutzen:
+    description: Darf Effekte und Shows starten
+    default: true
+  effekte.stop:
+    description: Beendet mit /effekt stop auch die Shows der anderen
+    default: op
   spiele.hinzufuegen:
     description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen
     default: op

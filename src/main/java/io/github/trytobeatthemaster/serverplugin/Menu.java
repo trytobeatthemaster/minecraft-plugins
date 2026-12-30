@@ -21,6 +21,7 @@ public final class Menu implements InventoryHolder {
 
     private final Inventory inventory;
     private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
+    private final Map<Integer, Consumer<Player>> rightActions = new HashMap<>();
 
     public Menu(Component title, int rows) {
         inventory = Bukkit.createInventory(this, rows * 9, title);
@@ -35,6 +36,13 @@ public final class Menu implements InventoryHolder {
         });
         inventory.setItem(slot, icon);
         actions.put(slot, action);
+    }
+
+    /** Wie oben, aber der Rechtsklick macht etwas anderes. */
+    public void button(int slot, ItemStack icon, Component name, List<Component> lore, boolean active,
+                       Consumer<Player> action, Consumer<Player> rightAction) {
+        button(slot, icon, name, lore, active, action);
+        rightActions.put(slot, rightAction);
     }
 
     public void open(Player player) {
@@ -64,6 +72,9 @@ public final class Menu implements InventoryHolder {
             event.setCancelled(true);
             Consumer<Player> action = event.getClickedInventory() == menu.inventory
                 ? menu.actions.get(event.getSlot()) : null;
+            if (action != null && event.isRightClick()) {
+                action = menu.rightActions.getOrDefault(event.getSlot(), action);
+            }
             if (action != null && event.getWhoClicked() instanceof Player player) {
                 action.accept(player);
             }

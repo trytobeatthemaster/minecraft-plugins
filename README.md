@@ -36,6 +36,43 @@ Abstand, Biome und Häufigkeit stehen in `plugins/ServerPlugin/config.yml` unter
 Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` und eine Zeile in `Designs.java`.
 `DesignsTest` prüft sie dann automatisch mit.
 
+## Survival, Kreativ und Punkte
+
+| Befehl | Zweck |
+| - | - |
+| `/survival` | In die Survival-Welt, das ist die bisherige Welt samt Nether und Ende |
+| `/creativ` | In die Kreativwelt |
+| `/time night`, `/time day` | Nacht oder Tag, in der Kreativwelt für alle, in Survival nur für Admins |
+| `/check` | Menü mit den eigenen Punkten: Linksklick teleportiert, Rechtsklick löscht |
+| `/check <Name>` | Punkt mit diesem Namen setzen. Gibt es ihn schon, geht es direkt dorthin |
+
+Beim ersten Start mit dieser Version kopiert das Plugin die Oberwelt nach `kreativ`, im Hintergrund. Danach verändern
+sich beide unabhängig. Es muss so viel Platz frei sein, wie die Karte groß ist, plus 1 GB. Inventar, Endertruhe, Level,
+Leben, Bett und Position sind je Modus getrennt und liegen in `plugins/ServerPlugin/modus-inventare`. Getauscht wird
+bei jedem Weltwechsel, auch über `/tpa` oder `/check`. In der Kreativwelt sind Portale abgeschaltet.
+
+Schneeballschlacht, Schlittenrennen und Rentierreiten gibt es nur in der Kreativwelt.
+
+## Effekte und Shows
+
+`/effekt` öffnet das Menü. Jede Show startet vor dir in Blickrichtung. Die Welt bleibt dabei unverändert, auch die
+Schneedecke der Kanone ist nur Schein und verschwindet am Ende wieder.
+
+| Befehl | Zweck |
+| - | - |
+| `/effekt kanone` | Schwenkende Schneekanone, die alles beschneit |
+| `/effekt drohnen [Text]` | Drohnenshow, am Ende mit eigenem Text (höchstens 12 Zeichen, `<3` wird ein Herz) |
+| `/effekt feuerwerk` | Feuerwerksshow mit Schneeflocken, Sternen, Herz und Finale |
+| `/effekt silvester` | Countdown aus Drohnen, dann Jahreszahl und Feuerwerk. Null ist gut 14 Sekunden nach dem Start |
+| `/effekt drache`, `wirbel`, `polarlicht`, `fontaenen` | Eisdrache, Schneewirbel, Polarlicht, tanzende Schneefontänen |
+| `/effekt bazooka` | Schneebazooka für die Hand, Rechtsklick schießt |
+| `/effekt zuender` | Zünder: Rechtsklick startet die Show, Schleichen + Rechtsklick wechselt sie |
+| `/effekt fluegel` | Schneeflügel an oder aus |
+| `/effekt stop` | Eigene Shows beenden, Admins beenden alle |
+
+Die Shows gehen auch in Befehlsblöcken, also per Knopf oder Redstone. Sie starten dann über dem Block in die Richtung,
+in die er zeigt. Eine neue Show braucht eine Klasse in `effekte/` und eine Zeile in `Show.java`.
+
 ## KI-Zugang (MCP)
 
 Das Plugin enthält einen MCP-Server. Darüber kann eine KI wie Claude live auf den Minecraft-Server zugreifen.

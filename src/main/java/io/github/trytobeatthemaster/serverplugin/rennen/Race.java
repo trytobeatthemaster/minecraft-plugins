@@ -7,6 +7,7 @@ import io.github.trytobeatthemaster.serverplugin.Menu;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
+import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -72,6 +73,7 @@ abstract class Race<R extends Racer> {
     private final MusicPlayer music;
     private final Records records;
     private Predicate<Player> busyElsewhere = player -> false;
+    private Predicate<Player> mayPlay = player -> true;
     private HomeFlight homeFlight;
     private final Set<UUID> invited = new LinkedHashSet<>();
     private int phaseEnd;
@@ -93,6 +95,11 @@ abstract class Race<R extends Racer> {
     }
 
     /** Wer woanders mitspielt oder angemeldet ist, darf hier nicht beitreten. */
+    /** Wer gerade in der Kreativwelt ist. Nur dort gibt es die Spiele. */
+    void setMayPlay(Predicate<Player> mayPlay) {
+        this.mayPlay = mayPlay;
+    }
+
     void setBusyElsewhere(Predicate<Player> busyElsewhere) {
         this.busyElsewhere = busyElsewhere;
     }
@@ -145,7 +152,7 @@ abstract class Race<R extends Racer> {
 
     /** Ohne laufende Einladung erst die Strecke wählen, sonst direkt mitmachen. */
     void open(Player player) {
-        if (phase == Phase.IDLE && tracks.size() > 1) {
+        if (phase == Phase.IDLE && mayPlay.test(player) && tracks.size() > 1) {
             Menu menu = new Menu(Component.text(title, NamedTextColor.DARK_AQUA), 3);
             for (int i = 0; i < tracks.size(); i++) {
                 Track choice = tracks.get(i);
@@ -172,6 +179,10 @@ abstract class Race<R extends Racer> {
         }
         if (snapshots.exists(player) || busyElsewhere.test(player)) {
             player.sendMessage(info("Du steckst noch in einem anderen Spiel."));
+            return;
+        }
+        if (!mayPlay.test(player)) {
+            player.sendMessage(WorldModule.creativeOnly());
             return;
         }
         if (phase != Phase.IDLE && phase != Phase.INVITE) {
@@ -271,12 +282,15 @@ abstract class Race<R extends Racer> {
     }
 
     private void tickInvite(int remaining) {
-        invited.removeIf(id -> Bukkit.getPlayer(id) == null);
+        invited.removeIf(id -> {
+            Player player = Bukkit.getPlayer(id);
+            return player == null || !mayPlay.test(player);
+        });
         if (invited.isEmpty()) {
             stop();
             return;
         }
-        boolean everyoneIn = invited.size() == Bukkit.getOnlinePlayers().size();
+        boolean everyoneIn = invited.size() == Bukkit.getOnlinePlayers().stream().filter(mayPlay).count();
         if (remaining <= 0 || everyoneIn && tick >= 3 * SECOND) {
             begin();
         } else if (remaining % SECOND == 0) {
