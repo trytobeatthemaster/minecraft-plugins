@@ -23,22 +23,23 @@ import org.bukkit.potion.PotionEffect;
  * Sichert Inventar, Position und Zustand vor der Runde auf die Festplatte.
  * Die Datei bleibt liegen, bis alles zurückgegeben ist. So übersteht das Inventar
  * auch einen Absturz oder Verbindungsabbruch mitten im Spiel.
+ * Alle Minispiele teilen sich diese Sicherungen. Wer eine hat, steckt schon in einem Spiel.
  */
-final class SnapshotStore {
+public final class SnapshotStore {
 
     private final Plugin plugin;
     private final Path folder;
 
-    SnapshotStore(Plugin plugin) {
+    public SnapshotStore(Plugin plugin) {
         this.plugin = plugin;
         this.folder = plugin.getDataFolder().toPath().resolve("schneeball-sicherungen");
     }
 
-    boolean exists(Player player) {
+    public boolean exists(Player player) {
         return Files.exists(file(player));
     }
 
-    boolean save(Player player) {
+    public boolean save(Player player) {
         YamlConfiguration yaml = new YamlConfiguration();
         Location location = player.getLocation();
         yaml.set("world", location.getWorld().getUID().toString());
@@ -72,7 +73,7 @@ final class SnapshotStore {
         }
     }
 
-    void discard(Player player) {
+    public void discard(Player player) {
         try {
             Files.deleteIfExists(file(player));
         } catch (IOException e) {
@@ -81,7 +82,7 @@ final class SnapshotStore {
     }
 
     /** Gibt alles zurück. Bei false bleibt die Sicherung für den nächsten Versuch liegen. */
-    boolean restore(Player player) {
+    public boolean restore(Player player) {
         YamlConfiguration yaml = new YamlConfiguration();
         ItemStack[] items;
         try {

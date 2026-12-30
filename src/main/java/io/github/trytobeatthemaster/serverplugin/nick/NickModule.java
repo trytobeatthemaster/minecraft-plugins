@@ -327,7 +327,7 @@ public final class NickModule implements TabExecutor, Listener {
     }
 
     private static void tellLocked(Player player) {
-        tell(player, "Während der Schneeballschlacht geht das nicht.");
+        tell(player, "Während eines Spiels geht das nicht.");
     }
 
     private static void tell(Player player, String text) {

@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.schneeball;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -29,6 +30,10 @@ public final class SnowballModule implements TabExecutor {
         }
         command.setExecutor(this);
         command.setTabCompleter(this);
+    }
+
+    public void setBusyElsewhere(Predicate<Player> busyElsewhere) {
+        game.setBusyElsewhere(busyElsewhere);
     }
 
     /** Spielt mit oder hat sich gerade angemeldet. */

@@ -47,13 +47,16 @@ final class ChristmasPopulator extends BlockPopulator {
 
     @Override
     public void populate(WorldInfo info, Random unused, int chunkX, int chunkZ, LimitedRegion region) {
-        Grid.Spot spot = new Grid(info.getSeed(), spacing).spotFor(chunkX, chunkZ);
-        if (spot.chunkX() != chunkX || spot.chunkZ() != chunkZ || !running.readLock().tryLock()) {
+        // Zuerst die Sperre: Nach dem Entladen darf hier keine Klasse mehr nachgeladen werden
+        if (!running.readLock().tryLock()) {
             return;
         }
         try {
-            populate(info, spot, new Area(region));
-        } catch (RuntimeException e) {
+            Grid.Spot spot = new Grid(info.getSeed(), spacing).spotFor(chunkX, chunkZ);
+            if (spot.chunkX() == chunkX && spot.chunkZ() == chunkZ) {
+                populate(info, spot, new Area(region));
+            }
+        } catch (RuntimeException | LinkageError e) {
             // Ein Fehler hier darf nie die Weltgenerierung anhalten
             logger.log(Level.WARNING, "Weihnachtsstruktur in Chunk " + chunkX + ", " + chunkZ + " fehlgeschlagen", e);
         } finally {

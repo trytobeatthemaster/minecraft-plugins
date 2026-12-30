@@ -6,12 +6,15 @@ import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
 import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
 import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
+import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
+import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
 import java.io.IOException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -24,6 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
     private SnowballModule snowball;
+    private RaceModule races;
     private McpServer mcpServer;
     private NickModule nick;
     private ChristmasModule christmas;
@@ -35,8 +39,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
         MusicModule music = new MusicModule(this);
         snowball = new SnowballModule(this, music.player());
-        nick = new NickModule(this, snowball::isPlaying);
-        new TeleportModule(this, snowball::isPlaying);
+        races = new RaceModule(this, new SnapshotStore(this), music.player(), snowball::isPlaying);
+        snowball.setBusyElsewhere(races::isPlaying);
+        nick = new NickModule(this, this::isPlaying);
+        new TeleportModule(this, this::isPlaying);
         christmas = new ChristmasModule(this, nick::festiveTexture);
         new StatusCommand(this);
         startMcp();
@@ -52,6 +58,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         Menu.closeAll();
         if (snowball != null) {
             snowball.disable();
+        }
+        if (races != null) {
+            races.disable();
         }
         if (nick != null) {
             nick.disable();
@@ -79,6 +88,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         } catch (IOException | IllegalArgumentException e) {
             getLogger().severe("MCP-Zugang konnte nicht starten: " + e.getMessage());
         }
+    }
+
+    private boolean isPlaying(Player player) {
+        return snowball.isPlaying(player) || races.isPlaying(player);
     }
 
     @EventHandler

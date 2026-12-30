@@ -20,7 +20,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Gegenseitiges Teleportieren auf Anfrage: /tpa, /tphier, /tpja und /tpnein. */
+/** Gegenseitiges Teleportieren auf Anfrage: /tpa, /tphier, /tpja und /tpnein. Mit /tpall holt man alle zu sich. */
 public final class TeleportModule implements TabExecutor, Listener {
 
     private final TeleportRequests requests = new TeleportRequests();
@@ -30,7 +30,7 @@ public final class TeleportModule implements TabExecutor, Listener {
     public TeleportModule(JavaPlugin plugin, Predicate<Player> locked) {
         this.locked = locked;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        for (String name : List.of("tpa", "tphier", "tpja", "tpnein")) {
+        for (String name : List.of("tpa", "tphier", "tpja", "tpnein", "tpall")) {
             var command = plugin.getCommand(name);
             command.setExecutor(this);
             command.setTabCompleter(this);
@@ -56,6 +56,7 @@ public final class TeleportModule implements TabExecutor, Listener {
                 ask(player, args[0], command.getName().equals("tphier"));
             }
             case "tpja" -> answer(player, args, true);
+            case "tpall" -> gather(player);
             default -> answer(player, args, false);
         }
         return true;
@@ -100,6 +101,29 @@ public final class TeleportModule implements TabExecutor, Listener {
             tell(asker, problem);
             return;
         }
+        teleport(traveller, host);
+    }
+
+    /** Holt alle anderen ohne Anfrage her. Wer gerade nicht kann, bleibt, wo er ist. */
+    private void gather(Player host) {
+        int coming = 0;
+        for (Player traveller : List.copyOf(Bukkit.getOnlinePlayers())) {
+            if (traveller.equals(host)) {
+                continue;
+            }
+            String problem = problem(traveller, host);
+            if (problem != null) {
+                tell(host, traveller.getName() + " bleibt da: " + problem);
+                continue;
+            }
+            teleport(traveller, host);
+            tell(traveller, host.getName() + " hat alle zu sich geholt.");
+            coming++;
+        }
+        tell(host, coming == 0 ? "Es kommt niemand." : coming == 1 ? "1 Spieler kommt zu dir." : coming + " Spieler kommen zu dir.");
+    }
+
+    private static void teleport(Player traveller, Player host) {
         Location from = traveller.getLocation();
         traveller.leaveVehicle();
         traveller.teleportAsync(host.getLocation()).thenAccept(done -> {
@@ -116,7 +140,7 @@ public final class TeleportModule implements TabExecutor, Listener {
 
     private String problem(Player traveller, Player host) {
         if (locked.test(traveller) || locked.test(host)) {
-            return "Während der Schneeballschlacht geht das nicht.";
+            return "Während eines Spiels geht das nicht.";
         }
         if (traveller.isDead() || host.isDead()) {
             return "Einer von euch ist gerade tot.";
@@ -139,7 +163,7 @@ public final class TeleportModule implements TabExecutor, Listener {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length != 1) {
+        if (args.length != 1 || command.getName().equals("tpall")) {
             return List.of();
         }
         String typed = args[0].toLowerCase(Locale.ROOT);
