@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.rennen;
 
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
+import io.github.trytobeatthemaster.serverplugin.GameMenu;
+import io.github.trytobeatthemaster.serverplugin.HomeFlight;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import java.util.List;
@@ -21,13 +23,15 @@ public final class RaceModule {
     private final RaceWorld world;
     private final List<Race<?>> races;
 
-    public RaceModule(JavaPlugin plugin, SnapshotStore snapshots, MusicPlayer music, Predicate<Player> playsElsewhere) {
+    public RaceModule(JavaPlugin plugin, SnapshotStore snapshots, MusicPlayer music, Predicate<Player> playsElsewhere,
+                      HomeFlight homeFlight) {
         world = new RaceWorld(plugin);
         Records records = new Records(plugin);
         races = List.of(new SledRace(plugin, world, snapshots, music, records),
             new ReindeerRace(plugin, world, snapshots, music, records));
         plugin.getServer().getPluginManager().registerEvents(new RaceListener(world, races), plugin);
         for (Race<?> race : races) {
+            race.setHomeFlight(homeFlight);
             race.setBusyElsewhere(player -> playsElsewhere.test(player)
                 || races.stream().anyMatch(other -> other != race && other.isPlaying(player)));
             PluginCommand command = plugin.getCommand(race.command);
@@ -43,6 +47,10 @@ public final class RaceModule {
     /** Spielt mit oder hat sich gerade angemeldet. */
     public boolean isPlaying(Player player) {
         return races.stream().anyMatch(race -> race.isPlaying(player));
+    }
+
+    public List<GameMenu.Entry> entries() {
+        return races.stream().flatMap(race -> race.entries().stream()).toList();
     }
 
     public List<AbortCommand.Game> games() {

@@ -9,6 +9,10 @@ commands:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
     aliases: [sp, plugintest]
+  spiel:
+    description: Zeigt alle Spiele und startet eins mit ausgewählten Spielern
+    usage: /<command>
+    aliases: [spiele]
   abbrechen:
     description: Bricht das Spiel ab, bei dem du gerade mitmachst
     usage: /<command>
@@ -64,11 +68,14 @@ commands:
     permission: weihnachtsmarkt.bauen
 
 permissions:
-  weihnachtsmarkt.bauen:
-    description: Darf den Weihnachtsmarkt bauen lassen und wieder abbauen
+  spiele.hinzufuegen:
+    description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen
     default: op
   spiele.abbrechen:
     description: Darf laufende Spiele abbrechen, ohne selbst mitzuspielen
+    default: op
+  weihnachtsmarkt.bauen:
+    description: Darf den Weihnachtsmarkt bauen lassen und wieder abbauen
     default: op
   rennen.play:
     description: Darf Schlittenrennen und Rentierreiten starten und mitspielen
