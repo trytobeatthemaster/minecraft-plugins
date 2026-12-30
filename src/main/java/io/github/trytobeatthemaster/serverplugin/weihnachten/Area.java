@@ -29,6 +29,19 @@ final class Area {
     private final RegionAccessor region;
     private final World world;
     private final Map<Column, Integer> ground = new HashMap<>();
+    private final Map<Column, Terrain> terrain = new HashMap<>();
+
+    /**
+     * Gelände einer Spalte für Orte, die ein Spieler selbst ausgesucht hat.
+     * solid: fester Boden, auch unter Wasser. water: Wasseroberfläche. Beides sonst {@link #NO_GROUND}.
+     * obstacle: Höhe des Blocks, der im Weg ist, wenn es keinen festen Boden gibt.
+     */
+    record Terrain(int solid, int water, int obstacle) {
+
+        int level() {
+            return water == NO_GROUND ? solid : water;
+        }
+    }
 
     Area(LimitedRegion region) {
         this.region = region;
@@ -112,6 +125,44 @@ final class Area {
             return isEarth(material) ? y : NO_GROUND;
         }
         return NO_GROUND;
+    }
+
+    Terrain terrain(int x, int z) {
+        return terrain.computeIfAbsent(new Column(x, z), column -> findTerrain(x, z));
+    }
+
+    private Terrain findTerrain(int x, int z) {
+        int water = NO_GROUND;
+        for (int y = surface(x, z); y >= world.getMinHeight(); y--) {
+            Material material = get(x, y, z);
+            if (isWater(material)) {
+                water = Math.max(water, y);
+            } else if (!isRemovable(material)) {
+                return isRock(material) ? new Terrain(y, water, NO_GROUND) : new Terrain(NO_GROUND, water, y);
+            }
+        }
+        return new Terrain(NO_GROUND, water, NO_GROUND);
+    }
+
+    static boolean isWater(Material material) {
+        String name = material.name();
+        return name.contains("CORAL") || switch (name) {
+            case "WATER", "BUBBLE_COLUMN", "ICE", "FROSTED_ICE", "SEAGRASS", "TALL_SEAGRASS", "KELP", "KELP_PLANT",
+                "SEA_PICKLE" -> true;
+            default -> false;
+        };
+    }
+
+    /** Pflanzen, aber keine entrindeten Stämme: Die hat immer jemand gebaut. */
+    static boolean isRemovable(Material material) {
+        return material == Material.LILY_PAD || isVegetation(material) && !material.name().startsWith("STRIPPED_");
+    }
+
+    static boolean isRock(Material material) {
+        return isEarth(material) || switch (material.name()) {
+            case "SMOOTH_BASALT", "MAGMA_BLOCK", "BLUE_ICE", "INFESTED_STONE", "INFESTED_DEEPSLATE" -> true;
+            default -> false;
+        };
     }
 
     /** Darf für ein Bauwerk weg. Alles, was hier fehlt, gilt als gebaut und bleibt unberührt. */

@@ -1,0 +1,238 @@
+package io.github.trytobeatthemaster.serverplugin.weihnachten;
+
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Ground;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** Strukturen, die gerade von Villagern gebaut werden. Geht nach Neuladen und Neustart weiter. */
+final class Worksites implements Listener {
+
+    static final int MOST = 3;
+    private static final int AUDIENCE = 100;
+    /** So hoch kann ein Hang über dem Boden liegen, den der Trupp noch abträgt. */
+    private static final int MAX_HILL = 26;
+
+    /** Alles, was nötig ist, um denselben Bau noch einmal zu beginnen. */
+    private record Order(String id, UUID world, int x, int floor, int z, long seed, int turns) {
+
+        String line() {
+            return id + ";" + world + ";" + x + ";" + floor + ";" + z + ";" + seed + ";" + turns;
+        }
+
+        static Order parse(String line) {
+            String[] part = line.split(";");
+            return new Order(part[0], UUID.fromString(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3]),
+                Integer.parseInt(part[4]), Long.parseLong(part[5]), Integer.parseInt(part[6]));
+        }
+    }
+
+    private record Spot(World world, int x, int floor, int z) implements Ground {
+
+        @Override
+        public Block block(Pos pos) {
+            return world.getBlockAt(x + pos.x(), floor + pos.y(), z + pos.z());
+        }
+
+        @Override
+        public Location at(double dx, double dy, double dz, float yaw) {
+            return new Location(world, x + 0.5 + dx, floor + dy, z + 0.5 + dz, yaw, 0);
+        }
+
+        @Override
+        public double standingHeight(double dx, double dz) {
+            for (int y = MAX_HILL; y >= -Builder.DEPTH; y--) {
+                Block block = block(new Pos((int) Math.round(dx), y, (int) Math.round(dz)));
+                if (block.isSolid() && !Area.isVegetation(block.getType())) {
+                    return y + 1;
+                }
+            }
+            return 1;
+        }
+    }
+
+    private record Site(Order order, Spot spot, PlanBuilding.PlanShape shape, int extent, Builder builder) {
+    }
+
+    private final JavaPlugin plugin;
+    private final ChristmasModule module;
+    private final Path file;
+    private final List<Site> sites = new ArrayList<>();
+    /** Aufträge, die gerade nicht laufen können, etwa weil ihre Welt fehlt. */
+    private final List<Order> waiting = new ArrayList<>();
+
+    Worksites(JavaPlugin plugin, ChristmasModule module, Path file) {
+        this.plugin = plugin;
+        this.module = module;
+        this.file = file;
+        resume();
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+    }
+
+    boolean isFull() {
+        return sites.size() >= MOST;
+    }
+
+    /** Der Platz muss geprüft und sein Unterbau fertig sein. */
+    void start(PlanBuilding.PlanShape shape, World world, int x, int floor, int z) {
+        open(new Order(shape.id(), world.getUID(), x, floor, z, shape.seed(), shape.quarterTurns()), shape, world);
+        write();
+    }
+
+    boolean overlaps(World world, int x, int z, int reach) {
+        return sites.stream().anyMatch(site -> site.spot().world().equals(world)
+            && Math.abs(site.spot().x() - x) <= reach + site.extent() && Math.abs(site.spot().z() - z) <= reach + site.extent());
+    }
+
+    private void open(Order order, PlanBuilding.PlanShape shape, World world) {
+        CrewPlan plan = new CrewPlan(shape.title(), shape.blocks(), shape.columns());
+        Spot spot = new Spot(world, order.x(), order.floor(), order.z());
+        keepLoaded(spot, plan.extent(), true);
+        sites.add(new Site(order, spot, shape, plan.extent(), new Builder(spot, plan)));
+    }
+
+    private void tick() {
+        for (Site site : List.copyOf(sites)) {
+            boolean done;
+            try {
+                done = site.builder().tick();
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.SEVERE, "Bau von " + site.order().id() + " abgebrochen", e);
+                sites.remove(site);
+                close(site);
+                write();
+                continue;
+            }
+            if (done) {
+                sites.remove(site);
+                // Erst austragen, damit nach einem Absturz nichts doppelt eingerichtet wird
+                write();
+                close(site);
+                Spot spot = site.spot();
+                site.shape().furnish(new Area(spot.world()), spot.x(), spot.floor(), spot.z());
+                for (Player player : spot.world().getPlayers()) {
+                    if (player.getLocation().distance(spot.center()) < AUDIENCE) {
+                        player.sendMessage(Component.text(site.shape().title() + " ist fertig!", NamedTextColor.GREEN));
+                    }
+                }
+            }
+        }
+    }
+
+    private void close(Site site) {
+        site.builder().release().forEach(Figure::remove);
+        keepLoaded(site.spot(), site.extent(), false);
+    }
+
+    /** Villager und Anzeigen wegnehmen, der Rohbau bleibt für das nächste Mal. */
+    void disable() {
+        sites.forEach(this::close);
+        sites.clear();
+    }
+
+    private void keepLoaded(Spot spot, int extent, boolean loaded) {
+        for (int x = spot.x() - extent >> 4; x <= spot.x() + extent >> 4; x++) {
+            for (int z = spot.z() - extent >> 4; z <= spot.z() + extent >> 4; z++) {
+                if (loaded) {
+                    spot.world().addPluginChunkTicket(x, z, plugin);
+                } else if (!isNeeded(spot.world(), x, z)) {
+                    spot.world().removePluginChunkTicket(x, z, plugin);
+                }
+            }
+        }
+    }
+
+    private boolean isNeeded(World world, int chunkX, int chunkZ) {
+        return sites.stream().anyMatch(site -> site.spot().world().equals(world)
+            && chunkX >= site.spot().x() - site.extent() >> 4 && chunkX <= site.spot().x() + site.extent() >> 4
+            && chunkZ >= site.spot().z() - site.extent() >> 4 && chunkZ <= site.spot().z() + site.extent() >> 4);
+    }
+
+    // ------------------------------------------------------------- Speichern
+
+    private void resume() {
+        if (!Files.exists(file)) {
+            return;
+        }
+        try {
+            for (String line : Files.readAllLines(file)) {
+                try {
+                    Order order = Order.parse(line);
+                    World world = plugin.getServer().getWorld(order.world());
+                    if (world != null && module.building(order.id()) instanceof PlanBuilding building) {
+                        open(order, building.shape(order.seed(), order.turns()), world);
+                    } else {
+                        waiting.add(order);
+                    }
+                } catch (RuntimeException e) {
+                    plugin.getLogger().log(Level.WARNING, "Baustelle nicht lesbar: " + line, e);
+                }
+            }
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Baustellen nicht lesbar", e);
+        }
+    }
+
+    private void write() {
+        List<String> lines = new ArrayList<>(waiting.stream().map(Order::line).toList());
+        sites.forEach(site -> lines.add(site.order().line()));
+        try {
+            Files.createDirectories(file.getParent());
+            Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+            Files.write(temp, lines);
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Baustellen nicht gespeichert", e);
+        }
+    }
+
+    // ------------------------------------------------------- Bauleute schützen
+
+    private boolean isWorker(Entity entity) {
+        return sites.stream().anyMatch(site -> site.builder().employs(entity));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onClick(PlayerInteractEntityEvent event) {
+        if (isWorker(event.getRightClicked())) {
+            event.setCancelled(true);
+            event.getPlayer().sendActionBar(Component.text("Keine Zeit, hier wird gebaut!", NamedTextColor.GOLD));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (isWorker(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetEvent event) {
+        if (event.getTarget() != null && isWorker(event.getTarget())) {
+            event.setCancelled(true);
+        }
+    }
+}

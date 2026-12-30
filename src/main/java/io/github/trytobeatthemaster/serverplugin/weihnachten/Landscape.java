@@ -171,7 +171,8 @@ final class Landscape {
                     continue;
                 }
                 Biome biome = Registry.BIOME.get(NamespacedKey.minecraft(zone.biome()));
-                for (int y = area.surface(x + 2, z + 2) - BIOME_DEPTH; y < area.top(); y += 4) {
+                int from = Math.max(area.world().getMinHeight(), area.surface(x + 2, z + 2) - BIOME_DEPTH);
+                for (int y = from; y < area.top(); y += 4) {
                     area.region().setBiome(x, y, z, biome);
                 }
             }

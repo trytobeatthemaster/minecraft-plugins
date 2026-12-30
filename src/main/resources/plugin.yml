@@ -68,7 +68,7 @@ commands:
     permission: weihnachtsmarkt.bauen
   weihnacht:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
-    usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
+    usage: /<command> [liste|finde|bau|sofort|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
   kreatur:
     description: Weihnachts-Mobs erzeugen, Lichterfest und Geschenkeraub starten
