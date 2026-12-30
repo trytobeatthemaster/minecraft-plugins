@@ -1,7 +1,7 @@
-package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
+package io.github.trytobeatthemaster.serverplugin.bautrupp;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Part;
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Part;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -36,12 +36,12 @@ import org.joml.Vector3f;
  * Der Bautrupp: räumt den Platz, pflastert ihn und baut dann alle Abschnitte gleichzeitig auf.
  * Was schon steht, wird übersprungen, deshalb geht es nach einem Neustart einfach weiter.
  */
-final class Builder {
+public final class Builder {
 
-    private static final int CREW = 14;
+    /** So tief wird unter dem Boden aufgefüllt. */
+    public static final int DEPTH = 8;
     private static final int CLEAR_TICKS = 260;
     private static final int PAVE_TICKS = 460;
-    private static final int PARTS_TICKS = 1900;
     private static final int THROW_PAUSE = 8;
     private static final int FLIGHT_TICKS = 9;
     /** Anteile der Phasen am Fortschritt, entsprechend ihrer Dauer. */
@@ -102,8 +102,10 @@ final class Builder {
         }
     }
 
-    private final Site site;
-    private final MarketPlan plan;
+    private final Ground site;
+    private final BuildPlan plan;
+    private final int extent;
+    private final int size;
     private final Deque<Work> clearing = new ArrayDeque<>();
     private final Deque<Work> paving = new ArrayDeque<>();
     private final List<Job> jobs = new ArrayList<>();
@@ -117,9 +119,11 @@ final class Builder {
     private int tick;
     private double reach;
 
-    Builder(Site site, MarketPlan plan) {
+    public Builder(Ground site, BuildPlan plan) {
         this.site = site;
         this.plan = plan;
+        extent = plan.extent();
+        size = plan.crew();
         planGround();
         int work = 0;
         for (Part part : plan.parts()) {
@@ -133,7 +137,7 @@ final class Builder {
         clearTotal = clearing.size();
         paveTotal = paving.size();
         // Etwa ein Drittel der Zeit geht fürs Laufen drauf
-        batch = Math.max(1, (int) Math.ceil(work / (PARTS_TICKS / (double) THROW_PAUSE * CREW * 0.67)));
+        batch = Math.max(1, (int) Math.ceil(work / (plan.duration() / (double) THROW_PAUSE * size * 0.67)));
     }
 
     private void addIfMissing(List<Work> target, Pos pos, String state) {
@@ -148,9 +152,9 @@ final class Builder {
         BlockData air = Material.AIR.createBlockData();
         BlockData fill = Material.STONE.createBlockData();
         List<Work> pavingWork = new ArrayList<>();
-        for (int i = 0; i < (2 * MarketPlan.EXTENT + 1) * (2 * MarketPlan.EXTENT + 1); i++) {
-            int x = i % (2 * MarketPlan.EXTENT + 1) - MarketPlan.EXTENT;
-            int z = i / (2 * MarketPlan.EXTENT + 1) - MarketPlan.EXTENT;
+        for (int i = 0; i < (2 * extent + 1) * (2 * extent + 1); i++) {
+            int x = i % (2 * extent + 1) - extent;
+            int z = i / (2 * extent + 1) - extent;
             if (!plan.usesColumn(x, z)) {
                 continue;
             }
@@ -166,7 +170,7 @@ final class Builder {
                     clearing.add(new Work(pos, air));
                 }
             }
-            for (int y = -Site.DEPTH; y < 0; y++) {
+            for (int y = -DEPTH; y < 0; y++) {
                 Pos pos = new Pos(x, y, z);
                 if (!site.block(pos).getType().isSolid()) {
                     clearing.add(new Work(pos, fill));
@@ -190,7 +194,7 @@ final class Builder {
     // -------------------------------------------------------------------- Ablauf
 
     /** Baut einen Tick lang weiter. Liefert true, sobald alles steht. */
-    boolean tick() {
+    public boolean tick() {
         if (crew.isEmpty()) {
             arrive();
         }
@@ -224,15 +228,15 @@ final class Builder {
         return phase == Phase.DONE;
     }
 
-    /** Der Trupp kommt durchs Nordtor. */
+    /** Der Trupp erscheint in der Mitte. */
     private void arrive() {
-        for (Entity entity : site.world().getNearbyEntities(site.center(), MarketPlan.EXTENT + 1, 12, MarketPlan.EXTENT + 1)) {
+        for (Entity entity : site.world().getNearbyEntities(site.center(), extent + 1, 12, extent + 1)) {
             if (entity instanceof Mob mob && mob.isPersistent()) {
                 evacuate(mob);
             }
         }
-        for (int i = 0; i < CREW; i++) {
-            double angle = 2 * Math.PI * i / CREW;
+        for (int i = 0; i < size; i++) {
+            double angle = 2 * Math.PI * i / size;
             double x = Math.cos(angle) * 4;
             double z = Math.sin(angle) * 4;
             Figure figure = Figure.villager(site, x, site.standingHeight(x, z), z, 0, false, 1,
@@ -247,7 +251,7 @@ final class Builder {
         Location center = site.center();
         double dx = mob.getX() - center.getX();
         double dz = mob.getZ() - center.getZ();
-        double scale = (MarketPlan.EXTENT + 3) / Math.max(1, Math.max(Math.abs(dx), Math.abs(dz)));
+        double scale = (extent + 3) / Math.max(1, Math.max(Math.abs(dx), Math.abs(dz)));
         int x = (int) Math.floor(center.getX() + dx * scale);
         int z = (int) Math.floor(center.getZ() + dz * scale);
         mob.teleport(new Location(site.world(), x + 0.5, site.world().getHighestBlockYAt(x, z) + 1, z + 0.5));
@@ -274,8 +278,8 @@ final class Builder {
             Figure figure = crew.get(i).figure;
             double angle = 2 * Math.PI * i / crew.size() + tick * 0.012;
             double radius = Math.max(3, reach - 1.5);
-            double x = Math.clamp(Math.cos(angle) * radius, -MarketPlan.EXTENT + 1, MarketPlan.EXTENT - 1);
-            double z = Math.clamp(Math.sin(angle) * radius, -MarketPlan.EXTENT + 1, MarketPlan.EXTENT - 1);
+            double x = Math.clamp(Math.cos(angle) * radius, -extent + 1, extent - 1);
+            double z = Math.clamp(Math.sin(angle) * radius, -extent + 1, extent - 1);
             figure.glide(x, z, 0.35, site.standingHeight(figure.x(), figure.z()));
             if (ThreadLocalRandom.current().nextInt(25) == 0) {
                 figure.hop();
@@ -433,13 +437,14 @@ final class Builder {
     private void set(Work work) {
         Block block = site.block(work.pos());
         block.setBlockData(work.data(), false);
+        site.placed(work.pos(), work.data());
         if (work.data().getMaterial().isSolid()) {
             liftPlayers(site, block);
         }
     }
 
     /** Wer gerade dort steht, wo ein Block hinkommt, landet obendrauf statt darin. */
-    static void liftPlayers(Site site, Block block) {
+    public static void liftPlayers(Ground site, Block block) {
         for (Player player : site.world().getPlayers()) {
             if (Math.abs(player.getX() - block.getX() - 0.5) < 0.8 && Math.abs(player.getZ() - block.getZ() - 0.5) < 0.8
                 && player.getY() < block.getY() + 1 && player.getY() + player.getHeight() > block.getY()) {
@@ -455,7 +460,7 @@ final class Builder {
 
     // ---------------------------------------------------------------- Fortschritt
 
-    double progress() {
+    public double progress() {
         double cleared = clearTotal == 0 ? 1 : 1 - clearing.size() / (double) clearTotal;
         double paved = paveTotal == 0 ? 1 : 1 - paving.size() / (double) paveTotal;
         int landed = 0;
@@ -464,15 +469,15 @@ final class Builder {
             landed += job.landed;
             total += job.total;
         }
-        return cleared * CLEAR_SHARE + paved * PAVE_SHARE + (1 - CLEAR_SHARE - PAVE_SHARE) * landed / total;
+        return cleared * CLEAR_SHARE + paved * PAVE_SHARE + (1 - CLEAR_SHARE - PAVE_SHARE) * landed / Math.max(1, total);
     }
 
-    boolean employs(Entity entity) {
+    public boolean employs(Entity entity) {
         return crew.stream().anyMatch(worker -> worker.figure.body().equals(entity));
     }
 
     /** Woran gerade gearbeitet wird. */
-    String activity() {
+    public String activity() {
         return switch (phase) {
             case CLEAR -> "Der Platz wird vorbereitet";
             case PAVE -> "Das Pflaster wird verlegt";
@@ -523,7 +528,7 @@ final class Builder {
         });
     }
 
-    static Component bar(double share) {
+    public static Component bar(double share) {
         int full = (int) Math.floor(share * BAR_LENGTH);
         return Component.text("█".repeat(full), NamedTextColor.GREEN)
             .append(Component.text("█".repeat(BAR_LENGTH - full), NamedTextColor.DARK_GRAY))
@@ -533,7 +538,7 @@ final class Builder {
     // --------------------------------------------------------------------- Ende
 
     /** Setzt alles Fehlende auf einmal. */
-    void finish() {
+    public void finish() {
         flights.forEach(this::land);
         flights.clear();
         clearing.forEach(this::set);
@@ -548,8 +553,8 @@ final class Builder {
         phase = Phase.DONE;
     }
 
-    /** Räumt Anzeigen weg und übergibt die Villager, die dann über den Markt bummeln. */
-    List<Figure> release() {
+    /** Räumt Anzeigen weg und übergibt die Villager. */
+    public List<Figure> release() {
         List<Figure> figures = new ArrayList<>();
         for (Worker worker : crew) {
             var equipment = worker.figure.body().getEquipment();

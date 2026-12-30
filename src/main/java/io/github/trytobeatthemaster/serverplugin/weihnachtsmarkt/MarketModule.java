@@ -1,5 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;

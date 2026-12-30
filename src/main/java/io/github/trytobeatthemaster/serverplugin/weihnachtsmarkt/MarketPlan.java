@@ -1,7 +1,10 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Part;
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Part;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Routes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -13,7 +16,7 @@ import java.util.Map;
  * In der Mitte der große Baum, darum acht Buden, in den Ecken Karussell, Eisbahn, Krippe und Pyramide,
  * an den Achsen zwei Tore, die Bühne und das Haus des Weihnachtsmanns.
  */
-final class MarketPlan {
+final class MarketPlan implements BuildPlan {
 
     /** Alles liegt waagerecht innerhalb dieses Abstands zur Mitte. */
     static final int EXTENT = 24;
@@ -61,15 +64,22 @@ final class MarketPlan {
         lights();
         fence();
         plan.connectNeighbours();
-        routes = new Routes(this::isWalkable, EXTENT);
+        routes = new Routes(this::isWalkable, EXTENT, new Pos(0, 1, -8));
     }
 
-    List<Part> parts() {
+    @Override
+    public int extent() {
+        return EXTENT;
+    }
+
+    @Override
+    public List<Part> parts() {
         return plan.parts();
     }
 
     /** Das Pflaster, von der Mitte nach außen. */
-    List<Map.Entry<Pos, String>> floorOrder() {
+    @Override
+    public List<Map.Entry<Pos, String>> floorOrder() {
         return floor.entrySet().stream().sorted(Comparator.comparingDouble(
             entry -> Math.hypot(entry.getKey().x(), entry.getKey().z()))).toList();
     }
@@ -82,11 +92,13 @@ final class MarketPlan {
         return stalls;
     }
 
-    Routes routes() {
+    @Override
+    public Routes routes() {
         return routes;
     }
 
-    String blockAt(Pos pos) {
+    @Override
+    public String blockAt(Pos pos) {
         String state = plan.get(pos);
         return state != null ? state : floor.get(pos);
     }
@@ -98,7 +110,8 @@ final class MarketPlan {
     }
 
     /** Gehört die Spalte zum Platz? Einzelne Bauwerke ragen etwas über die abgeschrägten Ecken hinaus. */
-    boolean usesColumn(int x, int z) {
+    @Override
+    public boolean usesColumn(int x, int z) {
         if (inside(x, z)) {
             return true;
         }
