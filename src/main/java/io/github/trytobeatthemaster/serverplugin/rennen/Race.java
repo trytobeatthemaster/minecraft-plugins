@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.rennen;
 
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
+import io.github.trytobeatthemaster.serverplugin.GameMenu;
+import io.github.trytobeatthemaster.serverplugin.HomeFlight;
 import io.github.trytobeatthemaster.serverplugin.Menu;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.logging.Level;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -69,6 +72,7 @@ abstract class Race<R extends Racer> {
     private final MusicPlayer music;
     private final Records records;
     private Predicate<Player> busyElsewhere = player -> false;
+    private HomeFlight homeFlight;
     private final Set<UUID> invited = new LinkedHashSet<>();
     private int phaseEnd;
     private BukkitTask task;
@@ -91,6 +95,10 @@ abstract class Race<R extends Racer> {
     /** Wer woanders mitspielt oder angemeldet ist, darf hier nicht beitreten. */
     void setBusyElsewhere(Predicate<Player> busyElsewhere) {
         this.busyElsewhere = busyElsewhere;
+    }
+
+    void setHomeFlight(HomeFlight homeFlight) {
+        this.homeFlight = homeFlight;
     }
 
     // ----------------------------------------------------- Eigenheiten der Spiele
@@ -139,10 +147,9 @@ abstract class Race<R extends Racer> {
     void open(Player player) {
         if (phase == Phase.IDLE && tracks.size() > 1) {
             Menu menu = new Menu(Component.text(title, NamedTextColor.DARK_AQUA), 3);
-            Material[] icons = {Material.CANDLE, Material.BLUE_ICE, Material.SPRUCE_SAPLING};
             for (int i = 0; i < tracks.size(); i++) {
                 Track choice = tracks.get(i);
-                menu.button(11 + i * 4, new ItemStack(icons[i % icons.length]),
+                menu.button(11 + i * 4, new ItemStack(icon(i)),
                     Component.text(choice.title, NamedTextColor.GOLD), List.of(
                         Component.text(choice.blurb, NamedTextColor.GRAY),
                         Component.text(choice.laps + " Runden", NamedTextColor.GRAY),
@@ -205,10 +212,42 @@ abstract class Race<R extends Racer> {
         Bukkit.broadcast(info(player.getName() + " ist dabei (" + invited.size() + ")"));
     }
 
+    private Material icon(int number) {
+        return tracks.size() == 1 ? Material.SPRUCE_SAPLING : number == 0 ? Material.CANDLE : Material.BLUE_ICE;
+    }
+
+    /** Für das Menü /spiel: ein Eintrag je Strecke. */
+    List<GameMenu.Entry> entries() {
+        List<GameMenu.Entry> entries = new ArrayList<>();
+        for (int i = 0; i < tracks.size(); i++) {
+            Track choice = tracks.get(i);
+            entries.add(new GameMenu.Entry(title + ": " + choice.title, choice.blurb, icon(i), "rennen.play",
+                "/" + command + " verlassen", () -> problem(choice), this::isPlaying, player -> join(player, choice),
+                players -> startWith(players, choice)));
+        }
+        return entries;
+    }
+
+    /** Warum auf dieser Strecke gerade niemand starten kann, sonst null. */
+    private String problem(Track wanted) {
+        if (phase == Phase.IDLE) {
+            return raceWorld.isReady(wanted) ? null : "Die Strecke wird gerade noch gebaut.";
+        }
+        return phase == Phase.INVITE && track == wanted ? null : "Hier läuft gerade ein Rennen.";
+    }
+
+    /** Nimmt alle ohne Nachfrage auf und startet in wenigen Sekunden. */
+    private void startWith(List<Player> players, Track wanted) {
+        players.forEach(player -> join(player, wanted));
+        if (phase == Phase.INVITE) {
+            phaseEnd = Math.min(phaseEnd, tick + 3 * SECOND);
+        }
+    }
+
     void leave(Player player) {
         R racer = find(player);
         if (racer != null) {
-            release(racer);
+            release(racer, true);
             player.sendMessage(info("Du hast das Rennen verlassen."));
         } else if (invited.remove(player.getUniqueId())) {
             player.sendMessage(info("Du bist nicht mehr dabei."));
@@ -347,7 +386,7 @@ abstract class Race<R extends Racer> {
         raceTicks++;
         for (R racer : List.copyOf(racers)) {
             if (racer.isHuman() && !racer.player.getWorld().equals(raceWorld.world())) {
-                release(racer); // hat sich wegteleportiert
+                release(racer, false); // hat sich wegteleportiert
             } else {
                 tickRacer(racer);
                 if (phase == Phase.RUNNING) {
@@ -454,7 +493,7 @@ abstract class Race<R extends Racer> {
         }
         for (R racer : List.copyOf(racers)) {
             if (racer.isHuman() && !racer.player.getWorld().equals(raceWorld.world())) {
-                release(racer);
+                release(racer, false);
             } else if (phase == Phase.CEREMONY) {
                 tickRacer(racer);
             }
@@ -477,15 +516,20 @@ abstract class Race<R extends Racer> {
         task.cancel();
         invited.clear();
         for (R racer : List.copyOf(racers)) {
-            release(racer);
+            try {
+                release(racer, true);
+            } catch (RuntimeException e) {
+                // Ein Fehler bei einem Spieler darf die anderen nicht festhalten
+                plugin.getLogger().log(Level.SEVERE, "Rückkehr von " + racer.name + " fehlgeschlagen", e);
+            }
         }
         props.forEach(Entity::remove);
         props.clear();
         raceWorld.keepLoaded(track, false);
     }
 
-    /** Nimmt jemanden aus dem Rennen und gibt ihm alles zurück. */
-    void release(R racer) {
+    /** Nimmt jemanden aus dem Rennen und gibt ihm alles zurück, mit Rückflug oder sofort. */
+    void release(R racer, boolean fly) {
         if (!forget(racer)) {
             return;
         }
@@ -494,7 +538,9 @@ abstract class Race<R extends Racer> {
             player.hideBossBar(racer.bar);
             player.setScoreboard(racer.previousBoard);
             music.setFast(player, false);
-            if (!snapshots.restore(player)) {
+            if (fly) {
+                homeFlight.start(player);
+            } else if (!snapshots.restore(player)) {
                 player.sendMessage(info("Rückkehr hat nicht geklappt. Verbinde dich neu, dein Inventar ist gesichert."));
             }
         }

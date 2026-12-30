@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.rennen;
 
+import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
@@ -35,7 +36,7 @@ import org.bukkit.scheduler.BukkitTask;
  */
 final class RaceWorld {
 
-    private static final String NAME = "winterrennen";
+    private static final String NAME = SnapshotStore.GAME_WORLD;
     /** Erhöhen, wenn sich Strecken oder Landschaft ändern. Dann wird neu gebaut. */
     private static final int BUILD_VERSION = 1;
     private static final int UNFINISHED = -1;

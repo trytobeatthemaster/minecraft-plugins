@@ -1,10 +1,13 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
+import io.github.trytobeatthemaster.serverplugin.GameMenu;
+import io.github.trytobeatthemaster.serverplugin.HomeFlight;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -19,11 +22,11 @@ public final class SnowballModule implements TabExecutor {
 
     private final SnowballGame game;
 
-    public SnowballModule(JavaPlugin plugin, MusicPlayer music) {
+    public SnowballModule(JavaPlugin plugin, MusicPlayer music, HomeFlight homeFlight) {
         Arena arena = new Arena(plugin);
         arena.removeLeftovers();
         SnapshotStore snapshots = new SnapshotStore(plugin);
-        game = new SnowballGame(plugin, arena, snapshots, music);
+        game = new SnowballGame(plugin, arena, snapshots, music, homeFlight);
         plugin.getServer().getPluginManager().registerEvents(new SnowballListener(game, arena, snapshots), plugin);
         PluginCommand command = plugin.getCommand("schneeball");
         if (command == null) {
@@ -31,6 +34,11 @@ public final class SnowballModule implements TabExecutor {
         }
         command.setExecutor(this);
         command.setTabCompleter(this);
+    }
+
+    public GameMenu.Entry entry() {
+        return new GameMenu.Entry("Schneeballschlacht", "Mit Bogen, Flinte und 5 Leben auf der Schneeinsel",
+            Material.SNOWBALL, "schneeball.play", "/sb verlassen", game::problem, game::isPlaying, game::join, game::startWith);
     }
 
     public AbortCommand.Game game() {

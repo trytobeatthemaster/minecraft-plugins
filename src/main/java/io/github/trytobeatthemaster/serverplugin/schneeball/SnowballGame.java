@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
+import io.github.trytobeatthemaster.serverplugin.HomeFlight;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
@@ -16,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
+import java.util.logging.Level;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -120,6 +122,7 @@ final class SnowballGame {
     private final Arena arena;
     private final SnapshotStore snapshots;
     private final MusicPlayer music;
+    private final HomeFlight homeFlight;
     private final NamespacedKey giftKey;
     private final NamespacedKey avalancheKey;
     private final NamespacedKey volleyKey;
@@ -143,11 +146,12 @@ final class SnowballGame {
     private Vector wind = new Vector();
     private boolean spawningExtraBalls;
 
-    SnowballGame(Plugin plugin, Arena arena, SnapshotStore snapshots, MusicPlayer music) {
+    SnowballGame(Plugin plugin, Arena arena, SnapshotStore snapshots, MusicPlayer music, HomeFlight homeFlight) {
         this.plugin = plugin;
         this.arena = arena;
         this.snapshots = snapshots;
         this.music = music;
+        this.homeFlight = homeFlight;
         this.giftKey = new NamespacedKey(plugin, "geschenk");
         this.avalancheKey = new NamespacedKey(plugin, "lawine");
         this.volleyKey = new NamespacedKey(plugin, "salve");
@@ -210,11 +214,24 @@ final class SnowballGame {
         Bukkit.broadcast(info(player.getName() + " ist dabei (" + invited.size() + ")"));
     }
 
+    /** Warum gerade niemand mitmachen kann, sonst null. */
+    String problem() {
+        return phase == Phase.IDLE || phase == Phase.INVITE ? null : "Hier läuft gerade eine Runde.";
+    }
+
+    /** Nimmt alle ohne Nachfrage auf und startet in wenigen Sekunden. */
+    void startWith(List<Player> players) {
+        players.forEach(this::join);
+        if (phase == Phase.INVITE) {
+            phaseEnd = Math.min(phaseEnd, tick + 3 * SECOND);
+        }
+    }
+
     void leave(Player player) {
         if (invited.remove(player.getUniqueId())) {
             player.sendMessage(info("Du bist nicht mehr dabei."));
         } else if (fighters.containsKey(player.getUniqueId())) {
-            release(player);
+            sendHome(player);
             player.sendMessage(info("Du hast die Schneeballschlacht verlassen."));
         } else {
             player.sendMessage(info("Du spielst gerade nicht mit."));
@@ -558,7 +575,12 @@ final class SnowballGame {
         phase = Phase.IDLE;
         invited.clear();
         for (Player player : players()) {
-            release(player);
+            try {
+                sendHome(player);
+            } catch (RuntimeException e) {
+                // Ein Fehler bei einem Spieler darf die anderen nicht festhalten
+                plugin.getLogger().log(Level.SEVERE, "Rückkehr von " + player.getName() + " fehlgeschlagen", e);
+            }
         }
         clearProps();
         arena.remove();
@@ -570,20 +592,31 @@ final class SnowballGame {
         target = null;
     }
 
-    /** Nimmt einen Spieler aus der Runde und gibt ihm alles zurück. */
+    /** Nimmt einen Spieler aus der Runde und gibt ihm sofort alles zurück. */
     void release(Player player) {
+        if (takeOut(player) && !snapshots.restore(player)) {
+            player.sendMessage(info("Rückkehr hat nicht geklappt. Verbinde dich neu, dein Inventar ist gesichert."));
+        }
+    }
+
+    /** Wie release, aber mit Rückflug. */
+    private void sendHome(Player player) {
+        if (takeOut(player)) {
+            homeFlight.start(player);
+        }
+    }
+
+    private boolean takeOut(Player player) {
         Fighter fighter = forget(player);
         if (fighter == null) {
-            return;
+            return false;
         }
         player.hideBossBar(bossBar);
         player.setScoreboard(fighter.previousBoard);
         player.resetPlayerTime();
         resetCooldowns(player);
         music.setFast(player, false);
-        if (!snapshots.restore(player)) {
-            player.sendMessage(info("Rückkehr hat nicht geklappt. Verbinde dich neu, dein Inventar ist gesichert."));
-        }
+        return true;
     }
 
     /** Beim Verbindungsabbruch: Das Inventar kommt beim nächsten Beitritt aus der Sicherung zurück. */

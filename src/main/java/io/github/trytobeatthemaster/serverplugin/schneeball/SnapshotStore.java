@@ -27,6 +27,9 @@ import org.bukkit.potion.PotionEffect;
  */
 public final class SnapshotStore {
 
+    /** Welt nur für Spiele. Dorthin wird niemand zurückgebracht. */
+    public static final String GAME_WORLD = "winterrennen";
+
     private final Plugin plugin;
     private final Path folder;
 
@@ -93,11 +96,7 @@ public final class SnapshotStore {
             return false;
         }
 
-        World world = Bukkit.getWorld(UUID.fromString(yaml.getString("world", "")));
-        Location target = world == null
-            ? Bukkit.getWorlds().getFirst().getSpawnLocation()
-            : new Location(world, yaml.getDouble("x"), yaml.getDouble("y"), yaml.getDouble("z"),
-                (float) yaml.getDouble("yaw"), (float) yaml.getDouble("pitch"));
+        Location target = home(player, yaml);
         player.closeInventory();
         player.setFallDistance(0);
         if (!player.teleport(target)) {
@@ -130,6 +129,32 @@ public final class SnapshotStore {
         player.saveData();
         discard(player);
         return true;
+    }
+
+    /** Wohin die Sicherung führt, oder null, wenn sie fehlt oder nicht lesbar ist. */
+    public Location home(Player player) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.loadFromString(Files.readString(file(player)));
+            return home(player, yaml);
+        } catch (IOException | InvalidConfigurationException | RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Sicherung nicht lesbar: " + file(player), e);
+            return null;
+        }
+    }
+
+    private static Location home(Player player, YamlConfiguration yaml) {
+        World world = Bukkit.getWorld(UUID.fromString(yaml.getString("world", "")));
+        return world == null || world.getName().equals(GAME_WORLD) ? fallback(player)
+            : new Location(world, yaml.getDouble("x"), yaml.getDouble("y"), yaml.getDouble("z"),
+                (float) yaml.getDouble("yaw"), (float) yaml.getDouble("pitch"));
+    }
+
+    /** Eigener Spawnpunkt oder, wenn es keinen gibt, der Startpunkt der normalen Welt. */
+    public static Location fallback(Player player) {
+        Location bed = player.getRespawnLocation();
+        return bed != null && !bed.getWorld().getName().equals(GAME_WORLD) ? bed
+            : Bukkit.getWorlds().getFirst().getSpawnLocation();
     }
 
     private Path file(Player player) {
