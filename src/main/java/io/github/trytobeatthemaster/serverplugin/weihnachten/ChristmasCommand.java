@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
@@ -55,13 +56,14 @@ final class ChristmasCommand implements TabExecutor, Listener {
         switch (action) {
             case "liste" -> list(sender);
             case "finde" -> find(sender, args);
-            case "bau", "pos1", "pos2", "speichern", "entfernen" -> {
+            case "bau", "sofort", "pos1", "pos2", "speichern", "entfernen" -> {
                 if (!sender.hasPermission(BUILD_PERMISSION)) {
                     tell(sender, "Das dürfen nur Admins.");
                     return true;
                 }
                 switch (action) {
-                    case "bau" -> build(sender, args);
+                    case "bau" -> build(sender, args, true);
+                    case "sofort" -> build(sender, args, false);
                     case "speichern" -> save(sender, args);
                     case "entfernen" -> remove(sender, args);
                     default -> corner(sender, action.equals("pos1") ? 0 : 1);
@@ -183,9 +185,10 @@ final class ChristmasCommand implements TabExecutor, Listener {
 
     // ----------------------------------------------------------------- Bauen
 
-    private void build(CommandSender sender, String[] args) {
+    /** crew: Villager bauen es live, sonst steht es sofort. Eigene Strukturen gehen nur sofort. */
+    private void build(CommandSender sender, String[] args, boolean crew) {
         if (args.length < 2) {
-            tell(sender, "Nutze /weihnacht bau <Struktur> [x z] [Welt].");
+            tell(sender, "Nutze /weihnacht " + args[0] + " <Struktur> [x z] [Welt].");
             return;
         }
         Building building = module.building(args[1].toLowerCase(Locale.ROOT));
@@ -193,9 +196,19 @@ final class ChristmasCommand implements TabExecutor, Listener {
             tellUnknown(sender, args[1]);
             return;
         }
-        Random random = new Random();
+        if (crew && building.id().equals("weihnachtsmarkt")) {
+            tell(sender, "Den großen Markt bauen Villager mit /weihnachtsmarkt. Den kleinen gibt es mit "
+                + "/weihnacht sofort weihnachtsmarkt.");
+            return;
+        }
+        PlanBuilding live = crew && building instanceof PlanBuilding plan ? plan : null;
+        if (live != null && module.worksites().isFull()) {
+            tell(sender, "Alle Bautrupps sind beschäftigt. Warte kurz oder nutze /weihnacht sofort.");
+            return;
+        }
+        long seed = ThreadLocalRandom.current().nextLong();
         World world = sender instanceof Player player ? player.getWorld() : plugin.getServer().getWorlds().getFirst();
-        int turns = random.nextInt(4);
+        int turns = ThreadLocalRandom.current().nextInt(4);
         int x;
         int z;
         Building.Shape shape;
@@ -214,20 +227,22 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 tell(sender, "Diesen Ort gibt es nicht.");
                 return;
             }
-            shape = building.shape(random, turns);
+            shape = building.shape(new Random(seed), turns);
         } else if (sender instanceof Player player) {
             // Vor den Spieler, mit der Vorderseite zu ihm
             int facing = Math.floorMod(Math.round(player.getYaw() / 90), 4);
-            shape = building.shape(random, facing + 2);
+            turns = (facing + 2) % 4;
+            shape = building.shape(new Random(seed), turns);
             int distance = GAP_TO_PLAYER + shape.columns().stream()
                 .mapToInt(column -> Math.max(Math.abs(column.x()), Math.abs(column.z()))).max().orElse(0);
             x = player.getLocation().getBlockX() + new int[] {0, -1, 0, 1}[facing] * distance;
             z = player.getLocation().getBlockZ() + new int[] {1, 0, -1, 0}[facing] * distance;
         } else {
-            tell(sender, "Von hier aus nur mit Ort: /weihnacht bau <Struktur> <x> <z> [Welt].");
+            tell(sender, "Von hier aus nur mit Ort: /weihnacht " + args[0] + " <Struktur> <x> <z> [Welt].");
             return;
         }
         World target = world;
+        int finalTurns = turns;
         int reach = Plan.EXTENT + Site.APRON + 1;
         List<CompletableFuture<Chunk>> chunks = new ArrayList<>();
         for (int chunkX = x - reach >> 4; chunkX <= x + reach >> 4; chunkX++) {
@@ -240,6 +255,17 @@ final class ChristmasCommand implements TabExecutor, Listener {
             int floor = site.findFloor();
             if (floor == Area.NO_GROUND) {
                 tell(sender, "Hier ist kein Platz: Es braucht ziemlich ebenes, trockenes Gelände ohne Gebautes.");
+                return;
+            }
+            if (module.worksites().overlaps(target, x, z, reach)) {
+                tell(sender, "Hier wird gerade schon gebaut.");
+                return;
+            }
+            if (live != null && !module.worksites().isFull()) {
+                site.blendApron(floor);
+                module.worksites().start(live, target, x, floor, z, seed, finalTurns);
+                module.finds().add(new FindLog.Find(building.id(), target.getName(), x, floor, z));
+                tell(sender, "Der Bautrupp ist da und baut " + building.title() + " bei " + x + " " + (floor + 1) + " " + z + ".");
                 return;
             }
             site.build(floor);
@@ -323,13 +349,13 @@ final class ChristmasCommand implements TabExecutor, Listener {
         boolean admin = sender.hasPermission(BUILD_PERMISSION);
         Stream<String> options = Stream.empty();
         if (args.length == 1) {
-            options = admin ? Stream.of("liste", "finde", "bau", "pos1", "pos2", "speichern", "entfernen")
+            options = admin ? Stream.of("liste", "finde", "bau", "sofort", "pos1", "pos2", "speichern", "entfernen")
                 : Stream.of("liste", "finde");
         } else if (args.length == 2) {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "finde" -> Stream.concat(module.buildings().stream().map(Building::id),
                     Stream.of(Zone.values()).map(Zone::id));
-                case "bau" -> module.buildings().stream().map(Building::id);
+                case "bau", "sofort" -> module.buildings().stream().map(Building::id);
                 case "entfernen" -> module.buildings().stream().filter(CustomBuilding.class::isInstance).map(Building::id);
                 default -> Stream.empty();
             };

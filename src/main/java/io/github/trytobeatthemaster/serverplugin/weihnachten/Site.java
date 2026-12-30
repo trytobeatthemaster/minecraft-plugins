@@ -94,9 +94,7 @@ final class Site {
     }
 
     void build(int floor) {
-        for (Map.Entry<Column, Integer> entry : apron.entrySet()) {
-            blend(x + entry.getKey().x(), z + entry.getKey().z(), floor, entry.getValue());
-        }
+        blendApron(floor);
         for (Column column : shape.columns()) {
             int cx = x + column.x();
             int cz = z + column.z();
@@ -108,6 +106,13 @@ final class Site {
             area.set(cx, floor, cz, "snow_block");
         }
         shape.place(area, x, floor, z);
+    }
+
+    /** Lässt nur das Gelände außen herum an die Struktur heranlaufen. */
+    void blendApron(int floor) {
+        for (Map.Entry<Column, Integer> entry : apron.entrySet()) {
+            blend(x + entry.getKey().x(), z + entry.getKey().z(), floor, entry.getValue());
+        }
     }
 
     /** Je weiter außen, desto weniger wird das Gelände angepasst. */

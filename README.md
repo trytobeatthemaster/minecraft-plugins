@@ -26,7 +26,8 @@ Geschenkeberg. In den Kisten liegen Geschenke. Gebaut wird nur auf natürlichem 
 | - | - |
 | `/weihnacht liste` | Alle Strukturen |
 | `/weihnacht finde [Struktur]` | Nächste bekannte und nächste mögliche unerforschte Stelle |
-| `/weihnacht bau <Struktur> [x z] [Welt]` | Sofort bauen (Admins), prüft vorher das Gelände |
+| `/weihnacht bau <Struktur> [x z] [Welt]` | Villager bauen es live auf (Admins), prüft vorher das Gelände |
+| `/weihnacht sofort <Struktur> [x z] [Welt]` | Steht sofort fertig da (Admins) |
 | `/weihnacht pos1`, `pos2`, `speichern <name>` | Eigenes Bauwerk speichern (Admins), es entsteht dann auch in neuen Gebieten |
 | `/weihnacht entfernen <name>` | Eigene Struktur nicht mehr verwenden (Admins) |
 

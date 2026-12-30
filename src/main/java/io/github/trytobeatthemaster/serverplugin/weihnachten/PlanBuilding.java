@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -18,39 +19,67 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
     }
 
     @Override
-    public Shape shape(Random random, int quarterTurns) {
+    public PlanShape shape(Random random, int quarterTurns) {
         Plan plan = new Plan().insert(design.plan(random), 0, 0, 0, quarterTurns);
-        var blocks = plan.blocks();
-        Set<Column> columns = new HashSet<>();
-        int height = 0;
-        for (Plan.Pos pos : blocks.keySet()) {
-            columns.add(new Column(pos.x(), pos.z()));
-            height = Math.max(height, pos.y());
+        return new PlanShape(this, plan, random.nextLong());
+    }
+
+    static final class PlanShape implements Shape {
+
+        private final PlanBuilding building;
+        private final Plan plan;
+        private final Map<Plan.Pos, String> blocks;
+        private final Set<Column> columns = new HashSet<>();
+        private final int height;
+        private final long seed;
+
+        private PlanShape(PlanBuilding building, Plan plan, long seed) {
+            this.building = building;
+            this.plan = plan;
+            this.seed = seed;
+            blocks = plan.blocks();
+            int top = 0;
+            for (Plan.Pos pos : blocks.keySet()) {
+                columns.add(new Column(pos.x(), pos.z()));
+                top = Math.max(top, pos.y());
+            }
+            height = top;
         }
-        int top = height;
-        long seed = random.nextLong();
-        return new Shape() {
-            @Override
-            public Set<Column> columns() {
-                return columns;
-            }
 
-            @Override
-            public int height() {
-                return top;
-            }
+        @Override
+        public Set<Column> columns() {
+            return columns;
+        }
 
-            @Override
-            public void place(Area area, int x, int y, int z) {
-                blocks.forEach((pos, block) -> area.set(x + pos.x(), y + pos.y(), z + pos.z(), block));
-                Random content = new Random(seed);
-                for (int i = 0; i < plan.loot().size(); i++) {
-                    Plan.Pos pos = plan.loot().get(i);
-                    Gifts.fill(area, x + pos.x(), y + pos.y(), z + pos.z(), design.id(), i == 0, content);
-                }
-                plan.signs().forEach(sign -> area.write(x + sign.pos().x(), y + sign.pos().y(), z + sign.pos().z(), sign.lines()));
-                plan.actors().forEach(actor -> figures.spawn(area, actor, x, y, z));
+        @Override
+        public int height() {
+            return height;
+        }
+
+        String title() {
+            return building.title();
+        }
+
+        Map<Plan.Pos, String> blocks() {
+            return blocks;
+        }
+
+        @Override
+        public void place(Area area, int x, int y, int z) {
+            blocks.forEach((pos, block) -> area.set(x + pos.x(), y + pos.y(), z + pos.z(), block));
+            furnish(area, x, y, z);
+        }
+
+        /** Füllt Kisten, beschriftet Schilder und stellt Figuren auf, sobald die Blöcke stehen. */
+        void furnish(Area area, int x, int y, int z) {
+            Random content = new Random(seed);
+            for (int i = 0; i < plan.loot().size(); i++) {
+                Plan.Pos pos = plan.loot().get(i);
+                Gifts.fill(area, x + pos.x(), y + pos.y(), z + pos.z(), building.id(), i == 0, content);
             }
-        };
+            plan.signs().forEach(sign ->
+                area.write(x + sign.pos().x(), y + sign.pos().y(), z + sign.pos().z(), sign.lines()));
+            plan.actors().forEach(actor -> building.figures().spawn(area, actor, x, y, z));
+        }
     }
 }

@@ -27,6 +27,7 @@ public final class ChristmasModule {
     private final FindLog finds;
     private final int spacing;
     private final ChristmasPopulator populator;
+    private final Worksites worksites;
     /** Wird als Ganzes ersetzt, weil die Weltgenerierung in anderen Threads mitliest. */
     private volatile List<Building> buildings = List.of();
 
@@ -57,9 +58,11 @@ public final class ChristmasModule {
         command.setTabCompleter(executor);
         plugin.getServer().getPluginManager().registerEvents(executor, plugin);
         plugin.getServer().getPluginManager().registerEvents(new QuestGuard(), plugin);
+        worksites = new Worksites(plugin, this, folder.resolve("baustellen.txt"));
     }
 
     public void disable() {
+        worksites.disable();
         if (populator != null) {
             populator.stop();
             plugin.getServer().getWorlds().forEach(populator::detach);
@@ -78,6 +81,10 @@ public final class ChristmasModule {
 
     Building building(String id) {
         return buildings.stream().filter(building -> building.id().equals(id)).findFirst().orElse(null);
+    }
+
+    Worksites worksites() {
+        return worksites;
     }
 
     FindLog finds() {
