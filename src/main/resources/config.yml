@@ -1,0 +1,51 @@
+# MCP-Zugang: darüber kann eine KI (z. B. Claude) live auf den Server zugreifen.
+# Ohne Token bleibt der Zugang komplett aus.
+# Umgebungsvariablen (z. B. in Coolify) haben Vorrang vor dieser Datei.
+mcp:
+  # Zugangsschlüssel, mindestens 32 Zeichen, erzeugen mit: openssl rand -hex 32
+  # Für mehrere Personen je ein eigener mit Namen: 'Tom:SCHLUESSEL1,Anna:SCHLUESSEL2'
+  # Umgebungsvariable: MCP_TOKEN (empfohlen, dann steht der Schlüssel nicht in dieser Datei)
+  token: ''
+
+  # Umgebungsvariablen: MCP_HOST, MCP_PORT
+  host: 0.0.0.0
+  port: 8765
+
+  # true: Die KI darf nur lesen, also keine Befehle ausführen und nichts in den Chat schreiben.
+  # Umgebungsvariable: MCP_READ_ONLY
+  read-only: false
+
+  # Diese Befehle lehnt der MCP-Zugang ab, auch hinter "execute ... run".
+  blocked-commands:
+    - op
+    - deop
+    - stop
+    - restart
+    - reload
+
+  # Webseiten, die den Zugang direkt aus dem Browser nutzen dürfen (Schutz vor DNS-Rebinding).
+  # Claude Code und Claude-Connectors brauchen hier keinen Eintrag.
+  allowed-origins: []
+
+# Weihnachtliche Strukturen. Sie entstehen nur in neuen, noch nie besuchten Gebieten der Oberwelt.
+weihnachten:
+  generieren: true
+
+  # Im Schnitt ein möglicher Bauplatz je so viele Chunks in beide Richtungen, mindestens 6
+  abstand: 9
+
+  # In diesen Biomen steht nichts
+  ausgeschlossene-biome:
+    - desert
+    - badlands
+    - eroded_badlands
+    - wooded_badlands
+    - jungle
+    - sparse_jungle
+    - bamboo_jungle
+    - mangrove_swamp
+    - swamp
+
+  # Häufigkeit einzelner Strukturen, auch eigener. 0 schaltet eine ab, eigene haben sonst 10.
+  # Beispiel: gewichte: { eispalast: 2, krippe: 0, mein-haus: 20 }
+  gewichte: {}

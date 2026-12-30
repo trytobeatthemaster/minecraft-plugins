@@ -57,6 +57,10 @@ commands:
     description: Alle anderen Spieler zu dir teleportieren
     usage: /<command>
     permission: teleport.all
+  weihnacht:
+    description: Weihnachtliche Strukturen finden, bauen und eigene speichern
+    usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
+    aliases: [weihnachten, xmas]
 
 permissions:
   spiele.abbrechen:
@@ -76,4 +80,7 @@ permissions:
     default: true
   schneeball.stop:
     description: Darf eine laufende Runde für alle beenden
+    default: op
+  weihnacht.bauen:
+    description: Darf Strukturen bauen, speichern und entfernen
     default: op
