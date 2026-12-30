@@ -16,6 +16,26 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
     gradle build       # baut build/libs/ServerPlugin.jar
     gradle runServer   # startet einen lokalen Paper-Testserver mit dem Plugin
 
+## Weihnachtliche Strukturen
+
+In neuen, noch nie besuchten Gebieten der Oberwelt entstehen von selbst Weihnachtsmarkt, Riesenbaum, Werkstatt,
+Lebkuchenhaus, Schlitten, Riesenschneemann, Schneekugel, Eisbahn, Eispalast, Krippe, Nussknacker-Tor und
+Geschenkeberg. In den Kisten liegen Geschenke. Gebaut wird nur auf natürlichem Boden, Häuser bleiben unberührt.
+
+| Befehl | Zweck |
+| - | - |
+| `/weihnacht liste` | Alle Strukturen |
+| `/weihnacht finde [Struktur]` | Nächste bekannte und nächste mögliche unerforschte Stelle |
+| `/weihnacht bau <Struktur> [x z] [Welt]` | Sofort bauen (Admins), prüft vorher das Gelände |
+| `/weihnacht pos1`, `pos2`, `speichern <name>` | Eigenes Bauwerk speichern (Admins), es entsteht dann auch in neuen Gebieten |
+| `/weihnacht entfernen <name>` | Eigene Struktur nicht mehr verwenden (Admins) |
+
+Bei eigenen Bauwerken ist die unterste Schicht der Auswahl der Boden, höchstens 41 x 41 Blöcke und 49 hoch.
+Abstand, Biome und Häufigkeit stehen in `plugins/ServerPlugin/config.yml` unter `weihnachten`.
+
+Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` und eine Zeile in `Designs.java`.
+`DesignsTest` prüft sie dann automatisch mit.
+
 ## KI-Zugang (MCP)
 
 Das Plugin enthält einen MCP-Server. Darüber kann eine KI wie Claude live auf den Minecraft-Server zugreifen.

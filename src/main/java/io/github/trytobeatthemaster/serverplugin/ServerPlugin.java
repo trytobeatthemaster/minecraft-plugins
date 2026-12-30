@@ -8,6 +8,7 @@ import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
 import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
 import java.io.IOException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,6 +26,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private SnowballModule snowball;
     private McpServer mcpServer;
     private NickModule nick;
+    private ChristmasModule christmas;
 
     @Override
     public void onEnable() {
@@ -35,6 +37,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         snowball = new SnowballModule(this, music.player());
         nick = new NickModule(this, snowball::isPlaying);
         new TeleportModule(this, snowball::isPlaying);
+        christmas = new ChristmasModule(this, nick::festiveTexture);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
@@ -52,6 +55,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (nick != null) {
             nick.disable();
+        }
+        if (christmas != null) {
+            christmas.disable();
         }
     }
 

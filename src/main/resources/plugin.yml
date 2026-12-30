@@ -39,6 +39,10 @@ commands:
     description: Teleport-Anfrage ablehnen
     usage: /<command> [Spieler]
     aliases: [tpdeny]
+  weihnacht:
+    description: Weihnachtliche Strukturen finden, bauen und eigene speichern
+    usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
+    aliases: [weihnachten, xmas]
 
 permissions:
   schneeball.play:
@@ -46,4 +50,7 @@ permissions:
     default: true
   schneeball.stop:
     description: Darf eine laufende Runde für alle beenden
+    default: op
+  weihnacht.bauen:
+    description: Darf Strukturen bauen, speichern und entfernen
     default: op

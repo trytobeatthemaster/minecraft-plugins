@@ -26,3 +26,26 @@ mcp:
   # Webseiten, die den Zugang direkt aus dem Browser nutzen dürfen (Schutz vor DNS-Rebinding).
   # Claude Code und Claude-Connectors brauchen hier keinen Eintrag.
   allowed-origins: []
+
+# Weihnachtliche Strukturen. Sie entstehen nur in neuen, noch nie besuchten Gebieten der Oberwelt.
+weihnachten:
+  generieren: true
+
+  # Im Schnitt ein möglicher Bauplatz je so viele Chunks in beide Richtungen, mindestens 6
+  abstand: 9
+
+  # In diesen Biomen steht nichts
+  ausgeschlossene-biome:
+    - desert
+    - badlands
+    - eroded_badlands
+    - wooded_badlands
+    - jungle
+    - sparse_jungle
+    - bamboo_jungle
+    - mangrove_swamp
+    - swamp
+
+  # Häufigkeit einzelner Strukturen, auch eigener. 0 schaltet eine ab, eigene haben sonst 10.
+  # Beispiel: gewichte: { eispalast: 2, krippe: 0, mein-haus: 20 }
+  gewichte: {}

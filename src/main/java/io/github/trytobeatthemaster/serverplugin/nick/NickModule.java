@@ -243,6 +243,11 @@ public final class NickModule implements TabExecutor, Listener {
         return skins;
     }
 
+    /** Textur eines Weihnachtsskins, null wenn es ihn nicht gibt. */
+    public ProfileProperty festiveTexture(String id) {
+        return festiveSkins.stream().filter(skin -> skin.id().equals(id)).map(FestiveSkin::texture).findFirst().orElse(null);
+    }
+
     private void openMenu(Player player) {
         if (festiveSkins.isEmpty()) {
             tell(player, "Die Weihnachtsskins fehlen noch. Nutze /skin <Minecraft-Name>.");
