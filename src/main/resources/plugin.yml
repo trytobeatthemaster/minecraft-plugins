@@ -62,8 +62,8 @@ commands:
     usage: /<command>
     permission: teleport.all
   taler:
-    description: Dein Konto mit Weihnachtstalern, Taler verschicken
-    usage: /<command> [verlauf | senden <Spieler> <Betrag>]
+    description: Dein Konto mit Weihnachtstalern, verkaufen und Taler verschicken
+    usage: /<command> [verkaufen | verlauf | senden <Spieler> <Betrag>]
     aliases: [geld, konto]
   weihnachtsmarkt:
     description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz

@@ -4,6 +4,9 @@ import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.GameMenu;
 import io.github.trytobeatthemaster.serverplugin.HomeFlight;
 import io.github.trytobeatthemaster.serverplugin.Menu;
+import io.github.trytobeatthemaster.serverplugin.geld.GameReward;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
+import io.github.trytobeatthemaster.serverplugin.geld.Source;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
@@ -73,6 +76,7 @@ abstract class Race<R extends Racer> {
     private final Records records;
     private Predicate<Player> busyElsewhere = player -> false;
     private HomeFlight homeFlight;
+    private Purse purse;
     private final Set<UUID> invited = new LinkedHashSet<>();
     private int phaseEnd;
     private BukkitTask task;
@@ -99,6 +103,10 @@ abstract class Race<R extends Racer> {
 
     void setHomeFlight(HomeFlight homeFlight) {
         this.homeFlight = homeFlight;
+    }
+
+    void setPurse(Purse purse) {
+        this.purse = purse;
     }
 
     // ----------------------------------------------------- Eigenheiten der Spiele
@@ -483,6 +491,12 @@ abstract class Race<R extends Racer> {
             player.sendMessage(info(records.describe(track)));
             music.setFast(player, false);
             music.interlude(player, Songs.WE_WISH_YOU);
+        }
+        int humans = players().size();
+        for (R racer : order) {
+            if (racer.isHuman() && racer.isFinished()) {
+                purse.earn(racer.player, Source.GAMES, GameReward.amount(racer.place, humans), title);
+            }
         }
     }
 

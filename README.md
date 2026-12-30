@@ -24,11 +24,24 @@ verloren. Taler gibt es fürs Spielen, je Quelle mit einer Obergrenze am Tag (`S
 | Befehl | Zweck |
 | - | - |
 | `/taler` | Konto öffnen, auch `/geld` und `/konto` |
+| `/taler verkaufen` | Rohstoffe und Weihnachtliches verkaufen, geht auch im Menü |
 | `/taler senden <Spieler> <Betrag>` | Taler verschicken, auch an Leute, die offline sind |
 | `/taler verlauf` | Die letzten 20 Buchungen |
 | `/taler geben <Spieler> <Betrag>`, `/taler setzen <Spieler> <Betrag>` | Konto ändern (Admins, `geld.verwalten`) |
 
 Die Konten stehen in `plugins/ServerPlugin/taler.tsv`. Die Datei nur bearbeiten, wenn der Server aus ist.
+
+Womit man Taler verdient:
+
+- Spiele: wer mitspielt und die Runde zu Ende bringt, bekommt 10, die ersten drei Plätze 10, 6 oder 3 dazu. Allein gibt
+  es 5, bei Abbruch nichts
+- Entdeckungen: je Sorte Bauwerk 15 und je Sorte Fundstück 10, für jeden Spieler einmal
+- Tagesgruß: 10 beim ersten Betreten am Tag
+- Verkaufen: im eigenen Inventar anklicken, was weg soll, der Preis steht sofort da. Wer am selben Tag viel von einer
+  Sache verkauft, bekommt weniger. Fundstücke, Beschriftetes, Verzaubertes und Gefülltes werden nicht angekauft
+
+Ankaufspreise stehen in `geld/PriceList`, Tagesgrenzen in `geld/Source`. Verkaufen und Entdecken geht nur in der
+Survival-Welt (`survival-welt` in der `config.yml`).
 
 ## Weihnachtliche Strukturen
 

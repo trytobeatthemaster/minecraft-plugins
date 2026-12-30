@@ -5,8 +5,8 @@ public enum Source {
 
     GAMES("spiele", "Spiele", 150),
     SALES("verkauf", "Verkaufen", 120),
-    FINDS("funde", "Fundorte", 90),
-    TASKS("aufgaben", "Tagesaufgaben", 75),
+    FINDS("funde", "Entdeckungen", 90),
+    DAILY("tagesgruss", "Tagesgruß", 10),
     STORY("geschichte", "Geschichte", 150);
 
     private final String id;

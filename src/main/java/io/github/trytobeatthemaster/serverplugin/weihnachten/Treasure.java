@@ -117,6 +117,10 @@ public enum Treasure {
         return id;
     }
 
+    String title() {
+        return title;
+    }
+
     /** Gehört zur Geschichte und darf nicht verbraucht werden. */
     public boolean isQuest() {
         return quest;

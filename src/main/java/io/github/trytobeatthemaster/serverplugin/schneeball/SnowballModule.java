@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.schneeball;
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.GameMenu;
 import io.github.trytobeatthemaster.serverplugin.HomeFlight;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import java.util.List;
 import java.util.Locale;
@@ -22,11 +23,11 @@ public final class SnowballModule implements TabExecutor {
 
     private final SnowballGame game;
 
-    public SnowballModule(JavaPlugin plugin, MusicPlayer music, HomeFlight homeFlight) {
+    public SnowballModule(JavaPlugin plugin, MusicPlayer music, HomeFlight homeFlight, Purse purse) {
         Arena arena = new Arena(plugin);
         arena.removeLeftovers();
         SnapshotStore snapshots = new SnapshotStore(plugin);
-        game = new SnowballGame(plugin, arena, snapshots, music, homeFlight);
+        game = new SnowballGame(plugin, arena, snapshots, music, homeFlight, purse);
         plugin.getServer().getPluginManager().registerEvents(new SnowballListener(game, arena, snapshots), plugin);
         PluginCommand command = plugin.getCommand("schneeball");
         if (command == null) {

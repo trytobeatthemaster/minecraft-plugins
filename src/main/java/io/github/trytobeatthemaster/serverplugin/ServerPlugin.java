@@ -13,6 +13,7 @@ import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.Discoveries;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,8 +49,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         MusicModule music = new MusicModule(this);
         SnapshotStore snapshots = new SnapshotStore(this);
         homeFlight = new HomeFlight(this, snapshots);
-        snowball = new SnowballModule(this, music.player(), homeFlight);
-        races = new RaceModule(this, snapshots, music.player(), snowball::isPlaying, homeFlight);
+        snowball = new SnowballModule(this, music.player(), homeFlight, geld.purse());
+        races = new RaceModule(this, snapshots, music.player(), snowball::isPlaying, homeFlight, geld.purse());
         snowball.setBusyElsewhere(races::isPlaying);
         music.player().setInGame(this::isPlaying);
         List<AbortCommand.Game> games = new ArrayList<>(races.games());
@@ -64,6 +65,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         new TeleportModule(this, this::isPlaying);
         market = new MarketModule(this);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");

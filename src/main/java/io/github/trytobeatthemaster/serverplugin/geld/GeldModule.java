@@ -30,6 +30,7 @@ public final class GeldModule implements TabExecutor, Listener {
     private final Bank bank;
     private final Purse purse;
     private final PurseMenu menu;
+    private final SellMenu sales;
     /** Stand beim Abmelden, damit man erfährt, was in der Zwischenzeit ankam. */
     private final NamespacedKey leftWithKey;
 
@@ -39,6 +40,8 @@ public final class GeldModule implements TabExecutor, Listener {
         bank = file.bank();
         purse = new Purse(bank);
         menu = new PurseMenu(purse, playing);
+        sales = new SellMenu(plugin, purse, playing, menu::open);
+        menu.onSell(sales::open);
         leftWithKey = new NamespacedKey(plugin, "taler_beim_abmelden");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         var command = plugin.getCommand("taler");
@@ -53,6 +56,10 @@ public final class GeldModule implements TabExecutor, Listener {
 
     public PurseMenu menu() {
         return menu;
+    }
+
+    public SellMenu sales() {
+        return sales;
     }
 
     /** Als letztes Modul aufrufen, damit Auszahlungen beim Abbruch eines Spiels noch ankommen. */
@@ -87,6 +94,10 @@ public final class GeldModule implements TabExecutor, Listener {
             player.sendMessage(Purse.info("Während du weg warst, kamen " + Taler.format(received) + " an. ")
                 .append(Purse.link("[Verlauf]", "/taler verlauf")));
         }
+        if (purse.leftToday(player, Source.DAILY) > 0) {
+            Purse.tell(player, "Schön, dass du da bist! Dein Tagesgruß: " + Taler.format(Source.DAILY.perDay()) + ".");
+            purse.earn(player, Source.DAILY, Source.DAILY.perDay(), Source.DAILY.title());
+        }
     }
 
     private void leave(Player player) {
@@ -107,6 +118,7 @@ public final class GeldModule implements TabExecutor, Listener {
         }
         switch (action) {
             case "" -> menu.open(player);
+            case "verkaufen" -> sales.open(player);
             case "verlauf" -> menu.sendHistory(player);
             case "senden" -> {
                 return send(player, args);
@@ -180,7 +192,8 @@ public final class GeldModule implements TabExecutor, Listener {
         String action = args[0].toLowerCase(Locale.ROOT);
         boolean manages = admin && (action.equals("geben") || action.equals("setzen"));
         Stream<String> options = switch (args.length) {
-            case 1 -> admin ? Stream.of("senden", "verlauf", "geben", "setzen") : Stream.of("senden", "verlauf");
+            case 1 -> admin ? Stream.of("verkaufen", "senden", "verlauf", "geben", "setzen")
+                : Stream.of("verkaufen", "senden", "verlauf");
             case 2 -> manages ? Stream.concat(Bukkit.getOnlinePlayers().stream().map(Player::getName),
                     bank.owners().values().stream()).distinct()
                 : action.equals("senden") && sender instanceof Player player ? menu.receivers(player).values().stream()
