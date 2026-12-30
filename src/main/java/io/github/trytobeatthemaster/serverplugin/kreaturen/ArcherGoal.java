@@ -24,13 +24,16 @@ final class ArcherGoal extends CreatureGoal<Pillager> {
     private static final int AIM_TICKS = 15;
     private static final int DODGE_TICKS = 30;
 
+    private enum Bow { EMPTY, LOADING, READY }
+
     private final Stage stage;
     private final BooleanSupplier active;
     private int side = Creatures.random(2) == 0 ? 1 : -1;
     private int loadedAt;
     private int dodgeUntil;
     private int nextThought;
-    private boolean loading;
+    /** Eigener Merker, weil isChargingAttack() außerhalb des Spielziels nicht verlässlich ist */
+    private Bow bow = Bow.EMPTY;
 
     ArcherGoal(Stage stage, Pillager pillager, BooleanSupplier active) {
         super(stage.plugin, pillager, Pillager.class, "schuetze");
@@ -47,7 +50,7 @@ final class ArcherGoal extends CreatureGoal<Pillager> {
 
     @Override
     public void start() {
-        loading = false;
+        bow = Bow.EMPTY;
         mob.setAggressive(true);
     }
 
@@ -71,20 +74,29 @@ final class ArcherGoal extends CreatureGoal<Pillager> {
             nextThought = now + 8;
             move(target, sees, now);
         }
-        if (!loading) {
-            loading = true;
-            loadedAt = now + LOAD_TICKS;
-            mob.setChargingAttack(true);
-            Stage.sound(mob.getLocation(), Sound.ITEM_CROSSBOW_LOADING_START, 0.5f, 1);
-        } else if (now >= loadedAt && mob.isChargingAttack()) {
-            mob.setChargingAttack(false);
-            load(true);
-        } else if (now >= loadedAt + AIM_TICKS && sees) {
-            ((RangedEntity) mob).rangedAttack(target, 1);
-            load(false);
-            loading = false;
-            side = -side;
-            dodgeUntil = now + DODGE_TICKS;
+        switch (bow) {
+            case EMPTY -> {
+                bow = Bow.LOADING;
+                loadedAt = now + LOAD_TICKS;
+                mob.setChargingAttack(true);
+                Stage.sound(mob.getLocation(), Sound.ITEM_CROSSBOW_LOADING_START, 0.5f, 1);
+            }
+            case LOADING -> {
+                if (now >= loadedAt) {
+                    bow = Bow.READY;
+                    mob.setChargingAttack(false);
+                    load(true);
+                }
+            }
+            case READY -> {
+                if (now >= loadedAt + AIM_TICKS && sees) {
+                    ((RangedEntity) mob).rangedAttack(target, 1);
+                    load(false);
+                    bow = Bow.EMPTY;
+                    side = -side;
+                    dodgeUntil = now + DODGE_TICKS;
+                }
+            }
         }
     }
 

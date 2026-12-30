@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -224,23 +226,38 @@ final class GroupEvent {
         int count = spawn.count(present().size(), plan.memberLimit() - (int) members.values().stream()
             .filter(member -> member.role.foe()).count());
         for (int i = 0; i < count; i++) {
-            Location spot = spawnSpot();
+            Location spot = spawnSpot(side(i));
             Mob mob = spot == null ? null : creatures.spawn(Kind.of(spawn.kind()), spot, true);
             if (mob != null) {
+                if (spawn.role() == Role.CAPTAIN) {
+                    Creatures.health(mob, Plans.captainHealth(present().size()));
+                }
                 add(new Member(mob, spawn.role(), false));
             }
         }
     }
 
+    /** Angriffsrichtung in Grad, bei vielen Spielern abwechselnd von zwei Seiten. */
+    private double side(int index) {
+        return heading + index % Plans.directions(present().size()) * 130;
+    }
+
+    /** "Norden" oder "Norden und Südosten" */
+    private String directions() {
+        return IntStream.range(0, Plans.directions(present().size())).mapToObj(this::side)
+            .map(side -> Formation.circle(0, 1, 1, side)).map(offset -> Rumors.direction(offset.x(), offset.z()))
+            .distinct().collect(Collectors.joining(" und "));
+    }
+
     /** Aus der Angriffsrichtung, weit genug weg und auf festem Boden. */
-    private Location spawnSpot() {
+    private Location spawnSpot(double side) {
         for (int attempt = 0; attempt < 30; attempt++) {
             double distance = Math.max(12, SPAWN_DISTANCE - attempt * 0.7);
-            Formation.Offset offset = Formation.circle(0, 1, distance, heading + Creatures.random(50 + attempt * 4) - 25 - attempt * 2);
+            Formation.Offset offset = Formation.circle(0, 1, distance, side + Creatures.random(50 + attempt * 4) - 25 - attempt * 2);
             Location spot = Stage.ground(center, center.getX() + offset.x(), center.getZ() + offset.z(), 10);
             // Nicht in Häusern oder Höhlen
             if (spot != null && spot.getBlock().getLightFromSky() > 7) {
-                spot.setYaw((float) heading + 90);
+                spot.setYaw((float) side + 90);
                 return spot;
             }
         }
@@ -271,7 +288,7 @@ final class GroupEvent {
         members.values().removeIf(member -> !member.mob.isValid());
         Collection<Player> players = present();
         updateBlocked();
-        Situation now = new Situation(players.size(), foes(), loot() == null ? 0 : loot().losses(), answered, blocked);
+        Situation now = new Situation(players.size(), foes(), loot() != null && loot().remaining() == 0, answered, blocked);
         if (run.tick(now)) {
             if (run.result() != null) {
                 finish();
@@ -323,8 +340,7 @@ final class GroupEvent {
         phase.spawns().forEach(this::muster);
         members.values().forEach(member -> member.applied = null);
         reinforceAt = Stage.now() + 15 * 20;
-        String text = phase.hint().replace("%richtung%", Rumors.direction(
-            Formation.circle(0, 1, 1, heading).x(), Formation.circle(0, 1, 1, heading).z()));
+        String text = phase.hint().replace("%richtung%", directions());
         hint(text, 8);
         Member speaker = Stream.of(Role.CAPTAIN, Role.HOST).flatMap(this::living).findFirst().orElse(null);
         if (speaker != null) {
@@ -341,7 +357,7 @@ final class GroupEvent {
             case FIREWORKS -> new Moments.Fireworks(stage, this);
             case LETTER -> new Letter(stage, this);
             case DECORATION -> new Loot(stage, this, 3, 0.45f);
-            case TREASURE -> new Loot(stage, this, Plans.GIFTS, 0.85f);
+            case TREASURE -> new Loot(stage, this, Plans.gifts(present().size()), 0.85f);
             case HORN -> new Moments.Horn(stage, this);
             case BREAD -> new Moments.Bread(stage, this);
         };
@@ -667,12 +683,12 @@ final class GroupEvent {
         }
         golem.setTarget(null);
         if (!director.busy(golem)) {
-            director.assign(golem, new Director.Duty(this::post, 2, 1, this::centerEye));
+            director.assign(golem, new Director.Duty(() -> post(member), 2, 1, this::centerEye));
         }
     }
 
-    private Location post() {
-        Formation.Offset offset = Formation.circle(0, 1, 5, heading);
+    private Location post(Member member) {
+        Formation.Offset offset = Formation.circle(0, 1, 5, side(member.index));
         Location spot = Stage.ground(center, center.getX() + offset.x(), center.getZ() + offset.z(), 3);
         return spot != null ? spot : center;
     }

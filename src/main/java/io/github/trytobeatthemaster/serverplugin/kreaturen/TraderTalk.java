@@ -25,6 +25,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -118,15 +119,23 @@ final class TraderTalk implements Listener {
         }, 40);
     }
 
-    private void settle(WanderingTrader trader, Player player, int change) {
+    private void settle(WanderingTrader trader, Player player, int outcome) {
+        // Kostet ohnehin alles nur einen Smaragd, gibt es stattdessen einen zurück
+        boolean refund = outcome < 0 && trader.getRecipes().stream().map(recipe -> recipe.getIngredients().getFirst())
+            .noneMatch(price -> price.getType() == Material.EMERALD && price.getAmount() > 1);
+        int change = refund ? 0 : outcome;
         List<String> deals = new ArrayList<>(deals(trader));
         deals.add(player.getUniqueId() + "=" + change);
         trader.getPersistentDataContainer().set(haggledKey, PersistentDataType.LIST.strings(), deals);
-        bubbles.answer(trader, NAME, change < 0 ? Line.TRADER_CHEAPER : change == 0 ? Line.TRADER_SAME
+        bubbles.answer(trader, NAME, outcome < 0 ? Line.TRADER_CHEAPER : outcome == 0 ? Line.TRADER_SAME
             : Line.TRADER_DEARER, player);
-        Stage.sound(trader.getLocation(), change < 0 ? Sound.ENTITY_WANDERING_TRADER_YES
+        Stage.sound(trader.getLocation(), outcome < 0 ? Sound.ENTITY_WANDERING_TRADER_YES
             : Sound.ENTITY_WANDERING_TRADER_NO, 0.6f, 1);
-        player.sendActionBar(change < 0 ? Component.text("Alles 1 Smaragd billiger, nur für dich", NamedTextColor.GREEN)
+        if (refund) {
+            Presents.toss(trader.getEyeLocation(), player.getLocation(), new ItemStack(Material.EMERALD));
+        }
+        player.sendActionBar(refund ? Component.text("Balduin legt einen Smaragd drauf", NamedTextColor.GREEN)
+            : change < 0 ? Component.text("Alles ab 2 Smaragden kostet dich 1 weniger", NamedTextColor.GREEN)
             : change == 0 ? Component.text("Der Preis bleibt, wie er ist", NamedTextColor.GRAY)
             : Component.text("Oh. Jetzt kostet alles 1 Smaragd mehr", NamedTextColor.RED));
     }

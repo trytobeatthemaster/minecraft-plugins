@@ -15,12 +15,12 @@ import java.util.stream.Stream;
  * @param hint      kurzer Hinweis an die Spieler, was sie tun können
  * @param seconds   Dauer, bei anderen Zielen als TIME die Frist
  * @param onTimeout Phase, wenn die Frist abläuft, null für die nächste
- * @param maxLosses ab so vielen verlorenen Gütern geht es sofort mit onLosses weiter, 0 schaltet das ab
+ * @param onLost    Phase, sobald alle Güter verloren sind, null wenn das hier egal ist
  * @param end       Ausgang, falls das Ereignis nach dieser Phase vorbei ist, sonst null
  * @param orders    Verhalten je Rolle, sonst {@link Order#FREE}
  */
-public record Phase(String id, String title, String hint, int seconds, Goal goal, String onTimeout, int maxLosses,
-                    String onLosses, GroupRun.Result end, List<Spawn> spawns, Map<Role, Order> orders,
+public record Phase(String id, String title, String hint, int seconds, Goal goal, String onTimeout, String onLost,
+                    GroupRun.Result end, List<Spawn> spawns, Map<Role, Order> orders,
                     Set<Feature> features) {
 
     public enum Goal {
@@ -36,9 +36,6 @@ public record Phase(String id, String title, String hint, int seconds, Goal goal
         if (seconds < 1) {
             throw new IllegalArgumentException("Phase " + id + " braucht eine Dauer");
         }
-        if (maxLosses > 0 && onLosses == null) {
-            throw new IllegalArgumentException("Phase " + id + " braucht eine Folge bei Verlust");
-        }
         spawns = List.copyOf(spawns);
         orders = Map.copyOf(orders);
         features = Set.copyOf(features);
@@ -49,7 +46,7 @@ public record Phase(String id, String title, String hint, int seconds, Goal goal
     }
 
     List<String> targets() {
-        return Stream.of(onTimeout, onLosses).filter(Objects::nonNull).toList();
+        return Stream.of(onTimeout, onLost).filter(Objects::nonNull).toList();
     }
 
     public static Builder of(String id, String title, int seconds) {
@@ -67,8 +64,7 @@ public record Phase(String id, String title, String hint, int seconds, Goal goal
         private String hint = "";
         private Goal goal = Goal.TIME;
         private String onTimeout;
-        private int maxLosses;
-        private String onLosses;
+        private String onLost;
         private GroupRun.Result end;
 
         private Builder(String id, String title, int seconds) {
@@ -92,9 +88,8 @@ public record Phase(String id, String title, String hint, int seconds, Goal goal
             return this;
         }
 
-        public Builder onLosses(int count, String phase) {
-            maxLosses = count;
-            onLosses = phase;
+        public Builder onLost(String phase) {
+            onLost = phase;
             return this;
         }
 
@@ -121,8 +116,7 @@ public record Phase(String id, String title, String hint, int seconds, Goal goal
         }
 
         public Phase build() {
-            return new Phase(id, title, hint, seconds, goal, onTimeout, maxLosses, onLosses, end, spawns, orders,
-                features);
+            return new Phase(id, title, hint, seconds, goal, onTimeout, onLost, end, spawns, orders, features);
         }
     }
 }

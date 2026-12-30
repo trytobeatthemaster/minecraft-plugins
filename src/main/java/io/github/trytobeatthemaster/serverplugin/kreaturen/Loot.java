@@ -59,10 +59,6 @@ final class Loot extends EventPart {
         return (int) pieces.stream().filter(piece -> piece.state != State.GONE).count();
     }
 
-    int losses() {
-        return pieces.size() - remaining();
-    }
-
     int atHome() {
         return (int) pieces.stream().filter(piece -> piece.state == State.HOME).count();
     }

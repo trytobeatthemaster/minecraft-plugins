@@ -9,9 +9,6 @@ import java.util.List;
 /** Alle Ereignisse. Ein weiteres braucht meist nur einen weiteren Plan. */
 public final class Plans {
 
-    /** So viele Geschenke liegen beim Geschenkeraub an der Glocke. */
-    public static final int GIFTS = 3;
-
     public static final GroupPlan FESTIVAL = new GroupPlan("fest", "Lichterfest", true, 48, 14, 30, List.of(
         Phase.of("einladung", "Einladung", 45).hint("Kommt alle zur Glocke, es gibt Kekse!")
             .order(Order.GATHER, HOST, GUEST).order(Order.PLAY, CHILD).order(Order.WATCH, GUARD)
@@ -40,21 +37,21 @@ public final class Plans {
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
             .with(Feature.TREASURE, Feature.HORN).build(),
         Phase.of("welle1", "Welle 1", 120).hint("Haltet die Träger auf!")
-            .goal(Goal.DEFEAT).onLosses(GIFTS, "jubel")
-            .spawn("frostling", CARRIER, 2, 0, 2).spawn("frostling", HARASSER, 1, 1, 4)
+            .goal(Goal.DEFEAT).onLost("jubel")
+            .spawn("frostling", CARRIER, 1, 1, 4).spawn("frostling", HARASSER, 1, 1, 5)
             .spawn("saisonkraft", ARCHER, 1, 1, 4)
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
             .order(Order.STEAL, CARRIER).order(Order.FIGHT, HARASSER, ARCHER)
             .with(Feature.TREASURE).build(),
         Phase.of("pause", "Kurze Pause", 20).hint("Das Dorf wirft euch Brot zu.")
-            .onLosses(GIFTS, "jubel")
+            .onLost("jubel")
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
             .order(Order.STEAL, CARRIER).order(Order.FIGHT, HARASSER, ARCHER)
             .with(Feature.TREASURE, Feature.BREAD).build(),
         Phase.of("welle2", "Welle 2: Hauptmann Griesgram", 160).hint("Im Namen des Königs: Schleifen her!")
-            .goal(Goal.DEFEAT).onLosses(GIFTS, "jubel").end(Result.SUCCESS)
-            .spawn("griesgram", CAPTAIN, 1, 0, 1).spawn("saisonkraft", ARCHER, 2, 1, 5)
-            .spawn("frostling", CARRIER, 2, 0, 2).spawn("frostling", HARASSER, 0, 1, 3)
+            .goal(Goal.DEFEAT).onLost("jubel").end(Result.SUCCESS)
+            .spawn("griesgram", CAPTAIN, 1, 0, 1).spawn("saisonkraft", ARCHER, 1, 1, 5)
+            .spawn("frostling", CARRIER, 1, 1, 4).spawn("frostling", HARASSER, 0, 1, 4)
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
             .order(Order.STEAL, CARRIER).order(Order.FIGHT, CAPTAIN, HARASSER, ARCHER)
             .with(Feature.TREASURE).build(),
@@ -71,5 +68,19 @@ public final class Plans {
     public static final List<GroupPlan> ALL = List.of(FESTIVAL, RAID);
 
     private Plans() {
+    }
+
+    /** So viele Geschenke liegen beim Geschenkeraub an der Glocke. */
+    public static int gifts(int players) {
+        return Math.clamp(players + 1, 3, 6);
+    }
+
+    public static double captainHealth(int players) {
+        return Math.clamp(30 + 10L * players, 40, 80);
+    }
+
+    /** Ab vier Spielern kommt die Bande von zwei Seiten. */
+    public static int directions(int players) {
+        return players < 4 ? 1 : 2;
     }
 }

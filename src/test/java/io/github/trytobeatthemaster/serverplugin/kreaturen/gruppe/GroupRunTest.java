@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 
 class GroupRunTest {
 
-    private static final Situation CALM = new Situation(1, 0, 0, false, false);
-    private static final Situation FIGHT = new Situation(1, 4, 0, false, false);
-    private static final Situation RUNG = new Situation(1, 1, 0, true, false);
+    private static final Situation CALM = new Situation(1, 0, false, false, false);
+    private static final Situation FIGHT = new Situation(1, 4, false, false, false);
+    private static final Situation RUNG = new Situation(1, 1, false, true, false);
 
     private static int ticks(GroupRun run, Situation situation, int max) {
         for (int i = 1; i <= max; i++) {
@@ -46,7 +46,7 @@ class GroupRunTest {
     @Test
     void monsterStopsTheClock() {
         GroupRun run = new GroupRun(Plans.FESTIVAL);
-        Situation blocked = new Situation(1, 0, 0, false, true);
+        Situation blocked = new Situation(1, 0, false, false, true);
         assertEquals(-1, ticks(run, blocked, 500));
         assertEquals("einladung", run.phase().id());
         assertEquals(45, run.secondsLeft());
@@ -93,8 +93,8 @@ class GroupRunTest {
         GroupRun run = new GroupRun(Plans.RAID);
         run.tick(RUNG);
         ticks(run, CALM, 100);
-        assertEquals(-1, ticks(run, new Situation(1, 4, Plans.GIFTS - 1, false, false), 20));
-        assertTrue(run.tick(new Situation(1, 4, Plans.GIFTS, false, false)));
+        assertEquals(-1, ticks(run, FIGHT, 20));
+        assertTrue(run.tick(new Situation(1, 4, true, false, false)));
         assertEquals("jubel", run.phase().id());
         ticks(run, FIGHT, 100);
         assertEquals(Result.FAILURE, run.result());
@@ -103,7 +103,7 @@ class GroupRunTest {
     @Test
     void stopsWithoutPlayersButForgivesShortAbsence() {
         GroupRun run = new GroupRun(Plans.RAID);
-        Situation alone = new Situation(0, 1, 0, false, false);
+        Situation alone = new Situation(0, 1, false, false, false);
         assertEquals(-1, ticks(run, alone, 29));
         run.tick(FIGHT);
         assertNull(run.result());
@@ -131,11 +131,17 @@ class GroupRunTest {
 
     @Test
     void wavesGrowWithPlayersButStayBelowTheLimit() {
-        assertEquals(4, waveSize("welle1", 1));
-        assertEquals(6, waveSize("welle1", 2));
-        assertEquals(5, waveSize("welle2", 1));
-        assertEquals(7, waveSize("welle2", 2));
-        assertTrue(waveSize("welle1", 50) + waveSize("welle2", 50) <= Plans.RAID.memberLimit());
+        int[] first = {3, 6, 9, 12, 13};
+        int[] second = {3, 6, 9, 12, 14};
+        int[] gifts = {3, 3, 4, 5, 6};
+        for (int players = 1; players <= 5; players++) {
+            assertEquals(first[players - 1], waveSize("welle1", players));
+            assertEquals(second[players - 1], waveSize("welle2", players));
+            assertEquals(gifts[players - 1], Plans.gifts(players));
+            assertEquals(30 + 10 * players, Plans.captainHealth(players));
+        }
+        assertTrue(Math.max(waveSize("welle1", 50), waveSize("welle2", 50)) <= Plans.RAID.memberLimit());
+        assertEquals(80, Plans.captainHealth(50));
         assertEquals(0, new Spawn("frostling", Role.HARASSER, 3, 0, 3).count(1, 0));
     }
 

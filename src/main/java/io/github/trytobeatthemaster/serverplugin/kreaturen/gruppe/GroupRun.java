@@ -16,11 +16,11 @@ public final class GroupRun {
      *
      * @param players  lebende Spieler in der Nähe
      * @param foes     lebende Gegner
-     * @param losses   verlorene Güter, zum Beispiel gestohlene Geschenke
+     * @param lost     alle Güter sind weg, zum Beispiel die Geschenke
      * @param answered ein Spieler hat geantwortet
      * @param blocked  etwas stört, die Zeit steht still
      */
-    public record Situation(int players, int foes, int losses, boolean answered, boolean blocked) {
+    public record Situation(int players, int foes, boolean lost, boolean answered, boolean blocked) {
     }
 
     /** So lange warten, bis frisch erschienene Gegner sicher mitgezählt sind. */
@@ -53,8 +53,8 @@ public final class GroupRun {
         }
         seconds++;
         foesAtStart = Math.max(foesAtStart, now.foes());
-        if (phase.maxLosses() > 0 && now.losses() >= phase.maxLosses()) {
-            enter(plan.phase(phase.onLosses()));
+        if (now.lost() && phase.onLost() != null) {
+            enter(plan.phase(phase.onLost()));
             return true;
         }
         boolean reached = switch (phase.goal()) {

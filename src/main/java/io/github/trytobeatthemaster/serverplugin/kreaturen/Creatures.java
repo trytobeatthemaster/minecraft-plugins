@@ -246,7 +246,7 @@ final class Creatures {
         }
     }
 
-    private static void health(Mob mob, double value) {
+    static void health(Mob mob, double value) {
         set(mob, Attribute.MAX_HEALTH, value);
         mob.setHealth(value);
     }

@@ -88,6 +88,15 @@ final class Illagers implements Listener {
         }
         Squad squad = squads.get(illager.getUniqueId());
         if (squad == null) {
+            squad = nearbySquad(illager);
+            if (squad != null && squad.hornUntil == 0) {
+                // Der Kampf läuft schon, also ohne weiteres Horn mitmachen
+                join(squad, illager);
+                arm(illager);
+                return;
+            }
+        }
+        if (squad == null) {
             squad = new Squad();
             squad.target = player;
             squad.hornUntil = Stage.now() + HORN_TICKS;
@@ -97,6 +106,13 @@ final class Illagers implements Listener {
         if (squad.hornUntil > 0) {
             event.setCancelled(true);
         }
+    }
+
+    /** Gruppe in Rufweite, die schon alarmiert ist oder gerade gerufen wird. */
+    private Squad nearbySquad(Illager illager) {
+        return squads.values().stream().filter(squad -> squad.members.stream().anyMatch(member -> member.isValid()
+            && member.getWorld() == illager.getWorld()
+            && member.getLocation().distance(illager.getLocation()) <= CALL_RADIUS)).findFirst().orElse(null);
     }
 
     private void blowHorn(Illager illager, Player player) {
@@ -127,12 +143,17 @@ final class Illagers implements Listener {
         }
         for (Illager illager : squad.members) {
             illager.setTarget(squad.target);
-            if (illager instanceof Pillager archer && !Bukkit.getMobGoals().hasGoal(archer, archerKey)) {
-                Bukkit.getMobGoals().addGoal(archer, 1, new ArcherGoal(stage, archer,
-                    () -> inSquad(archer) && !director.busy(archer)));
-            }
+            arm(illager);
         }
         bubbles.say(squad.leader, Line.GANG);
+    }
+
+    /** Schützen halten Abstand, solange die Gruppe groß genug ist. */
+    private void arm(Illager illager) {
+        if (illager instanceof Pillager archer && !Bukkit.getMobGoals().hasGoal(archer, archerKey)) {
+            Bukkit.getMobGoals().addGoal(archer, 1, new ArcherGoal(stage, archer,
+                () -> inSquad(archer) && !director.busy(archer)));
+        }
     }
 
     private boolean inSquad(Illager illager) {
@@ -273,7 +294,7 @@ final class Illagers implements Listener {
             squad.members.remove(illager);
         }
         illager.setTarget(null);
-        bubbles.say(illager, Line.GANG_RETREAT);
+        bubbles.announce(illager, null, Line.GANG_RETREAT);
         illager.getWorld().dropItemNaturally(illager.getLocation(), new ItemStack(Material.EMERALD, 1 + Creatures.random(2)));
         illager.getWorld().dropItemNaturally(illager.getLocation(), new ItemStack(Material.COOKIE, 1 + Creatures.random(3)));
         director.assign(illager, new Director.Duty(() -> {
