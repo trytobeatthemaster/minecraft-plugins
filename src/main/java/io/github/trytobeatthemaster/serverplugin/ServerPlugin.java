@@ -8,6 +8,7 @@ import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -25,6 +26,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private SnowballModule snowball;
     private RaceModule races;
     private NickModule nick;
+    private MarketModule market;
 
     @Override
     public void onEnable() {
@@ -40,6 +42,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         new AbortCommand(this, games);
         nick = new NickModule(this, this::isPlaying);
         new TeleportModule(this, this::isPlaying);
+        market = new MarketModule(this);
         new StatusCommand(this);
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }
@@ -55,6 +58,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (nick != null) {
             nick.disable();
+        }
+        if (market != null) {
+            market.disable();
         }
     }
 

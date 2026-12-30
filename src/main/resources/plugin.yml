@@ -57,8 +57,16 @@ commands:
     description: Alle anderen Spieler zu dir teleportieren
     usage: /<command>
     permission: teleport.all
+  weihnachtsmarkt:
+    description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz
+    usage: /<command> [hier|sofort|abbauen]
+    aliases: [markt, wm]
+    permission: weihnachtsmarkt.bauen
 
 permissions:
+  weihnachtsmarkt.bauen:
+    description: Darf den Weihnachtsmarkt bauen lassen und wieder abbauen
+    default: op
   spiele.abbrechen:
     description: Darf laufende Spiele abbrechen, ohne selbst mitzuspielen
     default: op
