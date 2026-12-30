@@ -61,8 +61,16 @@ commands:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
     usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
+  weihnachtsmarkt:
+    description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz
+    usage: /<command> [hier|sofort|abbauen]
+    aliases: [markt, wm]
+    permission: weihnachtsmarkt.bauen
 
 permissions:
+  weihnachtsmarkt.bauen:
+    description: Darf den Weihnachtsmarkt bauen lassen und wieder abbauen
+    default: op
   spiele.abbrechen:
     description: Darf laufende Spiele abbrechen, ohne selbst mitzuspielen
     default: op

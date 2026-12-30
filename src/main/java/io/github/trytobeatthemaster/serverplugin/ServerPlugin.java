@@ -11,6 +11,7 @@ import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
+import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private McpServer mcpServer;
     private NickModule nick;
     private ChristmasModule christmas;
+    private MarketModule market;
 
     @Override
     public void onEnable() {
@@ -50,6 +52,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         nick = new NickModule(this, this::isPlaying);
         new TeleportModule(this, this::isPlaying);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        market = new MarketModule(this);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
@@ -70,6 +73,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (nick != null) {
             nick.disable();
+        }
+        if (market != null) {
+            market.disable();
         }
         if (christmas != null) {
             christmas.disable();
