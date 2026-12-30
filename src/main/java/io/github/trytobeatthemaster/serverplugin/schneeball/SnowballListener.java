@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.event.EventHandler;
@@ -10,8 +11,10 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
@@ -24,6 +27,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 
 /** Leitet Ereignisse aus der Arena ans Spiel weiter und schützt Arena und Mitspieler. */
 final class SnowballListener implements Listener {
@@ -42,27 +46,27 @@ final class SnowballListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
-        if (event.getEntity() instanceof Snowball ball && arena.contains(ball)
-            && ball.getShooter() instanceof Player player && !game.onThrow(player, ball)) {
+        if (event.getEntity() instanceof Snowball ball
+            && ball.getShooter() instanceof Player player && game.isFighting(player) && !game.onThrow(player, ball)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onHit(ProjectileHitEvent event) {
-        if (event.getEntity() instanceof Snowball ball && arena.contains(ball)
-            && ball.getShooter() instanceof Player player) {
+        if (event.getEntity() instanceof Snowball ball
+            && ball.getShooter() instanceof Player player && game.isFighting(player)) {
             game.onImpact(player, ball, event.getHitEntity());
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
-        if (arena.contains(event.getEntity())) {
+        if (event.getEntity() instanceof Player player && game.isFighting(player)) {
             event.setCancelled(true);
-            if (event.getEntity() instanceof Player player) {
-                game.onPickup(player, event.getItem());
-            }
+            game.onPickup(player, event.getItem());
+        } else if (arena.covers(event.getItem().getLocation())) {
+            event.setCancelled(true);
         }
     }
 
@@ -101,37 +105,65 @@ final class SnowballListener implements Listener {
     /** Wer die Arena anders verlässt, etwa per /tp, bekommt sofort alles zurück. */
     @EventHandler
     public void onChangeWorld(PlayerChangedWorldEvent event) {
-        if (game.isFighting(event.getPlayer()) && !arena.contains(event.getPlayer())) {
+        if (game.isFighting(event.getPlayer()) && !event.getPlayer().getWorld().equals(arena.world())) {
             game.release(event.getPlayer());
+        }
+    }
+
+    /** Im Flug nicht per Zuschauermenü zu anderen Spielern springen. */
+    @EventHandler
+    public void onSpectate(PlayerTeleportEvent event) {
+        if (event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE && game.isInFlight(event.getPlayer())) {
+            event.setCancelled(true);
         }
     }
 
     // ----------------------------------------------------------------- Schutz
 
+    private boolean isProtected(Player player, Block block) {
+        return game.isFighting(player) || arena.covers(block.getLocation());
+    }
+
+    /** Auf der Insel sollen nachts keine Monster entstehen. */
+    @EventHandler
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.CUSTOM && arena.covers(event.getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onTarget(EntityTargetEvent event) {
+        if (event.getTarget() instanceof Player player && game.isFighting(player)) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDamage(EntityDamageEvent event) {
-        if (arena.contains(event.getEntity())) {
+        if (event.getEntity() instanceof Player player ? game.isFighting(player)
+            : arena.covers(event.getEntity().getLocation())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onHunger(FoodLevelChangeEvent event) {
-        if (arena.contains(event.getEntity())) {
+        if (event.getEntity() instanceof Player player && game.isFighting(player)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onBreak(BlockBreakEvent event) {
-        if (game.isFighting(event.getPlayer())) {
+        if (isProtected(event.getPlayer(), event.getBlock())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onPlace(BlockPlaceEvent event) {
-        if (game.isFighting(event.getPlayer())) {
+        if (isProtected(event.getPlayer(), event.getBlock())) {
             event.setCancelled(true);
         }
     }
@@ -139,21 +171,21 @@ final class SnowballListener implements Listener {
     /** Kein liegen bleibender Schnee, sonst wächst die Insel zu. */
     @EventHandler
     public void onSnow(BlockFormEvent event) {
-        if (event.getBlock().getWorld().equals(arena.world())) {
+        if (arena.covers(event.getBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onMelt(BlockFadeEvent event) {
-        if (event.getBlock().getWorld().equals(arena.world())) {
+        if (arena.covers(event.getBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onMerge(ItemMergeEvent event) {
-        if (arena.contains(event.getEntity())) {
+        if (arena.covers(event.getEntity().getLocation())) {
             event.setCancelled(true);
         }
     }

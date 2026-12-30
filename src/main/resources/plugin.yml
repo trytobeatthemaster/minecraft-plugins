@@ -5,11 +5,40 @@ api-version: '26.3'
 description: Eigene Erweiterungen für den Minecraft-Server
 
 commands:
+  serverplugin:
+    description: Zeigt, ob das Plugin läuft und in welcher Version
+    usage: /<command>
+    aliases: [sp, plugintest]
   schneeball:
     description: Startet eine Schneeballschlacht oder tritt ihr bei
-    usage: /<command> [verlassen|musik|stop]
+    usage: /<command> [verlassen|stop]
     aliases: [schnee, sb]
     permission: schneeball.play
+  musik:
+    description: Weihnachtsmusik auswählen
+    usage: /<command> [Lied|mix|aus]
+    aliases: [music]
+  nick:
+    description: Eigenen Namen ändern
+    usage: /<command> <Name|reset>
+  skin:
+    description: Weihnachtsskin auswählen oder den Skin eines Accounts tragen
+    usage: /<command> [Minecraft-Name|reset]
+  tpa:
+    description: Anfragen, ob du dich zu jemandem teleportieren darfst
+    usage: /<command> <Spieler>
+  tphier:
+    description: Jemanden bitten, sich zu dir zu teleportieren
+    usage: /<command> <Spieler>
+    aliases: [tpahere]
+  tpja:
+    description: Teleport-Anfrage annehmen
+    usage: /<command> [Spieler]
+    aliases: [tpaccept]
+  tpnein:
+    description: Teleport-Anfrage ablehnen
+    usage: /<command> [Spieler]
+    aliases: [tpdeny]
 
 permissions:
   schneeball.play:

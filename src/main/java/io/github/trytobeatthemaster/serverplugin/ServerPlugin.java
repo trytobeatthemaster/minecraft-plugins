@@ -4,7 +4,10 @@ import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
 import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
+import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
+import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
+import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import java.io.IOException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -13,16 +16,26 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+/**
+ * Wird auf dem Server im laufenden Betrieb neu geladen. Deshalb muss onDisable alles
+ * zurücknehmen, und onEnable muss mit Spielern umgehen, die schon online sind.
+ */
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
     private SnowballModule snowball;
     private McpServer mcpServer;
+    private NickModule nick;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        snowball = SnowballModule.enable(this);
+        getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
+        MusicModule music = new MusicModule(this);
+        snowball = new SnowballModule(this, music.player());
+        nick = new NickModule(this, snowball::isPlaying);
+        new TeleportModule(this, snowball::isPlaying);
+        new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }
@@ -33,8 +46,12 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             mcpServer.close();
             mcpServer = null;
         }
+        Menu.closeAll();
         if (snowball != null) {
             snowball.disable();
+        }
+        if (nick != null) {
+            nick.disable();
         }
     }
 

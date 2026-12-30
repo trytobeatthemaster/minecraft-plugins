@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
+import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import java.util.List;
 import java.util.Locale;
 import org.bukkit.command.Command;
@@ -16,23 +17,23 @@ public final class SnowballModule implements TabExecutor {
 
     private final SnowballGame game;
 
-    private SnowballModule(SnowballGame game) {
-        this.game = game;
-    }
-
-    public static SnowballModule enable(JavaPlugin plugin) {
-        Arena arena = Arena.load(plugin);
+    public SnowballModule(JavaPlugin plugin, MusicPlayer music) {
+        Arena arena = new Arena(plugin);
+        arena.removeLeftovers();
         SnapshotStore snapshots = new SnapshotStore(plugin);
-        SnowballGame game = new SnowballGame(plugin, arena, snapshots);
-        SnowballModule module = new SnowballModule(game);
+        game = new SnowballGame(plugin, arena, snapshots, music);
         plugin.getServer().getPluginManager().registerEvents(new SnowballListener(game, arena, snapshots), plugin);
         PluginCommand command = plugin.getCommand("schneeball");
         if (command == null) {
             throw new IllegalStateException("Befehl schneeball fehlt in plugin.yml");
         }
-        command.setExecutor(module);
-        command.setTabCompleter(module);
-        return module;
+        command.setExecutor(this);
+        command.setTabCompleter(this);
+    }
+
+    /** Spielt mit oder hat sich gerade angemeldet. */
+    public boolean isPlaying(Player player) {
+        return game.isPlaying(player);
     }
 
     public void disable() {
@@ -58,7 +59,6 @@ public final class SnowballModule implements TabExecutor {
         switch (action) {
             case "" -> game.join(player);
             case "verlassen" -> game.leave(player);
-            case "musik" -> game.toggleMusic(player);
             default -> {
                 return false;
             }
@@ -71,7 +71,7 @@ public final class SnowballModule implements TabExecutor {
         if (args.length != 1) {
             return List.of();
         }
-        return List.of("verlassen", "musik", "stop").stream()
+        return List.of("verlassen", "stop").stream()
             .filter(option -> option.startsWith(args[0].toLowerCase(Locale.ROOT)))
             .filter(option -> !option.equals("stop") || sender.hasPermission(STOP_PERMISSION))
             .toList();
