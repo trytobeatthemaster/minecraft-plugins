@@ -91,6 +91,23 @@ Anmeldung „API key“ mit „Authorization: Bearer“ wählen und den Schlüss
 - Jeder ausgeführte Befehl steht mit dem Namen aus `MCP_TOKEN` im Server-Log
 - Befehle wirken sofort. Vor größeren Umbauten die Welt sichern
 
+## Sprachmodell für Dorfbewohner
+
+Dorfbewohner sollen sich später über ein kleines Sprachmodell (Claude) unterhalten können. Das Plugin erkennt den
+Schlüssel schon, benutzt ihn aber noch nicht: Es entstehen keine Anfragen und keine Kosten.
+
+1. In der [Claude Console](https://platform.claude.com/) einen API-Schlüssel nur für den Server anlegen, am besten in
+   einem eigenen Workspace mit niedrigem Ausgabenlimit
+2. Beim Minecraft-Service in Coolify die Umgebungsvariable `ANTHROPIC_API_KEY` setzen. Bei Docker Compose muss sie auch
+   unter `environment` stehen: `ANTHROPIC_API_KEY: '${ANTHROPIC_API_KEY}'`
+3. Service neu starten. Im Log und für Admins bei `/ki` steht dann `Schlüssel gefunden`. Ob Claude ihn annimmt, prüft
+   das Plugin noch nicht
+
+Das Modell wählen Admins im Spiel mit `/ki modell <haiku|sonnet|opus>`, das gilt sofort und bleibt nach einem Neustart.
+Voreinstellung ist `haiku`. Neue Modelle und die Voreinstellung stehen im Code in `ki/AiModel`.
+
+Der Schlüssel gehört nie in `config.yml`, ins Repo oder in den Chat. Das Plugin zeigt und loggt ihn nie.
+
 ## Versionen
 
 Server und Plugin laufen auf Paper 26.3. Bei einem Versionswechsel drei Stellen anpassen:

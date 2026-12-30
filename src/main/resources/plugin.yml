@@ -70,8 +70,15 @@ commands:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
     usage: /<command> [liste|finde|bau|sofort|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
+  ki:
+    description: Zeigt den Stand des Sprachmodells und wählt das Modell
+    usage: /<command> [modell <Name>]
+    permission: ki.verwalten
 
 permissions:
+  ki.verwalten:
+    description: Darf das Sprachmodell für Dorfbewohner einstellen
+    default: op
   spiele.hinzufuegen:
     description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen
     default: op
