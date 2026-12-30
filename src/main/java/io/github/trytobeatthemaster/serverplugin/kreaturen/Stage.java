@@ -68,6 +68,11 @@ final class Stage {
         return present(player) && player.getGameMode() != GameMode.CREATIVE;
     }
 
+    /** Anwesend und im echten Spiel, also weder im Kreativmodus noch in einer Welt zum Ausprobieren. */
+    boolean plays(Player player) {
+        return present(player) && survival.isRealPlay(player);
+    }
+
     boolean gameRunning() {
         return Bukkit.getOnlinePlayers().stream().anyMatch(playing);
     }

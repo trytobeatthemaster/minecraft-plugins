@@ -39,6 +39,8 @@ final class CreatureCommand implements TabExecutor {
             case "weiter" -> {
                 if (events.current() == null) {
                     say(sender, "Es läuft gerade kein Ereignis.");
+                } else if (!events.current().probe()) {
+                    say(sender, "Das ist keine Probe, überspringen geht nicht. /kreatur ende bricht ohne Wertung ab.");
                 } else {
                     events.skip();
                     say(sender, "Weiter: " + (events.current() == null ? "Ereignis zu Ende" : events.current().status()));
@@ -62,8 +64,8 @@ final class CreatureCommand implements TabExecutor {
         if (spot == null) {
             return false;
         }
-        String problem = events.start(plan, spot);
-        say(sender, problem == null ? plan.title() + " gestartet." : problem);
+        String problem = events.start(plan, spot, true);
+        say(sender, problem == null ? plan.title() + " als Probe gestartet, ohne Belohnung." : problem);
         return true;
     }
 

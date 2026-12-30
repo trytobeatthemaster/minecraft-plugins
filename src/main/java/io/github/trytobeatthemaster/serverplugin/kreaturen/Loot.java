@@ -137,6 +137,11 @@ final class Loot extends EventPart {
     }
 
     @Override
+    boolean broken() {
+        return pieces.stream().anyMatch(piece -> piece.state != State.GONE && !piece.button.isValid());
+    }
+
+    @Override
     boolean click(Entity entity, Player player) {
         for (Piece piece : pieces) {
             if (piece.button.equals(entity)) {

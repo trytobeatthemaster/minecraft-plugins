@@ -137,7 +137,7 @@ final class VillageLife implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onKill(EntityDeathEvent event) {
         Player player = event.getEntity().getKiller();
-        if (!stage.settings.villagers() || player == null || !stage.present(player) || !stage.home(player.getWorld())
+        if (!stage.settings.villagers() || player == null || !stage.plays(player)
             || !(event.getEntity() instanceof Enemy)) {
             return;
         }
@@ -153,7 +153,7 @@ final class VillageLife implements Listener {
     }
 
     private void thank(Villager villager, Player player) {
-        bubbles.announce(villager, null, Line.THANKS);
+        bubbles.announce(villager, Layer.EVERYDAY, null, Line.THANKS);
         Stage.particles(villager.getLocation().add(0, 2, 0), Particle.HEART, 5, 0.4);
         Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 0.6f, 1.1f);
         Presents.toss(villager.getEyeLocation(), player.getLocation(), Presents.thanks());
@@ -177,7 +177,8 @@ final class VillageLife implements Listener {
             alarmed.prune(now);
         }
         for (Creatures.Creature creature : creatures.all()) {
-            if (creature.kind.gang() && stage.home(creature.mob.getWorld()) && !stage.playersNear(creature.mob.getLocation(), 48).isEmpty()) {
+            if (creature.kind.gang() && stage.home(creature.mob.getWorld())
+                && !stage.playersNear(creature.mob.getLocation(), 48).isEmpty()) {
                 raiseAlarm(creature.mob, now);
             }
         }

@@ -16,8 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.Location;
@@ -93,8 +91,8 @@ final class EventManager implements Listener {
         return current;
     }
 
-    /** Startet ein Ereignis im Dorf an diesem Ort. Ergebnis ist eine Fehlermeldung, null wenn es geklappt hat. */
-    String start(GroupPlan plan, Location near) {
+    /** Startet ein Ereignis im Dorf an diesem Ort, per Befehl immer als Probe. Ergebnis ist eine Fehlermeldung, null wenn es geklappt hat. */
+    String start(GroupPlan plan, Location near, boolean probe) {
         String problem = problem(plan, near);
         if (problem != null) {
             return problem;
@@ -107,28 +105,34 @@ final class EventManager implements Listener {
         if (villagers(bell.getLocation()) < MIN_VILLAGERS) {
             return "Dafür braucht es mindestens " + MIN_VILLAGERS + " Dorfbewohner an der Glocke.";
         }
-        if (stage.playersNear(bell.getLocation(), plan.radius()).isEmpty()) {
+        if (deserted(bell.getLocation(), plan, probe)) {
             return "Es ist kein Spieler in der Nähe der Glocke.";
         }
-        mark(bell, plan);
-        begin(plan, bell.getLocation(), null);
+        if (!probe) {
+            mark(bell, plan);
+        }
+        begin(plan, bell.getLocation(), probe, null);
         return null;
     }
 
     /** Geschenkeraub an einem beliebigen Ort, auch ohne Dorf. listener bekommt genau einmal das Ergebnis. */
-    String startRaid(Location middle, Consumer<RaidReport> listener) {
+    String startRaid(Location middle, boolean probe, Consumer<RaidReport> listener) {
         String problem = problem(Plans.RAID, middle);
-        if (problem == null && stage.playersNear(middle, Plans.RAID.radius()).isEmpty()) {
+        if (problem == null && deserted(middle, Plans.RAID, probe)) {
             problem = "Es ist kein Spieler in der Nähe.";
         }
         if (problem == null) {
-            begin(Plans.RAID, middle.clone(), listener);
+            begin(Plans.RAID, middle.clone(), probe, listener);
         }
         return problem;
     }
 
-    private void begin(GroupPlan plan, Location spot, Consumer<RaidReport> listener) {
-        current = new GroupEvent(stage, bubbles, director, creatures, snowedIn, music, plan, spot, listener);
+    private boolean deserted(Location spot, GroupPlan plan, boolean probe) {
+        return stage.playersNear(spot, plan.radius()).stream().noneMatch(player -> probe || stage.plays(player));
+    }
+
+    private void begin(GroupPlan plan, Location spot, boolean probe, Consumer<RaidReport> listener) {
+        current = new GroupEvent(stage, bubbles, director, creatures, snowedIn, music, plan, spot, probe, listener);
     }
 
     /** Was unabhängig vom Dorf gegen den Start spricht, null wenn nichts. */
@@ -269,6 +273,10 @@ final class EventManager implements Listener {
         event.setCancelled(true);
         Location bell = event.getClickedBlock().getLocation();
         long time = bell.getWorld().getTime();
+        if (!stage.plays(player)) {
+            tell(player, "Im Kreativmodus beginnt kein Fest. /kreatur fest macht eine Probe.");
+            return;
+        }
         long rest = rest(bell, Plans.FESTIVAL, FESTIVAL_PAUSE);
         if (hand.getAmount() < COOKIES) {
             tell(player, "Für ein Lichterfest braucht es " + COOKIES + " Kekse in der Hand.");
@@ -278,7 +286,7 @@ final class EventManager implements Listener {
             tell(player, rest == 1 ? "Das Dorf räumt noch auf. Morgen wieder." : "Das Dorf räumt noch auf. In "
                 + rest + " Tagen wieder.");
         } else {
-            String problem = start(Plans.FESTIVAL, bell);
+            String problem = start(Plans.FESTIVAL, bell, false);
             if (problem == null) {
                 hand.subtract(COOKIES);
             } else {
@@ -288,7 +296,7 @@ final class EventManager implements Listener {
     }
 
     private static void tell(Player player, String text) {
-        player.sendActionBar(Component.text(text, NamedTextColor.GOLD));
+        player.sendActionBar(Layer.EVENT.text(text));
     }
 
     /** Geschenkeraub: nachts mit etwas Glück, wenn schon länger jemand im Dorf ist. */
@@ -300,7 +308,7 @@ final class EventManager implements Listener {
         Map<Location, Integer> before = stays;
         Map<Location, Integer> next = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!stage.vulnerable(player) || !stage.home(player.getWorld())) {
+            if (!stage.plays(player)) {
                 continue;
             }
             bells(player.getLocation()).stream().map(Block::getLocation)
@@ -319,7 +327,7 @@ final class EventManager implements Listener {
             }
             rolled.put(bell, today);
             if (Creatures.random(100) < stage.settings.raidChance()) {
-                start(Plans.RAID, bell);
+                start(Plans.RAID, bell, false);
             }
         }
     }
@@ -335,8 +343,9 @@ final class EventManager implements Listener {
             // Echtes Läuten schickt Dorfbewohner ins Haus, beim Fest klingt sie nur
             event.setCancelled(true);
             Stage.sound(current.center(), Sound.BLOCK_BELL_USE, 0.6f, 1);
-        } else if (event.getEntity() instanceof Player || event.getEntity() instanceof Projectile ball
-            && ball.getShooter() instanceof Player) {
+        } else if (event.getEntity() instanceof Player player && current.admits(player)
+            || event.getEntity() instanceof Projectile ball && ball.getShooter() instanceof Player shooter
+            && current.admits(shooter)) {
             current.ring();
         }
     }
@@ -344,28 +353,29 @@ final class EventManager implements Listener {
     @EventHandler
     public void onClick(PlayerInteractEntityEvent event) {
         if (current != null && stage.isHelper(event.getRightClicked())
-            && current.click(event.getRightClicked(), event.getPlayer())) {
+            && current.admits(event.getPlayer()) && current.click(event.getRightClicked(), event.getPlayer())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onPunch(PrePlayerAttackEntityEvent event) {
-        if (current != null && stage.isHelper(event.getAttacked()) && current.click(event.getAttacked(), event.getPlayer())) {
+        if (current != null && stage.isHelper(event.getAttacked()) && current.admits(event.getPlayer())
+            && current.click(event.getAttacked(), event.getPlayer())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onJump(PlayerJumpEvent event) {
-        if (current != null && stage.present(event.getPlayer())) {
+        if (current != null && current.admits(event.getPlayer())) {
             current.jump(event.getPlayer());
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onDrop(PlayerDropItemEvent event) {
-        if (current != null && stage.present(event.getPlayer())) {
+        if (current != null && current.admits(event.getPlayer())) {
             current.dropped(event.getPlayer(), event.getItemDrop());
         }
     }
@@ -374,6 +384,16 @@ final class EventManager implements Listener {
     public void onMerge(ItemMergeEvent event) {
         if (current != null && (current.reserved(event.getEntity()) || current.reserved(event.getTarget()))) {
             event.setCancelled(true);
+        }
+    }
+
+    /** Wer nur ausprobiert, soll den anderen nicht den Sieg schenken. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onOutsider(EntityDamageByEntityEvent event) {
+        if (current != null && event.getDamageSource().getCausingEntity() instanceof Player player
+            && current.isFoe(event.getEntity()) && !current.admits(player)) {
+            event.setCancelled(true);
+            tell(player, "Du bist nicht im Überlebensmodus und spielst hier nicht mit.");
         }
     }
 
@@ -407,8 +427,8 @@ final class EventManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onRespawn(PlayerRespawnEvent event) {
-        Location center = event.getRespawnReason() == PlayerRespawnEvent.RespawnReason.DEATH
-            ? returning.remove(event.getPlayer().getUniqueId()) : null;
+        Location center = event.getRespawnReason() == PlayerRespawnEvent.RespawnReason.END_PORTAL
+            ? null : returning.remove(event.getPlayer().getUniqueId());
         if (center == null) {
             return;
         }

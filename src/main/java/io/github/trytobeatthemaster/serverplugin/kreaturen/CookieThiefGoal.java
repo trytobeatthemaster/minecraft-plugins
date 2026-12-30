@@ -4,8 +4,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -160,7 +158,7 @@ final class CookieThiefGoal extends CreatureGoal<Fox> {
         ItemStack stack = player.getInventory().getItem(hand);
         stack.subtract();
         player.getInventory().setItem(hand, stack);
-        player.sendActionBar(Component.text("Der Keksdieb hat dir einen Keks stibitzt!", NamedTextColor.GOLD));
+        player.sendActionBar(Layer.EVERYDAY.text("Der Keksdieb hat dir einen Keks stibitzt!"));
         grab(player);
     }
 

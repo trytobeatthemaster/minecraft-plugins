@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -39,7 +37,7 @@ final class SwapCircle extends EventPart {
         item.setCanMobPickup(false);
         item.setPickupDelay(40);
         offers.put(player.getUniqueId(), item);
-        player.sendActionBar(Component.text("Dein Wichtelgeschenk liegt bereit", NamedTextColor.GREEN));
+        player.sendActionBar(Layer.EVENT.text("Dein Wichtelgeschenk liegt bereit"));
         Stage.sound(player.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 0.5f, 1.2f);
     }
 
@@ -97,7 +95,7 @@ final class SwapCircle extends EventPart {
     }
 
     private static void received(Player player, String from) {
-        player.sendActionBar(Component.text("Gewichtelt! Dein Geschenk kommt von: " + from, NamedTextColor.GOLD));
+        player.sendActionBar(Layer.EVENT.text("Gewichtelt! Dein Geschenk kommt von: " + from));
         Location spot = player.getLocation();
         Stage.sound(spot, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.4f);
         Stage.particles(spot.add(0, 1, 0), Particle.HAPPY_VILLAGER, 12, 0.5);

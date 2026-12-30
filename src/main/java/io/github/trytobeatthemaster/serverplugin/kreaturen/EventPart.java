@@ -22,6 +22,11 @@ abstract class EventPart {
     void step() {
     }
 
+    /** Etwas fehlt, das nur ein Befehl wie /kill entfernt haben kann. */
+    boolean broken() {
+        return false;
+    }
+
     /** Ein Spieler klickt eine Entität an. true, wenn sie zu diesem Baustein gehört. */
     boolean click(Entity entity, Player player) {
         return false;

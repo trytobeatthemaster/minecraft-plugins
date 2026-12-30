@@ -33,7 +33,6 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -49,6 +48,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Raider;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.memory.MemoryKey;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -102,6 +102,9 @@ final class GroupEvent {
     private final GroupRun run;
     /** Wer es gestartet hat und das Ergebnis samt Belohnung übernimmt, null bei Ereignissen im Dorf */
     private final Consumer<RaidReport> listener;
+    private final Layer layer;
+    /** Per Befehl gestartet: Auch wer im Kreativmodus ist, macht mit, dafür gibt es keine Belohnung */
+    private final boolean probe;
     /** Sekunden, die jeder Spieler schon dabei ist */
     private final Map<UUID, Integer> attendance = new HashMap<>();
     private final Location center;
@@ -122,10 +125,12 @@ final class GroupEvent {
     private int reinforceAt;
     /** Stimmung beim Fest zwischen 0 und 100 */
     private double cheer;
+    /** Jemand hat Figuren per Befehl entfernt, ein Ergebnis wäre nichts wert */
+    private boolean spoiled;
     private boolean closed;
 
     GroupEvent(Stage stage, Bubbles bubbles, Director director, Creatures creatures, SnowedIn snowedIn,
-               MusicPlayer music, GroupPlan plan, Location bell,
+               MusicPlayer music, GroupPlan plan, Location bell, boolean probe,
                Consumer<RaidReport> listener) {
         this.stage = stage;
         this.bubbles = bubbles;
@@ -134,7 +139,9 @@ final class GroupEvent {
         this.snowedIn = snowedIn;
         this.music = music;
         this.plan = plan;
+        this.probe = probe;
         this.listener = listener;
+        this.layer = listener == null ? Layer.EVENT : Layer.STORY;
         this.run = listener == null ? new GroupRun(plan) : new GroupRun(plan, Plans.RAID_ANNOUNCED);
         this.bell = bell;
         Location middle = bell.toCenterLocation();
@@ -142,11 +149,14 @@ final class GroupEvent {
         // Glocken hängen oft, das Fest findet darunter statt
         middle.setY(ground != null ? ground.getY() : bell.getBlockY());
         this.center = middle;
-        this.bar = BossBar.bossBar(Component.empty(), 1, plan.peaceful() ? BossBar.Color.YELLOW : BossBar.Color.BLUE,
-            BossBar.Overlay.PROGRESS);
+        this.bar = BossBar.bossBar(Component.empty(), 1,
+            layer == Layer.STORY ? BossBar.Color.YELLOW : BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
         enlistVillage();
         chat(listener == null ? plan.title() + " beginnt! " + run.phase().hint()
             : "Gleich geht es los. Stellt euch um den Tisch!");
+        if (probe) {
+            chat("Das ist nur eine Probe, ohne Belohnung.");
+        }
         if (!plan.peaceful()) {
             present().forEach(player -> player.sendMessage(AbortCommand.hint()));
         }
@@ -178,8 +188,9 @@ final class GroupEvent {
         return spot.getWorld() == center.getWorld() && spot.distanceSquared(center) <= plan.radius() * plan.radius();
     }
 
-    boolean isMember(Entity entity) {
-        return members.containsKey(entity.getUniqueId());
+    boolean isFoe(Entity entity) {
+        Member member = members.get(entity.getUniqueId());
+        return member != null && member.role.foe();
     }
 
     String status() {
@@ -292,13 +303,31 @@ final class GroupEvent {
     }
 
     private Collection<Player> present() {
-        return stage.playersNear(center, plan.radius());
+        Collection<Player> near = stage.playersNear(center, plan.radius());
+        return probe ? near : near.stream().filter(stage::plays).toList();
+    }
+
+    /** Im echten Ereignis darf nur mitmachen, wer wirklich spielt. */
+    boolean admits(Player player) {
+        return probe ? stage.present(player) : stage.plays(player);
+    }
+
+    boolean probe() {
+        return probe;
     }
 
     // ------------------------------------------------------------------ Ablauf
 
     /** Jede Sekunde. */
     void second() {
+        // Wer stirbt oder geht, wird sofort ausgetragen. Fehlt ein Gegner einfach so, hat ihn ein Befehl entfernt
+        spoiled |= members.values().stream().anyMatch(member -> member.role.foe() && !member.mob.isValid())
+            || parts.values().stream().anyMatch(EventPart::broken);
+        if (spoiled) {
+            chat("Hier wurde etwas per Befehl entfernt. Schluss, das zählt nicht.");
+            abandon();
+            return;
+        }
         members.values().removeIf(member -> !member.mob.isValid());
         Collection<Player> players = present();
         players.forEach(player -> attendance.merge(player.getUniqueId(), 1, Integer::sum));
@@ -359,7 +388,8 @@ final class GroupEvent {
         hint(text, 8);
         Member speaker = Stream.of(Role.CAPTAIN, Role.HOST).flatMap(this::living).findFirst().orElse(null);
         if (speaker != null) {
-            bubbles.announce(speaker.mob, speaker.role == Role.CAPTAIN ? Kind.CAPTAIN.title() : "Gastgeber", text);
+            bubbles.announce(speaker.mob, layer,
+                speaker.role == Role.CAPTAIN ? Kind.CAPTAIN.title() : "Gastgeber", text);
         }
     }
 
@@ -415,13 +445,12 @@ final class GroupEvent {
                 player.showBossBar(bar);
             }
             if (!hint.isEmpty() && run.seconds() < hintUntil) {
-                player.sendActionBar(Component.text(hint, NamedTextColor.AQUA));
+                player.sendActionBar(layer.text(hint));
             }
         }
         String extra = blocked ? "Pause" : loot() != null && !plan.peaceful()
             ? parts.containsKey(Feature.TREASURE) ? "Geschenke: " + loot().remaining() : "" : "";
-        bar.name(Component.text(plan.title() + " · " + run.phase().title() + (extra.isEmpty() ? "" : " · " + extra),
-            plan.peaceful() ? NamedTextColor.GOLD : NamedTextColor.AQUA));
+        bar.name(layer.title((probe ? "Probe: " : "") + plan.title() + " · " + run.phase().title() + (extra.isEmpty() ? "" : " · " + extra)));
         // Beim Fest zeigt die Leiste, wie gut die Stimmung ist, sonst was noch zu tun bleibt
         bar.progress(plan.peaceful() ? (float) Math.clamp(cheer / 100, 0, 1) : run.fill(foes()));
     }
@@ -640,7 +669,7 @@ final class GroupEvent {
             member.role = Role.CARRIER;
             member.applied = null;
             reinforceAt = Stage.now() + 20 * 20;
-            bubbles.announce(captain().mob, Kind.CAPTAIN.title(), "Links herum! Das andere Links!");
+            bubbles.announce(captain().mob, layer, Kind.CAPTAIN.title(), "Links herum! Das andere Links!");
         });
     }
 
@@ -763,9 +792,13 @@ final class GroupEvent {
         }
     }
 
-    void died(Entity entity) {
+    void died(LivingEntity entity) {
         Member member = members.remove(entity.getUniqueId());
         if (member == null) {
+            return;
+        }
+        if (entity.getLastDamageCause() != null && entity.getLastDamageCause().getCause() == DamageCause.KILL) {
+            spoiled = true;
             return;
         }
         Loot loot = loot();
@@ -774,7 +807,7 @@ final class GroupEvent {
             hint("Geschenk fallen gelassen! Rechtsklick bringt es zurück.", 5);
             Member captain = captain();
             if (captain != null) {
-                bubbles.announce(captain.mob, Kind.CAPTAIN.title(), Line.CAPTAIN_DROPPED);
+                bubbles.announce(captain.mob, layer, Kind.CAPTAIN.title(), Line.CAPTAIN_DROPPED);
             }
         }
         if (member.role == Role.CAPTAIN) {
@@ -789,7 +822,7 @@ final class GroupEvent {
                 continue;
             }
             if (member.role == Role.CARRIER && loot() != null && !loot().carries(member.mob)) {
-                bubbles.announce(member.mob, null, Line.GANG_RETREAT);
+                bubbles.announce(member.mob, layer, null, Line.GANG_RETREAT);
                 leave(member);
             } else {
                 member.hesitatesUntil = Stage.now() + HESITATE_TICKS;
@@ -823,7 +856,9 @@ final class GroupEvent {
             }
             case FAILURE -> {
                 chat("Hauptmann Griesgram: Vielen Dank für Ihre Mitarbeit!");
-                players.forEach(player -> Presents.give(player, Presents.socks()));
+                if (!probe) {
+                    players.forEach(player -> Presents.give(player, Presents.socks()));
+                }
             }
             case DECLINED -> chat("Die Bande zieht mit der Deko ab. Den Geschenken geht es gut.");
             case ABANDONED -> { }
@@ -832,7 +867,7 @@ final class GroupEvent {
             case SUCCESS -> RaidReport.Outcome.WON;
             case FAILURE -> RaidReport.Outcome.LOST;
             case DECLINED, ABANDONED -> RaidReport.Outcome.ABORTED;
-        }, gifts, giftsAtStart, participants());
+        }, probe, gifts, giftsAtStart, participants());
         close(run.result() != Result.ABANDONED);
         if (listener != null) {
             listener.accept(report);
@@ -858,6 +893,9 @@ final class GroupEvent {
     private void rewardFestival(Collection<Player> players) {
         boolean bonus = cheer >= BONUS;
         chat("Schön war's. Wer räumt auf?" + (bonus ? " Die Stimmung war großartig!" : ""));
+        if (probe) {
+            return;
+        }
         for (Player player : players) {
             Presents.give(player, new ItemStack(Material.COOKIE, 6), Presents.gift());
             if (bonus) {
@@ -870,6 +908,10 @@ final class GroupEvent {
     private void rewardDefence(Collection<Player> players, int gifts) {
         chat("Hauptmann Griesgram: Das kommt in den Bericht. In den kurzen.");
         chat("Geschafft! Gerettete Geschenke: " + gifts);
+        living(Role.HOST).findFirst().ifPresent(host -> bubbles.announce(host.mob, layer, null, Line.THANKS));
+        if (probe) {
+            return;
+        }
         for (Player player : players) {
             if (listener == null) {
                 for (int i = 0; i < gifts; i++) {
@@ -877,7 +919,6 @@ final class GroupEvent {
                 }
                 Presents.give(player, new ItemStack(Material.EMERALD, 5));
             }
-            living(Role.HOST).findFirst().ifPresent(host -> bubbles.announce(host.mob, null, Line.THANKS));
             improveReputation(player);
         }
     }
@@ -894,7 +935,7 @@ final class GroupEvent {
     }
 
     private void chat(String text) {
-        Component message = Component.text("❄ ", NamedTextColor.AQUA).append(Component.text(text, NamedTextColor.WHITE));
+        Component message = layer.line(text);
         present().forEach(player -> player.sendMessage(message));
     }
 

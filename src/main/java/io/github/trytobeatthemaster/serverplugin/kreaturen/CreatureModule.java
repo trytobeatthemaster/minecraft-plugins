@@ -101,11 +101,12 @@ public final class CreatureModule {
      * Nähe machen mit, nötig sind sie nicht. Nur aus dem Haupt-Thread aufrufen.
      *
      * @param table Boden in der Mitte, dort liegen die Geschenke
+     * @param probe zum Ausprobieren: zählt auch Spieler im Kreativmodus, ohne Belohnung
      * @param done  bekommt genau einmal das Ergebnis, auch wenn das Plugin mitten im Raub abgeschaltet wird
      * @return Hinweis für die Spieler, warum es nicht geht, null wenn der Raub läuft
      */
-    public String startRaid(Location table, Consumer<RaidReport> done) {
-        return events == null ? raidProblem(table) : events.startRaid(table, done);
+    public String startRaid(Location table, boolean probe, Consumer<RaidReport> done) {
+        return events == null ? raidProblem(table) : events.startRaid(table, probe, done);
     }
 
     public boolean raidRunning() {

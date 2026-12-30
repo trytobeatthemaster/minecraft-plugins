@@ -43,27 +43,27 @@ final class Bubbles {
         List<Player> listeners = listeners(speaker).stream()
             .filter(player -> ambient.ready(player.getUniqueId(), now)).toList();
         if (!listeners.isEmpty()) {
-            show(speaker, null, pick(line), listeners);
+            show(speaker, Layer.EVERYDAY, null, pick(line), listeners);
         }
     }
 
     /** Antwort auf etwas, das der Spieler selbst getan hat. */
     void answer(Entity speaker, String name, Line line, Player player) {
         if (stage.present(player) && answers.use(player.getUniqueId(), Stage.now(), ANSWER_PAUSE)) {
-            show(speaker, name, pick(line), List.of(player));
+            show(speaker, Layer.EVERYDAY, name, pick(line), List.of(player));
         }
     }
 
-    /** Wichtige Ansage in einem Ereignis, für alle in der Nähe. */
-    void announce(Entity speaker, String name, String text) {
+    /** Wichtige Ansage für alle in der Nähe, auch wenn sie gerade erst etwas gehört haben. */
+    void announce(Entity speaker, Layer layer, String name, String text) {
         Collection<Player> listeners = listeners(speaker);
         if (!listeners.isEmpty()) {
-            show(speaker, name, text, listeners);
+            show(speaker, layer, name, text, listeners);
         }
     }
 
-    void announce(Entity speaker, String name, Line line) {
-        announce(speaker, name, pick(line));
+    void announce(Entity speaker, Layer layer, String name, Line line) {
+        announce(speaker, layer, name, pick(line));
     }
 
     boolean quiet(Player player) {
@@ -80,13 +80,13 @@ final class Bubbles {
         return text;
     }
 
-    private void show(Entity speaker, String name, String text, Collection<Player> players) {
+    private void show(Entity speaker, Layer layer, String name, String text, Collection<Player> players) {
         if (!stage.settings.bubbles() || !speaker.isValid()) {
             return;
         }
-        Component content = Component.text(text, NamedTextColor.WHITE);
+        Component content = layer.text(text);
         if (name != null) {
-            content = Component.text(name, NamedTextColor.GOLD).appendNewline().append(content);
+            content = layer.title(name).appendNewline().append(content);
         }
         TextDisplay bubble = overhead(speaker, content, 0.45f, VISIBLE_TICKS);
         bubble.setVisibleByDefault(false);

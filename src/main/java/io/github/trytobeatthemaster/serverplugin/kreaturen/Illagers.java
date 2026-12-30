@@ -294,7 +294,7 @@ final class Illagers implements Listener {
             squad.members.remove(illager);
         }
         illager.setTarget(null);
-        bubbles.announce(illager, null, Line.GANG_RETREAT);
+        bubbles.announce(illager, Layer.EVERYDAY, null, Line.GANG_RETREAT);
         illager.getWorld().dropItemNaturally(illager.getLocation(), new ItemStack(Material.EMERALD, 1 + Creatures.random(2)));
         illager.getWorld().dropItemNaturally(illager.getLocation(), new ItemStack(Material.COOKIE, 1 + Creatures.random(3)));
         director.assign(illager, new Director.Duty(() -> {

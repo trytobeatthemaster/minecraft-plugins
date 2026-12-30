@@ -94,12 +94,13 @@ final class TraderTalk implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        if (!player.isSneaking()) {
+        // Im Kreativmodus wird nicht gefeilscht, der Preis bliebe sonst gespeichert
+        if (!player.isSneaking() || !stage.plays(player)) {
             applyPrice(trader, agreed(trader, player));
             return;
         }
         event.setCancelled(true);
-        if (event.getHand() != EquipmentSlot.HAND || trader.isTrading() || !stage.present(player)) {
+        if (event.getHand() != EquipmentSlot.HAND || trader.isTrading()) {
             return;
         }
         if (agreed(trader, player) != null) {
@@ -173,7 +174,7 @@ final class TraderTalk implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onTrade(PlayerTradeEvent event) {
-        if (!(event.getVillager() instanceof WanderingTrader trader) || !stage.home(trader.getWorld())
+        if (!(event.getVillager() instanceof WanderingTrader trader) || !stage.plays(event.getPlayer())
             || !customers.computeIfAbsent(trader.getUniqueId(), id -> new HashSet<>()).add(event.getPlayer().getUniqueId())) {
             return;
         }
@@ -194,9 +195,9 @@ final class TraderTalk implements Listener {
         data.set(knownKey, PersistentDataType.LIST.strings(),
             known.subList(Math.max(0, known.size() - MAX_KNOWN), known.size()));
         bubbles.answer(trader, NAME, Line.TRADER_RUMOR, player);
-        Component tip = Component.text(Rumors.describe(place, here.getX(), here.getZ()), NamedTextColor.AQUA);
+        Component tip = Layer.EVERYDAY.text(Rumors.describe(place, here.getX(), here.getZ()));
         player.sendActionBar(tip);
         // Beim Handeln verdeckt das Fenster die Zeile, deshalb auch zum Nachlesen
-        player.sendMessage(Component.text(NAME + ": ", NamedTextColor.GOLD).append(tip));
+        player.sendMessage(Layer.EVERYDAY.title(NAME + ": ").append(tip));
     }
 }
