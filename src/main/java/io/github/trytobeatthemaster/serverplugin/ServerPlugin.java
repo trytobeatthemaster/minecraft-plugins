@@ -7,11 +7,18 @@ import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
 import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
 import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
+import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
+import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
+import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -23,9 +30,13 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
+    private HomeFlight homeFlight;
     private SnowballModule snowball;
+    private RaceModule races;
     private McpServer mcpServer;
     private NickModule nick;
+    private MarketModule market;
+    private ChristmasModule christmas;
     private CreatureModule creatures;
 
     @Override
@@ -34,10 +45,25 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
         MusicModule music = new MusicModule(this);
-        snowball = new SnowballModule(this, music.player());
-        nick = new NickModule(this, snowball::isPlaying);
-        new TeleportModule(this, snowball::isPlaying);
-        creatures = new CreatureModule(this, music.player(), snowball::isPlaying);
+        SnapshotStore snapshots = new SnapshotStore(this);
+        homeFlight = new HomeFlight(this, snapshots);
+        snowball = new SnowballModule(this, music.player(), homeFlight);
+        races = new RaceModule(this, snapshots, music.player(), snowball::isPlaying, homeFlight);
+        snowball.setBusyElsewhere(races::isPlaying);
+        music.player().setInGame(this::isPlaying);
+        List<AbortCommand.Game> games = new ArrayList<>(races.games());
+        games.add(snowball.game());
+        new AbortCommand(this, games);
+        List<GameMenu.Entry> entries = new ArrayList<>();
+        entries.add(snowball.entry());
+        entries.addAll(races.entries());
+        new GameMenu(this, entries, this::isPlaying);
+        homeFlight.rescueStranded(this::isPlaying);
+        nick = new NickModule(this, this::isPlaying);
+        new TeleportModule(this, this::isPlaying);
+        market = new MarketModule(this);
+        christmas = new ChristmasModule(this, nick::festiveTexture);
+        creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
@@ -56,8 +82,20 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (snowball != null) {
             snowball.disable();
         }
+        if (races != null) {
+            races.disable();
+        }
+        if (homeFlight != null) {
+            homeFlight.landAll();
+        }
         if (nick != null) {
             nick.disable();
+        }
+        if (market != null) {
+            market.disable();
+        }
+        if (christmas != null) {
+            christmas.disable();
         }
     }
 
@@ -79,6 +117,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         } catch (IOException | IllegalArgumentException e) {
             getLogger().severe("MCP-Zugang konnte nicht starten: " + e.getMessage());
         }
+    }
+
+    private boolean isPlaying(Player player) {
+        return snowball.isPlaying(player) || races.isPlaying(player) || homeFlight.isFlying(player);
     }
 
     @EventHandler

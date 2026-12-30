@@ -183,7 +183,7 @@ final class GroupEvent {
     // -------------------------------------------------------------- Mitglieder
 
     private void enlistVillage() {
-        List<Villager> villagers = center.getWorld().getNearbyEntitiesByType(Villager.class, center, 48).stream()
+        List<Villager> villagers = Stage.villagers(center, 48).stream()
             .filter(villager -> !villager.isTrading())
             .sorted(Comparator.comparingDouble(villager -> villager.getLocation().distanceSquared(center)))
             .toList();
@@ -199,7 +199,7 @@ final class GroupEvent {
             add(new Member(villager, role, true));
         }
         if (stage.settings.golems()) {
-            center.getWorld().getNearbyEntitiesByType(IronGolem.class, center, 48).stream().limit(2)
+            Stage.golems(center, 48).stream().limit(2)
                 .forEach(golem -> add(new Member(golem, Role.GUARD, true)));
         }
     }
@@ -644,8 +644,8 @@ final class GroupEvent {
         if (member.role != Role.HARASSER) {
             return null;
         }
-        return center.getWorld().getNearbyEntitiesByType(Villager.class, member.mob.getLocation(), 14,
-                villager -> !snowedIn.covered(villager) && member.mob.hasLineOfSight(villager)).stream()
+        return Stage.villagers(member.mob.getLocation(), 14).stream()
+            .filter(villager -> !snowedIn.covered(villager) && member.mob.hasLineOfSight(villager))
             .min(Comparator.comparingDouble(
                 villager -> villager.getLocation().distanceSquared(member.mob.getLocation()))).orElse(null);
     }

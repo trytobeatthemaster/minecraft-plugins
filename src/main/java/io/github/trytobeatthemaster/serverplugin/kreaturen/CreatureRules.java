@@ -73,7 +73,7 @@ final class CreatureRules implements Listener {
         if (hit instanceof Player player && stage.present(player)) {
             player.damage(ICE_DAMAGE, ball.getShooter() instanceof LivingEntity shooter ? shooter : ball);
             player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ICE_SLOW_TICKS, 0));
-        } else if (hit instanceof Villager villager) {
+        } else if (hit instanceof Villager villager && Stage.real(villager)) {
             snowedIn.cover(villager);
         }
     }
@@ -89,7 +89,7 @@ final class CreatureRules implements Listener {
         if (attacker != null) {
             if (event.getEntity() instanceof AbstractVillager victim) {
                 event.setCancelled(true);
-                if (victim instanceof Villager villager) {
+                if (victim instanceof Villager villager && Stage.real(villager)) {
                     snowedIn.cover(villager);
                 }
             } else if (event.getEntity() instanceof IronGolem golem) {
@@ -187,7 +187,10 @@ final class CreatureRules implements Listener {
                 }
             }
             case SEASONAL -> drops.add(new ItemStack(Material.COOKIE, 1 + Creatures.random(3)));
-            case CAPTAIN -> drops.add(new ItemStack(Material.EMERALD, 2 + Creatures.random(3)));
+            case CAPTAIN -> {
+                drops.add(new ItemStack(Material.EMERALD, 2 + Creatures.random(3)));
+                drops.add(Presents.coal());
+            }
         }
         creatures.forget(creature);
     }

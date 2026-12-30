@@ -1,9 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
+import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule.Place;
 import io.papermc.paper.event.player.PlayerTradeEvent;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.logging.Level;
+import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -43,18 +41,18 @@ final class TraderTalk implements Listener {
     private final Stage stage;
     private final Bubbles bubbles;
     private final Director director;
-    private final Path places;
+    private final Supplier<List<Place>> places;
     private final NamespacedKey knownKey;
     private final NamespacedKey haggledKey;
     private final Map<UUID, Set<UUID>> greeted = new HashMap<>();
     private final Map<UUID, Set<UUID>> customers = new HashMap<>();
     private final Set<UUID> thinking = new HashSet<>();
 
-    TraderTalk(Stage stage, Bubbles bubbles, Director director) {
+    TraderTalk(Stage stage, Bubbles bubbles, Director director, Supplier<List<Place>> places) {
         this.stage = stage;
         this.bubbles = bubbles;
         this.director = director;
-        places = stage.plugin.getDataFolder().toPath().resolve("weihnachten").resolve("fundorte.csv");
+        this.places = places;
         knownKey = new NamespacedKey(stage.plugin, "geruechte");
         haggledKey = new NamespacedKey(stage.plugin, "gefeilscht");
     }
@@ -63,7 +61,7 @@ final class TraderTalk implements Listener {
     void tick() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (stage.present(player)) {
-                player.getWorld().getNearbyEntitiesByType(WanderingTrader.class, player.getLocation(), GREET_RADIUS)
+                player.getWorld().getNearbyEntitiesByType(WanderingTrader.class, player.getLocation(), GREET_RADIUS, Stage::real)
                     .forEach(trader -> greet(trader, player));
             }
         }
@@ -90,7 +88,7 @@ final class TraderTalk implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof WanderingTrader trader)) {
+        if (!(event.getRightClicked() instanceof WanderingTrader trader) || !Stage.real(trader)) {
             return;
         }
         Player player = event.getPlayer();
@@ -169,38 +167,20 @@ final class TraderTalk implements Listener {
             || !customers.computeIfAbsent(trader.getUniqueId(), id -> new HashSet<>()).add(event.getPlayer().getUniqueId())) {
             return;
         }
-        Player player = event.getPlayer();
-        Bukkit.getScheduler().runTaskAsynchronously(stage.plugin, () -> {
-            List<Rumors.Place> known = read();
-            if (stage.plugin.isEnabled()) {
-                Bukkit.getScheduler().runTask(stage.plugin, () -> gossip(trader, player, known));
-            }
-        });
+        gossip(trader, event.getPlayer());
     }
 
-    private List<Rumors.Place> read() {
-        try {
-            return Files.exists(places) ? Rumors.parse(Files.readAllLines(places)) : List.of();
-        } catch (IOException e) {
-            stage.plugin.getLogger().log(Level.WARNING, "Fundorte nicht lesbar: " + places, e);
-            return List.of();
-        }
-    }
-
-    private void gossip(WanderingTrader trader, Player player, List<Rumors.Place> all) {
-        if (!player.isOnline() || !trader.isValid()) {
-            return;
-        }
+    private void gossip(WanderingTrader trader, Player player) {
         PersistentDataContainer data = player.getPersistentDataContainer();
         List<String> known = new ArrayList<>(data.getOrDefault(knownKey, PersistentDataType.LIST.strings(), List.of()));
         Location here = player.getLocation();
-        Rumors.Place place = Rumors.next(all, Set.copyOf(known), here.getWorld().getName(), here.getX(), here.getZ(),
+        Place place = Rumors.next(places.get(), Set.copyOf(known), here.getWorld().getName(), here.getX(), here.getZ(),
             RUMOR_RANGE).orElse(null);
         if (place == null) {
             bubbles.answer(trader, NAME, Line.TRADER_NO_RUMOR, player);
             return;
         }
-        known.add(place.key());
+        known.add(Rumors.key(place));
         data.set(knownKey, PersistentDataType.LIST.strings(),
             known.subList(Math.max(0, known.size() - MAX_KNOWN), known.size()));
         bubbles.answer(trader, NAME, Line.TRADER_RUMOR, player);

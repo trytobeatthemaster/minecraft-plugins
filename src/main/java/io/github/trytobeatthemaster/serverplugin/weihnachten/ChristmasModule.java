@@ -1,0 +1,154 @@
+package io.github.trytobeatthemaster.serverplugin.weihnachten;
+
+import com.destroystokyo.paper.profile.ProfileProperty;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.stream.Stream;
+import org.bukkit.World;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.structure.Structure;
+
+/** Weihnachtliche Strukturen in der Welt, eingebaute und selbst gebaute. */
+public final class ChristmasModule {
+
+    private static final int DEFAULT_WEIGHT = 10;
+
+    private final JavaPlugin plugin;
+    private final Path folder;
+    private final Figures figures;
+    private final FindLog finds;
+    private final int spacing;
+    private final ChristmasPopulator populator;
+    /** Wird als Ganzes ersetzt, weil die Weltgenerierung in anderen Threads mitliest. */
+    private volatile List<Building> buildings = List.of();
+
+    /** skins: Textur zu einem Weihnachtsskin, null wenn es sie nicht gibt. */
+    public ChristmasModule(JavaPlugin plugin, Function<String, ProfileProperty> skins) {
+        this.plugin = plugin;
+        FileConfiguration config = plugin.getConfig();
+        folder = plugin.getDataFolder().toPath().resolve("weihnachten");
+        figures = new Figures(skins);
+        finds = new FindLog(folder.resolve("fundorte.csv"), plugin.getLogger());
+        spacing = config.getInt("weihnachten.abstand");
+        int zoneSpacing = config.getBoolean("weihnachten.landschaften")
+            ? Math.max(ZoneMap.MIN_SPACING, config.getInt("weihnachten.landschaften-abstand")) : 0;
+        reload();
+
+        boolean structures = config.getBoolean("weihnachten.generieren");
+        if (structures || zoneSpacing > 0) {
+            populator = new ChristmasPopulator(spacing, structures, zoneSpacing,
+                Set.copyOf(config.getStringList("weihnachten.ausgeschlossene-biome")), () -> buildings, finds,
+                plugin.getLogger());
+            worlds().forEach(populator::attach);
+        } else {
+            populator = null;
+        }
+        var command = plugin.getCommand("weihnacht");
+        ChristmasCommand executor = new ChristmasCommand(plugin, this);
+        command.setExecutor(executor);
+        command.setTabCompleter(executor);
+        plugin.getServer().getPluginManager().registerEvents(executor, plugin);
+        plugin.getServer().getPluginManager().registerEvents(new QuestGuard(), plugin);
+    }
+
+    public void disable() {
+        if (populator != null) {
+            populator.stop();
+            plugin.getServer().getWorlds().forEach(populator::detach);
+        }
+    }
+
+    /** Nur normale Oberwelten, keine Welten mit eigenem Generator. */
+    private Stream<World> worlds() {
+        return plugin.getServer().getWorlds().stream()
+            .filter(world -> world.getEnvironment() == World.Environment.NORMAL && world.getGenerator() == null);
+    }
+
+    List<Building> buildings() {
+        return buildings;
+    }
+
+    Building building(String id) {
+        return buildings.stream().filter(building -> building.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** Bekannter Ort einer Struktur, für andere Pakete. */
+    public record Place(String id, String title, String world, int x, int z) {
+    }
+
+    public List<Place> places() {
+        return finds.all().stream().map(find -> {
+            Building building = building(find.id());
+            return new Place(find.id(), building == null ? find.id() : building.title(), find.world(), find.x(), find.z());
+        }).toList();
+    }
+
+    FindLog finds() {
+        return finds;
+    }
+
+    Grid grid(World world) {
+        return new Grid(world.getSeed(), spacing);
+    }
+
+    /** Verteilung der Landschaften, null wenn sie abgeschaltet sind. */
+    ZoneMap zones(World world) {
+        return populator == null ? null : populator.zones(world);
+    }
+
+    // ------------------------------------------------------- Eigene Strukturen
+
+    private Path file(String id) {
+        return folder.resolve("strukturen").resolve(id + ".nbt");
+    }
+
+    void save(String id, Structure structure) throws IOException {
+        Path file = file(id);
+        Files.createDirectories(file.getParent());
+        // Erst daneben schreiben, damit eine halbe Datei nie eine gute ersetzt
+        Path temp = file.resolveSibling(id + ".tmp");
+        plugin.getServer().getStructureManager().saveStructure(temp.toFile(), structure);
+        Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        reload();
+    }
+
+    boolean delete(String id) throws IOException {
+        boolean deleted = Files.deleteIfExists(file(id));
+        reload();
+        return deleted;
+    }
+
+    private void reload() {
+        List<Building> result = new ArrayList<>();
+        for (Design design : Designs.ALL) {
+            result.add(new PlanBuilding(design, weight(design.id(), design.weight()), figures));
+        }
+        File[] files = folder.resolve("strukturen").toFile().listFiles((directory, name) -> name.endsWith(".nbt"));
+        for (File file : files == null ? new File[0] : files) {
+            String id = file.getName().substring(0, file.getName().length() - 4);
+            try {
+                Structure structure = plugin.getServer().getStructureManager().loadStructure(file);
+                if (CustomBuilding.fits(structure.getSize())) {
+                    result.add(new CustomBuilding(id, weight(id, DEFAULT_WEIGHT), structure));
+                } else {
+                    plugin.getLogger().warning("Struktur " + id + " ist zu groß: " + structure.getSize());
+                }
+            } catch (IOException e) {
+                plugin.getLogger().log(Level.WARNING, "Struktur " + id + " nicht lesbar", e);
+            }
+        }
+        buildings = List.copyOf(result);
+    }
+
+    private int weight(String id, int standard) {
+        return Math.max(0, plugin.getConfig().getInt("weihnachten.gewichte." + id, standard));
+    }
+}

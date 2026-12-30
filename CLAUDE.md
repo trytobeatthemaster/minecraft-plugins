@@ -9,6 +9,11 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Listener in `onEnable()` registrieren; lange Aufgaben nie im Haupt-Thread ausführen
 - MCP-Zugang für KIs liegt in `mcp/`: neue Werkzeuge in `ServerTools.all()` eintragen. Handler laufen außerhalb des
   Haupt-Threads, Zugriffe auf die Bukkit-API nur über `onMainThread(...)`
+- Weihnachtsstrukturen liegen in `weihnachten/`: neue als Klasse in `strukturen/` und Zeile in `Designs`. Der Code in
+  `ChristmasPopulator`, `Site` und `Area` läuft in Threads der Weltgenerierung, also nur `RegionAccessor` benutzen
+- Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
+- Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
+  Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
 - `MCP_TOKEN` nie ins Repo schreiben oder loggen
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`
 - Jeder Push auf `main` baut die Jar und veröffentlicht sie als Release. Der Server lädt

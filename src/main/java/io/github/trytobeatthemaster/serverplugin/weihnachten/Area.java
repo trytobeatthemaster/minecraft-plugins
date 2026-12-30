@@ -1,0 +1,144 @@
+package io.github.trytobeatthemaster.serverplugin.weihnachten;
+
+import io.github.trytobeatthemaster.serverplugin.weihnachten.Building.Column;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.HeightMap;
+import org.bukkit.Material;
+import org.bukkit.RegionAccessor;
+import org.bukkit.Tag;
+import org.bukkit.World;
+import org.bukkit.block.Sign;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.sign.Side;
+import org.bukkit.generator.LimitedRegion;
+
+/**
+ * Gemeinsamer Zugriff auf eine fertige Welt (Befehl) und auf einen Chunk, der gerade entsteht.
+ * Der zweite Fall läuft nicht im Haupt-Thread, deshalb nur über {@link RegionAccessor}.
+ */
+final class Area {
+
+    static final int NO_GROUND = Integer.MIN_VALUE;
+
+    private static final Map<String, BlockData> BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private final RegionAccessor region;
+    private final World world;
+    private final Map<Column, Integer> ground = new HashMap<>();
+
+    Area(LimitedRegion region) {
+        this.region = region;
+        this.world = region.getWorld();
+    }
+
+    Area(World world) {
+        this.region = world;
+        this.world = world;
+    }
+
+    RegionAccessor region() {
+        return region;
+    }
+
+    World world() {
+        return world;
+    }
+
+    boolean contains(int x, int z) {
+        return !(region instanceof LimitedRegion limited) || limited.isInRegion(x, world.getMinHeight(), z);
+    }
+
+    int top() {
+        return world.getMaxHeight() - 1;
+    }
+
+    Material get(int x, int y, int z) {
+        return region.getType(x, y, z);
+    }
+
+    void set(int x, int y, int z, String block) {
+        set(x, y, z, BLOCKS.computeIfAbsent(block, Bukkit::createBlockData));
+    }
+
+    void set(int x, int y, int z, BlockData block) {
+        if (region == world) {
+            // Ohne Physik, sonst fallen Laternen und Teppiche ab, bevor ihr Halt steht
+            world.getBlockAt(x, y, z).setBlockData(block, false);
+        } else {
+            region.setBlockData(x, y, z, block);
+        }
+    }
+
+    /** Beschriftet ein Schild, das schon steht. Gewachst, damit niemand es versehentlich ändert. */
+    void write(int x, int y, int z, List<String> lines) {
+        if (!(region.getBlockState(x, y, z) instanceof Sign sign)) {
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            sign.getSide(Side.FRONT).line(i, Component.text(lines.get(i)));
+        }
+        sign.setWaxed(true);
+        if (region instanceof LimitedRegion limited) {
+            limited.setBlockState(x, y, z, sign);
+        } else {
+            sign.update(true, false);
+        }
+    }
+
+    int surface(int x, int z) {
+        int y = region.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE);
+        // Bei der Weltgenerierung liefert die Abfrage die Luft darüber, in der fertigen Welt den Block selbst
+        while (y > world.getMinHeight() && get(x, y, z).isAir()) {
+            y--;
+        }
+        return y;
+    }
+
+    /** Höhe des natürlichen Bodens unter Bäumen und Pflanzen, sonst {@link #NO_GROUND}. */
+    int ground(int x, int z) {
+        return ground.computeIfAbsent(new Column(x, z), column -> findGround(x, z));
+    }
+
+    private int findGround(int x, int z) {
+        for (int y = surface(x, z); y > world.getMinHeight(); y--) {
+            Material material = get(x, y, z);
+            if (isVegetation(material)) {
+                continue;
+            }
+            return isEarth(material) ? y : NO_GROUND;
+        }
+        return NO_GROUND;
+    }
+
+    /** Darf für ein Bauwerk weg. Alles, was hier fehlt, gilt als gebaut und bleibt unberührt. */
+    static boolean isVegetation(Material material) {
+        if (material.isAir() || Tag.LEAVES.isTagged(material) || Tag.LOGS.isTagged(material)
+            || Tag.FLOWERS.isTagged(material) || Tag.SAPLINGS.isTagged(material)) {
+            return true;
+        }
+        String name = material.name();
+        return switch (name) {
+            case "SHORT_GRASS", "TALL_GRASS", "FERN", "LARGE_FERN", "SNOW", "VINE", "BUSH", "DEAD_BUSH", "FIREFLY_BUSH",
+                "SHORT_DRY_GRASS", "TALL_DRY_GRASS", "LEAF_LITTER", "WILDFLOWERS", "PINK_PETALS", "BROWN_MUSHROOM",
+                "RED_MUSHROOM", "BROWN_MUSHROOM_BLOCK", "RED_MUSHROOM_BLOCK", "MUSHROOM_STEM", "SWEET_BERRY_BUSH",
+                "BEE_NEST", "BAMBOO", "SUGAR_CANE", "CACTUS", "CACTUS_FLOWER", "PUMPKIN", "MELON", "MOSS_CARPET",
+                "PALE_MOSS_CARPET", "PALE_HANGING_MOSS", "HANGING_ROOTS", "COCOA" -> true;
+            default -> false;
+        };
+    }
+
+    static boolean isEarth(Material material) {
+        String name = material.name();
+        return name.endsWith("_ORE") || switch (name) {
+            case "GRASS_BLOCK", "DIRT", "COARSE_DIRT", "ROOTED_DIRT", "PODZOL", "MYCELIUM", "MUD", "CLAY", "MOSS_BLOCK",
+                "PALE_MOSS_BLOCK", "SNOW_BLOCK", "POWDER_SNOW", "PACKED_ICE", "SAND", "RED_SAND", "GRAVEL", "SANDSTONE",
+                "RED_SANDSTONE", "STONE", "ANDESITE", "DIORITE", "GRANITE", "CALCITE", "TUFF", "DEEPSLATE",
+                "DRIPSTONE_BLOCK", "TERRACOTTA", "MUDDY_MANGROVE_ROOTS" -> true;
+            default -> false;
+        };
+    }
+}

@@ -243,6 +243,11 @@ public final class NickModule implements TabExecutor, Listener {
         return skins;
     }
 
+    /** Textur eines Weihnachtsskins, null wenn es ihn nicht gibt. */
+    public ProfileProperty festiveTexture(String id) {
+        return festiveSkins.stream().filter(skin -> skin.id().equals(id)).map(FestiveSkin::texture).findFirst().orElse(null);
+    }
+
     private void openMenu(Player player) {
         if (festiveSkins.isEmpty()) {
             tell(player, "Die Weihnachtsskins fehlen noch. Nutze /skin <Minecraft-Name>.");
@@ -322,7 +327,7 @@ public final class NickModule implements TabExecutor, Listener {
     }
 
     private static void tellLocked(Player player) {
-        tell(player, "Während der Schneeballschlacht geht das nicht.");
+        tell(player, "Während eines Spiels geht das nicht.");
     }
 
     private static void tell(Player player, String text) {

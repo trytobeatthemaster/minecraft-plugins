@@ -24,14 +24,16 @@ class ScoringTest {
     }
 
     @Test
-    void thirdHitFreezesAndResetsCounter() {
-        assertFalse(scoring.hit(anna, ben, false).frozen());
-        assertFalse(scoring.hit(cleo, ben, false).frozen());
-        Scoring.Hit third = scoring.hit(anna, ben, false);
-        assertTrue(third.frozen());
-        assertEquals(3, third.points());
-        assertEquals(0, scoring.hitsTaken(ben));
-        assertEquals(4, scoring.points(anna));
+    void losingLastLifeFreezesAndRefillsLives() {
+        for (int left = Scoring.LIVES - 1; left >= 1; left--) {
+            assertFalse(scoring.hit(cleo, ben, false).frozen());
+            assertEquals(left, scoring.lives(ben));
+        }
+        Scoring.Hit last = scoring.hit(anna, ben, false);
+        assertTrue(last.frozen());
+        assertEquals(3, last.points());
+        assertEquals(Scoring.LIVES, scoring.lives(ben));
+        assertEquals(3, scoring.points(anna));
     }
 
     @Test

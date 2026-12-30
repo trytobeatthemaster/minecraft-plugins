@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 final class Scoring {
 
-    static final int HITS_TO_FREEZE = 3;
+    static final int LIVES = 5;
     private static final int HIT_POINTS = 1;
     private static final int FREEZE_BONUS = 2;
 
@@ -38,7 +38,7 @@ final class Scoring {
     Hit hit(UUID attacker, UUID victim, boolean finale) {
         boolean kingHit = victim.equals(king);
         int hits = hitsTaken.merge(victim, 1, Integer::sum);
-        boolean frozen = hits >= HITS_TO_FREEZE;
+        boolean frozen = hits >= LIVES;
         if (frozen) {
             hitsTaken.put(victim, 0);
         }
@@ -57,8 +57,8 @@ final class Scoring {
         return points.getOrDefault(player, 0);
     }
 
-    int hitsTaken(UUID player) {
-        return hitsTaken.getOrDefault(player, 0);
+    int lives(UUID player) {
+        return LIVES - hitsTaken.getOrDefault(player, 0);
     }
 
     UUID king() {

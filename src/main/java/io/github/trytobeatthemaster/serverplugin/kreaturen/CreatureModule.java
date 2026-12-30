@@ -1,7 +1,10 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule.Place;
+import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -19,8 +22,12 @@ public final class CreatureModule {
     private EventManager events;
     private Illagers illagers;
 
-    /** playing: spielt gerade eine Schneeballschlacht und wird deshalb überall übergangen. */
-    public CreatureModule(JavaPlugin plugin, MusicPlayer music, Predicate<Player> playing) {
+    /**
+     * @param playing ist gerade in einem Minispiel und wird deshalb überall übergangen
+     * @param places  bekannte Orte der Weihnachtsstrukturen
+     */
+    public CreatureModule(JavaPlugin plugin, MusicPlayer music, Predicate<Player> playing,
+                          Supplier<List<Place>> places) {
         Settings settings = Settings.load(plugin.getConfig());
         Stage stage = new Stage(plugin, settings, playing);
         director = new Director(stage);
@@ -40,9 +47,9 @@ public final class CreatureModule {
         snowedIn = new SnowedIn(stage);
         VillageLife village = new VillageLife(stage, bubbles, director, creatures);
         events = new EventManager(stage, bubbles, director, creatures, snowedIn, music);
-        TraderTalk traders = settings.traders() ? new TraderTalk(stage, bubbles, director) : null;
+        TraderTalk traders = settings.traders() ? new TraderTalk(stage, bubbles, director, places) : null;
         illagers = settings.illagers() ? new Illagers(stage, bubbles, director, creatures) : null;
-        WildSpawns wild = new WildSpawns(stage, creatures);
+        WildSpawns wild = new WildSpawns(stage, creatures, places);
         for (Listener listener : new Listener[] {new CreatureRules(stage, creatures, snowedIn), village, events, traders,
             illagers}) {
             if (listener != null) {

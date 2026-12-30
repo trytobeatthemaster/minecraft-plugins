@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.bukkit.Bukkit;
@@ -12,7 +13,10 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -46,7 +50,7 @@ final class Stage {
         return Bukkit.getCurrentTick();
     }
 
-    /** Lebt, schaut nicht nur zu und spielt gerade keine Schneeballschlacht. */
+    /** Lebt, schaut nicht nur zu und ist in keinem Minispiel. */
     boolean present(Player player) {
         return player.isValid() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR && !playing.test(player);
     }
@@ -56,12 +60,28 @@ final class Stage {
         return present(player) && player.getGameMode() != GameMode.CREATIVE;
     }
 
-    boolean snowballGameRunning() {
+    boolean gameRunning() {
         return Bukkit.getOnlinePlayers().stream().anyMatch(playing);
     }
 
     Collection<Player> playersNear(Location spot, double radius) {
         return spot.getWorld().getNearbyPlayers(spot, radius, this::present);
+    }
+
+    /**
+     * Lebt wirklich. Geführte Figuren von Weihnachtsmarkt und Bautrupp haben keine KI und gehen uns nichts an:
+     * Sie zählen nicht als Dorf, werden nicht angegriffen und antworten auf Klicks selbst.
+     */
+    static boolean real(Mob mob) {
+        return mob.hasAI();
+    }
+
+    static List<Villager> villagers(Location spot, double radius) {
+        return List.copyOf(spot.getWorld().getNearbyEntitiesByType(Villager.class, spot, radius, Stage::real));
+    }
+
+    static List<IronGolem> golems(Location spot, double radius) {
+        return List.copyOf(spot.getWorld().getNearbyEntitiesByType(IronGolem.class, spot, radius, Stage::real));
     }
 
     /** Hilfsentität: wird nie gespeichert und ist markiert, damit sie sicher wieder verschwindet. */

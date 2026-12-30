@@ -28,7 +28,6 @@ import org.bukkit.block.BlockState;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
-import org.bukkit.entity.Villager;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -95,8 +94,8 @@ final class EventManager implements Listener {
         if (!(plan == Plans.FESTIVAL ? stage.settings.festival() : stage.settings.raid())) {
             return plan.title() + " ist in der config.yml abgeschaltet.";
         }
-        if (stage.snowballGameRunning()) {
-            return "Erst muss die Schneeballschlacht vorbei sein.";
+        if (stage.gameRunning()) {
+            return "Erst muss das laufende Minispiel vorbei sein.";
         }
         if (!plan.peaceful() && near.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
             return "Auf Friedlich traut sich die Bande nicht.";
@@ -168,7 +167,7 @@ final class EventManager implements Listener {
     }
 
     private static int villagers(Location bell) {
-        return bell.getWorld().getNearbyEntitiesByType(Villager.class, bell, VILLAGE_RADIUS).size();
+        return Stage.villagers(bell, VILLAGE_RADIUS).size();
     }
 
     private NamespacedKey key(GroupPlan plan) {

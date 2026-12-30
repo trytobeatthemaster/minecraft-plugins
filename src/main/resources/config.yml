@@ -27,6 +27,34 @@ mcp:
   # Claude Code und Claude-Connectors brauchen hier keinen Eintrag.
   allowed-origins: []
 
+# Weihnachtliche Strukturen. Sie entstehen nur in neuen, noch nie besuchten Gebieten der Oberwelt.
+weihnachten:
+  generieren: true
+
+  # Im Schnitt ein möglicher Bauplatz je so viele Chunks in beide Richtungen, mindestens 6
+  abstand: 9
+
+  # Weihnachtliche Landschaften mit eigenem Boden, Bäumen und Deko: Zuckerstangenwald, Lebkuchenhügel,
+  # Frostlichtwald und Nordpolebene. Eine je so viele Chunks in beide Richtungen, mindestens 24
+  landschaften: true
+  landschaften-abstand: 34
+
+  # In diesen Biomen steht nichts, und die Landschaft bleibt, wie sie ist
+  ausgeschlossene-biome:
+    - desert
+    - badlands
+    - eroded_badlands
+    - wooded_badlands
+    - jungle
+    - sparse_jungle
+    - bamboo_jungle
+    - mangrove_swamp
+    - swamp
+
+  # Häufigkeit einzelner Strukturen, auch eigener. 0 schaltet eine ab, eigene haben sonst 10.
+  # Beispiel: gewichte: { eispalast: 2, krippe: 0, mein-haus: 20 }
+  gewichte: {}
+
 # Klügere Dorfbewohner, Händler und Illager, Weihnachts-Mobs und Gruppenereignisse
 kreaturen:
   aktiv: true

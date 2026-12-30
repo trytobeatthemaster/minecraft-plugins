@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Phase;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Plans;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule.Place;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -47,14 +48,14 @@ class SmallTalkTest {
 
     @Test
     void rumorsPickTheNearestUnknownPlace() {
-        List<Rumors.Place> places = Rumors.parse(List.of("eispalast;world;300;70;-300", "krippe;world;100;70;0",
-            "kaputt;world;1", "eisbahn;world;x;1;2", "schlitten;world_nether;60;1;0", "schneekugel;world;5000;70;0"));
-        assertEquals(4, places.size());
-        Rumors.Place first = Rumors.next(places, Set.of(), "world", 0, 0, 1500).orElseThrow();
+        List<Place> places = List.of(new Place("eispalast", "Eispalast", "world", 300, -300),
+            new Place("krippe", "Krippe", "world", 100, 0), new Place("schlitten", "Rentierschlitten", "world_nether", 60, 0),
+            new Place("schneekugel", "Schneekugel", "world", 5000, 0));
+        Place first = Rumors.next(places, Set.of(), "world", 0, 0, 1500).orElseThrow();
         assertEquals("krippe", first.id());
-        Rumors.Place second = Rumors.next(places, Set.of(first.key()), "world", 0, 0, 1500).orElseThrow();
+        Place second = Rumors.next(places, Set.of(Rumors.key(first)), "world", 0, 0, 1500).orElseThrow();
         assertEquals("Eispalast, Nordosten, 420 Blöcke", Rumors.describe(second, 0, 0));
-        assertTrue(Rumors.next(places, Set.of(first.key(), second.key()), "world", 0, 0, 1500).isEmpty());
+        assertTrue(Rumors.next(places, Set.of(Rumors.key(first), Rumors.key(second)), "world", 0, 0, 1500).isEmpty());
         // Wer schon davor steht, braucht kein Gerücht
         assertEquals("eispalast", Rumors.next(places, Set.of(), "world", 90, 0, 1500).orElseThrow().id());
     }

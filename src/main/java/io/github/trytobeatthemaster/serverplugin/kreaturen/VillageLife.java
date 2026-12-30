@@ -67,16 +67,16 @@ final class VillageLife implements Listener {
             return;
         }
         Entity hit = event.getHitEntity();
-        if (hit instanceof Villager villager && stage.settings.villagers()) {
+        if (hit instanceof Villager villager && Stage.real(villager) && stage.settings.villagers()) {
             // Abbrechen, sonst zählt der Ball als Angriff und schadet dem Ruf
             catchBall(event);
             bubbles.answer(villager, null, Line.SNOWBALL, player);
             Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_YES, 0.6f, 1.2f);
             throwBack(villager, player, 20, false);
-            villager.getWorld().getNearbyEntitiesByType(Villager.class, villager.getLocation(), KIDS_RADIUS,
-                    child -> !child.isAdult() && child != villager && !child.isSleeping()).stream()
+            Stage.villagers(villager.getLocation(), KIDS_RADIUS).stream()
+                .filter(child -> !child.isAdult() && child != villager && !child.isSleeping())
                 .limit(MAX_THROWS - 1).forEach(child -> throwBack(child, player, 25 + Creatures.random(15), false));
-        } else if (hit instanceof IronGolem golem && stage.settings.golems()) {
+        } else if (hit instanceof IronGolem golem && Stage.real(golem) && stage.settings.golems()) {
             catchBall(event);
             bubbles.answer(golem, null, Line.GOLEM, player);
             throwBack(golem, player, 20, true);
@@ -161,9 +161,9 @@ final class VillageLife implements Listener {
     }
 
     private Optional<Villager> nearestFree(Location spot, double radius) {
-        return spot.getWorld().getNearbyEntitiesByType(Villager.class, spot, radius,
-                villager -> villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
-                    && !director.busy(villager)).stream()
+        return Stage.villagers(spot, radius).stream()
+            .filter(villager -> villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
+                && !director.busy(villager))
             .min(Comparator.comparingDouble(villager -> villager.getLocation().distanceSquared(spot)));
     }
 
@@ -188,11 +188,11 @@ final class VillageLife implements Listener {
 
     private void raiseAlarm(Mob foe, int now) {
         Location spot = foe.getLocation();
-        List<Villager> villagers = List.copyOf(spot.getWorld().getNearbyEntitiesByType(Villager.class, spot, ALARM_RADIUS));
+        List<Villager> villagers = Stage.villagers(spot, ALARM_RADIUS);
         if (villagers.isEmpty()) {
             return;
         }
-        IronGolem golem = spot.getWorld().getNearbyEntitiesByType(IronGolem.class, spot, GOLEM_RADIUS).stream()
+        IronGolem golem = Stage.golems(spot, GOLEM_RADIUS).stream()
             .min(Comparator.comparingDouble(candidate -> candidate.getLocation().distanceSquared(spot))).orElse(null);
         if (golem != null && stage.settings.golems() && golem.getTarget() == null) {
             golem.setTarget(foe);

@@ -129,8 +129,7 @@ final class Moments {
                 return;
             }
             for (Player player : stage.playersNear(event.center(), event.plan().radius())) {
-                player.getWorld().getNearbyEntitiesByType(Villager.class, player.getLocation(), 32, Villager::isAdult)
-                    .stream().min(Comparator.comparingDouble(
+                Stage.villagers(player.getLocation(), 32).stream().filter(Villager::isAdult).min(Comparator.comparingDouble(
                         villager -> villager.getLocation().distanceSquared(player.getLocation())))
                     .ifPresent(villager -> {
                         Presents.toss(hand(villager, player), player.getLocation(), new ItemStack(Material.BREAD, 2));

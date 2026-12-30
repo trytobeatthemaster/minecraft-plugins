@@ -9,11 +9,29 @@ commands:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
     aliases: [sp, plugintest]
+  spiel:
+    description: Zeigt alle Spiele und startet eins mit ausgewählten Spielern
+    usage: /<command>
+    aliases: [spiele]
+  abbrechen:
+    description: Bricht das Spiel ab, bei dem du gerade mitmachst
+    usage: /<command>
+    aliases: [abbruch, spielstop]
   schneeball:
     description: Startet eine Schneeballschlacht oder tritt ihr bei
     usage: /<command> [verlassen|stop]
     aliases: [schnee, sb]
     permission: schneeball.play
+  schlitten:
+    description: Startet ein Schlittenrennen oder tritt ihm bei
+    usage: /<command> [verlassen|stop]
+    aliases: [schlittenrennen, rennen]
+    permission: rennen.play
+  rentier:
+    description: Startet das Rentierreiten oder tritt ihm bei
+    usage: /<command> [verlassen|stop]
+    aliases: [rentierreiten]
+    permission: rennen.play
   musik:
     description: Weihnachtsmusik auswählen
     usage: /<command> [Lied|mix|aus]
@@ -39,6 +57,19 @@ commands:
     description: Teleport-Anfrage ablehnen
     usage: /<command> [Spieler]
     aliases: [tpdeny]
+  tpall:
+    description: Alle anderen Spieler zu dir teleportieren
+    usage: /<command>
+    permission: teleport.all
+  weihnachtsmarkt:
+    description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz
+    usage: /<command> [hier|sofort|abbauen]
+    aliases: [markt, wm]
+    permission: weihnachtsmarkt.bauen
+  weihnacht:
+    description: Weihnachtliche Strukturen finden, bauen und eigene speichern
+    usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
+    aliases: [weihnachten, xmas]
   kreatur:
     description: Weihnachts-Mobs erzeugen, Lichterfest und Geschenkeraub starten
     usage: /<command> [status|fest|raub|weiter|ende|weg|<Mob>] [Anzahl] [x y z] [Welt]
@@ -49,9 +80,30 @@ permissions:
   kreaturen.admin:
     description: Darf Weihnachts-Mobs erzeugen und Ereignisse starten und beenden
     default: op
+  spiele.hinzufuegen:
+    description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen
+    default: op
+  spiele.abbrechen:
+    description: Darf laufende Spiele abbrechen, ohne selbst mitzuspielen
+    default: op
+  weihnachtsmarkt.bauen:
+    description: Darf den Weihnachtsmarkt bauen lassen und wieder abbauen
+    default: op
+  rennen.play:
+    description: Darf Schlittenrennen und Rentierreiten starten und mitspielen
+    default: true
+  rennen.stop:
+    description: Darf ein laufendes Rennen für alle beenden
+    default: op
+  teleport.all:
+    description: Darf mit /tpall alle zu sich holen
+    default: op
   schneeball.play:
     description: Darf Schneeballschlachten starten und mitspielen
     default: true
   schneeball.stop:
     description: Darf eine laufende Runde für alle beenden
+    default: op
+  weihnacht.bauen:
+    description: Darf Strukturen bauen, speichern und entfernen
     default: op
