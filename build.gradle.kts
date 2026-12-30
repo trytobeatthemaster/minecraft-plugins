@@ -1,6 +1,6 @@
 plugins {
     java
-    id("xyz.jpenilla.run-paper") version "3.0.2"
+    id("xyz.jpenilla.run-paper") version "3.2.0"
 }
 
 // Muss zur MINECRAFT_VERSION des Servers in Coolify passen
@@ -19,6 +19,10 @@ repositories {
 dependencies {
     // Die API liefert der Server zur Laufzeit, deshalb nur compileOnly
     compileOnly("io.papermc.paper:paper-api:$mcVersion.build.+")
+
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -29,6 +33,9 @@ tasks {
     jar {
         // Fester Dateiname, damit die Download-URL des Releases stabil bleibt
         archiveFileName.set("ServerPlugin.jar")
+    }
+    test {
+        useJUnitPlatform()
     }
     processResources {
         val props = mapOf("version" to project.version.toString())

@@ -3,3 +3,18 @@ version: '${version}'
 main: io.github.trytobeatthemaster.serverplugin.ServerPlugin
 api-version: '26.3'
 description: Eigene Erweiterungen für den Minecraft-Server
+
+commands:
+  schneeball:
+    description: Startet eine Schneeballschlacht oder tritt ihr bei
+    usage: /<command> [verlassen|musik|stop]
+    aliases: [schnee, sb]
+    permission: schneeball.play
+
+permissions:
+  schneeball.play:
+    description: Darf Schneeballschlachten starten und mitspielen
+    default: true
+  schneeball.stop:
+    description: Darf eine laufende Runde für alle beenden
+    default: op
