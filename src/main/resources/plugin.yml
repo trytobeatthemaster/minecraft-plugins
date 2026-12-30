@@ -1,0 +1,5 @@
+name: ServerPlugin
+version: '${version}'
+main: io.github.trytobeatthemaster.serverplugin.ServerPlugin
+api-version: '26.3'
+description: Eigene Erweiterungen für den Minecraft-Server
