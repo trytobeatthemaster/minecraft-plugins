@@ -31,17 +31,22 @@ import org.bukkit.util.BlockVector;
 /** Befehl /weihnacht: Strukturen auflisten, finden, bauen und eigene speichern. */
 final class ChristmasCommand implements TabExecutor, Listener {
 
-    private static final String BUILD_PERMISSION = "weihnacht.bauen";
+    static final String BUILD_PERMISSION = "weihnacht.bauen";
     private static final Pattern ID = Pattern.compile("[a-z0-9_-]{2,32}");
     private static final int GAP_TO_PLAYER = 5;
+    /** So weit um die Mitte müssen die Chunks geladen sein. */
+    static final int REACH = Plan.EXTENT + Site.WIDE_APRON + 1;
 
     private final JavaPlugin plugin;
     private final ChristmasModule module;
+    private final BuildingMarker marker;
     private final Map<UUID, Location[]> corners = new HashMap<>();
 
     ChristmasCommand(JavaPlugin plugin, ChristmasModule module) {
         this.plugin = plugin;
         this.module = module;
+        marker = new BuildingMarker(plugin, module,
+            (player, building, shape, mark) -> raise(player, building, shape, mark.getWorld(), mark.getBlockX(), mark.getBlockZ()));
     }
 
     @EventHandler
@@ -151,7 +156,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
 
     private void build(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            tell(sender, "Nutze /weihnacht bau <Struktur> [x z] [Welt].");
+            tell(sender, "Nutze /weihnacht bau <Struktur> für einen Bauplan, dahinter hier oder x z [Welt] baut sofort.");
             return;
         }
         Building building = module.building(args[1].toLowerCase(Locale.ROOT));
@@ -181,37 +186,64 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 return;
             }
             shape = building.shape(random, turns);
-        } else if (sender instanceof Player player) {
+        } else if (sender instanceof Player player && args.length == 2) {
+            tell(sender, marker.give(player, building)
+                ? "Hier ist dein Bauplan. Nimm ihn in die Hand, schau auf den Platz und mach einen Rechtsklick."
+                : "Dein Inventar ist voll.");
+            return;
+        } else if (sender instanceof Player player && args[2].equalsIgnoreCase("hier")) {
             // Vor den Spieler, mit der Vorderseite zu ihm
-            int facing = Math.floorMod(Math.round(player.getYaw() / 90), 4);
+            int facing = facing(player);
             shape = building.shape(random, facing + 2);
             int distance = GAP_TO_PLAYER + shape.columns().stream()
                 .mapToInt(column -> Math.max(Math.abs(column.x()), Math.abs(column.z()))).max().orElse(0);
             x = player.getLocation().getBlockX() + new int[] {0, -1, 0, 1}[facing] * distance;
             z = player.getLocation().getBlockZ() + new int[] {1, 0, -1, 0}[facing] * distance;
         } else {
-            tell(sender, "Von hier aus nur mit Ort: /weihnacht bau <Struktur> <x> <z> [Welt].");
+            tell(sender, "Mit Ort: /weihnacht bau <Struktur> <x> <z> [Welt].");
             return;
         }
-        World target = world;
-        int reach = Plan.EXTENT + Site.APRON + 1;
+        raise(sender, building, shape, world, x, z);
+    }
+
+    /** Blickrichtung als Vierteldrehung, 0 ist Süden. */
+    static int facing(Player player) {
+        return Math.floorMod(Math.round(player.getYaw() / 90), 4);
+    }
+
+    private void raise(CommandSender sender, Building building, Building.Shape shape, World target, int x, int z) {
         List<CompletableFuture<Chunk>> chunks = new ArrayList<>();
-        for (int chunkX = x - reach >> 4; chunkX <= x + reach >> 4; chunkX++) {
-            for (int chunkZ = z - reach >> 4; chunkZ <= z + reach >> 4; chunkZ++) {
+        for (int chunkX = x - REACH >> 4; chunkX <= x + REACH >> 4; chunkX++) {
+            for (int chunkZ = z - REACH >> 4; chunkZ <= z + REACH >> 4; chunkZ++) {
                 chunks.add(target.getChunkAtAsync(chunkX, chunkZ));
             }
         }
         CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new)).thenRunAsync(() -> {
-            Site site = new Site(new Area(target), shape, x, z);
+            Site site = new Site(new Area(target), shape, x, z, true);
             int floor = site.findFloor();
             if (floor == Area.NO_GROUND) {
-                tell(sender, "Hier ist kein Platz: Es braucht ziemlich ebenes, trockenes Gelände ohne Gebautes.");
+                tell(sender, site.problem() + ". Such dir einen anderen Platz.");
                 return;
             }
             site.build(floor);
+            liftPlayers(target, shape, x, floor, z);
             module.finds().add(new FindLog.Find(building.id(), target.getName(), x, floor, z));
             tell(sender, building.title() + " steht bei " + x + " " + (floor + 1) + " " + z + ".");
         }, plugin.getServer().getScheduler().getMainThreadExecutor(plugin));
+    }
+
+    /** Wer im Weg stand, soll nicht in einer Wand stecken. */
+    private static void liftPlayers(World world, Building.Shape shape, int x, int floor, int z) {
+        for (Player player : world.getPlayers()) {
+            Location feet = player.getLocation();
+            boolean inside = shape.columns().contains(new Building.Column(feet.getBlockX() - x, feet.getBlockZ() - z))
+                && feet.getY() > floor - Site.WIDE_APRON && feet.getY() <= floor + shape.height();
+            if (inside && (!feet.getBlock().isPassable() || !feet.clone().add(0, 1, 0).getBlock().isPassable())) {
+                feet.setY(world.getHighestBlockYAt(feet) + 1);
+                player.setFallDistance(0);
+                player.teleport(feet);
+            }
+        }
     }
 
     // ------------------------------------------------------- Eigene Strukturen
@@ -297,6 +329,8 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 case "entfernen" -> module.buildings().stream().filter(CustomBuilding.class::isInstance).map(Building::id);
                 default -> Stream.empty();
             };
+        } else if (args.length == 3 && admin && args[0].equalsIgnoreCase("bau")) {
+            options = Stream.of("hier");
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.filter(option -> option.startsWith(typed)).toList();
@@ -306,7 +340,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
         tell(sender, "Die Struktur " + id + " gibt es nicht. /weihnacht liste zeigt alle.");
     }
 
-    private static void tell(CommandSender sender, String text) {
+    static void tell(CommandSender sender, String text) {
         sender.sendMessage(Component.text("🎄 ", NamedTextColor.GREEN).append(Component.text(text, NamedTextColor.WHITE)));
     }
 }

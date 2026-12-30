@@ -75,7 +75,7 @@ final class ChristmasPopulator extends BlockPopulator {
         Random random = new Random(spot.seed());
         for (Building building : WeightedOrder.shuffle(buildings.get(), Building::weight, random)) {
             Building.Shape shape = building.shape(random, random.nextInt(4));
-            Site site = new Site(area, shape, x, z);
+            Site site = new Site(area, shape, x, z, false);
             int floor = site.findFloor();
             if (floor != Area.NO_GROUND) {
                 site.build(floor);
