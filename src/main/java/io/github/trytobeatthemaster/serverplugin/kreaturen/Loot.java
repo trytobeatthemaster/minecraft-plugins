@@ -59,10 +59,6 @@ final class Loot extends EventPart {
         return (int) pieces.stream().filter(piece -> piece.state != State.GONE).count();
     }
 
-    int atHome() {
-        return (int) pieces.stream().filter(piece -> piece.state == State.HOME).count();
-    }
-
     /** Nächstes freies Päckchen, null wenn keins herumliegt. */
     Location nearestFree(Location from) {
         return pieces.stream().filter(Loot::free).map(piece -> piece.spot)

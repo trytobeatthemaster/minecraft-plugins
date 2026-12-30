@@ -53,7 +53,6 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         music.player().setInGame(this::isPlaying);
         List<AbortCommand.Game> games = new ArrayList<>(races.games());
         games.add(snowball.game());
-        new AbortCommand(this, games);
         List<GameMenu.Entry> entries = new ArrayList<>();
         entries.add(snowball.entry());
         entries.addAll(races.entries());
@@ -64,6 +63,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         market = new MarketModule(this);
         christmas = new ChristmasModule(this, nick::festiveTexture);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
+        games.addAll(creatures.games());
+        new AbortCommand(this, games);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");

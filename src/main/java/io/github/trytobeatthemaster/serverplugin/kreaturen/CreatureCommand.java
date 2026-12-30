@@ -40,8 +40,8 @@ final class CreatureCommand implements TabExecutor {
                 if (events.current() == null) {
                     say(sender, "Es läuft gerade kein Ereignis.");
                 } else {
-                    events.current().skip();
-                    say(sender, "Weiter: " + (events.current().over() ? "Ereignis zu Ende" : events.current().status()));
+                    events.skip();
+                    say(sender, "Weiter: " + (events.current() == null ? "Ereignis zu Ende" : events.current().status()));
                 }
             }
             case "weg" -> say(sender, creatures.removeFree() + " Kreaturen entfernt.");

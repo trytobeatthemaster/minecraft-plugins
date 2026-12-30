@@ -38,6 +38,12 @@ public final class GroupRun {
         this.phase = plan.phases().getFirst();
     }
 
+    /** Beginnt mitten im Plan, wenn das Vorspiel schon woanders erzählt wurde. */
+    public GroupRun(GroupPlan plan, String phase) {
+        this.plan = plan;
+        this.phase = plan.phase(phase);
+    }
+
     /** Rückt eine Sekunde vor. true, wenn gerade eine andere Phase begonnen hat oder alles vorbei ist. */
     public boolean tick(Situation now) {
         if (result != null) {

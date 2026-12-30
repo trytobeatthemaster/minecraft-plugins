@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Formation;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupPlan;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Plans;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
@@ -13,6 +14,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -38,9 +41,11 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ItemMergeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -71,6 +76,8 @@ final class EventManager implements Listener {
     /** Wie lange schon jemand im Dorf mit dieser Glocke ist, in Sekunden */
     private Map<Location, Integer> stays = new HashMap<>();
     private final Map<Location, Long> rolled = new HashMap<>();
+    /** Wer im Raub gestorben ist und wohin er zurückkommt */
+    private final Map<UUID, Location> returning = new HashMap<>();
     private GroupEvent current;
 
     EventManager(Stage stage, Bubbles bubbles, Director director, Creatures creatures, SnowedIn snowedIn, MusicPlayer music) {
@@ -88,17 +95,9 @@ final class EventManager implements Listener {
 
     /** Startet ein Ereignis im Dorf an diesem Ort. Ergebnis ist eine Fehlermeldung, null wenn es geklappt hat. */
     String start(GroupPlan plan, Location near) {
-        if (current != null) {
-            return "Es läuft schon etwas: " + current.status();
-        }
-        if (!(plan == Plans.FESTIVAL ? stage.settings.festival() : stage.settings.raid())) {
-            return plan.title() + " ist in der config.yml abgeschaltet.";
-        }
-        if (stage.gameRunning()) {
-            return "Erst muss das laufende Minispiel vorbei sein.";
-        }
-        if (!plan.peaceful() && near.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
-            return "Auf Friedlich traut sich die Bande nicht.";
+        String problem = problem(plan, near);
+        if (problem != null) {
+            return problem;
         }
         Block bell = bells(near).stream().min(Comparator.comparingDouble(
             block -> block.getLocation().distanceSquared(near))).orElse(null);
@@ -108,33 +107,81 @@ final class EventManager implements Listener {
         if (villagers(bell.getLocation()) < MIN_VILLAGERS) {
             return "Dafür braucht es mindestens " + MIN_VILLAGERS + " Dorfbewohner an der Glocke.";
         }
-        if (near.getWorld().locateNearestRaid(bell.getLocation(), 96) != null) {
-            return "Hier läuft gerade ein echter Überfall.";
-        }
         if (stage.playersNear(bell.getLocation(), plan.radius()).isEmpty()) {
             return "Es ist kein Spieler in der Nähe der Glocke.";
         }
         mark(bell, plan);
-        current = new GroupEvent(stage, bubbles, director, creatures, snowedIn, music, plan, bell.getLocation());
+        begin(plan, bell.getLocation(), null);
         return null;
     }
 
-    boolean stop() {
-        if (current == null) {
-            return false;
+    /** Geschenkeraub an einem beliebigen Ort, auch ohne Dorf. listener bekommt genau einmal das Ergebnis. */
+    String startRaid(Location middle, Consumer<RaidReport> listener) {
+        String problem = problem(Plans.RAID, middle);
+        if (problem == null && stage.playersNear(middle, Plans.RAID.radius()).isEmpty()) {
+            problem = "Es ist kein Spieler in der Nähe.";
         }
-        current.abandon();
+        if (problem == null) {
+            begin(Plans.RAID, middle.clone(), listener);
+        }
+        return problem;
+    }
+
+    private void begin(GroupPlan plan, Location spot, Consumer<RaidReport> listener) {
+        current = new GroupEvent(stage, bubbles, director, creatures, snowedIn, music, plan, spot, listener);
+    }
+
+    /** Was unabhängig vom Dorf gegen den Start spricht, null wenn nichts. */
+    String problem(GroupPlan plan, Location spot) {
+        if (current != null) {
+            return "Es läuft schon etwas: " + current.plan().title() + ".";
+        }
+        if (!(plan == Plans.FESTIVAL ? stage.settings.festival() : stage.settings.raid())) {
+            return plan.title() + " ist in der config.yml abgeschaltet.";
+        }
+        if (stage.gameRunning()) {
+            return "Erst muss das laufende Minispiel vorbei sein.";
+        }
+        if (!plan.peaceful() && spot.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
+            return "Auf Friedlich traut sich die Bande nicht. Stellt die Schwierigkeit um.";
+        }
+        return spot.getWorld().locateNearestRaid(spot, 96) != null ? "Hier läuft gerade ein echter Überfall." : null;
+    }
+
+    boolean stop() {
+        GroupEvent event = current;
+        // Erst freigeben: Wer das Ergebnis bekommt, darf gleich etwas Neues starten
         current = null;
-        return true;
+        if (event != null) {
+            event.abandon();
+        }
+        return event != null;
     }
 
     /** Jede Sekunde. */
     void second() {
-        if (current != null) {
-            current.second();
-            if (current.over()) {
-                current = null;
+        GroupEvent event = current;
+        if (event != null) {
+            try {
+                event.second();
+            } finally {
+                clear(event);
             }
+        }
+    }
+
+    void skip() {
+        GroupEvent event = current;
+        try {
+            event.skip();
+        } finally {
+            clear(event);
+        }
+    }
+
+    private void clear(GroupEvent event) {
+        if (event.over() && current == event) {
+            current = null;
         }
     }
 
@@ -341,6 +388,32 @@ final class EventManager implements Listener {
         if (current != null) {
             current.died(event.getEntity());
         }
+    }
+
+    /** Beim Geschenkeraub verliert niemand seine Sachen, und zurück geht es an denselben Ort. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        Player player = event.getPlayer();
+        if (current == null || current.plan().peaceful() || !current.takesPart(player)) {
+            return;
+        }
+        event.setKeepInventory(true);
+        event.getDrops().clear();
+        event.setKeepLevel(true);
+        event.setDroppedExp(0);
+        returning.put(player.getUniqueId(), current.center());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRespawn(PlayerRespawnEvent event) {
+        Location center = event.getRespawnReason() == PlayerRespawnEvent.RespawnReason.DEATH
+            ? returning.remove(event.getPlayer().getUniqueId()) : null;
+        if (center == null) {
+            return;
+        }
+        Formation.Offset offset = Formation.circle(Creatures.random(8), 8, 4, 0);
+        Location spot = Stage.ground(center, center.getX() + offset.x(), center.getZ() + offset.z(), 4);
+        event.setRespawnLocation(spot != null ? spot : center.clone());
     }
 
     /** Während des Festes bleibt das Dorf frei von Monstern. */

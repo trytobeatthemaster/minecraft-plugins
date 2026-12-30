@@ -40,7 +40,7 @@ final class Letter extends EventPart {
             display.setBillboard(Display.Billboard.VERTICAL);
         });
         text = stage.helper(spot.clone().add(0, 0.6, 0), TextDisplay.class, display -> {
-            display.text(Component.text("Wir kommen heute Nacht. Bitte aufräumen.", NamedTextColor.WHITE).appendNewline()
+            display.text(Component.text("Wir kommen, sobald ihr läutet. Bitte aufräumen.", NamedTextColor.WHITE).appendNewline()
                 .append(Component.text("gez. Hauptmann Griesgram, Frostbande", NamedTextColor.GRAY)).appendNewline()
                 .append(Component.text("Läutet die Glocke, wenn ihr euch traut.", NamedTextColor.AQUA)));
             display.setBillboard(Display.Billboard.CENTER);

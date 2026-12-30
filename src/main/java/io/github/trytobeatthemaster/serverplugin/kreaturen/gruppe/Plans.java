@@ -43,12 +43,12 @@ public final class Plans {
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
             .order(Order.STEAL, CARRIER).order(Order.FIGHT, HARASSER, ARCHER)
             .with(Feature.TREASURE).build(),
-        Phase.of("pause", "Kurze Pause", 20).hint("Das Dorf wirft euch Brot zu.")
+        Phase.of("pause", "Kurze Pause", 20).hint("Kurze Pause. Durchatmen, essen, lachen.")
             .onLost("jubel")
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
             .order(Order.STEAL, CARRIER).order(Order.FIGHT, HARASSER, ARCHER)
             .with(Feature.TREASURE, Feature.BREAD).build(),
-        Phase.of("welle2", "Welle 2: Hauptmann Griesgram", 160).hint("Im Namen des Königs: Schleifen her!")
+        Phase.of("welle2", "Welle 2: Hauptmann Griesgram", 160).hint("Achtung, Hauptmann Griesgram kommt selbst!")
             .goal(Goal.DEFEAT).onLost("jubel").end(Result.SUCCESS)
             .spawn("griesgram", CAPTAIN, 1, 0, 1).spawn("saisonkraft", ARCHER, 1, 1, 5)
             .spawn("frostling", CARRIER, 1, 1, 4).spawn("frostling", HARASSER, 0, 1, 4)
@@ -66,6 +66,9 @@ public final class Plans {
             .end(Result.FAILURE).build()));
 
     public static final List<GroupPlan> ALL = List.of(FESTIVAL, RAID);
+
+    /** Mit dieser Phase beginnt der Geschenkeraub, wenn die Spieler ihn selbst angemeldet haben. */
+    public static final String RAID_ANNOUNCED = "vorbereitung";
 
     private Plans() {
     }

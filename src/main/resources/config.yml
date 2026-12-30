@@ -65,10 +65,11 @@ kreaturen:
   golems: true
   # Lichterfest: abends schleichen und mit 8 Keksen in der Hand auf eine Dorfglocke klicken
   fest: true
-  # Geschenkeraub der Frostbande, nachts in Dörfern
+  # Geschenkeraub der Frostbande
   angriffswelle: true
-  # Chance je Nacht in Prozent, frühestens alle drei Spieltage im selben Dorf
-  angriffswelle-chance: 25
+  # Chance in Prozent, dass er nachts von selbst in einem Dorf beginnt, frühestens alle drei Spieltage.
+  # Bei 0 startet ihn nur die Geschichte oder /kreatur raub
+  angriffswelle-chance: 0
   # So viele eigene Mobs gibt es höchstens je Welt
   obergrenze: 25
   # Chance in Prozent, dass alle 20 Sekunden einer in der Nähe eines Spielers auftaucht. 0 ist aus.

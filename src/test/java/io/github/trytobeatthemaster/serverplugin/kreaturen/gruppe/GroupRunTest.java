@@ -101,6 +101,18 @@ class GroupRunTest {
     }
 
     @Test
+    void announcedRaidSkipsTheLetterAndIsShortEnough() {
+        GroupRun run = new GroupRun(Plans.RAID, Plans.RAID_ANNOUNCED);
+        assertEquals("vorbereitung", run.phase().id());
+        int seconds = 0;
+        while (run.result() == null) {
+            seconds += ticks(run, FIGHT, 1000);
+        }
+        assertEquals(Result.SUCCESS, run.result());
+        assertEquals(330, seconds);
+    }
+
+    @Test
     void stopsWithoutPlayersButForgivesShortAbsence() {
         GroupRun run = new GroupRun(Plans.RAID);
         Situation alone = new Situation(0, 1, false, false, false);

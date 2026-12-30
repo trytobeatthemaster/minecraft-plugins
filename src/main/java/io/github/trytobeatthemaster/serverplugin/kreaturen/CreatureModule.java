@@ -1,13 +1,18 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
+import io.github.trytobeatthemaster.serverplugin.AbortCommand;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupPlan;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Plans;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule.Place;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -82,6 +87,47 @@ public final class CreatureModule {
         }, 20, 20);
         Bukkit.getScheduler().runTaskTimer(plugin, wild::tick, 100, WildSpawns.INTERVAL_SECONDS * 20L);
         Bukkit.getScheduler().runTaskTimer(plugin, events::checkNight, 60, EventManager.NIGHT_CHECK_SECONDS * 20L);
+    }
+
+    // ------------------------------------------------- Für die Geschichte
+
+    /** Was gerade gegen einen Geschenkeraub an diesem Ort spricht, null wenn er starten kann. */
+    public String raidProblem(Location table) {
+        return events == null ? "Die Kreaturen sind in der config.yml abgeschaltet." : events.problem(Plans.RAID, table);
+    }
+
+    /**
+     * Startet den Geschenkeraub an einem beliebigen Ort, gleich mit der Vorbereitung. Dorfbewohner und Golems in der
+     * Nähe machen mit, nötig sind sie nicht. Nur aus dem Haupt-Thread aufrufen.
+     *
+     * @param table Boden in der Mitte, dort liegen die Geschenke
+     * @param done  bekommt genau einmal das Ergebnis, auch wenn das Plugin mitten im Raub abgeschaltet wird
+     * @return Hinweis für die Spieler, warum es nicht geht, null wenn der Raub läuft
+     */
+    public String startRaid(Location table, Consumer<RaidReport> done) {
+        return events == null ? raidProblem(table) : events.startRaid(table, done);
+    }
+
+    public boolean raidRunning() {
+        return running(Plans.RAID);
+    }
+
+    /** Bricht einen laufenden Geschenkeraub ohne Wertung ab. */
+    public void abortRaid() {
+        if (raidRunning()) {
+            events.stop();
+        }
+    }
+
+    /** Für /abbrechen: Wer dabei ist, darf das Ereignis für alle beenden. */
+    public List<AbortCommand.Game> games() {
+        return Plans.ALL.stream().map(plan -> new AbortCommand.Game(plan.title(),
+            player -> running(plan) && events.current().takesPart(player), () -> running(plan),
+            () -> events.stop())).toList();
+    }
+
+    private boolean running(GroupPlan plan) {
+        return events != null && events.current() != null && events.current().plan() == plan;
     }
 
     /** Nimmt alles zurück, damit nach dem Neuladen niemand starr oder mit alten Zielen herumsteht. */

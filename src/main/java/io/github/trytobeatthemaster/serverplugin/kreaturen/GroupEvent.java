@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
 import com.destroystokyo.paper.entity.villager.ReputationType;
+import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Feature;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Formation;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupPlan;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -67,6 +69,7 @@ final class GroupEvent {
     private static final int SHUN_TICKS = 30 * 20;
     private static final int MAX_ATTACKERS = 3;
     private static final double BONUS = 70;
+    private static final int PARTICIPATION_SECONDS = 30;
 
     private static final class Member {
         final Mob mob;
@@ -97,6 +100,10 @@ final class GroupEvent {
     private final MusicPlayer music;
     private final GroupPlan plan;
     private final GroupRun run;
+    /** Wer es gestartet hat und das Ergebnis samt Belohnung übernimmt, null bei Ereignissen im Dorf */
+    private final Consumer<RaidReport> listener;
+    /** Sekunden, die jeder Spieler schon dabei ist */
+    private final Map<UUID, Integer> attendance = new HashMap<>();
     private final Location center;
     private final Location bell;
     private final double heading = Creatures.random(360);
@@ -111,13 +118,15 @@ final class GroupEvent {
     private Player priority;
     private boolean answered;
     private boolean blocked;
+    private int giftsAtStart;
     private int reinforceAt;
     /** Stimmung beim Fest zwischen 0 und 100 */
     private double cheer;
     private boolean closed;
 
     GroupEvent(Stage stage, Bubbles bubbles, Director director, Creatures creatures, SnowedIn snowedIn,
-               MusicPlayer music, GroupPlan plan, Location bell) {
+               MusicPlayer music, GroupPlan plan, Location bell,
+               Consumer<RaidReport> listener) {
         this.stage = stage;
         this.bubbles = bubbles;
         this.director = director;
@@ -125,7 +134,8 @@ final class GroupEvent {
         this.snowedIn = snowedIn;
         this.music = music;
         this.plan = plan;
-        this.run = new GroupRun(plan);
+        this.listener = listener;
+        this.run = listener == null ? new GroupRun(plan) : new GroupRun(plan, Plans.RAID_ANNOUNCED);
         this.bell = bell;
         Location middle = bell.toCenterLocation();
         Location ground = Stage.ground(middle, middle.getX() + 1, middle.getZ(), 6);
@@ -135,7 +145,11 @@ final class GroupEvent {
         this.bar = BossBar.bossBar(Component.empty(), 1, plan.peaceful() ? BossBar.Color.YELLOW : BossBar.Color.BLUE,
             BossBar.Overlay.PROGRESS);
         enlistVillage();
-        chat(plan.title() + " beginnt! " + run.phase().hint());
+        chat(listener == null ? plan.title() + " beginnt! " + run.phase().hint()
+            : "Gleich geht es los. Stellt euch um den Tisch!");
+        if (!plan.peaceful()) {
+            present().forEach(player -> player.sendMessage(AbortCommand.hint()));
+        }
         enter();
     }
 
@@ -251,12 +265,12 @@ final class GroupEvent {
 
     /** Aus der Angriffsrichtung, weit genug weg und auf festem Boden. */
     private Location spawnSpot(double side) {
-        for (int attempt = 0; attempt < 30; attempt++) {
-            double distance = Math.max(12, SPAWN_DISTANCE - attempt * 0.7);
+        for (int attempt = 0; attempt < 90; attempt++) {
+            double distance = attempt < 30 ? SPAWN_DISTANCE - attempt * 0.6 : 8 + Creatures.random(20);
             Formation.Offset offset = Formation.circle(0, 1, distance, side + Creatures.random(50 + attempt * 4) - 25 - attempt * 2);
             Location spot = Stage.ground(center, center.getX() + offset.x(), center.getZ() + offset.z(), 10);
-            // Nicht in Häusern oder Höhlen
-            if (spot != null && spot.getBlock().getLightFromSky() > 7) {
+            // Nicht in Häusern oder Höhlen, außer es geht gar nicht anders: Eine leere Welle wäre sofort gewonnen
+            if (spot != null && (attempt >= 60 || spot.getBlock().getLightFromSky() > 7)) {
                 spot.setYaw((float) side + 90);
                 return spot;
             }
@@ -287,6 +301,7 @@ final class GroupEvent {
     void second() {
         members.values().removeIf(member -> !member.mob.isValid());
         Collection<Player> players = present();
+        players.forEach(player -> attendance.merge(player.getUniqueId(), 1, Integer::sum));
         updateBlocked();
         Situation now = new Situation(players.size(), foes(), loot() != null && loot().remaining() == 0, answered, blocked);
         if (run.tick(now)) {
@@ -357,7 +372,10 @@ final class GroupEvent {
             case FIREWORKS -> new Moments.Fireworks(stage, this);
             case LETTER -> new Letter(stage, this);
             case DECORATION -> new Loot(stage, this, 3, 0.45f);
-            case TREASURE -> new Loot(stage, this, Plans.gifts(present().size()), 0.85f);
+            case TREASURE -> {
+                giftsAtStart = Plans.gifts(present().size());
+                yield new Loot(stage, this, giftsAtStart, 0.85f);
+            }
             case HORN -> new Moments.Horn(stage, this);
             case BREAD -> new Moments.Bread(stage, this);
         };
@@ -582,7 +600,8 @@ final class GroupEvent {
             if (Director.flatDistance(mob.getLocation(), center) > ESCAPE_DISTANCE) {
                 loot.lose(mob);
                 boolean gifts = parts.containsKey(Feature.TREASURE);
-                hint(gifts ? "Noch " + loot.remaining() + " Geschenke an der Glocke!" : "Nicht schon wieder die Deko!", 5);
+                hint(gifts ? "Noch " + (loot.remaining() == 1 ? "1 Geschenk" : loot.remaining() + " Geschenke")
+                    + (listener == null ? " an der Glocke!" : " am Tisch!") : "Nicht schon wieder die Deko!", 5);
                 Stage.sound(mob.getLocation(), Sound.ENTITY_PILLAGER_CELEBRATE, 0.6f, 1.2f);
                 dismiss(member);
             } else if (!director.busy(mob)) {
@@ -752,7 +771,7 @@ final class GroupEvent {
         Loot loot = loot();
         if (loot != null && loot.carries(member.mob)) {
             loot.drop(member.mob);
-            hint("Rechtsklick auf das Päckchen bringt es zurück!", 5);
+            hint("Geschenk fallen gelassen! Rechtsklick bringt es zurück.", 5);
             Member captain = captain();
             if (captain != null) {
                 bubbles.announce(captain.mob, Kind.CAPTAIN.title(), Line.CAPTAIN_DROPPED);
@@ -803,13 +822,37 @@ final class GroupEvent {
                 }
             }
             case FAILURE -> {
-                chat("Alles weg. Immerhin gibt es Socken.");
+                chat("Hauptmann Griesgram: Vielen Dank für Ihre Mitarbeit!");
                 players.forEach(player -> Presents.give(player, Presents.socks()));
             }
             case DECLINED -> chat("Die Bande zieht mit der Deko ab. Den Geschenken geht es gut.");
             case ABANDONED -> { }
         }
+        RaidReport report = new RaidReport(switch (run.result()) {
+            case SUCCESS -> RaidReport.Outcome.WON;
+            case FAILURE -> RaidReport.Outcome.LOST;
+            case DECLINED, ABANDONED -> RaidReport.Outcome.ABORTED;
+        }, gifts, giftsAtStart, participants());
         close(run.result() != Result.ABANDONED);
+        if (listener != null) {
+            listener.accept(report);
+        }
+    }
+
+    private Set<UUID> participants() {
+        Set<UUID> result = new HashSet<>();
+        present().forEach(player -> result.add(player.getUniqueId()));
+        attendance.forEach((id, seconds) -> {
+            if (seconds >= PARTICIPATION_SECONDS) {
+                result.add(id);
+            }
+        });
+        return Set.copyOf(result);
+    }
+
+    /** War schon dabei, auch wenn er gerade tot oder etwas weiter weg ist. */
+    boolean takesPart(Player player) {
+        return attendance.containsKey(player.getUniqueId()) && player.getWorld() == center.getWorld();
     }
 
     private void rewardFestival(Collection<Player> players) {
@@ -825,12 +868,15 @@ final class GroupEvent {
     }
 
     private void rewardDefence(Collection<Player> players, int gifts) {
-        chat("Gerettet! Die Bande schreibt einen Bericht. Geschenke: " + gifts);
+        chat("Hauptmann Griesgram: Das kommt in den Bericht. In den kurzen.");
+        chat("Geschafft! Gerettete Geschenke: " + gifts);
         for (Player player : players) {
-            for (int i = 0; i < gifts; i++) {
-                Presents.give(player, Presents.gift());
+            if (listener == null) {
+                for (int i = 0; i < gifts; i++) {
+                    Presents.give(player, Presents.gift());
+                }
+                Presents.give(player, new ItemStack(Material.EMERALD, 5));
             }
-            Presents.give(player, new ItemStack(Material.EMERALD, 5));
             living(Role.HOST).findFirst().ifPresent(host -> bubbles.announce(host.mob, null, Line.THANKS));
             improveReputation(player);
         }
