@@ -1,0 +1,111 @@
+package io.github.trytobeatthemaster.serverplugin.kreaturen;
+
+import java.util.Collection;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** Was alle Teile dieses Pakets gemeinsam brauchen. */
+final class Stage {
+
+    private static final float MAX_VOLUME = 0.6f;
+
+    final JavaPlugin plugin;
+    final Settings settings;
+    /** Art eines eigenen Mobs */
+    final NamespacedKey kindKey;
+    /** Mob gehört zu einem Ereignis und darf es nicht überleben */
+    final NamespacedKey eventKey;
+    /** Anzeige, Interaktionsfläche oder Ähnliches */
+    final NamespacedKey helperKey;
+    final NamespacedKey iceBallKey;
+    private final Predicate<Player> playing;
+
+    Stage(JavaPlugin plugin, Settings settings, Predicate<Player> playing) {
+        this.plugin = plugin;
+        this.settings = settings;
+        this.playing = playing;
+        kindKey = new NamespacedKey(plugin, "kreatur");
+        eventKey = new NamespacedKey(plugin, "ereignis");
+        helperKey = new NamespacedKey(plugin, "kreatur_hilfe");
+        iceBallKey = new NamespacedKey(plugin, "eisball");
+    }
+
+    static int now() {
+        return Bukkit.getCurrentTick();
+    }
+
+    /** Lebt, schaut nicht nur zu und spielt gerade keine Schneeballschlacht. */
+    boolean present(Player player) {
+        return player.isValid() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR && !playing.test(player);
+    }
+
+    /** Anwesend und angreifbar. */
+    boolean vulnerable(Player player) {
+        return present(player) && player.getGameMode() != GameMode.CREATIVE;
+    }
+
+    boolean snowballGameRunning() {
+        return Bukkit.getOnlinePlayers().stream().anyMatch(playing);
+    }
+
+    Collection<Player> playersNear(Location spot, double radius) {
+        return spot.getWorld().getNearbyPlayers(spot, radius, this::present);
+    }
+
+    /** Hilfsentität: wird nie gespeichert und ist markiert, damit sie sicher wieder verschwindet. */
+    <T extends Entity> T helper(Location spot, Class<T> type, Consumer<T> setup) {
+        return spot.getWorld().spawn(spot, type, entity -> {
+            entity.setPersistent(false);
+            entity.getPersistentDataContainer().set(helperKey, PersistentDataType.BOOLEAN, true);
+            setup.accept(entity);
+        });
+    }
+
+    boolean isHelper(Entity entity) {
+        return entity.getPersistentDataContainer().has(helperKey);
+    }
+
+    static void sound(Location spot, Sound sound, float volume, float pitch) {
+        spot.getWorld().playSound(spot, sound, SoundCategory.NEUTRAL, Math.min(MAX_VOLUME, volume), pitch);
+    }
+
+    static void particles(Location spot, Particle particle, int count, double spread) {
+        spot.getWorld().spawnParticle(particle, spot, count, spread, spread, spread, 0.02);
+    }
+
+    /** Erste freie Stelle nahe der Höhe des Ausgangspunkts, null wenn dort nichts steht oder nichts geladen ist. */
+    static Location ground(Location near, double x, double z, int maxDifference) {
+        World world = near.getWorld();
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        if (!world.isChunkLoaded(blockX >> 4, blockZ >> 4)) {
+            return null;
+        }
+        int base = near.getBlockY();
+        for (int i = 0; i <= 2 * maxDifference; i++) {
+            int y = base + (i % 2 == 0 ? -i / 2 : (i + 1) / 2);
+            if (y > world.getMinHeight() && y < world.getMaxHeight() - 1
+                && world.getBlockAt(blockX, y - 1, blockZ).isSolid()
+                && free(world, blockX, y, blockZ) && free(world, blockX, y + 1, blockZ)) {
+                return new Location(world, x, y, z);
+            }
+        }
+        return null;
+    }
+
+    private static boolean free(World world, int x, int y, int z) {
+        return world.getBlockAt(x, y, z).isPassable() && !world.getBlockAt(x, y, z).isLiquid();
+    }
+}

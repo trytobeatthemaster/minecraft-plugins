@@ -39,8 +39,16 @@ commands:
     description: Teleport-Anfrage ablehnen
     usage: /<command> [Spieler]
     aliases: [tpdeny]
+  kreatur:
+    description: Weihnachts-Mobs erzeugen, Lichterfest und Geschenkeraub starten
+    usage: /<command> [status|fest|raub|weiter|ende|weg|<Mob>] [Anzahl] [x y z] [Welt]
+    aliases: [kreaturen]
+    permission: kreaturen.admin
 
 permissions:
+  kreaturen.admin:
+    description: Darf Weihnachts-Mobs erzeugen und Ereignisse starten und beenden
+    default: op
   schneeball.play:
     description: Darf Schneeballschlachten starten und mitspielen
     default: true

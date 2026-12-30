@@ -26,3 +26,26 @@ mcp:
   # Webseiten, die den Zugang direkt aus dem Browser nutzen dürfen (Schutz vor DNS-Rebinding).
   # Claude Code und Claude-Connectors brauchen hier keinen Eintrag.
   allowed-origins: []
+
+# Klügere Dorfbewohner, Händler und Illager, Weihnachts-Mobs und Gruppenereignisse
+kreaturen:
+  aktiv: true
+  sprechblasen: true
+  dorfbewohner: true
+  haendler: true
+  illager: true
+  golems: true
+  # Lichterfest: abends schleichen und mit 8 Keksen in der Hand auf eine Dorfglocke klicken
+  fest: true
+  # Geschenkeraub der Frostbande, nachts in Dörfern
+  angriffswelle: true
+  # Chance je Nacht in Prozent, frühestens alle drei Spieltage im selben Dorf
+  angriffswelle-chance: 25
+  # So viele eigene Mobs gibt es höchstens je Welt
+  obergrenze: 25
+  # Chance in Prozent, dass alle 20 Sekunden einer in der Nähe eines Spielers auftaucht. 0 ist aus.
+  # Beißpaket: Geschenkeberg und Riesenbaum, Keksdieb: Lebkuchenhaus und verschneite Wälder, Frostling: Eispalast
+  mobs:
+    beisspaket: 15
+    keksdieb: 4
+    frostling: 15

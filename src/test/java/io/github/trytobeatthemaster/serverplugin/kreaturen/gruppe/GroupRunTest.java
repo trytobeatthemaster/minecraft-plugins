@@ -1,0 +1,145 @@
+package io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupRun.Result;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupRun.Situation;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class GroupRunTest {
+
+    private static final Situation CALM = new Situation(1, 0, 0, false, false);
+    private static final Situation FIGHT = new Situation(1, 4, 0, false, false);
+    private static final Situation RUNG = new Situation(1, 1, 0, true, false);
+
+    private static int ticks(GroupRun run, Situation situation, int max) {
+        for (int i = 1; i <= max; i++) {
+            if (run.tick(situation)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Test
+    void festivalRunsThroughAllPhases() {
+        GroupRun run = new GroupRun(Plans.FESTIVAL);
+        List<String> seen = new ArrayList<>(List.of(run.phase().id()));
+        int seconds = 0;
+        while (run.result() == null) {
+            seconds += ticks(run, CALM, 1000);
+            if (run.result() == null) {
+                seen.add(run.phase().id());
+            }
+        }
+        assertEquals(List.of("einladung", "lichter", "tanz", "wichteln", "abschluss"), seen);
+        assertEquals(360, seconds);
+        assertEquals(Result.SUCCESS, run.result());
+    }
+
+    @Test
+    void monsterStopsTheClock() {
+        GroupRun run = new GroupRun(Plans.FESTIVAL);
+        Situation blocked = new Situation(1, 0, 0, false, true);
+        assertEquals(-1, ticks(run, blocked, 500));
+        assertEquals("einladung", run.phase().id());
+        assertEquals(45, run.secondsLeft());
+    }
+
+    @Test
+    void ringingTheBellAcceptsTheChallenge() {
+        GroupRun run = new GroupRun(Plans.RAID);
+        assertFalse(run.tick(FIGHT));
+        assertTrue(run.tick(RUNG));
+        assertEquals("vorbereitung", run.phase().id());
+        ticks(run, CALM, 100);
+        assertEquals("welle1", run.phase().id());
+        assertEquals(-1, ticks(run, FIGHT, 10));
+        assertEquals(1, ticks(run, CALM, 10));
+        assertEquals("pause", run.phase().id());
+        ticks(run, CALM, 100);
+        assertEquals("welle2", run.phase().id());
+        ticks(run, CALM, 100);
+        assertEquals(Result.SUCCESS, run.result());
+    }
+
+    @Test
+    void secondWaveEndsWellWhenTimeRunsOut() {
+        GroupRun run = new GroupRun(Plans.RAID);
+        run.tick(RUNG);
+        while (run.result() == null) {
+            ticks(run, FIGHT, 1000);
+        }
+        assertEquals(Result.SUCCESS, run.result());
+    }
+
+    @Test
+    void nobodyRingsAndOnlyDecorationIsLost() {
+        GroupRun run = new GroupRun(Plans.RAID);
+        assertEquals(90, ticks(run, FIGHT, 1000));
+        assertEquals("deko", run.phase().id());
+        ticks(run, FIGHT, 1000);
+        assertEquals(Result.DECLINED, run.result());
+    }
+
+    @Test
+    void losingAllGiftsEndsInDefeat() {
+        GroupRun run = new GroupRun(Plans.RAID);
+        run.tick(RUNG);
+        ticks(run, CALM, 100);
+        assertEquals(-1, ticks(run, new Situation(1, 4, Plans.GIFTS - 1, false, false), 20));
+        assertTrue(run.tick(new Situation(1, 4, Plans.GIFTS, false, false)));
+        assertEquals("jubel", run.phase().id());
+        ticks(run, FIGHT, 100);
+        assertEquals(Result.FAILURE, run.result());
+    }
+
+    @Test
+    void stopsWithoutPlayersButForgivesShortAbsence() {
+        GroupRun run = new GroupRun(Plans.RAID);
+        Situation alone = new Situation(0, 1, 0, false, false);
+        assertEquals(-1, ticks(run, alone, 29));
+        run.tick(FIGHT);
+        assertNull(run.result());
+        assertEquals(30, ticks(run, alone, 100));
+        assertEquals(Result.ABANDONED, run.result());
+        assertFalse(run.tick(FIGHT));
+    }
+
+    @Test
+    void barShowsRemainingFoes() {
+        GroupRun run = new GroupRun(Plans.RAID);
+        run.tick(RUNG);
+        ticks(run, CALM, 100);
+        run.tick(FIGHT);
+        assertEquals(0.5f, run.fill(2));
+        assertEquals(1f, run.fill(9));
+    }
+
+    @Test
+    void plansWithDeadEndsAreRejected() {
+        Phase lost = Phase.of("a", "A", 5).onTimeout("nirgends").build();
+        assertThrows(IllegalArgumentException.class, () -> new GroupPlan("x", "X", true, 1, 1, 1, List.of(lost)));
+        assertThrows(IllegalArgumentException.class, () -> new GroupPlan("x", "X", true, 1, 1, 1, List.of()));
+    }
+
+    @Test
+    void wavesGrowWithPlayersButStayBelowTheLimit() {
+        assertEquals(4, waveSize("welle1", 1));
+        assertEquals(6, waveSize("welle1", 2));
+        assertEquals(5, waveSize("welle2", 1));
+        assertEquals(7, waveSize("welle2", 2));
+        assertTrue(waveSize("welle1", 50) + waveSize("welle2", 50) <= Plans.RAID.memberLimit());
+        assertEquals(0, new Spawn("frostling", Role.HARASSER, 3, 0, 3).count(1, 0));
+    }
+
+    private static int waveSize(String phase, int players) {
+        return Plans.RAID.phase(phase).spawns().stream().mapToInt(spawn -> spawn.count(players, 100)).sum();
+    }
+}

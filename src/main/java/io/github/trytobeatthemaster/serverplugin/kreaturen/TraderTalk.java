@@ -1,0 +1,212 @@
+package io.github.trytobeatthemaster.serverplugin.kreaturen;
+
+import io.papermc.paper.event.player.PlayerTradeEvent;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.WanderingTrader;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.MerchantRecipe;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+
+/** Fahrender Händler "Balduin Beutel": grüßt, feilscht und kennt Gerüchte. */
+final class TraderTalk implements Listener {
+
+    private static final String NAME = "Balduin Beutel";
+    private static final int GREET_RADIUS = 10;
+    private static final int RUMOR_RANGE = 1500;
+    /** So viele erzählte Orte merkt sich das Plugin je Spieler. */
+    private static final int MAX_KNOWN = 200;
+
+    private final Stage stage;
+    private final Bubbles bubbles;
+    private final Director director;
+    private final Path places;
+    private final NamespacedKey knownKey;
+    private final NamespacedKey haggledKey;
+    private final Map<UUID, Set<UUID>> greeted = new HashMap<>();
+    private final Map<UUID, Set<UUID>> customers = new HashMap<>();
+    private final Set<UUID> thinking = new HashSet<>();
+
+    TraderTalk(Stage stage, Bubbles bubbles, Director director) {
+        this.stage = stage;
+        this.bubbles = bubbles;
+        this.director = director;
+        places = stage.plugin.getDataFolder().toPath().resolve("weihnachten").resolve("fundorte.csv");
+        knownKey = new NamespacedKey(stage.plugin, "geruechte");
+        haggledKey = new NamespacedKey(stage.plugin, "gefeilscht");
+    }
+
+    /** Jede Sekunde. */
+    void tick() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (stage.present(player)) {
+                player.getWorld().getNearbyEntitiesByType(WanderingTrader.class, player.getLocation(), GREET_RADIUS)
+                    .forEach(trader -> greet(trader, player));
+            }
+        }
+        if (Stage.now() % (60 * 20) < 20) {
+            greeted.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
+            customers.keySet().removeIf(id -> Bukkit.getEntity(id) == null);
+        }
+    }
+
+    private void greet(WanderingTrader trader, Player player) {
+        if (trader.isTrading() || trader.isInvisible() || !trader.hasLineOfSight(player)
+            || !greeted.computeIfAbsent(trader.getUniqueId(), id -> new HashSet<>()).add(player.getUniqueId())) {
+            return;
+        }
+        director.assign(trader, Director.Duty.watch(player), 4 * 20, () -> { });
+        for (int delay : new int[] {5, 15, 25}) {
+            Bukkit.getScheduler().runTaskLater(stage.plugin, trader::swingMainHand, delay);
+        }
+        Stage.sound(trader.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.6f);
+        bubbles.answer(trader, NAME, Line.TRADER_HELLO, player);
+    }
+
+    // --------------------------------------------------------------- Feilschen
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInteract(PlayerInteractEntityEvent event) {
+        if (!(event.getRightClicked() instanceof WanderingTrader trader)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!player.isSneaking()) {
+            applyPrice(trader, agreed(trader, player));
+            return;
+        }
+        event.setCancelled(true);
+        if (event.getHand() != EquipmentSlot.HAND || trader.isTrading() || !stage.present(player)) {
+            return;
+        }
+        if (agreed(trader, player) != null) {
+            bubbles.answer(trader, NAME, Line.TRADER_AGAIN, player);
+            return;
+        }
+        if (!thinking.add(trader.getUniqueId())) {
+            return;
+        }
+        director.assign(trader, Director.Duty.watch(player), 3 * 20, () -> { });
+        Stage.particles(trader.getEyeLocation().add(0, 0.6, 0), Particle.SMOKE, 6, 0.15);
+        Stage.sound(trader.getLocation(), Sound.ENTITY_WANDERING_TRADER_AMBIENT, 0.6f, 0.8f);
+        Bukkit.getScheduler().runTaskLater(stage.plugin, () -> {
+            thinking.remove(trader.getUniqueId());
+            if (trader.isValid() && player.isOnline()) {
+                settle(trader, player, Haggle.outcome(ThreadLocalRandom.current().nextDouble()));
+            }
+        }, 40);
+    }
+
+    private void settle(WanderingTrader trader, Player player, int change) {
+        List<String> deals = new ArrayList<>(deals(trader));
+        deals.add(player.getUniqueId() + "=" + change);
+        trader.getPersistentDataContainer().set(haggledKey, PersistentDataType.LIST.strings(), deals);
+        bubbles.answer(trader, NAME, change < 0 ? Line.TRADER_CHEAPER : change == 0 ? Line.TRADER_SAME
+            : Line.TRADER_DEARER, player);
+        Stage.sound(trader.getLocation(), change < 0 ? Sound.ENTITY_WANDERING_TRADER_YES
+            : Sound.ENTITY_WANDERING_TRADER_NO, 0.6f, 1);
+        player.sendActionBar(change < 0 ? Component.text("Alles 1 Smaragd billiger, nur für dich", NamedTextColor.GREEN)
+            : change == 0 ? Component.text("Der Preis bleibt, wie er ist", NamedTextColor.GRAY)
+            : Component.text("Oh. Jetzt kostet alles 1 Smaragd mehr", NamedTextColor.RED));
+    }
+
+    private List<String> deals(WanderingTrader trader) {
+        return trader.getPersistentDataContainer().getOrDefault(haggledKey, PersistentDataType.LIST.strings(), List.of());
+    }
+
+    /** Ausgehandelte Änderung, null wenn der Spieler hier noch nicht gefeilscht hat. */
+    private Integer agreed(WanderingTrader trader, Player player) {
+        String prefix = player.getUniqueId() + "=";
+        return deals(trader).stream().filter(deal -> deal.startsWith(prefix))
+            .map(deal -> Integer.valueOf(deal.substring(prefix.length()))).findFirst().orElse(null);
+    }
+
+    /** Vor jedem Öffnen neu, denn die Angebote teilen sich alle Spieler. */
+    private static void applyPrice(WanderingTrader trader, Integer change) {
+        if (trader.isTrading()) {
+            return;
+        }
+        for (int i = 0; i < trader.getRecipeCount(); i++) {
+            MerchantRecipe recipe = trader.getRecipe(i);
+            if (recipe.getIngredients().getFirst().getType() == Material.EMERALD) {
+                int wanted = change == null ? 0 : change;
+                if (recipe.getSpecialPrice() != wanted) {
+                    recipe.setSpecialPrice(wanted);
+                    trader.setRecipe(i, recipe);
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- Gerüchte
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTrade(PlayerTradeEvent event) {
+        if (!(event.getVillager() instanceof WanderingTrader trader)
+            || !customers.computeIfAbsent(trader.getUniqueId(), id -> new HashSet<>()).add(event.getPlayer().getUniqueId())) {
+            return;
+        }
+        Player player = event.getPlayer();
+        Bukkit.getScheduler().runTaskAsynchronously(stage.plugin, () -> {
+            List<Rumors.Place> known = read();
+            if (stage.plugin.isEnabled()) {
+                Bukkit.getScheduler().runTask(stage.plugin, () -> gossip(trader, player, known));
+            }
+        });
+    }
+
+    private List<Rumors.Place> read() {
+        try {
+            return Files.exists(places) ? Rumors.parse(Files.readAllLines(places)) : List.of();
+        } catch (IOException e) {
+            stage.plugin.getLogger().log(Level.WARNING, "Fundorte nicht lesbar: " + places, e);
+            return List.of();
+        }
+    }
+
+    private void gossip(WanderingTrader trader, Player player, List<Rumors.Place> all) {
+        if (!player.isOnline() || !trader.isValid()) {
+            return;
+        }
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        List<String> known = new ArrayList<>(data.getOrDefault(knownKey, PersistentDataType.LIST.strings(), List.of()));
+        Location here = player.getLocation();
+        Rumors.Place place = Rumors.next(all, Set.copyOf(known), here.getWorld().getName(), here.getX(), here.getZ(),
+            RUMOR_RANGE).orElse(null);
+        if (place == null) {
+            bubbles.answer(trader, NAME, Line.TRADER_NO_RUMOR, player);
+            return;
+        }
+        known.add(place.key());
+        data.set(knownKey, PersistentDataType.LIST.strings(),
+            known.subList(Math.max(0, known.size() - MAX_KNOWN), known.size()));
+        bubbles.answer(trader, NAME, Line.TRADER_RUMOR, player);
+        Component tip = Component.text(Rumors.describe(place, here.getX(), here.getZ()), NamedTextColor.AQUA);
+        player.sendActionBar(tip);
+        // Beim Handeln verdeckt das Fenster die Zeile, deshalb auch zum Nachlesen
+        player.sendMessage(Component.text(NAME + ": ", NamedTextColor.GOLD).append(tip));
+    }
+}

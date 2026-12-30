@@ -1,0 +1,130 @@
+package io.github.trytobeatthemaster.serverplugin.kreaturen;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
+
+/** Sprechblasen über Figuren. Jeder Spieler sieht nur wenige, damit es nicht nervt. */
+final class Bubbles {
+
+    private static final int RANGE = 12;
+    private static final int VISIBLE_TICKS = 60;
+    /** Abstand zwischen Sprüchen, die ein Spieler nicht selbst ausgelöst hat. */
+    private static final int AMBIENT_PAUSE = 20 * 20;
+    private static final int ANSWER_PAUSE = 2 * 20;
+
+    private final Stage stage;
+    private final Cooldowns<UUID> ambient = new Cooldowns<>();
+    private final Cooldowns<UUID> answers = new Cooldowns<>();
+    private final Map<Line, String> last = new HashMap<>();
+    private final Map<UUID, TextDisplay> shown = new HashMap<>();
+
+    Bubbles(Stage stage) {
+        this.stage = stage;
+    }
+
+    /** Beiläufiger Spruch für alle in der Nähe, die länger keinen gehört haben. */
+    void say(Entity speaker, Line line) {
+        int now = Stage.now();
+        List<Player> listeners = listeners(speaker).stream()
+            .filter(player -> ambient.ready(player.getUniqueId(), now)).toList();
+        if (!listeners.isEmpty()) {
+            show(speaker, null, pick(line), listeners);
+        }
+    }
+
+    /** Antwort auf etwas, das der Spieler selbst getan hat. */
+    void answer(Entity speaker, String name, Line line, Player player) {
+        if (stage.present(player) && answers.use(player.getUniqueId(), Stage.now(), ANSWER_PAUSE)) {
+            show(speaker, name, pick(line), List.of(player));
+        }
+    }
+
+    /** Wichtige Ansage in einem Ereignis, für alle in der Nähe. */
+    void announce(Entity speaker, String name, String text) {
+        Collection<Player> listeners = listeners(speaker);
+        if (!listeners.isEmpty()) {
+            show(speaker, name, text, listeners);
+        }
+    }
+
+    void announce(Entity speaker, String name, Line line) {
+        announce(speaker, name, pick(line));
+    }
+
+    boolean quiet(Player player) {
+        return ambient.ready(player.getUniqueId(), Stage.now());
+    }
+
+    private Collection<Player> listeners(Entity speaker) {
+        return stage.playersNear(speaker.getLocation(), RANGE);
+    }
+
+    private String pick(Line line) {
+        String text = line.pick(last.get(line), ThreadLocalRandom.current());
+        last.put(line, text);
+        return text;
+    }
+
+    private void show(Entity speaker, String name, String text, Collection<Player> players) {
+        if (!stage.settings.bubbles() || !speaker.isValid()) {
+            return;
+        }
+        Component content = Component.text(text, NamedTextColor.WHITE);
+        if (name != null) {
+            content = Component.text(name, NamedTextColor.GOLD).appendNewline().append(content);
+        }
+        TextDisplay bubble = overhead(speaker, content, 0.45f, VISIBLE_TICKS);
+        bubble.setVisibleByDefault(false);
+        int now = Stage.now();
+        for (Player player : players) {
+            player.showEntity(stage.plugin, bubble);
+            ambient.block(player.getUniqueId(), now, AMBIENT_PAUSE);
+        }
+        TextDisplay before = shown.put(speaker.getUniqueId(), bubble);
+        if (before != null) {
+            before.remove();
+        }
+        Bukkit.getScheduler().runTaskLater(stage.plugin, () -> shown.remove(speaker.getUniqueId(), bubble), VISIBLE_TICKS);
+    }
+
+    /** Ausrufezeichen, für alle sichtbar. */
+    void alert(Entity speaker, int ticks) {
+        overhead(speaker, Component.text("❗", NamedTextColor.RED), 0.9f, ticks);
+    }
+
+    private TextDisplay overhead(Entity speaker, Component text, float height, int ticks) {
+        TextDisplay display = stage.helper(speaker.getLocation(), TextDisplay.class, bubble -> {
+            bubble.text(text);
+            bubble.setBillboard(Display.Billboard.CENTER);
+            bubble.setBackgroundColor(Color.fromARGB(170, 16, 24, 40));
+            bubble.setLineWidth(170);
+            bubble.setViewRange(0.25f);
+            bubble.setTransformation(new Transformation(new Vector3f(0, height, 0), new AxisAngle4f(),
+                new Vector3f(0.9f), new AxisAngle4f()));
+        });
+        speaker.addPassenger(display);
+        Bukkit.getScheduler().runTaskLater(stage.plugin, display::remove, ticks);
+        return display;
+    }
+
+    void prune() {
+        int now = Stage.now();
+        ambient.prune(now);
+        answers.prune(now);
+    }
+}

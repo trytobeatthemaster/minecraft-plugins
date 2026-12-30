@@ -1,0 +1,249 @@
+package io.github.trytobeatthemaster.serverplugin.kreaturen;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Snowball;
+import org.bukkit.entity.Villager;
+import org.bukkit.entity.memory.MemoryKey;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.Vector;
+
+/** Dorfbewohner und Golems: Schneebälle, Dank, Alarm und ein paar Worte zwischendurch. */
+final class VillageLife implements Listener {
+
+    private static final int HELP_RADIUS = 12;
+    private static final int THANKS_PAUSE = 10 * 60 * 20;
+    private static final int ALARM_RADIUS = 16;
+    private static final int GOLEM_RADIUS = 32;
+    private static final int ALARM_PAUSE = 12 * 20;
+    private static final int KIDS_RADIUS = 8;
+    private static final int MAX_THROWS = 3;
+    /** Im Schnitt ein Spruch alle anderthalb Minuten, wenn jemand neben Dorfbewohnern steht. */
+    private static final int CHAT_CHANCE = 90;
+
+    private final Stage stage;
+    private final Bubbles bubbles;
+    private final Director director;
+    private final Creatures creatures;
+    private final Cooldowns<UUID> thanks = new Cooldowns<>();
+    private final Cooldowns<UUID> alarmed = new Cooldowns<>();
+
+    VillageLife(Stage stage, Bubbles bubbles, Director director, Creatures creatures) {
+        this.stage = stage;
+        this.bubbles = bubbles;
+        this.director = director;
+        this.creatures = creatures;
+    }
+
+    // ------------------------------------------------------------- Schneebälle
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSnowball(ProjectileHitEvent event) {
+        if (!(event.getEntity() instanceof Snowball ball) || !(ball.getShooter() instanceof Player player)
+            || !stage.present(player)) {
+            return;
+        }
+        Entity hit = event.getHitEntity();
+        if (hit instanceof Villager villager && stage.settings.villagers()) {
+            // Abbrechen, sonst zählt der Ball als Angriff und schadet dem Ruf
+            catchBall(event);
+            bubbles.answer(villager, null, Line.SNOWBALL, player);
+            Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_YES, 0.6f, 1.2f);
+            throwBack(villager, player, 20, false);
+            villager.getWorld().getNearbyEntitiesByType(Villager.class, villager.getLocation(), KIDS_RADIUS,
+                    child -> !child.isAdult() && child != villager && !child.isSleeping()).stream()
+                .limit(MAX_THROWS - 1).forEach(child -> throwBack(child, player, 25 + Creatures.random(15), false));
+        } else if (hit instanceof IronGolem golem && stage.settings.golems()) {
+            catchBall(event);
+            bubbles.answer(golem, null, Line.GOLEM, player);
+            throwBack(golem, player, 20, true);
+        }
+    }
+
+    private static void catchBall(ProjectileHitEvent event) {
+        event.setCancelled(true);
+        Stage.particles(event.getEntity().getLocation(), Particle.ITEM_SNOWBALL, 12, 0.2);
+        event.getEntity().remove();
+    }
+
+    private void throwBack(Mob thrower, Player player, int delay, boolean big) {
+        if (!director.busy(thrower) && !(thrower instanceof Villager villager && villager.isTrading())) {
+            director.assign(thrower, Director.Duty.watch(player), delay + 10, () -> { });
+        }
+        Bukkit.getScheduler().runTaskLater(stage.plugin, () -> {
+            if (thrower.isValid() && player.isValid() && stage.present(player) && player.getWorld() == thrower.getWorld()
+                && player.getLocation().distance(thrower.getLocation()) < 24) {
+                lob(thrower, player.getEyeLocation(), big);
+            }
+        }, delay);
+    }
+
+    /** Wirft einen harmlosen Schneeball im Bogen. */
+    static Snowball lob(LivingEntity thrower, Location target, boolean big) {
+        Vector way = target.toVector().subtract(thrower.getEyeLocation().toVector());
+        double distance = way.length();
+        way.normalize().multiply(big ? 1.2 : 0.9).setY(way.getY() + distance * (big ? 0.015 : 0.025));
+        Snowball ball = thrower.launchProjectile(Snowball.class, way);
+        ball.setPersistent(false);
+        if (big) {
+            ball.setItem(new ItemStack(Material.SNOW_BLOCK));
+        }
+        thrower.swingMainHand();
+        Stage.sound(thrower.getLocation(), big ? Sound.ENTITY_IRON_GOLEM_ATTACK : Sound.ENTITY_SNOWBALL_THROW, 0.6f,
+            big ? 0.6f : 1);
+        return ball;
+    }
+
+    /** Der große Ball vom Golem schubst nur. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBigBall(ProjectileHitEvent event) {
+        if (event.getEntity() instanceof Snowball ball && ball.getShooter() instanceof IronGolem golem
+            && event.getHitEntity() instanceof Player player) {
+            catchBall(event);
+            Stage.particles(player.getLocation().add(0, 1, 0), Particle.ITEM_SNOWBALL, 60, 0.5);
+            Stage.sound(player.getLocation(), Sound.BLOCK_SNOW_BREAK, 0.6f, 0.5f);
+            Vector push = player.getLocation().toVector().subtract(golem.getLocation().toVector()).setY(0);
+            if (push.lengthSquared() > 0.01) {
+                player.setVelocity(player.getVelocity().add(push.normalize().multiply(0.5).setY(0.25)));
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------- Dank
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onKill(EntityDeathEvent event) {
+        Player player = event.getEntity().getKiller();
+        if (!stage.settings.villagers() || player == null || !stage.present(player)
+            || !(event.getEntity() instanceof Enemy)) {
+            return;
+        }
+        int now = Stage.now();
+        if (!thanks.ready(player.getUniqueId(), now)) {
+            return;
+        }
+        nearestFree(event.getEntity().getLocation(), HELP_RADIUS).ifPresent(villager -> {
+            thanks.block(player.getUniqueId(), now, THANKS_PAUSE);
+            director.assign(villager, new Director.Duty(player::getLocation, 3, 0.8, player::getEyeLocation), 10 * 20,
+                () -> thank(villager, player));
+        });
+    }
+
+    private void thank(Villager villager, Player player) {
+        bubbles.announce(villager, null, Line.THANKS);
+        Stage.particles(villager.getLocation().add(0, 2, 0), Particle.HEART, 5, 0.4);
+        Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 0.6f, 1.1f);
+        Presents.toss(villager.getEyeLocation(), player.getLocation(), Presents.thanks());
+        Bukkit.getScheduler().runTaskLater(stage.plugin, () -> director.release(villager), 40);
+    }
+
+    private Optional<Villager> nearestFree(Location spot, double radius) {
+        return spot.getWorld().getNearbyEntitiesByType(Villager.class, spot, radius,
+                villager -> villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
+                    && !director.busy(villager)).stream()
+            .min(Comparator.comparingDouble(villager -> villager.getLocation().distanceSquared(spot)));
+    }
+
+    // ------------------------------------------------------------------- Alarm
+
+    /** Jede Sekunde. */
+    void tick() {
+        int now = Stage.now();
+        if (now % (60 * 20) < 20) {
+            thanks.prune(now);
+            alarmed.prune(now);
+        }
+        for (Creatures.Creature creature : creatures.all()) {
+            if (creature.kind.gang() && !stage.playersNear(creature.mob.getLocation(), 48).isEmpty()) {
+                raiseAlarm(creature.mob, now);
+            }
+        }
+        if (stage.settings.villagers()) {
+            chat();
+        }
+    }
+
+    private void raiseAlarm(Mob foe, int now) {
+        Location spot = foe.getLocation();
+        List<Villager> villagers = List.copyOf(spot.getWorld().getNearbyEntitiesByType(Villager.class, spot, ALARM_RADIUS));
+        if (villagers.isEmpty()) {
+            return;
+        }
+        IronGolem golem = spot.getWorld().getNearbyEntitiesByType(IronGolem.class, spot, GOLEM_RADIUS).stream()
+            .min(Comparator.comparingDouble(candidate -> candidate.getLocation().distanceSquared(spot))).orElse(null);
+        if (golem != null && stage.settings.golems() && golem.getTarget() == null) {
+            golem.setTarget(foe);
+        }
+        if (!stage.settings.villagers()) {
+            return;
+        }
+        for (Villager villager : villagers) {
+            if (villager.isSleeping() || !alarmed.use(villager.getUniqueId(), now, ALARM_PAUSE)) {
+                continue;
+            }
+            Stage.particles(villager.getEyeLocation().add(0, 0.4, 0), Particle.SPLASH, 12, 0.2);
+            bubbles.say(villager, Line.ALARM);
+            // In einem Ereignis sagt schon die Gruppe, wohin
+            if (director.busy(villager)) {
+                continue;
+            }
+            Location home = villager.getMemory(MemoryKey.HOME);
+            if (golem != null) {
+                director.assign(villager, new Director.Duty(golem::getLocation, 3, 0.9, foe::getLocation), 8 * 20, () -> { });
+            } else if (home != null && home.getWorld() == villager.getWorld()) {
+                director.assign(villager, new Director.Duty(() -> home, 2, 0.9, null), 10 * 20, () -> { });
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------- Gerede
+
+    private void chat() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (stage.present(player) && bubbles.quiet(player) && ThreadLocalRandom.current().nextInt(CHAT_CHANCE) == 0) {
+                nearestFree(player.getLocation(), 8).ifPresent(villager -> {
+                    bubbles.say(villager, Line.EVERYDAY);
+                    Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_AMBIENT, 0.4f, 1);
+                });
+            }
+        }
+    }
+
+    /** Aufgestellte Wichtel und Weihnachtsmänner antworten, erkannt am Namen. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTalk(PlayerInteractEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || !stage.settings.villagers()
+            || !(event.getRightClicked() instanceof Mannequin figure) || figure.customName() == null) {
+            return;
+        }
+        String name = PlainTextComponentSerializer.plainText().serialize(figure.customName());
+        switch (name) {
+            case "Wichtel" -> bubbles.answer(figure, null, Line.ELF, event.getPlayer());
+            case "Weihnachtsmann" -> bubbles.answer(figure, null, Line.SANTA, event.getPlayer());
+            default -> { }
+        }
+    }
+}

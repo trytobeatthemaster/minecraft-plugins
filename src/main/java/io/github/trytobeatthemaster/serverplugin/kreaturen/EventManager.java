@@ -1,0 +1,355 @@
+package io.github.trytobeatthemaster.serverplugin.kreaturen;
+
+import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupPlan;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Plans;
+import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.block.Bell;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.entity.Monster;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Villager;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BellRingEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.ItemMergeEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+
+/** Startet Ereignisse, lässt höchstens eins zugleich laufen und reicht ihm weiter, was in der Welt passiert. */
+final class EventManager implements Listener {
+
+    private static final int VILLAGE_RADIUS = 48;
+    private static final int MIN_VILLAGERS = 3;
+    private static final int COOKIES = 8;
+    private static final int EVENING_START = 11000;
+    private static final int EVENING_END = 13500;
+    private static final int NIGHT_START = 13000;
+    private static final int NIGHT_END = 16000;
+    private static final int FESTIVAL_PAUSE = 2;
+    private static final int RAID_PAUSE = 3;
+    /** Abstand der Prüfung, ob nachts ein Raub beginnt */
+    static final int NIGHT_CHECK_SECONDS = 20;
+    private static final int STAY_SECONDS = 120;
+
+    private final Stage stage;
+    private final Bubbles bubbles;
+    private final Director director;
+    private final Creatures creatures;
+    private final SnowedIn snowedIn;
+    private final MusicPlayer music;
+    /** Wie lange schon jemand im Dorf mit dieser Glocke ist, in Sekunden */
+    private Map<Location, Integer> stays = new HashMap<>();
+    private final Map<Location, Long> rolled = new HashMap<>();
+    private GroupEvent current;
+
+    EventManager(Stage stage, Bubbles bubbles, Director director, Creatures creatures, SnowedIn snowedIn, MusicPlayer music) {
+        this.stage = stage;
+        this.bubbles = bubbles;
+        this.director = director;
+        this.creatures = creatures;
+        this.snowedIn = snowedIn;
+        this.music = music;
+    }
+
+    GroupEvent current() {
+        return current;
+    }
+
+    /** Startet ein Ereignis im Dorf an diesem Ort. Ergebnis ist eine Fehlermeldung, null wenn es geklappt hat. */
+    String start(GroupPlan plan, Location near) {
+        if (current != null) {
+            return "Es läuft schon etwas: " + current.status();
+        }
+        if (!(plan == Plans.FESTIVAL ? stage.settings.festival() : stage.settings.raid())) {
+            return plan.title() + " ist in der config.yml abgeschaltet.";
+        }
+        if (stage.snowballGameRunning()) {
+            return "Erst muss die Schneeballschlacht vorbei sein.";
+        }
+        if (!plan.peaceful() && near.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
+            return "Auf Friedlich traut sich die Bande nicht.";
+        }
+        Block bell = bells(near).stream().min(Comparator.comparingDouble(
+            block -> block.getLocation().distanceSquared(near))).orElse(null);
+        if (bell == null) {
+            return "Hier ist keine Glocke in " + VILLAGE_RADIUS + " Blöcken.";
+        }
+        if (villagers(bell.getLocation()) < MIN_VILLAGERS) {
+            return "Dafür braucht es mindestens " + MIN_VILLAGERS + " Dorfbewohner an der Glocke.";
+        }
+        if (near.getWorld().locateNearestRaid(bell.getLocation(), 96) != null) {
+            return "Hier läuft gerade ein echter Überfall.";
+        }
+        if (stage.playersNear(bell.getLocation(), plan.radius()).isEmpty()) {
+            return "Es ist kein Spieler in der Nähe der Glocke.";
+        }
+        mark(bell, plan);
+        current = new GroupEvent(stage, bubbles, director, creatures, snowedIn, music, plan, bell.getLocation());
+        return null;
+    }
+
+    boolean stop() {
+        if (current == null) {
+            return false;
+        }
+        current.abandon();
+        current = null;
+        return true;
+    }
+
+    /** Jede Sekunde. */
+    void second() {
+        if (current != null) {
+            current.second();
+            if (current.over()) {
+                current = null;
+            }
+        }
+    }
+
+    void step() {
+        if (current != null) {
+            current.step();
+        }
+    }
+
+    // ------------------------------------------------------------- Dorf finden
+
+    /** Glocken in der Nähe, nur in geladenen Chunks. */
+    private static List<Block> bells(Location near) {
+        World world = near.getWorld();
+        List<Block> bells = new ArrayList<>();
+        int chunkX = near.getBlockX() >> 4;
+        int chunkZ = near.getBlockZ() >> 4;
+        int reach = VILLAGE_RADIUS / 16;
+        for (int x = chunkX - reach; x <= chunkX + reach; x++) {
+            for (int z = chunkZ - reach; z <= chunkZ + reach; z++) {
+                if (world.isChunkLoaded(x, z)) {
+                    Collection<BlockState> found = world.getChunkAt(x, z)
+                        .getTileEntities(block -> block.getType() == Material.BELL, false);
+                    found.stream().map(BlockState::getBlock)
+                        .filter(block -> block.getLocation().distance(near) <= VILLAGE_RADIUS).forEach(bells::add);
+                }
+            }
+        }
+        return bells;
+    }
+
+    private static int villagers(Location bell) {
+        return bell.getWorld().getNearbyEntitiesByType(Villager.class, bell, VILLAGE_RADIUS).size();
+    }
+
+    private NamespacedKey key(GroupPlan plan) {
+        return new NamespacedKey(stage.plugin, "zuletzt_" + plan.id());
+    }
+
+    private static long day(World world) {
+        return world.getFullTime() / 24000;
+    }
+
+    /** Merkt sich den Tag an der Glocke selbst, damit die Pause auch einen Neustart übersteht. */
+    private void mark(Block bell, GroupPlan plan) {
+        if (bell.getState() instanceof Bell state) {
+            state.getPersistentDataContainer().set(key(plan), PersistentDataType.LONG, day(bell.getWorld()));
+            state.update(false, false);
+        }
+    }
+
+    /** Tage, die das Dorf noch Ruhe hat. Alle Glocken zählen, sonst ließe sich die Pause mit einer zweiten umgehen. */
+    private long rest(Location near, GroupPlan plan, int pause) {
+        long today = day(near.getWorld());
+        long left = 0;
+        for (Block bell : bells(near)) {
+            if (bell.getState(false) instanceof Bell state) {
+                PersistentDataContainer data = state.getPersistentDataContainer();
+                long last = data.getOrDefault(key(plan), PersistentDataType.LONG, Long.MIN_VALUE / 2);
+                // Liegt der Tag in der Zukunft, wurde die Uhr zurückgestellt
+                if (last <= today) {
+                    left = Math.max(left, last + pause - today);
+                }
+            }
+        }
+        return left;
+    }
+
+    // --------------------------------------------------------- Von allein starten
+
+    /** Lichterfest: abends schleichen und mit acht Keksen in der Hand auf die Glocke klicken. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onBellClick(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
+            || event.getClickedBlock().getType() != Material.BELL || !player.isSneaking()
+            || event.useInteractedBlock() == Event.Result.DENY || !stage.settings.festival() || !stage.present(player)) {
+            return;
+        }
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand.getType() != Material.COOKIE) {
+            return;
+        }
+        event.setCancelled(true);
+        Location bell = event.getClickedBlock().getLocation();
+        long time = bell.getWorld().getTime();
+        long rest = rest(bell, Plans.FESTIVAL, FESTIVAL_PAUSE);
+        if (hand.getAmount() < COOKIES) {
+            tell(player, "Für ein Lichterfest braucht es " + COOKIES + " Kekse in der Hand.");
+        } else if (time < EVENING_START || time > EVENING_END) {
+            tell(player, "Ein Lichterfest beginnt abends, wenn es dämmert.");
+        } else if (rest > 0) {
+            tell(player, rest == 1 ? "Das Dorf räumt noch auf. Morgen wieder." : "Das Dorf räumt noch auf. In "
+                + rest + " Tagen wieder.");
+        } else {
+            String problem = start(Plans.FESTIVAL, bell);
+            if (problem == null) {
+                hand.subtract(COOKIES);
+            } else {
+                tell(player, problem);
+            }
+        }
+    }
+
+    private static void tell(Player player, String text) {
+        player.sendActionBar(Component.text(text, NamedTextColor.GOLD));
+    }
+
+    /** Geschenkeraub: nachts mit etwas Glück, wenn schon länger jemand im Dorf ist. */
+    void checkNight() {
+        if (!stage.settings.raid() || stage.settings.raidChance() == 0) {
+            return;
+        }
+        Set<Location> seen = new HashSet<>();
+        Map<Location, Integer> before = stays;
+        Map<Location, Integer> next = new HashMap<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!stage.vulnerable(player) || player.getWorld().getEnvironment() != World.Environment.NORMAL) {
+                continue;
+            }
+            bells(player.getLocation()).stream().map(Block::getLocation)
+                .min(Comparator.comparingDouble(bell -> bell.distanceSquared(player.getLocation())))
+                .filter(seen::add)
+                .ifPresent(bell -> next.put(bell, before.getOrDefault(bell, 0) + NIGHT_CHECK_SECONDS));
+        }
+        stays = next;
+        for (Map.Entry<Location, Integer> stay : next.entrySet()) {
+            Location bell = stay.getKey();
+            long time = bell.getWorld().getTime();
+            long today = day(bell.getWorld());
+            if (current != null || stay.getValue() < STAY_SECONDS || time < NIGHT_START || time > NIGHT_END
+                || rolled.getOrDefault(bell, -1L) == today || rest(bell, Plans.RAID, RAID_PAUSE) > 0) {
+                continue;
+            }
+            rolled.put(bell, today);
+            if (Creatures.random(100) < stage.settings.raidChance()) {
+                start(Plans.RAID, bell);
+            }
+        }
+    }
+
+    // --------------------------------------------------------------- Weiterreichen
+
+    @EventHandler(ignoreCancelled = true)
+    public void onRing(BellRingEvent event) {
+        if (current == null || !current.isBell(event.getBlock().getLocation())) {
+            return;
+        }
+        if (current.plan().peaceful()) {
+            // Echtes Läuten schickt Dorfbewohner ins Haus, beim Fest klingt sie nur
+            event.setCancelled(true);
+            Stage.sound(current.center(), Sound.BLOCK_BELL_USE, 0.6f, 1);
+        } else if (event.getEntity() instanceof Player || event.getEntity() instanceof Projectile ball
+            && ball.getShooter() instanceof Player) {
+            current.ring();
+        }
+    }
+
+    @EventHandler
+    public void onClick(PlayerInteractEntityEvent event) {
+        if (current != null && stage.isHelper(event.getRightClicked())
+            && current.click(event.getRightClicked(), event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onPunch(PrePlayerAttackEntityEvent event) {
+        if (current != null && stage.isHelper(event.getAttacked()) && current.click(event.getAttacked(), event.getPlayer())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onJump(PlayerJumpEvent event) {
+        if (current != null && stage.present(event.getPlayer())) {
+            current.jump(event.getPlayer());
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onDrop(PlayerDropItemEvent event) {
+        if (current != null && stage.present(event.getPlayer())) {
+            current.dropped(event.getPlayer(), event.getItemDrop());
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMerge(ItemMergeEvent event) {
+        if (current != null && (current.reserved(event.getEntity()) || current.reserved(event.getTarget()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onHit(EntityDamageByEntityEvent event) {
+        if (current != null && event.getDamageSource().getCausingEntity() instanceof Player player) {
+            current.hit(event.getEntity(), player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(EntityDeathEvent event) {
+        if (current != null) {
+            current.died(event.getEntity());
+        }
+    }
+
+    /** Während des Festes bleibt das Dorf frei von Monstern. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (current != null && current.plan().peaceful() && event.getEntity() instanceof Monster
+            && event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL && current.covers(event.getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+}

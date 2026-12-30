@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
@@ -25,6 +26,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private SnowballModule snowball;
     private McpServer mcpServer;
     private NickModule nick;
+    private CreatureModule creatures;
 
     @Override
     public void onEnable() {
@@ -35,6 +37,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         snowball = new SnowballModule(this, music.player());
         nick = new NickModule(this, snowball::isPlaying);
         new TeleportModule(this, snowball::isPlaying);
+        creatures = new CreatureModule(this, music.player(), snowball::isPlaying);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
@@ -45,6 +48,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (creatures != null) {
+            creatures.disable();
         }
         Menu.closeAll();
         if (snowball != null) {
