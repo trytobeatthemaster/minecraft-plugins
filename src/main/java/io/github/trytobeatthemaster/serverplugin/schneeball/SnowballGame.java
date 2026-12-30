@@ -1,5 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
+import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
+import io.github.trytobeatthemaster.serverplugin.musik.Songs;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -47,14 +49,20 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.util.Vector;
 
-/** Ablauf einer Runde "Frostkönig": Einladung, Countdown, Schlacht, Siegerehrung, Rückkehr. */
+/** Ablauf einer Runde "Frostkönig": Einladung, Hochwurf, Countdown, Schlacht, Siegerehrung, Rückkehr. */
 final class SnowballGame {
 
-    enum Phase { IDLE, INVITE, COUNTDOWN, RUNNING, CEREMONY }
+    enum Phase { IDLE, INVITE, FLIGHT, COUNTDOWN, RUNNING, CEREMONY }
 
     private static final int SECOND = 20;
     private static final int INVITE_TICKS = 15 * SECOND;
     private static final int COUNTDOWN_TICKS = 4 * SECOND;
+    private static final int FLIGHT_TICKS = 6 * SECOND;
+    private static final int LANDING_TICKS = 3 * SECOND;
+    private static final int DROP_HEIGHT = 13;
+    private static final double MAX_FLIGHT_SPEED = 2.2;
+    private static final double MAX_FLIGHT_DISTANCE = 90;
+    private static final double ARENA_LEAVE_DISTANCE = 60;
     private static final int ROUND_TICKS = 120 * SECOND;
     private static final int CEREMONY_TICKS = 8 * SECOND;
     private static final int FINALE_TICKS = 30 * SECOND;
@@ -82,6 +90,9 @@ final class SnowballGame {
         UUID lastAttacker;
         int lastHitAt = -1000;
         BlockDisplay ice;
+        int flightStart;
+        int dropStart;
+        boolean landed;
 
         Fighter(Player player, Location spawn) {
             this.player = player;
@@ -93,12 +104,14 @@ final class SnowballGame {
     private final Plugin plugin;
     private final Arena arena;
     private final SnapshotStore snapshots;
-    private final Jukebox jukebox;
+    private final MusicPlayer music;
     private final NamespacedKey giftKey;
     private final NamespacedKey avalancheKey;
 
     private final Set<UUID> invited = new LinkedHashSet<>();
     private final Map<UUID, Fighter> fighters = new LinkedHashMap<>();
+    /** Alles, was das Spiel selbst in die Welt setzt, damit es am Ende wieder verschwindet. */
+    private final Set<Entity> props = new HashSet<>();
     private Phase phase = Phase.IDLE;
     private int tick;
     private int phaseEnd;
@@ -111,11 +124,11 @@ final class SnowballGame {
     private Vector wind = new Vector();
     private boolean spawningExtraBalls;
 
-    SnowballGame(Plugin plugin, Arena arena, SnapshotStore snapshots) {
+    SnowballGame(Plugin plugin, Arena arena, SnapshotStore snapshots, MusicPlayer music) {
         this.plugin = plugin;
         this.arena = arena;
         this.snapshots = snapshots;
-        this.jukebox = new Jukebox(plugin);
+        this.music = music;
         this.giftKey = new NamespacedKey(plugin, "geschenk");
         this.avalancheKey = new NamespacedKey(plugin, "lawine");
     }
@@ -137,6 +150,10 @@ final class SnowballGame {
             return;
         }
         if (phase == Phase.IDLE) {
+            if (!arena.raise(player.getLocation())) {
+                player.sendMessage(info("Über dir ist kein Platz für die Schneeinsel. Versuch es ein Stück weiter."));
+                return;
+            }
             phase = Phase.INVITE;
             tick = 0;
             phaseEnd = INVITE_TICKS;
@@ -144,7 +161,7 @@ final class SnowballGame {
             Bukkit.broadcast(Component.text()
                 .append(Component.text("❄ ", NamedTextColor.AQUA))
                 .append(Component.text(player.getName(), NamedTextColor.GOLD))
-                .append(Component.text(" ruft zur Schneeballschlacht! ", NamedTextColor.WHITE))
+                .append(Component.text(" ruft zur Schneeballschlacht! Schau nach oben! ", NamedTextColor.WHITE))
                 .append(Component.text("[MITMACHEN]", NamedTextColor.GREEN, TextDecoration.BOLD)
                     .clickEvent(ClickEvent.runCommand("/schneeball"))
                     .hoverEvent(HoverEvent.showText(Component.text("Klick! Dein Inventar wird gesichert."))))
@@ -171,10 +188,6 @@ final class SnowballGame {
         }
     }
 
-    void toggleMusic(Player player) {
-        player.sendMessage(info(jukebox.toggle(player) ? "Musik an ♪" : "Musik aus"));
-    }
-
     // ---------------------------------------------------------- Rundenablauf
 
     private void tick() {
@@ -182,6 +195,7 @@ final class SnowballGame {
         int remaining = phaseEnd - tick;
         switch (phase) {
             case INVITE -> tickInvite(remaining);
+            case FLIGHT -> tickFlight();
             case COUNTDOWN -> tickCountdown(remaining);
             case RUNNING -> tickRound(remaining);
             case CEREMONY -> tickCeremony(remaining);
@@ -190,6 +204,7 @@ final class SnowballGame {
     }
 
     private void tickInvite(int remaining) {
+        arena.buildStep();
         invited.removeIf(id -> Bukkit.getPlayer(id) == null);
         if (invited.isEmpty()) {
             stop();
@@ -214,7 +229,7 @@ final class SnowballGame {
         invited.clear();
         scoring = new Scoring();
         shownKing = null;
-        arena.clearEntities();
+        arena.finishBuilding();
         setUpDisplays();
         for (int i = 0; i < players.size(); i++) {
             enter(players.get(i), arena.spawn(i, players.size()));
@@ -224,8 +239,80 @@ final class SnowballGame {
             return;
         }
         updateSidebar();
-        phase = Phase.COUNTDOWN;
-        phaseEnd = tick + COUNTDOWN_TICKS;
+        phase = Phase.FLIGHT;
+        title(Component.text("Festhalten!", NamedTextColor.AQUA, TextDecoration.BOLD),
+            Component.text("Es geht nach oben", NamedTextColor.WHITE));
+        for (Fighter fighter : fighters.values()) {
+            fighter.player.getWorld().spawnParticle(Particle.CLOUD, fighter.player.getLocation(), 60, 0.6, 0.2, 0.6, 0.15);
+            fighter.player.playSound(fighter.player, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 0.8f);
+        }
+    }
+
+    // ------------------------------------------------------------- Hochwurf
+
+    /**
+     * Im Zuschauermodus fliegt jeder durch Decken und Insel hindurch nach oben, ohne Teleport.
+     * Über der Insel geht es zurück in den Abenteuermodus, und man fällt auf den Schnee.
+     */
+    private void tickFlight() {
+        boolean everyoneLanded = true;
+        for (Fighter fighter : List.copyOf(fighters.values())) {
+            if (fighter.dropStart == 0) {
+                rise(fighter);
+            } else if (!fighter.landed) {
+                drop(fighter);
+            }
+            everyoneLanded &= fighter.landed;
+        }
+        if (everyoneLanded && phase == Phase.FLIGHT) {
+            phase = Phase.COUNTDOWN;
+            phaseEnd = tick + COUNTDOWN_TICKS;
+        }
+    }
+
+    private void rise(Fighter fighter) {
+        Player player = fighter.player;
+        Location top = fighter.spawn.clone().add(0, DROP_HEIGHT, 0);
+        int time = tick - fighter.flightStart;
+        Location now = player.getLocation();
+        double distance = now.getWorld().equals(top.getWorld()) ? now.distance(top) : Double.POSITIVE_INFINITY;
+        if (distance < 1.8 || time > FLIGHT_TICKS) {
+            if (distance > 5) {
+                top.setYaw(now.getYaw());
+                top.setPitch(now.getPitch());
+                player.teleport(top);
+            }
+            player.setGameMode(GameMode.ADVENTURE);
+            player.setAllowFlight(false);
+            player.setVelocity(new Vector(0, 0.15, 0));
+            fighter.dropStart = tick;
+            return;
+        }
+        // Sanft anfahren, oben sanft abbremsen
+        double speed = Math.min(Math.min(0.3 + time * 0.1, MAX_FLIGHT_SPEED), 0.35 + distance * 0.18);
+        player.setVelocity(top.toVector().subtract(now.toVector()).normalize().multiply(speed));
+        now.getWorld().spawnParticle(Particle.SNOWFLAKE, now, 10, 0.4, 0.4, 0.4, 0.05);
+        if (time % 4 == 0) {
+            player.playSound(player, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, Math.min(2f, 0.6f + time * 0.03f));
+        }
+    }
+
+    private void drop(Fighter fighter) {
+        Player player = fighter.player;
+        player.setFallDistance(0);
+        boolean onSnow = player.getLocation().getY() <= arena.groundY() + 0.2;
+        if (!onSnow && tick - fighter.dropStart <= LANDING_TICKS) {
+            return;
+        }
+        if (!onSnow || arena.isBelow(player.getLocation())) {
+            player.teleport(fighter.spawn);
+        }
+        fighter.landed = true;
+        Location feet = player.getLocation();
+        arena.world().spawnParticle(Particle.CLOUD, feet, 50, 0.8, 0.1, 0.8, 0.12);
+        arena.world().spawnParticle(Particle.ITEM_SNOWBALL, feet, 40, 0.8, 0.3, 0.8, 0.1);
+        arena.world().playSound(feet, Sound.BLOCK_SNOW_BREAK, 2f, 0.5f);
+        player.setPlayerTime(13_000, false);
     }
 
     private void enter(Player player, Location spawn) {
@@ -241,9 +328,10 @@ final class SnowballGame {
             player.sendMessage(info("Dein Inventar konnte nicht gesichert werden, deshalb bleibst du hier."));
             return;
         }
-        if (!player.teleport(spawn)) {
+        // Wer in der Nähe ist, fliegt direkt los. Alle anderen starten unter der Insel.
+        if (arena.horizontalDistance(player.getLocation()) > MAX_FLIGHT_DISTANCE && !player.teleport(arena.launchPad())) {
             snapshots.discard(player);
-            player.sendMessage(info("Teleport in die Arena wurde verhindert."));
+            player.sendMessage(info("Teleport zur Arena wurde verhindert."));
             return;
         }
         Fighter fighter = new Fighter(player, spawn);
@@ -252,8 +340,8 @@ final class SnowballGame {
 
         player.getInventory().clear();
         player.clearActivePotionEffects();
-        player.setGameMode(GameMode.ADVENTURE);
-        player.setAllowFlight(false);
+        player.setGameMode(GameMode.SPECTATOR);
+        fighter.flightStart = tick;
         player.setFireTicks(0);
         player.setGlowing(false);
         player.setFoodLevel(20);
@@ -277,7 +365,6 @@ final class SnowballGame {
         title(Component.text("Schneeballschlacht!", NamedTextColor.GREEN, TextDecoration.BOLD),
             Component.text("Fang die Geschenke vom Himmel", NamedTextColor.WHITE));
         sound(Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
-        jukebox.play(Songs.PLAYLIST);
         spawnTarget();
     }
 
@@ -287,8 +374,6 @@ final class SnowballGame {
             return;
         }
         boolean finale = remaining <= FINALE_TICKS;
-        jukebox.tick(players(), finale);
-
         for (Fighter fighter : List.copyOf(fighters.values())) {
             tickFighter(fighter);
         }
@@ -319,6 +404,7 @@ final class SnowballGame {
             tickBlizzard();
         }
         if (remaining == FINALE_TICKS) {
+            players().forEach(player -> music.setFast(player, true));
             title(Component.text("FINALE!", NamedTextColor.RED, TextDecoration.BOLD),
                 Component.text("Alle Punkte zählen doppelt", NamedTextColor.GOLD));
             sound(Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
@@ -330,7 +416,11 @@ final class SnowballGame {
 
     private void tickFighter(Fighter fighter) {
         Player player = fighter.player;
-        if (player.getLocation().getY() < Arena.FALL_HEIGHT) {
+        if (arena.horizontalDistance(player.getLocation()) > ARENA_LEAVE_DISTANCE) {
+            release(player); // hat sich wegteleportiert
+            return;
+        }
+        if (arena.isBelow(player.getLocation())) {
             fell(fighter);
         }
         if (isFrozen(fighter)) {
@@ -359,7 +449,7 @@ final class SnowballGame {
         phase = Phase.CEREMONY;
         phaseEnd = tick + CEREMONY_TICKS;
         fighters.values().forEach(this::thaw);
-        arena.clearEntities();
+        clearProps();
         updateSidebar();
 
         List<UUID> winners = scoring.winners();
@@ -367,7 +457,10 @@ final class SnowballGame {
         title(Component.text(names, NamedTextColor.GOLD, TextDecoration.BOLD),
             Component.text(winners.size() == 1 ? "ist der Frostkönig!" : "teilen sich die Krone!", NamedTextColor.AQUA));
         sound(Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
-        jukebox.play(List.of(Songs.WE_WISH_YOU));
+        for (Player player : players()) {
+            music.setFast(player, false);
+            music.interlude(player, Songs.WE_WISH_YOU);
+        }
 
         Component result = Component.text("❄ Ergebnis der Schneeballschlacht", NamedTextColor.AQUA);
         int place = 1;
@@ -387,9 +480,8 @@ final class SnowballGame {
             stop();
             return;
         }
-        jukebox.tick(players(), false);
         for (Fighter fighter : fighters.values()) {
-            if (fighter.player.getLocation().getY() < Arena.FALL_HEIGHT) {
+            if (arena.isBelow(fighter.player.getLocation())) {
                 fighter.player.setFallDistance(0);
                 fighter.player.teleport(fighter.spawn);
             }
@@ -415,7 +507,13 @@ final class SnowballGame {
         for (Player player : players()) {
             release(player);
         }
-        arena.clearEntities();
+        clearProps();
+        arena.remove();
+    }
+
+    private void clearProps() {
+        props.forEach(Entity::remove);
+        props.clear();
         target = null;
     }
 
@@ -427,6 +525,8 @@ final class SnowballGame {
         }
         player.hideBossBar(bossBar);
         player.setScoreboard(fighter.previousBoard);
+        player.resetPlayerTime();
+        music.setFast(player, false);
         if (!snapshots.restore(player)) {
             player.sendMessage(info("Rückkehr hat nicht geklappt. Verbinde dich neu, dein Inventar ist gesichert."));
         }
@@ -445,7 +545,7 @@ final class SnowballGame {
         }
         thaw(fighter);
         scoring.remove(player.getUniqueId());
-        sidebar.getScoreboard().resetScores(player.getName());
+        sidebar.getScoreboard().resetScores(player.getUniqueId().toString());
         if (phase == Phase.RUNNING) {
             updateCrown();
             updateSidebar();
@@ -570,6 +670,7 @@ final class SnowballGame {
             display.setTransformation(transformation);
             display.setPersistent(false);
         });
+        props.add(fighter.ice);
         // Der Eingefrorene soll noch etwas sehen können
         player.hideEntity(plugin, fighter.ice);
         player.showTitle(Title.title(Component.text("Eingefroren!", NamedTextColor.AQUA), Component.empty(),
@@ -616,6 +717,7 @@ final class SnowballGame {
             snowman.customName(Component.text("Frecher Schneemann (+2)", NamedTextColor.YELLOW));
             snowman.setCustomNameVisible(true);
         });
+        props.add(target);
     }
 
     private void moveTarget() {
@@ -640,11 +742,11 @@ final class SnowballGame {
     // ------------------------------------------------------------- Geschenke
 
     private void dropGift() {
-        if (arena.world().getEntitiesByClass(Item.class).size() >= MAX_GIFTS) {
+        if (gifts().size() >= MAX_GIFTS) {
             return;
         }
         Material wrapping = ThreadLocalRandom.current().nextBoolean() ? Material.RED_SHULKER_BOX : Material.LIME_SHULKER_BOX;
-        arena.world().spawn(arena.randomSpot().add(0, 14, 0), Item.class, item -> {
+        props.add(arena.world().spawn(arena.randomSpot().add(0, 14, 0), Item.class, item -> {
             item.setItemStack(new ItemStack(wrapping));
             item.getPersistentDataContainer().set(giftKey, PersistentDataType.BYTE, (byte) 1);
             item.setVelocity(new Vector());
@@ -652,7 +754,7 @@ final class SnowballGame {
             item.setGlowing(true);
             item.customName(Component.text("Geschenk", NamedTextColor.GREEN));
             item.setCustomNameVisible(true);
-        });
+        }));
         sound(Sound.BLOCK_NOTE_BLOCK_CHIME, 0.7f, 1.8f);
     }
 
@@ -705,7 +807,7 @@ final class SnowballGame {
         for (Fighter fighter : fighters.values()) {
             UUID id = fighter.player.getUniqueId();
             boolean king = id.equals(scoring.king());
-            var score = sidebar.getScore(fighter.player.getName());
+            var score = sidebar.getScore(id.toString());
             score.setScore(scoring.points(id));
             score.customName(Component.text((king ? "♛ " : "") + fighter.player.getName(),
                 king ? NamedTextColor.GOLD : NamedTextColor.WHITE));
@@ -753,11 +855,16 @@ final class SnowballGame {
         for (Player player : players()) {
             player.spawnParticle(Particle.SNOWFLAKE, player.getLocation().add(0, 4, 0), 25, 8, 3, 8, 0.01);
         }
-        arena.world().spawnParticle(Particle.END_ROD, new Location(arena.world(), 0.5, 114.5, 0.5), 6, 0.5, 0.5, 0.5, 0.03);
+        arena.world().spawnParticle(Particle.END_ROD, arena.center().add(0, 13, 0), 8, 0.7, 0.7, 0.7, 0.03);
+    }
+
+    private List<Item> gifts() {
+        props.removeIf(prop -> !prop.isValid());
+        return props.stream().filter(Item.class::isInstance).map(Item.class::cast).toList();
     }
 
     private void giftParticles() {
-        for (Item item : arena.world().getEntitiesByClass(Item.class)) {
+        for (Item item : gifts()) {
             arena.world().spawnParticle(Particle.FIREWORK, item.getLocation().add(0, 0.5, 0), 4, 0.2, 0.4, 0.2, 0.02);
         }
     }
@@ -785,6 +892,15 @@ final class SnowballGame {
 
     boolean isFighting(Player player) {
         return fighters.containsKey(player.getUniqueId());
+    }
+
+    boolean isPlaying(Player player) {
+        return isFighting(player) || invited.contains(player.getUniqueId());
+    }
+
+    boolean isInFlight(Player player) {
+        Fighter fighter = fighters.get(player.getUniqueId());
+        return fighter != null && phase == Phase.FLIGHT && fighter.dropStart == 0;
     }
 
     /** Eingefroren oder noch im Countdown: umsehen ja, laufen nein. */

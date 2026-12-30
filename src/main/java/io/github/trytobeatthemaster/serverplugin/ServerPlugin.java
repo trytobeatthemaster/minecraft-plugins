@@ -1,6 +1,9 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
+import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
+import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.event.EventHandler;
@@ -8,21 +11,35 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+/**
+ * Wird auf dem Server im laufenden Betrieb neu geladen. Deshalb muss onDisable alles
+ * zurücknehmen, und onEnable muss mit Spielern umgehen, die schon online sind.
+ */
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
     private SnowballModule snowball;
+    private NickModule nick;
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
-        snowball = SnowballModule.enable(this);
+        getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
+        MusicModule music = new MusicModule(this);
+        snowball = new SnowballModule(this, music.player());
+        nick = new NickModule(this, snowball::isPlaying);
+        new TeleportModule(this, snowball::isPlaying);
+        new StatusCommand(this);
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }
 
     @Override
     public void onDisable() {
+        Menu.closeAll();
         if (snowball != null) {
             snowball.disable();
+        }
+        if (nick != null) {
+            nick.disable();
         }
     }
 
