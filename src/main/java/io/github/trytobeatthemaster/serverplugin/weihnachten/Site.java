@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.weihnachten;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Building.Column;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.bukkit.Material;
@@ -144,8 +145,7 @@ final class Site {
     /** Auch was am Hang abgetragen wird, muss natürlich sein, etwa kein Keller. */
     private int obstacleBetween(int cx, int from, int to, int cz) {
         for (int y = from; y < to; y++) {
-            Material material = area.get(cx, y, cz);
-            if (!Area.isRock(material) && !Area.isRemovable(material) && !Area.isWater(material)) {
+            if (!area.isNatural(cx, y, cz)) {
                 return y;
             }
         }
@@ -187,6 +187,12 @@ final class Site {
 
     /** Gleicht das Gelände außen herum an und baut den Unterbau. Über dem Boden bleibt innen alles, wie es ist. */
     void prepare(int floor) {
+        if (adapt) {
+            Set<Column> touched = new HashSet<>();
+            shape.columns().forEach(column -> touched.add(new Column(x + column.x(), z + column.z())));
+            apron.keySet().forEach(column -> touched.add(new Column(x + column.x(), z + column.z())));
+            area.clearDecor(touched);
+        }
         for (Map.Entry<Column, Integer> entry : apron.entrySet()) {
             if (adapt) {
                 blendWide(x + entry.getKey().x(), z + entry.getKey().z(), floor, entry.getValue());

@@ -1,5 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import org.bukkit.Material;
@@ -64,13 +66,7 @@ final class Landscape {
         trunk(zone, x, ground, z);
         double patch = ZoneMap.noise(x / 9.0, z / 9.0);
         double detail = ZoneMap.hash(x, z);
-        String block = switch (zone) {
-            case CANDY -> Math.abs(patch - 0.5) < 0.05 ? "pink_concrete" : Math.abs(patch - 0.5) < 0.085 ? "white_concrete" : null;
-            case GINGERBREAD -> patch > 0.68 ? null
-                : detail < 0.12 ? "mud_bricks" : detail < 0.5 ? "packed_mud" : "brown_terracotta";
-            case FROSTLIGHT -> patch > 0.8 ? "moss_block" : null;
-            case NORTH_POLE -> patch > 0.75 ? (detail < 0.2 ? "blue_ice" : "packed_ice") : "snow_block";
-        };
+        String block = groundBlock(zone, x, z);
         if (block == null) {
             if (Tag.DIRT.isTagged(area.get(x, ground, z)) || area.get(x, ground, z) == Material.SAND) {
                 area.set(x, ground, z, "grass_block[snowy=true]");
@@ -99,15 +95,33 @@ final class Landscape {
         }
     }
 
+    /** Oberste Bodenschicht, null lässt den Boden, wie er ist. */
+    static String groundBlock(Zone zone, int x, int z) {
+        double patch = ZoneMap.noise(x / 9.0, z / 9.0);
+        double detail = ZoneMap.hash(x, z);
+        return switch (zone) {
+            case CANDY -> Math.abs(patch - 0.5) < 0.05 ? "pink_concrete" : Math.abs(patch - 0.5) < 0.085 ? "white_concrete" : null;
+            case GINGERBREAD -> patch > 0.68 ? null
+                : detail < 0.12 ? "mud_bricks" : detail < 0.5 ? "packed_mud" : "brown_terracotta";
+            case FROSTLIGHT -> patch > 0.8 ? "moss_block" : null;
+            case NORTH_POLE -> patch > 0.75 ? (detail < 0.2 ? "blue_ice" : "packed_ice") : "snow_block";
+        };
+    }
+
+    /** Woraus Stämme werden, null lässt das Holz. */
+    static String trunkBlock(Zone zone, int y) {
+        return switch (zone) {
+            case CANDY -> y % 2 == 0 ? "red_concrete" : "white_concrete";
+            case GINGERBREAD -> "packed_mud";
+            default -> null;
+        };
+    }
+
     private void trunk(Zone zone, int x, int ground, int z) {
         for (int y = ground + 1; y <= area.surface(x, z); y++) {
-            if (Tag.LOGS.isTagged(area.get(x, y, z))) {
-                switch (zone) {
-                    case CANDY -> area.set(x, y, z, y % 2 == 0 ? "red_concrete" : "white_concrete");
-                    case GINGERBREAD -> area.set(x, y, z, "packed_mud");
-                    default -> {
-                    }
-                }
+            String block = trunkBlock(zone, y);
+            if (block != null && Tag.LOGS.isTagged(area.get(x, y, z))) {
+                area.set(x, y, z, block);
             }
         }
     }
@@ -145,15 +159,24 @@ final class Landscape {
         }
     }
 
-    private void leaf(Zone zone, int x, int y, int z, boolean open, boolean accents) {
-        double detail = ZoneMap.hash(x + y * 31, z - y * 17);
-        double accent = accents ? detail : 1;
-        String block = switch (zone) {
+    /** Was aus Laub wird, null lässt es. accents: auch Lichter und Zuckerperlen. */
+    static String leafBlock(Zone zone, int x, int y, int z, boolean accents) {
+        double accent = accents ? leafDetail(x, y, z) : 1;
+        return switch (zone) {
             case CANDY -> accent < 0.03 ? "red_concrete" : "cherry_leaves[persistent=true]";
             case GINGERBREAD -> accent < 0.06 ? "white_concrete" : "brown_mushroom_block";
             case FROSTLIGHT -> accent < 0.035 ? "shroomlight" : accent < 0.05 ? "sea_lantern" : null;
             case NORTH_POLE -> "spruce_leaves[persistent=true]";
         };
+    }
+
+    private static double leafDetail(int x, int y, int z) {
+        return ZoneMap.hash(x + y * 31, z - y * 17);
+    }
+
+    private void leaf(Zone zone, int x, int y, int z, boolean open, boolean accents) {
+        double detail = leafDetail(x, y, z);
+        String block = leafBlock(zone, x, y, z, accents);
         if (block != null) {
             area.set(x, y, z, block);
         }
@@ -179,8 +202,21 @@ final class Landscape {
         }
     }
 
+    record Decoration(int x, int z, Plan plan) {
+    }
+
     /** Verstreut kleine Deko, immer ganz innerhalb des Chunks. */
-    void decorate(int fromX, int fromZ, Random random, Spared spared) {
+    void decorate(int fromX, int fromZ, long seed, Spared spared) {
+        decorations(fromX, fromZ, seed, spared).forEach(decoration -> place(decoration.plan(), decoration.x(), decoration.z()));
+    }
+
+    /**
+     * Vorgesehene Deko eines Chunks. {@link Wilderness} rechnet sie später nach, deshalb muss die Reihenfolge der
+     * Zufallszahlen für schon erzeugte Welten gleich bleiben.
+     */
+    List<Decoration> decorations(int fromX, int fromZ, long seed, Spared spared) {
+        Random random = new Random(seed ^ fromX * 341_873_128_712L ^ fromZ * 132_897_987_541L);
+        List<Decoration> result = new ArrayList<>();
         int tries = 2 + random.nextInt(3);
         for (int i = 0; i < tries; i++) {
             int x = fromX + Decor.REACH + random.nextInt(16 - 2 * Decor.REACH);
@@ -190,8 +226,9 @@ final class Landscape {
                 continue;
             }
             Plan plan = new Plan().insert(Decor.build(zone, random), 0, 0, 0, random.nextInt(4));
-            place(plan, x, z);
+            result.add(new Decoration(x, z, plan));
         }
+        return result;
     }
 
     private void place(Plan plan, int x, int z) {
