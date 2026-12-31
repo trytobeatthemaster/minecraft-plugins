@@ -217,6 +217,8 @@ final class Creatures {
                 goals.removeGoal(raider, VanillaGoal.RAIDER_LONG_DISTANCE_PATROL);
                 goals.removeGoal(raider, VanillaGoal.RAIDER_PATHFIND_TO_RAID);
                 goals.removeGoal(raider, VanillaGoal.RAIDER_CELEBRATION);
+                // Hält sie sonst fest, bis ihnen jemand entgegenkommt
+                removeByName(raider, "illager_hold_ground_attack");
                 removeByName(raider, VanillaGoal.VINDICATOR_BREAK_DOOR.getNamespacedKey().getKey(),
                     VanillaGoal.RAIDER_OPEN_DOOR.getNamespacedKey().getKey());
                 raider.getPathfinder().setCanOpenDoors(false);

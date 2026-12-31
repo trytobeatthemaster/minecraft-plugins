@@ -34,6 +34,7 @@ import java.util.stream.Stream;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -68,6 +69,7 @@ final class GroupEvent {
     private static final int HESITATE_TICKS = 3 * 20;
     private static final int SHUN_TICKS = 30 * 20;
     private static final int MAX_ATTACKERS = 3;
+    private static final double SIGHT = 26;
     private static final double BONUS = 70;
     private static final int PARTICIPATION_SECONDS = 30;
 
@@ -125,7 +127,7 @@ final class GroupEvent {
     private int reinforceAt;
     /** Stimmung beim Fest zwischen 0 und 100 */
     private double cheer;
-    /** Jemand hat Figuren per Befehl entfernt, ein Ergebnis wäre nichts wert */
+    /** Figuren fehlen, ohne dass jemand sie besiegt hat, ein Ergebnis wäre nichts wert */
     private boolean spoiled;
     private boolean closed;
 
@@ -323,8 +325,10 @@ final class GroupEvent {
         // Wer stirbt oder geht, wird sofort ausgetragen. Fehlt ein Gegner einfach so, hat ihn ein Befehl entfernt
         spoiled |= members.values().stream().anyMatch(member -> member.role.foe() && !member.mob.isValid())
             || parts.values().stream().anyMatch(EventPart::broken);
-        if (spoiled) {
-            chat("Hier wurde etwas per Befehl entfernt. Schluss, das zählt nicht.");
+        boolean calm = !plan.peaceful() && center.getWorld().getDifficulty() == Difficulty.PEACEFUL;
+        if (spoiled || calm) {
+            chat(calm ? "Auf Friedlich traut sich die Bande nicht. Schluss, das zählt nicht."
+                : "Hier fehlen auf einmal Figuren. Schluss, das zählt nicht.");
             abandon();
             return;
         }
@@ -382,6 +386,8 @@ final class GroupEvent {
             parts.computeIfAbsent(feature, this::build);
         }
         phase.spawns().forEach(this::muster);
+        // Eine leere Welle wäre sofort besiegt
+        spoiled |= phase.goal() == Phase.Goal.DEFEAT && foes() == 0;
         members.values().forEach(member -> member.applied = null);
         reinforceAt = Stage.now() + 15 * 20;
         String text = phase.hint().replace("%richtung%", directions());
@@ -680,8 +686,13 @@ final class GroupEvent {
         for (Member member : members.values()) {
             if (member.mob.isValid() && member.leavingSince == 0 && run.phase().order(member.role) == Order.FIGHT
                 && member.hesitatesUntil <= Stage.now()) {
-                targets.forEach(player -> distances.add(
-                    new Tactics.Distance<>(member, player, player.getLocation().distance(member.mob.getLocation()))));
+                for (Player player : targets) {
+                    double blocks = player.getLocation().distance(member.mob.getLocation());
+                    // Weiter reicht der eigene Kampfeswille nicht, dann rücken sie erst einmal zur Glocke vor
+                    if (blocks <= SIGHT) {
+                        distances.add(new Tactics.Distance<>(member, player, blocks));
+                    }
+                }
             }
         }
         Map<Member, Player> assigned = Tactics.assign(distances, priority, MAX_ATTACKERS);
