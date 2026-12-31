@@ -59,7 +59,7 @@ public final class PurseMenu {
             earned, true, clicker -> { });
         if (sell != null) {
             menu.button(10, new ItemStack(Material.CHEST), Component.text("Verkaufen", NamedTextColor.GREEN),
-                List.of(gray("Mach Fundstücke zu Talern")), false, sell);
+                List.of(gray("Mach Rohstoffe und Weihnachtliches zu Talern")), false, sell);
         }
         if (shop != null) {
             menu.button(12, new ItemStack(Material.CAKE), Component.text("Ausgeben", NamedTextColor.LIGHT_PURPLE),

@@ -76,4 +76,14 @@ class ScoringTest {
         assertEquals(ben, scoring.king());
         assertEquals(List.of(ben, cleo), scoring.ranking());
     }
+
+    @Test
+    void tiedPlayersShareAPlace() {
+        scoring.change(anna, 3);
+        scoring.change(ben, 3);
+        scoring.change(cleo, 1);
+        assertEquals(1, scoring.place(anna));
+        assertEquals(1, scoring.place(ben));
+        assertEquals(3, scoring.place(cleo));
+    }
 }

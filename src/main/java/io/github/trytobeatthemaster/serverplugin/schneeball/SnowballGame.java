@@ -2,6 +2,9 @@ package io.github.trytobeatthemaster.serverplugin.schneeball;
 
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.HomeFlight;
+import io.github.trytobeatthemaster.serverplugin.geld.GameReward;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
+import io.github.trytobeatthemaster.serverplugin.geld.Source;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
@@ -123,6 +126,7 @@ final class SnowballGame {
     private final SnapshotStore snapshots;
     private final MusicPlayer music;
     private final HomeFlight homeFlight;
+    private final Purse purse;
     private final NamespacedKey giftKey;
     private final NamespacedKey avalancheKey;
     private final NamespacedKey volleyKey;
@@ -146,12 +150,14 @@ final class SnowballGame {
     private Vector wind = new Vector();
     private boolean spawningExtraBalls;
 
-    SnowballGame(Plugin plugin, Arena arena, SnapshotStore snapshots, MusicPlayer music, HomeFlight homeFlight) {
+    SnowballGame(Plugin plugin, Arena arena, SnapshotStore snapshots, MusicPlayer music, HomeFlight homeFlight,
+                 Purse purse) {
         this.plugin = plugin;
         this.arena = arena;
         this.snapshots = snapshots;
         this.music = music;
         this.homeFlight = homeFlight;
+        this.purse = purse;
         this.giftKey = new NamespacedKey(plugin, "geschenk");
         this.avalancheKey = new NamespacedKey(plugin, "lawine");
         this.volleyKey = new NamespacedKey(plugin, "salve");
@@ -542,6 +548,13 @@ final class SnowballGame {
         }
         for (Player player : players()) {
             player.sendMessage(result);
+        }
+        for (Fighter fighter : fighters.values()) {
+            UUID id = fighter.player.getUniqueId();
+            // Wer nur herumstand, bekommt nichts
+            if (fighter.hitsLanded > 0 || scoring.points(id) > 0) {
+                purse.earn(fighter.player, Source.GAMES, GameReward.amount(scoring.place(id), fighters.size()), "Schneeballschlacht");
+            }
         }
     }
 

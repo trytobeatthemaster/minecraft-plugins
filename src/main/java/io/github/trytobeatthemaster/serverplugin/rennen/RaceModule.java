@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.rennen;
 import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.GameMenu;
 import io.github.trytobeatthemaster.serverplugin.HomeFlight;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import java.util.List;
@@ -24,7 +25,7 @@ public final class RaceModule {
     private final List<Race<?>> races;
 
     public RaceModule(JavaPlugin plugin, SnapshotStore snapshots, MusicPlayer music, Predicate<Player> playsElsewhere,
-                      HomeFlight homeFlight) {
+                      HomeFlight homeFlight, Purse purse) {
         world = new RaceWorld(plugin);
         Records records = new Records(plugin);
         races = List.of(new SledRace(plugin, world, snapshots, music, records),
@@ -32,6 +33,7 @@ public final class RaceModule {
         plugin.getServer().getPluginManager().registerEvents(new RaceListener(world, races), plugin);
         for (Race<?> race : races) {
             race.setHomeFlight(homeFlight);
+            race.setPurse(purse);
             race.setBusyElsewhere(player -> playsElsewhere.test(player)
                 || races.stream().anyMatch(other -> other != race && other.isPlaying(player)));
             PluginCommand command = plugin.getCommand(race.command);

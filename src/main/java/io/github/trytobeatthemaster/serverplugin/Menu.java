@@ -21,6 +21,7 @@ public final class Menu implements InventoryHolder {
 
     private final Inventory inventory;
     private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
+    private Consumer<InventoryClickEvent> ownItems = event -> { };
 
     public Menu(Component title, int rows) {
         inventory = Bukkit.createInventory(this, rows * 9, title);
@@ -35,6 +36,16 @@ public final class Menu implements InventoryHolder {
         });
         inventory.setItem(slot, icon);
         actions.put(slot, action);
+    }
+
+    public void clear(int slot) {
+        inventory.setItem(slot, null);
+        actions.remove(slot);
+    }
+
+    /** Klicks ins eigene Inventar, solange das Menü offen ist. Bewegt wird dabei nichts. */
+    public void onOwnItems(Consumer<InventoryClickEvent> action) {
+        ownItems = action;
     }
 
     public void open(Player player) {
@@ -66,6 +77,8 @@ public final class Menu implements InventoryHolder {
                 ? menu.actions.get(event.getSlot()) : null;
             if (action != null && event.getWhoClicked() instanceof Player player) {
                 action.accept(player);
+            } else if (event.getClickedInventory() == event.getView().getBottomInventory()) {
+                menu.ownItems.accept(event);
             }
         }
 

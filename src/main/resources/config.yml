@@ -27,6 +27,9 @@ mcp:
   # Claude Code und Claude-Connectors brauchen hier keinen Eintrag.
   allowed-origins: []
 
+# Name der Survival-Welt. Nur dort laufen Geschichte und Dorfleben. Leer: die Hauptwelt des Servers
+survival-welt: ''
+
 # Weihnachtliche Strukturen. Sie entstehen nur in neuen, noch nie besuchten Gebieten der Oberwelt.
 weihnachten:
   generieren: true
