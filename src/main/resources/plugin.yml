@@ -108,8 +108,14 @@ commands:
     usage: /<command> [status|fest|raub|weiter|ende|weg|<Mob>] [Anzahl] [x y z] [Welt]
     aliases: [kreaturen]
     permission: kreaturen.admin
+  rauchen:
+    description: Stimmen der Raucher umschalten, für Admins auch Zigaretten holen und Pausen auslösen
+    usage: /<command> [ton|schachtel|pause|allein|mit|ende]
 
 permissions:
+  rauchen.admin:
+    description: Darf Zigaretten holen und Raucherpausen auslösen und beenden
+    default: op
   geld.verwalten:
     description: Darf mit /taler geben und /taler setzen Konten ändern
     default: op

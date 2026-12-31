@@ -12,6 +12,7 @@ import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
 import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
 import io.github.trytobeatthemaster.serverplugin.punkte.CheckpointModule;
+import io.github.trytobeatthemaster.serverplugin.rauchen.SmokeModule;
 import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
@@ -49,6 +50,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private WorldModule worlds;
     private CreatureModule creatures;
     private AiModule ai;
+    private SmokeModule smoking;
 
     @Override
     public void onEnable() {
@@ -90,6 +92,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
+        smoking = new SmokeModule(this, creatures, this::isPlaying);
+        christmas.setOnBuilt(smoking::built);
         games.addAll(creatures.games());
         new AbortCommand(this, games);
         new StatusCommand(this);
@@ -103,6 +107,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (smoking != null) {
+            smoking.disable();
         }
         if (creatures != null) {
             creatures.disable();

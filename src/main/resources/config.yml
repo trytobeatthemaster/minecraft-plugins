@@ -79,3 +79,14 @@ kreaturen:
     beisspaket: 15
     keksdieb: 4
     frostling: 15
+
+# Raucherpausen der Dorfbewohner und Zigaretten für Spieler
+rauchen:
+  aktiv: true
+  # Dorfbewohner machen von selbst Pause und gesellen sich zu rauchenden Spielern
+  dorfbewohner: true
+  # So viele Minuten liegen in einem Dorf im Schnitt zwischen zwei Pausen
+  pause-minuten: 20
+  # Adresse der Raucherpause.zip mit den Stimmen, "" für ohne. Die Stimmen werden gerade überarbeitet, bis dahin gibt es
+  # nur Sprechblasen und Brummeln. Der Inhalt muss zur Jar passen, sonst wird das Paket nicht angeboten
+  paket: ""

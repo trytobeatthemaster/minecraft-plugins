@@ -22,6 +22,14 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Zufallsreihenfolge in `Landscape` und `Decor` nicht ändern, sonst werden schon erzeugte Gebiete nicht mehr erkannt
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
+- `rauchen/`: Raucherpausen starten nur über `SmokeModule.start(...)`, der Ablauf steht ohne Bukkit in `Script`. Sprüche in
+  `resources/rauchen/sprueche.csv`, Kennungen nie ändern, daran hängen die Klänge. In Wortwechseln niemanden mit Namen
+  anreden, wer wen trifft, ist Zufall. Welche Figur zu welchem Beruf passt, steht in `Figures`
+- Stimmen zu den Sprüchen liegen in `ressourcenpaket/` (Anleitung dort): Zu jeder Zeile in `rauchen/sprueche.csv` gehören eine
+  Zeile in `aussprache.csv` und ein Klang aus `stimmen.py` (schreibt auch `rauchen/stimmen.csv`), sonst schlägt
+  `VoicePackTest` fehl. Danach
+  `gradle ressourcenpaket` und die Zip mit einchecken, Spieler laden sie direkt aus dem Repo (`VoicePack`). Keine
+  Sprachmodelle einchecken
 - Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
   außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
 - Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und

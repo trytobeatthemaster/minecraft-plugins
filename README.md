@@ -134,6 +134,29 @@ Das **Lichterfest** beginnt abends, wenn jemand schleicht und mit 8 Keksen in de
 
 Alles lässt sich in der `config.yml` unter `kreaturen` einzeln abschalten.
 
+## Rauchen
+
+Tagsüber machen erwachsene Dorfbewohner in der Survival-Welt ab und zu eine Raucherpause, allein oder zu zweit, mit einem
+Spruch dazu. Welche der vier Figuren jemand ist, hängt am Beruf. Schaden, Gegner, Überfälle, Regen, Schlafenszeit oder ein
+Klick beenden sie sofort, handeln geht also immer. Spieler
+drehen sich Zigaretten aus Papier und Laub oder bauen eine Schachtel (3 Papier, 3 Laub, dann Papier, Wolle, Papier).
+Anzünden geht mit Feuerzeug in der Tasche, Fackel, Lagerfeuer oder bei jemandem, der schon raucht. Rechtsklick halten
+zieht, Schleichen macht Rauchringe. Vorteile gibt es keine, zu viele hintereinander machen schwindlig.
+
+Die Stimmen zum Anhören werden gerade überarbeitet und sind deshalb aus (`rauchen.paket` ist leer). Bis dahin gibt es
+Sprechblase und Dorfbewohner-Laut. Steht dort eine Adresse, fragt Minecraft jeden beim Beitreten einmal nach dem Paket.
+
+| Befehl | Wirkung |
+|---|---|
+| `/rauchen ton` | Stimmen ein- oder ausschalten, für alle |
+| `/rauchen` | Schachtel Zigaretten (Admins, auch alle folgenden) |
+| `/rauchen pause`, `/rauchen allein` | Dorfbewohner in der Nähe zur Pause schicken, wenn möglich zu zweit, oder nur einen |
+| `/rauchen mit` | Einer stellt sich mit seiner Zigarette zu dir |
+| `/rauchen ende` | Alle Pausen beenden |
+
+Häufigkeit und Abschalten stehen in der `config.yml` unter `rauchen`. Die Sprüche stehen in
+`src/main/resources/rauchen/sprueche.csv`, die Stimmen mit Anleitung in `ressourcenpaket/`.
+
 ## Survival, Kreativ und Punkte
 
 | Befehl | Zweck |
