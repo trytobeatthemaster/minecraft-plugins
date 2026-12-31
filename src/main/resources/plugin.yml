@@ -155,3 +155,6 @@ permissions:
   weihnacht.bauen:
     description: Darf Strukturen bauen, speichern und entfernen
     default: op
+  wald.foerster:
+    description: Darf mit einem Schild am Baumstamm eine Försterstelle einrichten
+    default: true

@@ -81,6 +81,11 @@ final class Surroundings {
     }
 
     private boolean isBuilt(int blockX, int blockY, int blockZ) {
+        return isBuilt(world, blockX, blockY, blockZ);
+    }
+
+    /** Hat das jemand gebaut? Dazu zählen auch Fackeln, Wege und Äcker, aber keine einzelnen Stämme. */
+    static boolean isBuilt(World world, int blockX, int blockY, int blockZ) {
         Material material = world.getType(blockX, blockY, blockZ);
         if (Tag.LEAVES.isTagged(material)) {
             return isHedge(world.getBlockData(blockX, blockY, blockZ));

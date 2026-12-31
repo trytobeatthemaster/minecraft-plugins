@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.trytobeatthemaster.serverplugin.mcp.Tool.Args;
 import io.github.trytobeatthemaster.serverplugin.mcp.Tool.Schema;
 import io.github.trytobeatthemaster.serverplugin.mcp.Tool.ToolException;
+import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
@@ -55,6 +56,8 @@ public final class ServerTools {
     private static final int MAX_OUTPUT_CHARS = 20_000;
     private static final int MAX_AREA_BLOCKS = 8192;
     private static final int MAX_WAIT_SECONDS = 25;
+    /** So weit neben der gewünschten Stelle darf eine Försterstelle liegen. */
+    private static final int POST_REACH = 16;
     private static final int MAX_LOG_BYTES = 512 * 1024;
     private static final Path LOG_FILE = Path.of("logs", "latest.log");
     // Beim Beitritt loggt der Server "Name[/1.2.3.4:5678]", IP-Adressen gehen die KI nichts an
@@ -67,13 +70,15 @@ public final class ServerTools {
     private final Server server;
     private final McpConfig config;
     private final EventLog events;
+    private final Foresters foresters;
     private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
 
-    public ServerTools(Plugin plugin, McpConfig config, EventLog events) {
+    public ServerTools(Plugin plugin, McpConfig config, EventLog events, Foresters foresters) {
         this.plugin = plugin;
         this.server = plugin.getServer();
         this.config = config;
         this.events = events;
+        this.foresters = foresters;
     }
 
     public List<Tool> all() {
@@ -110,7 +115,24 @@ public final class ServerTools {
                 .required("y2", "integer", "Zweite Ecke").required("z2", "integer", "Zweite Ecke")
                 .optional("world", "string", "Name der Welt, Standard ist die Hauptwelt")
                 .build(), true, this::area));
+        tools.add(new Tool("get_foresters", "Förster ansehen",
+            "Försterstellen in der Survival-Welt: Ort, ob jemand dort arbeitet, wie viele Stümpfe warten und wie viele Bäume "
+                + "nachgepflanzt sind. unattended_stumps liegen in keinem Revier.",
+            new Schema().build(), true, args -> onMainThread(this::foresters)));
         if (!config.readOnly()) {
+            tools.add(new Tool("set_forester_post", "Försterstelle setzen",
+                "Stellt in der Survival-Welt nahe x und z eine Försterstelle auf freien Waldboden: Stamm mit Schild und Kiste. "
+                    + "Ein Bewohner ohne Beruf fängt dort an und pflanzt im Umkreis von 72 Blöcken gefällte Bäume nach. "
+                    + "Neben Gebautem und Fackeln pflanzt er nie.",
+                new Schema()
+                    .required("name", "string", "Kurzer Name, etwa der Siedlung, höchstens 40 Zeichen")
+                    .required("x", "integer", "Gewünschter Ort").required("z", "integer", "Gewünschter Ort")
+                    .optional("bring_forester", "boolean",
+                        "true: Findet sich niemand ohne Beruf, kommt ein Förster von auswärts. Standard false")
+                    .build(), false, this::setForesterPost));
+            tools.add(new Tool("remove_forester_post", "Försterstelle aufheben",
+                "Hebt eine Försterstelle auf. Der Förster ist wieder ein Bewohner ohne Beruf, Stamm, Schild und Kiste bleiben stehen.",
+                new Schema().required("id", "string", "Kennung aus get_foresters").build(), false, this::removeForesterPost));
             tools.add(new Tool("send_message", "Nachricht senden",
                 "Schreibt als KI in den Chat, an alle oder nur an einen Spieler.",
                 new Schema()
@@ -355,7 +377,43 @@ public final class ServerTools {
         return result.append(grid).toString();
     }
 
+    private String foresters() {
+        JsonObject json = new JsonObject();
+        json.addProperty("active", foresters.isActive());
+        json.add("posts", gson.toJsonTree(foresters.posts()));
+        json.addProperty("unattended_stumps", foresters.unattended());
+        return gson.toJson(json);
+    }
+
     // --- Schreiben ---
+
+    private String setForesterPost(Args args) throws Exception {
+        String name = args.string("name").strip();
+        long x = args.integer("x");
+        long z = args.integer("z");
+        boolean bring = Boolean.parseBoolean(args.string("bring_forester", "false"));
+        if (name.length() > 40) {
+            throw new ToolException("Name zu lang, höchstens 40 Zeichen.");
+        }
+        if (Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000) {
+            throw new ToolException("Koordinaten liegen außerhalb der Welt.");
+        }
+        Foresters.Outcome outcome = await(onMainThread(() -> foresters.establishAnywhere(Foresters.Origin.SPIELLEITUNG, name,
+            (int) x, (int) z, POST_REACH, bring)));
+        if (outcome.problem() != null) {
+            throw new ToolException(outcome.problem());
+        }
+        return onMainThread(() -> gson.toJson(foresters.posts().stream().filter(post -> post.id().equals(outcome.id())).findFirst()
+            .orElseThrow()));
+    }
+
+    private String removeForesterPost(Args args) throws Exception {
+        String id = args.string("id");
+        if (!onMainThread(() -> foresters.dismiss(id))) {
+            throw new ToolException("Keine Försterstelle mit der Kennung " + id + ", siehe get_foresters.");
+        }
+        return "Aufgehoben.";
+    }
 
     private String message(Args args) throws Exception {
         String message = args.string("message");

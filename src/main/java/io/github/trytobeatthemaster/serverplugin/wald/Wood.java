@@ -46,6 +46,21 @@ public enum Wood {
         return this == MANGROVE ? "mangrove_propagule" : id + "_sapling";
     }
 
+    /** Aus einem einzelnen Setzling wird bei dieser Art nichts. */
+    boolean needsFour() {
+        return this == DARK_OAK || this == PALE_OAK;
+    }
+
+    /** Holzart zu einem Stammblock oder einer Mangrovenwurzel, null wenn es keiner ist. */
+    static Wood ofLog(String block) {
+        for (Wood wood : values()) {
+            if (block.equals(wood.log()) || block.equals(wood.bark()) || wood == MANGROVE && block.equals("mangrove_roots")) {
+                return wood;
+            }
+        }
+        return null;
+    }
+
     /** Holzart zu einem Setzling, null wenn daraus nichts Eigenes wächst. */
     public static Wood ofSapling(String block) {
         for (Wood wood : values()) {

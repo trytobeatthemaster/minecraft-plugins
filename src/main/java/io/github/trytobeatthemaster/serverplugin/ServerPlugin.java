@@ -16,6 +16,7 @@ import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
+import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
 import io.github.trytobeatthemaster.serverplugin.wald.WaldModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
@@ -50,6 +51,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private WorldModule worlds;
     private CreatureModule creatures;
     private WaldModule wald;
+    private Foresters foresters;
     private AiModule ai;
 
     @Override
@@ -92,6 +94,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
+        foresters = new Foresters(this, creatures.director(), creatures.bubbles(), creatures::inEvent);
         games.addAll(creatures.games());
         new AbortCommand(this, games);
         new StatusCommand(this);
@@ -105,6 +108,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (foresters != null) {
+            foresters.disable();
         }
         if (creatures != null) {
             creatures.disable();
@@ -155,7 +161,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events).all(), getLogger());
+                new ServerTools(this, config, events, foresters).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

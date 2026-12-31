@@ -126,6 +126,29 @@ Hälfte der Setzlinge wird wie gewohnt.
 - Bäume ersetzen nur Luft, Pflanzen und Schnee und halten drei Blöcke Abstand zu allem Gebauten. Dazu zählen auch Fackeln
   und Wege. Ist es zu eng, wächst eine kleinere Form oder der gewohnte Baum
 
+### Förster
+
+Ein Förster pflanzt in der Survival-Welt gefällte Bäume nach. Dafür ein Schild mit `Förster` in der ersten Zeile an einen
+Baumstamm hängen. Ein Dorfbewohner ohne Beruf im Umkreis von 32 Blöcken fängt tagsüber dort an, erkennbar am grünen Mantel.
+
+- Beim Fällen eines gewachsenen Baums merkt sich das Plugin den Stumpf. Frühestens zehn Minuten nach dem letzten Schlag geht
+  der Förster hin, räumt den Rest und setzt denselben Setzling, bei dicken Stämmen vier im Quadrat
+- Sein Revier reicht 72 Blöcke weit, er schafft etwa acht Bäume am Minecraft-Tag. Was liegen bleibt, während niemand in der
+  Gegend ist, holt er später nach
+- **Neben Gebautem pflanzt er nie.** Dazu zählen auch eine Fackel, ein Weg, ein Acker oder eine Wand aus Stämmen im Umkreis
+  von 6 Blöcken. Wer rodet, um zu bauen, stellt einfach eine Fackel an den Stumpf. Das sagt er auch selbst: Rechtsklick auf ihn
+- Aus einer Kiste neben dem Schild nimmt er gelegentlich Setzlinge, hat aber immer eigene dabei. Er fällt nichts und gibt
+  nichts her
+- Ist das Schild oder der Stamm weg, ist er wieder ein Bewohner ohne Beruf
+
+Für die feste Karte liest das Plugin beim Start `plugins/ServerPlugin/wald/waelder.json`, falls es die Datei gibt. Jeder
+Hochwald mit Eintrag `foerster` bekommt eine Försterstelle, sobald jemand dort vorbeikommt, und der Förster betreut den ganzen
+Wald. `"stelle": [x, z]` im Eintrag legt den Platz fest, sonst liegt er an dem Waldrand, der zum Start zeigt. Findet sich dort
+kein Bewohner ohne Beruf, kommt einer von auswärts. Eine abgebaute Stelle kommt nicht wieder.
+
+Abschalten: `wald.foerster: false` in der `config.yml`. Wer Stellen einrichten darf, regelt die Berechtigung `wald.foerster`,
+normalerweise alle. Stellen und Stümpfe stehen in `wald/foerster.json`.
+
 ## Kreaturen und Ereignisse
 
 In der Survival-Welt werfen Dorfbewohner Schneebälle zurück, bedanken sich und schlagen Alarm. Der fahrende Händler lässt
@@ -192,10 +215,12 @@ Ohne `MCP_TOKEN` ist er aus.
 | `server_status` | Version, TPS, Speicher, Welten, Plugins, wer online ist |
 | `get_player` | Position, Leben, Effekte und Inventar eines Spielers |
 | `get_events` | Chat, Beitritte, Tode, Fortschritte, auch live mitlesen |
+| `get_foresters` | Försterstellen, wartende Stümpfe, gepflanzte Bäume |
 | `read_log` | Server-Log, IP-Adressen ausgeblendet |
 | `read_area` | Blöcke in einem Bereich lesen |
 | `send_message` | In den Chat schreiben, als `[KI Tom]` |
 | `run_command` | Befehle mit Konsolenrechten ausführen |
+| `set_forester_post`, `remove_forester_post` | Försterstelle setzen oder aufheben |
 
 ### Einrichten in Coolify
 
