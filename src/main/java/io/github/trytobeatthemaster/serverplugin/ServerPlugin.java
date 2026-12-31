@@ -77,6 +77,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         entries.addAll(races.entries());
         // Vor allem, was Welten beim Start durchgeht oder Spieler nach Hause bringt
         worlds = new WorldModule(this, snapshots, this::isPlaying);
+        snowball.removeLeftovers();
         snapshots.setSpawn(worlds::spawn);
         snowball.setMayPlay(worlds::isCreative);
         races.setMayPlay(worlds::isCreative);
