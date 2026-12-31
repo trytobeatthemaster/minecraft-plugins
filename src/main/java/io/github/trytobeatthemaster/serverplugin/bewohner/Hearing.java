@@ -102,7 +102,10 @@ public final class Hearing implements Listener {
         if (!resident.alive() || resident.villager().isSleeping() || !counts(resident, player)) {
             return false;
         }
-        boolean waits = prompter.heard(player, new ResidentPerformer(residents, resident), text, own);
+        ResidentPerformer performer = new ResidentPerformer(residents, resident);
+        // Ein Auftrag geht weiter, egal wer ihm danach antwortet
+        performer.addressed(player.getUniqueId());
+        boolean waits = prompter.heard(player, performer, text, own);
         if (waits) {
             attend(resident, player, LISTEN_TICKS);
         }
@@ -231,10 +234,9 @@ public final class Hearing implements Listener {
         } else if (counts(resident, player)) {
             // Wer handelt, hat ihn auch angesprochen. Sonst ginge ein Auftrag bei Händlern erst mit Schleichen weiter
             ResidentPerformer performer = new ResidentPerformer(residents, resident);
+            performer.addressed(player.getUniqueId());
             if (expected(resident, player)) {
                 prompter.heard(player, performer, "", () -> { });
-            } else {
-                performer.addressed(player.getUniqueId());
             }
         }
     }

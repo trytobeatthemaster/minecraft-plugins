@@ -10,7 +10,7 @@ public interface Prompter {
     Prompter NONE = new Prompter() { };
 
     /**
-     * Ein Spieler hat etwas zu diesem Bewohner gesagt.
+     * Ein Spieler hat etwas zu diesem Bewohner gesagt. Sein Auftrag weiß da schon, dass er angesprochen wurde.
      *
      * @param text leer, wenn er ihn nur angesprochen hat
      * @param own  eigene Antwort des Bewohners, falls doch niemand etwas vorsagt

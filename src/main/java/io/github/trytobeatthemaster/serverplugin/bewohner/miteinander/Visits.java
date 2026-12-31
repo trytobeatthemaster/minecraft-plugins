@@ -149,7 +149,7 @@ final class Visits {
         builtAt.put(player.getUniqueId(), Kit.tick());
     }
 
-    /** Kämpft, baut, handelt, schläft, ist weg, schwer verletzt, hat ein Fenster offen oder mit /ruhe um Ruhe gebeten. */
+    /** Kämpft, baut, handelt, schläft, ist weg, schwer verletzt, hat ein Fenster offen oder möchte seine Ruhe. */
     private boolean occupied(Player player) {
         InventoryType open = player.getOpenInventory().getType();
         long built = builtAt.getOrDefault(player.getUniqueId(), -(long) BUILD_PAUSE);
