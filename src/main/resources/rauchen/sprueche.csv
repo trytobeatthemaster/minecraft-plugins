@@ -1,0 +1,7 @@
+Kennung;Figur;Anlass;Antwort auf;Text
+# Platzhalter, bis die richtigen Sprüche da sind
+platz_1;1;ALLEIN;;Erst eene, dann gucke isch nach dem Creeper.
+platz_2;2;ZU_ZWEIT;;Mein Bett ist schon wieder weg.
+platz_3;3;ZU_ZWEIT;platz_2;Nu. Dann verschläfst du wenigstens nicht.
+platz_4;4;SPIELER;;Suchst du was, oder räumst du schon aus?
+platz_5;1;REGEN;;Na klasse. Jetzt ist sie nass.

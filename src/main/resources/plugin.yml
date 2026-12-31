@@ -101,8 +101,15 @@ commands:
     usage: /<command> [status|fest|raub|weiter|ende|weg|<Mob>] [Anzahl] [x y z] [Welt]
     aliases: [kreaturen]
     permission: kreaturen.admin
+  rauchen:
+    description: Zigaretten holen und Dorfbewohner in die Raucherpause schicken
+    usage: /<command> [schachtel|pause|allein|mit|ende]
+    permission: rauchen.admin
 
 permissions:
+  rauchen.admin:
+    description: Darf Zigaretten holen und Raucherpausen auslösen und beenden
+    default: op
   kreaturen.admin:
     description: Darf Weihnachts-Mobs erzeugen und Ereignisse starten und beenden
     default: op
