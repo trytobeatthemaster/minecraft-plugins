@@ -21,7 +21,7 @@ public final class Blocks {
     }
 
     /** Voller Block zu einer Art, von der es Treppen und Stufen gibt: brick wird bricks, spruce wird spruce_planks. */
-    static String full(String kind) {
+    public static String full(String kind) {
         return kind.endsWith("brick") || kind.endsWith("tile") ? kind + "s"
             : kind.matches(".*(stone|deepslate|andesite|granite|diorite|tuff|_wool|_concrete)") ? kind : kind + "_planks";
     }
