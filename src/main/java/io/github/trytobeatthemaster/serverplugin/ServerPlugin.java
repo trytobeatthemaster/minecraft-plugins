@@ -17,6 +17,9 @@ import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
+import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
+import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
+import io.github.trytobeatthemaster.serverplugin.wald.WaldModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Discoveries;
@@ -49,6 +52,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private EffectModule effects;
     private WorldModule worlds;
     private CreatureModule creatures;
+    private WaldModule wald;
+    private Foresters foresters;
     private AiModule ai;
     private SmokeModule smoking;
 
@@ -89,9 +94,12 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         christmas.setQuiet(player -> market.isAtMarket(player) || geld.purse().isShowing(player));
         new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         worlds.setOnCreated(christmas::attach);
+        PlacedLogs placedLogs = new PlacedLogs(this);
+        wald = new WaldModule(this, placedLogs);
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
+        foresters = new Foresters(this, placedLogs, creatures.director(), creatures.bubbles(), creatures::inEvent);
         smoking = new SmokeModule(this, creatures, this::isPlaying);
         christmas.setOnBuilt(smoking::built);
         games.addAll(creatures.games());
@@ -107,6 +115,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (foresters != null) {
+            foresters.disable();
         }
         if (smoking != null) {
             smoking.disable();
@@ -133,6 +144,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (christmas != null) {
             christmas.disable();
         }
+        if (wald != null) {
+            wald.disable();
+        }
         if (worlds != null) {
             worlds.disable();
         }
@@ -157,7 +171,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events).all(), getLogger());
+                new ServerTools(this, config, events, foresters).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

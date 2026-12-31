@@ -14,6 +14,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -91,7 +92,7 @@ public final class CreatureModule {
         Bukkit.getScheduler().runTaskTimer(plugin, events::checkNight, 60, EventManager.NIGHT_CHECK_SECONDS * 20L);
     }
 
-    // ------------------------------------------------- Für die Bewohner
+    // ------------------------------------------------- Für andere Pakete
 
     public Director director() {
         return director;
@@ -99,6 +100,11 @@ public final class CreatureModule {
 
     public Bubbles bubbles() {
         return bubbles;
+    }
+
+    /** Macht gerade bei einem Fest oder Raub mit. */
+    public boolean inEvent(Entity entity) {
+        return events != null && events.current() != null && events.current().includes(entity);
     }
 
     // ------------------------------------------------- Für die Geschichte

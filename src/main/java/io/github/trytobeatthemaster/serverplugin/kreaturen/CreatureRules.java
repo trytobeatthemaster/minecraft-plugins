@@ -252,7 +252,7 @@ final class CreatureRules implements Listener {
     public void onTrample(EntityInteractEvent event) {
         Material block = event.getBlock().getType();
         if ((block == Material.FARMLAND || block == Material.TURTLE_EGG)
-            && (ours(event.getEntity()) || director.busy(event.getEntity()))) {
+            && (ours(event.getEntity()) || director.guided(event.getEntity()))) {
             event.setCancelled(true);
         }
     }

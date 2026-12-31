@@ -125,6 +125,11 @@ public final class Director {
         return task != null && task.owner == CREATURES;
     }
 
+    /** Hat irgendeine Anweisung. */
+    boolean guided(Entity mob) {
+        return tasks.containsKey(mob.getUniqueId());
+    }
+
     /** Jemand anderes hat gerade das Sagen. */
     public boolean claimed(Object owner, Entity mob) {
         Task task = tasks.get(mob.getUniqueId());
