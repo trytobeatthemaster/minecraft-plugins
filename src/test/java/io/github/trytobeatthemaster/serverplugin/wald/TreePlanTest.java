@@ -10,6 +10,7 @@ import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Block;
 import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Part;
 import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Pos;
 import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Room;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.Area;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -126,7 +127,7 @@ class TreePlanTest {
 
     @Test
     void usesOnlyItsOwnBlocks() {
-        Set<String> ornaments = Set.of("snow", "moss_carpet", "vine", "pale_hanging_moss", "cave_vines", "spruce_button");
+        Set<String> ornaments = Set.of("snow", "moss_carpet", "vine", "pale_hanging_moss");
         each((kind, plan) -> {
             Set<String> own = new HashSet<>(kind.wood().leaves());
             own.add(kind.wood().log());
@@ -136,7 +137,9 @@ class TreePlanTest {
             }
             for (Block block : plan.blocks()) {
                 String name = block.block().replaceFirst("\\[.*", "");
-                assertTrue((block.part() == Part.ORNAMENT ? ornaments : own).contains(name), kind.title() + ": fremder Block " + block);
+                // Was an Ästen hängt, muss auch die Platzprüfung der Weihnachtsstrukturen als gewachsen kennen
+                assertTrue(block.part() == Part.ORNAMENT ? ornaments.contains(name) || Area.hangsInTrees(name) : own.contains(name),
+                    kind.title() + ": fremder Block " + block);
             }
             assertTrue(plan.blocks().stream().filter(block -> block.part() == Part.LEAVES).map(block -> block.block().replaceFirst("\\[.*", ""))
                 .distinct().count() == 1, kind.title() + " trägt zweierlei Laub");

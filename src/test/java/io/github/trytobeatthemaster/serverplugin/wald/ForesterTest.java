@@ -88,13 +88,15 @@ class ForesterTest {
         post.count(Pace.DAY * 2);
         Post empty = new Post("b", "B", Foresters.Origin.SPIELER, 1, 2, 3, false, 0);
         Stump stump = new Stump(new Pos(1, 64, -2), Wood.PALE_OAK, true, List.of(new Pos(1, 64, -2), new Pos(2, 64, -2)), 900, 1000, 2);
-        String text = ForesterFile.write(List.of(post, empty), List.of(stump), Set.of("Südholz"));
+        UUID world = UUID.randomUUID();
+        String text = ForesterFile.write(world, List.of(post, empty), List.of(stump), Set.of("Südholz"));
         ForesterFile.Content content = ForesterFile.read(text);
+        assertEquals(world, content.world());
         assertEquals(List.of(stump), content.stumps());
         assertEquals(Set.of("Südholz"), content.closed());
         assertEquals(post.forester, content.posts().getFirst().forester);
         assertNull(content.posts().getLast().forester);
-        assertEquals(text, ForesterFile.write(content.posts(), content.stumps(), content.closed()));
+        assertEquals(text, ForesterFile.write(content.world(), content.posts(), content.stumps(), content.closed()));
     }
 
     @Test

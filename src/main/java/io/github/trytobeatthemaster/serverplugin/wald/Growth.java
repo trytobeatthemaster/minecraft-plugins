@@ -56,6 +56,8 @@ final class Growth {
     /** Alles Holz, in Koordinaten der Welt. */
     private final Set<Pos> timber;
     private final int duration;
+    /** Danach kommt kein Holz mehr, das jemandem im Weg stehen kann. */
+    private final int crowded;
     private int age;
     private int done;
 
@@ -71,7 +73,16 @@ final class Growth {
         wood = blocks.stream().filter(block -> block.part().isWood() && block.y() <= CROWD).map(Block::pos).collect(Collectors.toSet());
         timber = blocks.stream().filter(block -> block.part().isWood())
             .map(block -> block.pos().plus(seedling.x(), seedling.y(), seedling.z())).collect(Collectors.toSet());
+        crowded = lastIndex(blocks, wood);
         duration = Math.clamp(blocks.size() / BLOCKS_PER_TICK, SHORTEST, LONGEST);
+    }
+
+    private static int lastIndex(List<Block> blocks, Set<Pos> wood) {
+        int last = blocks.size() - 1;
+        while (last >= 0 && !wood.contains(blocks.get(last).pos())) {
+            last--;
+        }
+        return last;
     }
 
     private void addFoot(Block block) {
@@ -101,11 +112,16 @@ final class Growth {
 
     /** Setzt höchstens so viele Blöcke und meldet, wie viele es waren. */
     int grow(int budget) {
-        if (age % SPURT == 0 && !isDone()) {
+        boolean spurt = age % SPURT == 0 && !isDone();
+        if (spurt) {
             sound();
         }
         int due = (int) Math.min(blocks.size(), Math.ceilDiv((long) blocks.size() * (age / SPURT + 1) * SPURT, duration));
         age++;
+        if (spurt || done <= crowded) {
+            // Auch wer erst jetzt hineingerät
+            makeRoom();
+        }
         int placed = 0;
         while (done < due && placed < budget) {
             place(blocks.get(done++));

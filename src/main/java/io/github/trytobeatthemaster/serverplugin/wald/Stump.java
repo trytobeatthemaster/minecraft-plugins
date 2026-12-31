@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Hier stand ein gewachsener Baum. Zeiten zählen in Ticks der Hauptwelt.
  *
- * @param at     unterster Block des Stamms, beim dicken Stamm die Ecke mit dem kleinsten x und z
+ * @param at     unterster Block des Stamms, beim dicken Stamm die Ecke mit dem kleinsten x und z. Darunter ist Boden
  * @param square hier gehören vier Setzlinge hin
  * @param remains Holz am Fuß, das der Förster räumen darf, falls es noch steht
  * @param felled zuletzt daran geschlagen

@@ -13,7 +13,6 @@ import org.bukkit.RegionAccessor;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.block.data.FaceAttachable;
 import org.bukkit.block.data.type.Leaves;
 
 /** Sagt an einer Stelle der Welt, wo ein Baum Platz hat. Neben Gebautem wächst nichts, ersetzt wird nur Grünzeug. */
@@ -23,6 +22,8 @@ final class Surroundings {
     static final int DISTANCE = 3;
     /** So weit darf der Boden unter den Wurzeln abfallen. */
     static final int DROP = 4;
+    /** So viel zusammenhängendes Holz ohne Laub ist ein Bauwerk. Weniger kann ein Stumpf oder ein umgefallener Baum sein. */
+    private static final int BUILDING = 12;
 
     private final World world;
     private final int x;
@@ -31,14 +32,18 @@ final class Surroundings {
     private final Wood wood;
     /** Setzlinge, aus denen der Baum wird. */
     private final Set<Pos> saplings;
+    private final PlacedLogs.Memory placed;
+    /** Holz lebender Bäume und kleine Stümpfe, schon geprüft und in Koordinaten der Welt. */
+    private final Set<Pos> harmless = new HashSet<>();
 
-    Surroundings(World world, int x, int y, int z, Wood wood, Set<Pos> saplings) {
+    Surroundings(World world, int x, int y, int z, Wood wood, Set<Pos> saplings, PlacedLogs.Memory placed) {
         this.world = world;
         this.x = x;
         this.y = y;
         this.z = z;
         this.wood = wood;
         this.saplings = saplings;
+        this.placed = placed;
     }
 
     /** Steht etwas Gebautes zu nah, oder ist die Gegend nicht geladen? */
@@ -58,13 +63,32 @@ final class Surroundings {
             for (int dz = -reach; dz <= reach; dz++) {
                 int highest = Math.min(top, world.getHighestBlockYAt(x + dx, z + dz, HeightMap.WORLD_SURFACE) - y);
                 for (int dy = -DISTANCE - 1; dy <= highest; dy++) {
-                    if (isBuilt(x + dx, y + dy, z + dz) && isNear(tree, new Pos(dx, dy, dz))) {
+                    Pos pos = new Pos(dx, dy, dz);
+                    if (isBuilt(world, x + dx, y + dy, z + dz) ? isNear(tree, pos) : isLogWall(tree, pos)) {
                         return true;
                     }
                 }
             }
         }
         return false;
+    }
+
+    /** Gehört der Stamm zu einem Haus oder einer Mauer? */
+    private boolean isLogWall(Set<Pos> tree, Pos pos) {
+        Pos at = pos.plus(x, y, z);
+        Wood here = harmless.contains(at) ? null : Wood.ofLog(world.getType(at.x(), at.y(), at.z()).getKey().getKey());
+        if (here == null || !isNear(tree, pos)) {
+            return false;
+        }
+        if (placed.contains(at)) {
+            return true;
+        }
+        Set<Pos> dead = TreeScan.dead(ForestFloor.look(world, here, placed), at, harmless);
+        if (dead == null || dead.size() < BUILDING) {
+            harmless.addAll(dead == null ? Set.of(at) : dead);
+            return false;
+        }
+        return true;
     }
 
     private static boolean isNear(Set<Pos> tree, Pos pos) {
@@ -80,17 +104,13 @@ final class Surroundings {
         return false;
     }
 
-    private boolean isBuilt(int blockX, int blockY, int blockZ) {
-        return isBuilt(world, blockX, blockY, blockZ);
-    }
-
-    /** Hat das jemand gebaut? Dazu zählen auch Fackeln, Wege und Äcker, aber keine einzelnen Stämme. */
+    /** Hat das jemand gebaut? Dazu zählen auch Fackeln, Wege und Äcker. Ob Stämme zu einem Baum gehören, zeigt erst das Laub. */
     static boolean isBuilt(World world, int blockX, int blockY, int blockZ) {
         Material material = world.getType(blockX, blockY, blockZ);
         if (Tag.LEAVES.isTagged(material)) {
             return isHedge(world.getBlockData(blockX, blockY, blockZ));
         }
-        return !isNatural(material) && !(material == Material.SPRUCE_BUTTON && isCone(world.getBlockData(blockX, blockY, blockZ)));
+        return !isNatural(material) && !Area.isTreeOrnament(world, blockX, blockY, blockZ);
     }
 
     /** Laub von Hand gesetzt, etwa als Hecke. */
@@ -98,17 +118,12 @@ final class Surroundings {
         return data instanceof Leaves leaves && leaves.isPersistent();
     }
 
-    /** Zapfen sind Knöpfe an der Unterseite eines Asts. */
-    private static boolean isCone(BlockData data) {
-        return data instanceof FaceAttachable button && button.getAttachedFace() == FaceAttachable.AttachedFace.CEILING;
-    }
-
-    /** Wächst von selbst in der Welt, auch unter der Erde und an unseren eigenen Bäumen. */
+    /** Wächst von selbst in der Welt, auch unter der Erde. */
     private static boolean isNatural(Material material) {
-        return Area.isRock(material) || Area.isVegetation(material) || Area.isWater(material) || Tag.REPLACEABLE_BY_TREES.isTagged(material)
+        return Area.isRock(material) || Area.isRemovable(material) || Area.isWater(material) || Tag.REPLACEABLE_BY_TREES.isTagged(material)
             || switch (material) {
-                case LAVA, BEDROCK, MANGROVE_ROOTS, CAVE_VINES, CAVE_VINES_PLANT, POINTED_DRIPSTONE, AMETHYST_BLOCK, BUDDING_AMETHYST,
-                    BIG_DRIPLEAF, BIG_DRIPLEAF_STEM, SMALL_DRIPLEAF, SPORE_BLOSSOM, STRIPPED_SPRUCE_WOOD -> true;
+                case LAVA, BEDROCK, CAVE_VINES, CAVE_VINES_PLANT, POINTED_DRIPSTONE, AMETHYST_BLOCK, BUDDING_AMETHYST,
+                    BIG_DRIPLEAF, BIG_DRIPLEAF_STEM, SMALL_DRIPLEAF, SPORE_BLOSSOM -> true;
                 default -> false;
             };
     }

@@ -12,8 +12,10 @@ import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Thing;
 import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Tree;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class TreeScanTest {
@@ -26,7 +28,8 @@ class TreeScanTest {
 
     private void plant(TreePlan plan, int x, int z) {
         for (Block block : plan.blocks()) {
-            Thing thing = block.name().equals("mangrove_roots") ? Thing.ROOT : block.part().isWood() ? Thing.LOG : block.name().endsWith("_leaves") ? Thing.LEAF : Thing.OTHER;
+            Thing thing = block.name().equals("mangrove_roots") ? Thing.ROOT : block.name().endsWith("_wood") ? Thing.BARK
+                : block.part().isWood() ? Thing.LOG : block.name().endsWith("_leaves") ? Thing.LEAF : Thing.OTHER;
             placed.put(block.pos().plus(x, 0, z), thing);
         }
     }
@@ -44,7 +47,7 @@ class TreeScanTest {
                 for (Pos hit : List.of(new Pos(0, 0, 0), wood.get(wood.size() / 2))) {
                     Tree tree = TreeScan.of(this::at, hit);
                     String name = kind + " " + seed + " ab " + hit + ": ";
-                    if (tree == null) {
+                    if (!tree.isGrown()) {
                         wrong.add(name + "nicht erkannt");
                         continue;
                     }
@@ -75,7 +78,65 @@ class TreeScanTest {
                 placed.put(new Pos(x, y, 0), Thing.LOG);
             }
         }
-        assertNull(TreeScan.of(this::at, new Pos(0, 0, 0)));
-        assertFalse(TreeScan.timber(this::at, new Pos(0, 0, 0), 200).isAlive());
+        assertFalse(TreeScan.of(this::at, new Pos(0, 0, 0)).isGrown());
+        assertEquals(24, TreeScan.dead(this::at, new Pos(0, 0, 0), new HashSet<>()).size());
+    }
+
+    @Test
+    void tallTreesAreAliveDownToTheFoot() {
+        for (TreeKind kind : TreeKind.values()) {
+            placed.clear();
+            plant(kind.plan(3), 0, 0);
+            assertNull(TreeScan.dead(this::at, new Pos(0, 0, 0), new HashSet<>()), kind.name());
+        }
+    }
+
+    /** Wer den Baum bis auf den untersten Rest fällt, lässt nur Holz stehen, das der Förster als Stumpf kennt. */
+    @Test
+    void whatIsLeftOfATreeIsItsStump() {
+        List<String> wrong = new ArrayList<>();
+        for (TreeKind kind : TreeKind.values()) {
+            int known = 0;
+            for (long seed = 0; seed < 40; seed++) {
+                placed.clear();
+                plant(kind.plan(seed), 0, 0);
+                Set<Pos> stump = Set.copyOf(TreeScan.of(this::at, new Pos(0, 0, 0)).nearest(new Pos(0, 0, 0)).wood());
+                placed.keySet().removeIf(pos -> pos.y() > 1);
+                List<Pos> left = placed.keySet().stream().filter(pos -> placed.get(pos).isWood()).toList();
+                // Hängt an einem tiefen Ast noch Laub, gilt der Baum als nicht gefällt
+                known += left.stream().allMatch(pos -> stump.contains(pos) || TreeScan.dead(this::at, pos, new HashSet<>()) == null) ? 1 : 0;
+            }
+            if (known < 36) {
+                wrong.add(kind + ": " + known + " von 40");
+            }
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    /** Lehnt ein Baum an einem Blockhaus, bleibt Holz stehen, das nicht zum Stumpf gehört. Dann räumt der Förster nichts. */
+    @Test
+    void cabinNextToATreeIsNoStump() {
+        List<String> wrong = new ArrayList<>();
+        for (TreeKind kind : TreeKind.values()) {
+            for (Thing material : List.of(Thing.LOG, Thing.BARK)) {
+                // Zwei Lagen reine Rinde um einen Riesen sähen aus wie seine Wurzeln. Hat ein Spieler sie gesetzt, weiß es PlacedLogs
+                for (int height = material == Thing.LOG ? 1 : 3; height <= 4; height++) {
+                    placed.clear();
+                    plant(kind.plan(3), 0, 0);
+                    Set<Pos> cabin = new HashSet<>();
+                    for (int i = 0; i < 7 * 7 * height; i++) {
+                        Pos pos = new Pos(i % 7 - 3, i / 49, i / 7 % 7 + (kind.isGiant() ? 2 : 1));
+                        if ((Math.abs(pos.x()) == 3 || i / 7 % 7 == 0 || i / 7 % 7 == 6) && !placed.containsKey(pos)) {
+                            cabin.add(pos);
+                        }
+                    }
+                    cabin.forEach(pos -> placed.put(pos, material));
+                    if (TreeScan.of(this::at, new Pos(0, 0, 0)).nearest(new Pos(0, 0, 0)).wood().containsAll(cabin)) {
+                        wrong.add(kind + ", Wand aus " + material + ", " + height + " hoch");
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), wrong);
     }
 }

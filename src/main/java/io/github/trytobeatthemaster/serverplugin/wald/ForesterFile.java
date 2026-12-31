@@ -16,15 +16,19 @@ import java.util.UUID;
 /** Försterstellen und Stümpfe als Text, so stehen sie in {@code wald/foerster.json}. Ohne Bukkit. */
 final class ForesterFile {
 
-    /** @param closed Hochwälder, deren Försterstelle jemand abgebaut hat. Sie kommt nicht wieder. */
-    record Content(List<Post> posts, List<Stump> stumps, Set<String> closed) {
+    /**
+     * @param world  Welt, in der die Orte und Zeiten gelten
+     * @param closed Hochwälder, deren Försterstelle jemand abgebaut hat. Sie kommt nicht wieder.
+     */
+    record Content(UUID world, List<Post> posts, List<Stump> stumps, Set<String> closed) {
     }
 
     private ForesterFile() {
     }
 
-    static String write(Collection<Post> posts, Collection<Stump> stumps, Collection<String> closed) {
+    static String write(UUID world, Collection<Post> posts, Collection<Stump> stumps, Collection<String> closed) {
         JsonObject root = new JsonObject();
+        root.addProperty("welt", world.toString());
         JsonArray all = new JsonArray();
         for (Post post : posts) {
             JsonObject entry = new JsonObject();
@@ -107,6 +111,6 @@ final class ForesterFile {
         }
         Set<String> closed = new LinkedHashSet<>();
         root.getAsJsonArray("abgebaut").forEach(name -> closed.add(name.getAsString()));
-        return new Content(posts, stumps, closed);
+        return new Content(UUID.fromString(root.get("welt").getAsString()), posts, stumps, closed);
     }
 }

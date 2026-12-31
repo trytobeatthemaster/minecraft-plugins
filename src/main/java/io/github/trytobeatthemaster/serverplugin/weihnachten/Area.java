@@ -14,6 +14,7 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.FaceAttachable;
 import org.bukkit.block.sign.Side;
 import org.bukkit.generator.LimitedRegion;
 
@@ -144,7 +145,7 @@ public final class Area {
             Material material = get(x, y, z);
             if (isWater(material)) {
                 water = Math.max(water, y);
-            } else if (!isRemovable(material) && !isScenery(x, y, z)) {
+            } else if (!isRemovable(material) && !isTreeOrnament(region, x, y, z) && !isScenery(x, y, z)) {
                 return isRock(material) || isLandscapeGround(x, y, z) ? new Terrain(y, water, NO_GROUND) : new Terrain(NO_GROUND, water, y);
             }
         }
@@ -162,7 +163,35 @@ public final class Area {
     /** Gewachsen oder Teil einer Landschaft, darf also abgetragen werden. */
     boolean isNatural(int x, int y, int z) {
         Material material = get(x, y, z);
-        return isRock(material) || isRemovable(material) || isWater(material) || isScenery(x, y, z) || isLandscapeGround(x, y, z);
+        return isRock(material) || isRemovable(material) || isWater(material) || isTreeOrnament(region, x, y, z) || isScenery(x, y, z)
+            || isLandscapeGround(x, y, z);
+    }
+
+    /** Zapfen und Lichter der eigenen Bäume aus dem Paket wald: Knöpfe und Leuchtbeeren, die an einem Ast oder im Laub hängen. */
+    public static boolean isTreeOrnament(RegionAccessor region, int x, int y, int z) {
+        Material material = region.getType(x, y, z);
+        if (!hangsInTrees(material.getKey().getKey()) || region.getBlockData(x, y, z) instanceof FaceAttachable button
+            && button.getAttachedFace() != FaceAttachable.AttachedFace.CEILING) {
+            return false;
+        }
+        int above = y + 1;
+        while (isVine(region.getType(x, above, z))) {
+            above++;
+        }
+        Material holder = region.getType(x, above, z);
+        return Tag.LEAVES.isTagged(holder) || Tag.LOGS.isTagged(holder);
+    }
+
+    private static boolean isVine(Material material) {
+        return material == Material.CAVE_VINES || material == Material.CAVE_VINES_PLANT;
+    }
+
+    /** Schmuck, der nur an Bäumen als gewachsen gilt. */
+    public static boolean hangsInTrees(String block) {
+        return switch (block) {
+            case "spruce_button", "cave_vines", "cave_vines_plant" -> true;
+            default -> false;
+        };
     }
 
     void clearDecor(Set<Column> columns) {
@@ -180,9 +209,10 @@ public final class Area {
         };
     }
 
-    /** Pflanzen, aber keine entrindeten Stämme: Die hat immer jemand gebaut. */
-    static boolean isRemovable(Material material) {
-        return material == Material.LILY_PAD || isVegetation(material) && !material.name().startsWith("STRIPPED_");
+    /** Pflanzen und Stelzwurzeln, aber keine entrindeten Stämme: Die hat immer jemand gebaut oder als Wahrzeichen hingestellt. */
+    public static boolean isRemovable(Material material) {
+        return material == Material.LILY_PAD || material == Material.MANGROVE_ROOTS
+            || isVegetation(material) && !material.name().startsWith("STRIPPED_");
     }
 
     public static boolean isRock(Material material) {
@@ -193,7 +223,7 @@ public final class Area {
     }
 
     /** Darf für ein Bauwerk weg. Alles, was hier fehlt, gilt als gebaut und bleibt unberührt. */
-    public static boolean isVegetation(Material material) {
+    static boolean isVegetation(Material material) {
         if (material.isAir() || Tag.LEAVES.isTagged(material) || Tag.LOGS.isTagged(material)
             || Tag.FLOWERS.isTagged(material) || Tag.SAPLINGS.isTagged(material)) {
             return true;

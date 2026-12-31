@@ -31,8 +31,11 @@ public final class WaldModule implements Listener {
     /** Für alle wachsenden Bäume zusammen. */
     private static final int BLOCKS_PER_TICK = 300;
     private static final int WARM_UP = 5;
+    /** So viel Rechenzeit je Tick dürfen Bäume beim Aussuchen ihrer Form brauchen, der letzte darf überziehen. */
+    private static final long PLANNING = 10_000_000;
 
     private final JavaPlugin plugin;
+    private final PlacedLogs placed;
     private final Path file;
     private final List<Growth> growing = new ArrayList<>();
     /** Beginnen im nächsten Tick, bis dahin stehen ihre Setzlinge noch. */
@@ -40,9 +43,12 @@ public final class WaldModule implements Listener {
     /** Aus der Datei gelesen, aber noch nicht fertig geladen. */
     private final List<Seedling> interrupted = new ArrayList<>();
     private BukkitTask task;
+    private int planningTick;
+    private long planned;
 
-    public WaldModule(JavaPlugin plugin) {
+    public WaldModule(JavaPlugin plugin, PlacedLogs placed) {
         this.plugin = plugin;
+        this.placed = placed;
         file = plugin.getDataFolder().toPath().resolve("wald").resolve("wachsend.txt");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         resume();
@@ -83,7 +89,18 @@ public final class WaldModule implements Listener {
         if (chosen == null) {
             return;
         }
+        if (planningTick != Bukkit.getCurrentTick()) {
+            planningTick = Bukkit.getCurrentTick();
+            planned = 0;
+        }
+        if (planned > PLANNING) {
+            // Zu viele auf einmal, etwa aus vielen Werfern: Setzling und Knochenmehl bleiben, er wächst beim nächsten Versuch
+            event.setCancelled(true);
+            return;
+        }
+        long start = System.nanoTime();
         Growth growth = place(chosen, at, corner);
+        planned += System.nanoTime() - start;
         if (growth == null) {
             return;
         }
@@ -101,7 +118,8 @@ public final class WaldModule implements Listener {
             Seedling seedling = new Seedling(world, square ? corner[0] : at.getBlockX(), at.getBlockY(), square ? corner[1] : at.getBlockZ(),
                 kind, ThreadLocalRandom.current().nextLong(), square);
             TreePlan plan = kind.plan(seedling.seed());
-            Surroundings surroundings = new Surroundings(world, seedling.x(), seedling.y(), seedling.z(), kind.wood(), seedling.saplings());
+            Surroundings surroundings = new Surroundings(world, seedling.x(), seedling.y(), seedling.z(), kind.wood(), seedling.saplings(),
+                placed.in(world));
             TreePlan fitted = surroundings.isTooClose(plan) ? null : plan.fitted(surroundings::room);
             if (fitted == null) {
                 continue;
@@ -260,9 +278,9 @@ public final class WaldModule implements Listener {
     }
 
     /** Was schon steht, bleibt stehen, der Rest wird wieder eingepasst. */
-    private static TreePlan rest(Seedling seedling, TreePlan plan) {
+    private TreePlan rest(Seedling seedling, TreePlan plan) {
         Surroundings surroundings = new Surroundings(seedling.world(), seedling.x(), seedling.y(), seedling.z(), seedling.kind().wood(),
-            seedling.saplings());
+            seedling.saplings(), placed.in(seedling.world()));
         TreePlan fitted = plan.fitted(block -> isPlaced(seedling, block) ? TreePlan.Room.FREE : surroundings.room(block));
         return fitted == null ? new TreePlan(List.of()) : fitted;
     }

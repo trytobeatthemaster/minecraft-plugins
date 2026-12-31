@@ -20,19 +20,35 @@ final class TreeScan {
     /** So viel Laub muss am Holz hängen, sonst ist es kein gewachsener Baum. */
     private static final int LEAVES = 5;
     private static final int LEAN = 2;
-    /** Holz in dieser Nähe gehört zum Stumpf. */
+    /** Holz in dieser Höhe um den Fuß kann als Stumpf stehen bleiben. */
     private static final int STUMP_REACH = 4;
-    private static final int MAX_STUMP = 128;
+    private static final int MAX_STUMP = 200;
+    /**
+     * So hoch läuft eine Wurzel aus, je nach Abstand vom Stamm. Was darüber hinausragt, ist keine Wurzel, sondern hat
+     * jemand gebaut. Erst der dünne, dann der dicke Stamm.
+     */
+    private static final int[] SLIM_ROOTS = {4, 4, 1, 0};
+    private static final int[] THICK_ROOTS = {4, 4, 4, 4, 4, 2, 1, 0, 0};
+    private static final int STILTS = 5;
+    /** So weit reicht das Stammholz selbst um den Fuß. */
+    private static final int SLIM_TRUNK = 1;
+    private static final int THICK_TRUNK = 3;
     private static final int[][] SIDES = {{0, 1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}};
 
     enum Thing {
         LOG,
+        /** Holz mit Rinde auf allen Seiten: Wurzelanlauf und Enden, bei gewohnten Bäumen gibt es das nicht. */
+        BARK,
         /** Stelzwurzel, gehört zum Baum, aber nicht zum Stamm. */
         ROOT,
         LEAF, GROUND, OTHER;
 
         boolean isWood() {
-            return this == LOG || this == ROOT;
+            return isTrunk() || this == ROOT;
+        }
+
+        boolean isTrunk() {
+            return this == LOG || this == BARK;
         }
     }
 
@@ -45,7 +61,7 @@ final class TreeScan {
      *
      * @param at     unterster Block des Stamms, beim dicken Stamm die Ecke mit dem kleinsten x und z
      * @param square dicker Stamm, dort gehören vier Setzlinge hin
-     * @param wood   Holz, das als Stumpf übrig bleiben kann
+     * @param wood   Holz, das als Stumpf übrig bleiben kann, ohne angebaute Wände
      */
     record Foot(Pos at, boolean square, List<Pos> wood) {
     }
@@ -57,14 +73,15 @@ final class TreeScan {
     }
 
     /** Alles zusammenhängende Holz und wie viele Blätter es berührt. */
-    record Timber(Set<Pos> wood, int leaves) {
-
-        boolean isAlive() {
-            return leaves >= LEAVES;
-        }
+    private record Timber(Set<Pos> wood, int leaves) {
     }
 
+    /** @param feet leer, wenn das Holz kein gewachsener Baum ist */
     record Tree(Set<Pos> wood, List<Foot> feet) {
+
+        boolean isGrown() {
+            return !feet.isEmpty();
+        }
 
         Foot nearest(Pos pos) {
             return feet.stream().min(Comparator.comparingDouble(
@@ -75,32 +92,62 @@ final class TreeScan {
     private TreeScan() {
     }
 
-    /** null, wenn hier kein gewachsener Baum steht. */
     static Tree of(Look look, Pos start) {
-        Timber timber = timber(look, start, MAX_WOOD);
-        if (!timber.isAlive()) {
-            return null;
-        }
-        List<Foot> feet = feet(look, timber.wood());
-        return feet.isEmpty() ? null : new Tree(timber.wood(), feet);
+        Timber timber = timber(look, start);
+        return new Tree(timber.wood(), timber.leaves() < LEAVES ? List.of() : feet(look, timber.wood()));
     }
 
-    static Timber timber(Look look, Pos start, int limit) {
+    /**
+     * Sucht vom Block aus nach oben, bis genug Laub gefunden ist. Lebt das Holz, kommt es in alive.
+     *
+     * @return das ganze zusammenhängende Holz, wenn es kein Laub trägt, sonst null
+     */
+    static Set<Pos> dead(Look look, Pos start, Set<Pos> alive) {
+        Set<Pos> wood = new HashSet<>(Set.of(start));
+        Set<Pos> leaves = new HashSet<>();
+        Deque<Pos> open = new ArrayDeque<>(wood);
+        while (!open.isEmpty()) {
+            Pos from = open.pop();
+            addLeaves(look, from, leaves);
+            if (leaves.size() >= LEAVES || alive.contains(from)) {
+                alive.addAll(wood);
+                return null;
+            }
+            // Die oberen Nachbarn kommen zuletzt auf den Stapel und damit zuerst dran
+            for (int i = 0; i < 27 && wood.size() < MAX_WOOD; i++) {
+                Pos to = from.plus(i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1);
+                if (isWithin(start, to) && !wood.contains(to) && look.at(to.x(), to.y(), to.z()).isWood()) {
+                    wood.add(to);
+                    open.push(to);
+                }
+            }
+        }
+        return wood;
+    }
+
+    private static void addLeaves(Look look, Pos from, Set<Pos> leaves) {
+        for (int[] side : SIDES) {
+            Pos to = from.plus(side[0], side[1], side[2]);
+            if (look.at(to.x(), to.y(), to.z()) == Thing.LEAF) {
+                leaves.add(to);
+            }
+        }
+    }
+
+    private static boolean isWithin(Pos start, Pos to) {
+        return Math.abs(to.x() - start.x()) <= REACH && Math.abs(to.z() - start.z()) <= REACH;
+    }
+
+    private static Timber timber(Look look, Pos start) {
         Set<Pos> wood = new HashSet<>(Set.of(start));
         Set<Pos> leaves = new HashSet<>();
         Deque<Pos> open = new ArrayDeque<>(wood);
         while (!open.isEmpty()) {
             Pos from = open.poll();
-            for (int[] side : SIDES) {
-                Pos to = from.plus(side[0], side[1], side[2]);
-                if (look.at(to.x(), to.y(), to.z()) == Thing.LEAF) {
-                    leaves.add(to);
-                }
-            }
-            for (int i = 0; i < 27 && wood.size() < limit; i++) {
+            addLeaves(look, from, leaves);
+            for (int i = 0; i < 27 && wood.size() < MAX_WOOD; i++) {
                 Pos to = from.plus(i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1);
-                if (Math.abs(to.x() - start.x()) <= REACH && Math.abs(to.z() - start.z()) <= REACH && !wood.contains(to)
-                    && look.at(to.x(), to.y(), to.z()).isWood()) {
+                if (isWithin(start, to) && !wood.contains(to) && look.at(to.x(), to.y(), to.z()).isWood()) {
                     wood.add(to);
                     open.add(to);
                 }
@@ -137,7 +184,7 @@ final class TreeScan {
 
     private static boolean carriesLog(Look look, Column column, Trunk trunk) {
         for (int up = 0; up < trunk.height(); up++) {
-            if (look.at(column.x(), trunk.low() + up, column.z()) == Thing.LOG) {
+            if (look.at(column.x(), trunk.low() + up, column.z()).isTrunk()) {
                 return true;
             }
         }
@@ -170,12 +217,40 @@ final class TreeScan {
         Column best = !thick ? tallest : columns.stream().max(Comparator.<Column>comparingInt(column -> thickness(column, trunks)).thenComparing(central))
                 .orElseThrow();
         Pos at = new Pos(best.x(), trunks.get(best).low(), best.z());
-        List<Pos> stump = wood.stream().filter(pos -> pos.y() <= at.y() + STUMP_REACH && pos.y() >= at.y() - STUMP_REACH
-                && Math.abs(pos.x() - at.x()) <= STUMP_REACH && Math.abs(pos.z() - at.z()) <= STUMP_REACH)
+        List<Pos> stump = wood.stream().filter(pos -> isStump(look, at, thick, pos, wood))
             .sorted(Comparator.<Pos>comparingInt(pos -> Math.abs(pos.x() - at.x()) + Math.abs(pos.y() - at.y()) + Math.abs(pos.z() - at.z()))
                 .thenComparingInt(Pos::x).thenComparingInt(Pos::z).thenComparingInt(Pos::y))
             .limit(MAX_STUMP).toList();
         return new Foot(at, thick, stump);
+    }
+
+    /**
+     * Gehört dieses Holz zum Fuß des Baums? Daran kann auch eine Hauswand lehnen, die darf niemand mit dem Stumpf räumen.
+     * Im Zweifel nein, dann lässt der Förster die Stelle.
+     */
+    private static boolean isStump(Look look, Pos at, boolean thick, Pos pos, Set<Pos> wood) {
+        int width = thick ? 2 : 1;
+        int out = Math.max(outside(pos.x() - at.x(), width), outside(pos.z() - at.z(), width));
+        int[] roots = thick ? THICK_ROOTS : SLIM_ROOTS;
+        if (Math.abs(pos.y() - at.y()) > STUMP_REACH) {
+            return false;
+        }
+        return switch (look.at(pos.x(), pos.y(), pos.z())) {
+            case ROOT -> out <= STILTS;
+            case LOG -> out <= (thick ? THICK_TRUNK : SLIM_TRUNK);
+            default -> {
+                int low = pos.y();
+                while (wood.contains(new Pos(pos.x(), low - 1, pos.z()))) {
+                    low--;
+                }
+                yield out < roots.length && pos.y() - Math.max(low, at.y()) <= roots[out];
+            }
+        };
+    }
+
+    /** Abstand zu einem Streifen dieser Breite ab 0. */
+    private static int outside(int offset, int width) {
+        return Math.max(0, Math.max(-offset, offset - width + 1));
     }
 
     /** Stehen hier oder dicht daneben vier Stämme im Quadrat? Ganz unten können es Wurzeln sein, weiter oben Äste. */
@@ -197,7 +272,7 @@ final class TreeScan {
 
     private static boolean isSquare(Look look, Pos corner) {
         for (int i = 0; i < 4; i++) {
-            if (look.at(corner.x() + i % 2, corner.y(), corner.z() + i / 2) != Thing.LOG) {
+            if (!look.at(corner.x() + i % 2, corner.y(), corner.z() + i / 2).isTrunk()) {
                 return false;
             }
         }

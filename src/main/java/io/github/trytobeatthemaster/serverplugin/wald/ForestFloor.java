@@ -2,7 +2,6 @@ package io.github.trytobeatthemaster.serverplugin.wald;
 
 import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Pos;
 import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Thing;
-import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Timber;
 import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Tree;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Area;
 import java.util.ArrayList;
@@ -29,7 +28,6 @@ final class ForestFloor {
     /** Tiefere Löcher füllt er nicht. */
     private static final int DEEPEST = 4;
     private static final int SHIFT = 2;
-    private static final int MAX_LOOSE = 200;
     /** Weiter reicht keine Prüfung, so viel muss geladen sein. */
     private static final int LOADED = 10;
 
@@ -58,34 +56,37 @@ final class ForestFloor {
     }
 
     private final World world;
+    private final PlacedLogs placed;
 
-    ForestFloor(World world) {
+    ForestFloor(World world, PlacedLogs placed) {
         this.world = world;
+        this.placed = placed;
     }
 
-    /** Der Baum zu diesem Stammblock, null wenn er nicht gewachsen ist. */
+    /** Alles Holz an diesem Stammblock und, wenn es ein gewachsener Baum ist, sein Fuß. */
     Tree tree(Wood wood, Block log) {
-        return TreeScan.of(look(wood), new Pos(log.getX(), log.getY(), log.getZ()));
+        return TreeScan.of(look(world, wood, placed.in(world)), new Pos(log.getX(), log.getY(), log.getZ()));
     }
 
-    private TreeScan.Look look(Wood wood) {
+    /** Sieht nur Holz dieser Art, das niemand gesetzt hat. */
+    static TreeScan.Look look(World world, Wood wood, PlacedLogs.Memory placed) {
         return (x, y, z) -> {
             if (!world.isChunkLoaded(x >> 4, z >> 4)) {
                 return Thing.OTHER;
             }
             Material material = world.getType(x, y, z);
             if (Tag.LEAVES.isTagged(material)) {
-                return isGrown(x, y, z) ? Thing.LEAF : Thing.OTHER;
+                return isGrown(world, x, y, z) ? Thing.LEAF : Thing.OTHER;
             }
-            Wood here = Wood.ofLog(material.getKey().getKey());
-            if (here != null && (wood == null || here == wood)) {
-                return material == Material.MANGROVE_ROOTS ? Thing.ROOT : Thing.LOG;
+            String name = material.getKey().getKey();
+            if (Wood.ofLog(name) == wood && !placed.contains(new Pos(x, y, z))) {
+                return material == Material.MANGROVE_ROOTS ? Thing.ROOT : name.equals(wood.bark()) ? Thing.BARK : Thing.LOG;
             }
             return Area.isRock(material) ? Thing.GROUND : Thing.OTHER;
         };
     }
 
-    private boolean isGrown(int x, int y, int z) {
+    private static boolean isGrown(World world, int x, int y, int z) {
         return world.getBlockData(x, y, z) instanceof Leaves leaves && !leaves.isPersistent();
     }
 
@@ -104,14 +105,15 @@ final class ForestFloor {
         if (!isLoaded(stump)) {
             return Verdict.of(State.UNLOADED);
         }
+        PlacedLogs.Memory built = placed.in(world);
         Set<Pos> remains = new HashSet<>(stump.remains());
-        List<Pos> left = stump.remains().stream().filter(pos -> Wood.ofLog(name(pos)) == stump.wood()).toList();
+        List<Pos> left = stump.remains().stream().filter(pos -> Wood.ofLog(name(pos)) == stump.wood() && !built.contains(pos)).toList();
         Integer around = level(stump);
         int level = around == null ? stump.at().y() : around;
-        if (isStanding(stump, left, level)) {
+        if (isStanding(stump, left, level, built)) {
             return Verdict.of(State.STANDING);
         }
-        if (isBuiltUp(stump, remains, level)) {
+        if (isDug(stump) || isBuiltUp(stump, remains, level, built)) {
             return Verdict.of(State.BUILT);
         }
         if (hasSapling(stump, level)) {
@@ -145,23 +147,23 @@ final class ForestFloor {
     }
 
     /** Hängt noch Laub am Holz, ragt der Stamm auf oder schwebt der Rest darüber? */
-    private boolean isStanding(Stump stump, List<Pos> left, int level) {
+    private boolean isStanding(Stump stump, List<Pos> left, int level, PlacedLogs.Memory built) {
         Set<Pos> seen = new HashSet<>();
         for (Pos pos : left) {
             if (seen.contains(pos)) {
                 continue;
             }
-            Timber timber = TreeScan.timber(look(stump.wood()), pos, MAX_LOOSE);
-            seen.addAll(timber.wood());
-            if (timber.isAlive() || timber.wood().stream().anyMatch(log -> log.y() >= level + STUMP_HEIGHT)) {
+            Set<Pos> dead = TreeScan.dead(look(world, stump.wood(), built), pos, new HashSet<>());
+            if (dead == null || dead.stream().anyMatch(log -> log.y() >= level + STUMP_HEIGHT)) {
                 return true;
             }
+            seen.addAll(dead);
         }
         int width = stump.square() ? 2 : 1;
         for (int i = 0; i < width * width; i++) {
             for (int up = 0; up <= HEADROOM; up++) {
                 Pos above = new Pos(stump.at().x() + i % width, level + up, stump.at().z() + i / width);
-                if (!left.contains(above) && Wood.ofLog(name(above)) != null) {
+                if (!left.contains(above) && Wood.ofLog(name(above)) != null && !built.contains(above)) {
                     return true;
                 }
             }
@@ -169,8 +171,13 @@ final class ForestFloor {
         return false;
     }
 
-    private boolean isBuiltUp(Stump stump, Set<Pos> remains, int level) {
-        Set<Pos> trees = new HashSet<>();
+    /** Fehlt der Boden, aus dem der Stamm kam, hat dort seitdem jemand gegraben, etwa für einen Keller. */
+    private boolean isDug(Stump stump) {
+        return !Area.isRock(world.getType(stump.at().x(), stump.at().y() - 1, stump.at().z()));
+    }
+
+    private boolean isBuiltUp(Stump stump, Set<Pos> remains, int level, PlacedLogs.Memory built) {
+        Set<Pos> alive = new HashSet<>();
         for (int x = stump.at().x() - BUILT_REACH; x <= stump.at().x() + BUILT_REACH; x++) {
             for (int z = stump.at().z() - BUILT_REACH; z <= stump.at().z() + BUILT_REACH; z++) {
                 for (int y = level - 2; y <= level + BUILT_HEIGHT; y++) {
@@ -178,15 +185,20 @@ final class ForestFloor {
                     if (Surroundings.isBuilt(world, x, y, z)) {
                         return true;
                     }
-                    if (y < level || remains.contains(pos) || trees.contains(pos) || !Tag.LOGS.isTagged(world.getType(x, y, z))) {
+                    if (y < level || !Tag.LOGS.isTagged(world.getType(x, y, z))) {
                         continue;
                     }
-                    // Stämme ohne Laub hat jemand hingestellt, etwa als Wand oder Zaun
-                    Timber timber = TreeScan.timber(look(null), pos, MAX_LOOSE);
-                    if (!timber.isAlive() && timber.wood().stream().noneMatch(remains::contains)) {
+                    if (built.contains(pos)) {
                         return true;
                     }
-                    trees.addAll(timber.wood());
+                    if (remains.contains(pos) || alive.contains(pos)) {
+                        continue;
+                    }
+                    // Stämme ohne Laub hat jemand hingestellt, etwa als Wand oder Zaun, auch wenn sie den Stumpf berühren
+                    Wood wood = Wood.ofLog(name(pos));
+                    if (wood == null || TreeScan.dead(look(world, wood, built), pos, alive) != null) {
+                        return true;
+                    }
                 }
             }
         }
@@ -312,7 +324,7 @@ final class ForestFloor {
 
     /** Nimmt ein Stück des Stumpfs weg. Es fällt nichts heraus. */
     void clear(Pos pos) {
-        if (Tag.LOGS.isTagged(world.getType(pos.x(), pos.y(), pos.z())) || world.getType(pos.x(), pos.y(), pos.z()) == Material.MANGROVE_ROOTS) {
+        if (Wood.ofLog(name(pos)) != null && !placed.in(world).contains(pos)) {
             world.getBlockAt(pos.x(), pos.y(), pos.z()).setType(Material.AIR);
         }
     }

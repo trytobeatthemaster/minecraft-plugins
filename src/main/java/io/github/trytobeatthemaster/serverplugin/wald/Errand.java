@@ -122,7 +122,8 @@ abstract class Errand {
 
         private enum Phase { CHEST, WAY, CLEAR, PLANT, CARE }
 
-        final Stump stump;
+        /** Ändert sich, wenn dort noch jemand schlägt, während er unterwegs ist. */
+        Stump stump;
         /** Was er an der Stelle vorgefunden hat. */
         Verdict verdict;
         /** Hat Setzlinge aus der Kiste genommen. */

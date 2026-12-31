@@ -123,8 +123,9 @@ Hälfte der Setzlinge wird wie gewohnt.
 
 - **Vier gleiche Setzlinge im Quadrat** ergeben immer einen großen Baum, bei jeder Holzart. Die größten sind über 40 Blöcke hoch
 - Aus einem einzelnen Setzling wird nur ganz selten ein Riese oder eine Fichte mit Lichtern im Geäst
-- Bäume ersetzen nur Luft, Pflanzen und Schnee und halten drei Blöcke Abstand zu allem Gebauten. Dazu zählen auch Fackeln
-  und Wege. Ist es zu eng, wächst eine kleinere Form oder der gewohnte Baum
+- Bäume ersetzen nur Luft, Pflanzen und Schnee und halten drei Blöcke Abstand zu allem Gebauten. Dazu zählen auch Fackeln,
+  Wege und Häuser nur aus Stämmen. Ist es zu eng, wächst eine kleinere Form oder der gewohnte Baum
+- In den weihnachtlichen Landschaften gelten Deko und bunter Boden hier als gebaut. Dort bleibt es meist beim gewohnten Baum
 
 ### Förster
 
@@ -137,6 +138,8 @@ Baumstamm hängen. Ein Dorfbewohner ohne Beruf im Umkreis von 32 Blöcken fängt
   Gegend ist, holt er später nach
 - **Neben Gebautem pflanzt er nie.** Dazu zählen auch eine Fackel, ein Weg, ein Acker oder eine Wand aus Stämmen im Umkreis
   von 6 Blöcken. Wer rodet, um zu bauen, stellt einfach eine Fackel an den Stumpf. Das sagt er auch selbst: Rechtsklick auf ihn
+- Stämme, die ein Spieler gesetzt hat, merkt sich das Plugin und lässt sie immer stehen, auch direkt am Stumpf. Wo jemand den
+  Boden unter dem Stamm ausgehoben hat, etwa für einen Keller, pflanzt er auch nicht
 - Aus einer Kiste neben dem Schild nimmt er gelegentlich Setzlinge, hat aber immer eigene dabei. Er fällt nichts und gibt
   nichts her
 - Ist das Schild oder der Stamm weg, ist er wieder ein Bewohner ohne Beruf
@@ -147,7 +150,10 @@ Wald. `"stelle": [x, z]` im Eintrag legt den Platz fest, sonst liegt er an dem W
 kein Bewohner ohne Beruf, kommt einer von auswärts. Eine abgebaute Stelle kommt nicht wieder.
 
 Abschalten: `wald.foerster: false` in der `config.yml`. Wer Stellen einrichten darf, regelt die Berechtigung `wald.foerster`,
-normalerweise alle. Stellen und Stümpfe stehen in `wald/foerster.json`.
+normalerweise alle. Stellen und Stümpfe stehen in `wald/foerster.json` und gelten nur für diese Welt. Nach einem Umzug auf eine
+andere Karte legt das Plugin die alte Datei als `foerster-<Welt>.json` daneben und fängt neu an.
+
+In den weihnachtlichen Landschaften pflanzt der Förster nicht nach: Ihre Deko kann er nicht von Gebautem unterscheiden.
 
 ## Kreaturen und Ereignisse
 

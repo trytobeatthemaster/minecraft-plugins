@@ -71,11 +71,16 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class Foresters implements Listener {
 
+    private static final String TITLE = "Förster";
     private static final int REVIEW_EVERY = 4;
     private static final int FOREST_EVERY = 20;
     private static final long SAVE_TICKS = 20 * 20;
     private static final int MAX_STUMPS = 4000;
     private static final int REMEMBERED_TREES = 24;
+    /** So lange nach dem letzten Schlag ist ein Baum noch bekannt. */
+    private static final int REMEMBER_TREE = 20 * 60 * 5;
+    /** Dass Holz kein Baum ist, etwa eine Hauswand, gilt nur kurz. */
+    private static final int REMEMBER_WALL = 20 * 30;
     private static final long FORGET = 40 * Pace.DAY;
     /** So oft prüft er eine Stelle wieder, an der der Baum noch steht. */
     private static final long LOOK_AGAIN = Pace.DAY / 4;
@@ -114,6 +119,9 @@ public final class Foresters implements Listener {
                            int planted) {
     }
 
+    private record Known(Tree tree, long until) {
+    }
+
     private final JavaPlugin plugin;
     private final Director director;
     private final Bubbles bubbles;
@@ -135,8 +143,8 @@ public final class Foresters implements Listener {
     private final Map<UUID, Long> refused = new HashMap<>();
     private final Map<UUID, Long> offered = new HashMap<>();
     private final Map<UUID, Integer> talks = new HashMap<>();
-    /** Zuletzt gefundene Bäume, damit nicht jeder Schlag neu sucht. */
-    private final Deque<Tree> trees = new ArrayDeque<>();
+    /** Zuletzt gefundene Bäume und Wände, damit nicht jeder Schlag neu sucht. */
+    private final Deque<Known> known = new ArrayDeque<>();
     private final Object writing = new Object();
     private long steps;
     private boolean active;
@@ -144,18 +152,22 @@ public final class Foresters implements Listener {
     private long saveAt;
 
     /** @param busy macht gerade bei einem Ereignis mit und bleibt in Ruhe */
-    public Foresters(JavaPlugin plugin, Director director, Bubbles bubbles, Predicate<Entity> busy) {
+    public Foresters(JavaPlugin plugin, PlacedLogs placed, Director director, Bubbles bubbles, Predicate<Entity> busy) {
         this.plugin = plugin;
         this.director = director;
         this.bubbles = bubbles;
         this.busy = busy;
         world = Bukkit.getWorlds().getFirst();
-        floor = new ForestFloor(world);
+        floor = new ForestFloor(world, placed);
         file = plugin.getDataFolder().toPath().resolve("wald").resolve("foerster.json");
         postKey = new NamespacedKey(plugin, "foerster");
         beforeKey = new NamespacedKey(plugin, "foerster_vorher");
         namedKey = new NamespacedKey(plugin, "foerster_name");
         if (!plugin.getConfig().getBoolean("wald.foerster")) {
+            // Ohne Stellen wird jeder, der noch Förster ist, wieder ein gewöhnlicher Bewohner
+            plugin.getServer().getPluginManager().registerEvent(EntitiesLoadEvent.class, this, EventPriority.NORMAL,
+                (listener, event) -> onLoad((EntitiesLoadEvent) event), plugin);
+            checkAll();
             return;
         }
         if (!load()) {
@@ -164,7 +176,7 @@ public final class Foresters implements Listener {
         active = true;
         loadForests();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        Bukkit.getWorlds().forEach(loaded -> loaded.getEntitiesByClass(Villager.class).forEach(this::check));
+        checkAll();
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 40, Errand.INTERVAL);
     }
 
@@ -173,7 +185,7 @@ public final class Foresters implements Listener {
         errands.clear();
         if (dirty) {
             dirty = false;
-            write(ForesterFile.write(posts.values(), stumps, closed));
+            write(text());
         }
     }
 
@@ -229,7 +241,10 @@ public final class Foresters implements Listener {
         return true;
     }
 
-    /** Merkt sich einen Baum, den kein Spieler gefällt hat, zum Beispiel ein Holzfäller einer Siedlung. */
+    /**
+     * Merkt sich einen Baum, den kein Spieler gefällt hat, zum Beispiel ein Holzfäller einer Siedlung. x, y und z sind der
+     * unterste Block des Stamms, direkt darunter ist Boden.
+     */
     public void felled(int x, int y, int z, Wood wood, boolean square) {
         remember(new Foot(new Pos(x, y, z), square, List.of()), wood);
     }
@@ -262,27 +277,33 @@ public final class Foresters implements Listener {
             return;
         }
         Pos pos = new Pos(block.getX(), block.getY(), block.getZ());
-        Tree tree = trees.stream().filter(known -> known.wood().contains(pos)).findFirst().orElse(null);
-        if (tree == null) {
-            tree = floor.tree(wood, block);
-            if (tree == null) {
-                return;
-            }
-            trees.addFirst(tree);
-            if (trees.size() > REMEMBERED_TREES) {
-                trees.removeLast();
-            }
+        Tree tree = tree(pos, wood, block);
+        if (tree.isGrown()) {
+            remember(tree.nearest(pos), wood);
         }
-        remember(tree.nearest(pos), wood);
+    }
+
+    private Tree tree(Pos pos, Wood wood, Block block) {
+        long now = world.getGameTime();
+        known.removeIf(entry -> entry.until() < now);
+        Known found = known.stream().filter(entry -> entry.tree().wood().contains(pos)).findFirst().orElse(null);
+        if (found != null && !found.tree().isGrown()) {
+            return found.tree();
+        }
+        known.remove(found);
+        Tree tree = found == null ? floor.tree(wood, block) : found.tree();
+        known.addFirst(new Known(tree, now + (tree.isGrown() ? REMEMBER_TREE : REMEMBER_WALL)));
+        if (known.size() > REMEMBERED_TREES) {
+            known.removeLast();
+        }
+        return tree;
     }
 
     private void remember(Foot foot, Wood wood) {
         long now = world.getGameTime();
-        for (int i = 0; i < stumps.size(); i++) {
-            Stump known = stumps.get(i);
-            if (known.wood() == wood && known.isSame(foot.at())) {
-                stumps.set(i, known.at(now));
-                markDirty();
+        for (Stump stump : stumps) {
+            if (stump.wood() == wood && stump.isSame(foot.at())) {
+                replace(stump, stump.at(now));
                 return;
             }
         }
@@ -299,10 +320,16 @@ public final class Foresters implements Listener {
 
     private void replace(Stump old, Stump now) {
         int index = stumps.indexOf(old);
-        if (index >= 0) {
-            stumps.set(index, now);
-            markDirty();
+        if (index < 0) {
+            return;
         }
+        stumps.set(index, now);
+        for (Errand errand : errands.values()) {
+            if (errand instanceof Errand.Plant plant && plant.stump.equals(old)) {
+                plant.stump = now;
+            }
+        }
+        markDirty();
     }
 
     private void forget(Stump stump) {
@@ -425,7 +452,7 @@ public final class Foresters implements Listener {
         villager.setProfession(Villager.Profession.NITWIT);
         if (villager.customName() == null) {
             data.set(namedKey, PersistentDataType.BOOLEAN, true);
-            villager.customName(Component.text("Förster"));
+            villager.customName(Component.text(TITLE));
         }
         post.forester = villager.getUniqueId();
         post.served = true;
@@ -440,13 +467,22 @@ public final class Foresters implements Listener {
         NamespacedKey key = before == null ? null : NamespacedKey.fromString(before);
         Villager.Profession profession = key == null ? null : Registry.VILLAGER_PROFESSION.get(key);
         villager.setProfession(profession == null ? Villager.Profession.NONE : profession);
-        if (data.has(namedKey)) {
+        // Hat ihn inzwischen jemand mit einem Namensschild getauft, behält er den Namen
+        if (data.has(namedKey) && villager.customName() != null && plain(villager.customName()).equals(TITLE)) {
             villager.customName(null);
         }
         villager.getEquipment().setItemInMainHand(null);
         data.remove(postKey);
         data.remove(beforeKey);
         data.remove(namedKey);
+    }
+
+    private static String plain(Component text) {
+        return PlainTextComponentSerializer.plainText().serialize(text);
+    }
+
+    private void checkAll() {
+        Bukkit.getWorlds().forEach(loaded -> loaded.getEntitiesByClass(Villager.class).forEach(this::check));
     }
 
     /** Passt ein geladener Dorfbewohner noch zu seiner Stelle? In der Kreativwelt sind es nur Kopien. */
@@ -536,8 +572,7 @@ public final class Foresters implements Listener {
     }
 
     private void say(Villager villager, String text, Collection<Player> audience) {
-        String name = PlainTextComponentSerializer.plainText()
-            .serialize(villager.customName() == null ? Component.text("Förster") : villager.customName());
+        String name = villager.customName() == null ? TITLE : plain(villager.customName());
         bubbles.speak(villager, Layer.EVERYDAY, name, text, audience);
     }
 
@@ -649,6 +684,12 @@ public final class Foresters implements Listener {
             return;
         }
         Villager villager = forester(post);
+        if (villager != null && !post.id.equals(villager.getPersistentDataContainer().get(postKey, PersistentDataType.STRING))) {
+            // Solange die Förster abgeschaltet waren, ist er wieder ein gewöhnlicher Bewohner geworden
+            post.leave(now);
+            markDirty();
+            return;
+        }
         boolean ready = villager != null && villager.isTicking() && !villager.isSleeping() && !busy.test(villager) && isWork(villager)
             && !director.claimed(this, villager);
         if (villager != null) {
@@ -680,7 +721,7 @@ public final class Foresters implements Listener {
     private boolean setOut(Post post, Villager villager, long now) {
         Location from = villager.getLocation();
         List<Stump> near = stumps.stream().filter(stump -> isDue(stump, now) && stump.tries() < MAX_TRIES && now >= stump.retry()
-                && stump.distance(post.x, post.z) <= Post.REACH && !isTaken(stump))
+                && stump.distance(post.x, post.z) <= Post.REACH && !isTaken(stump) && floor.isLoaded(stump))
             .sorted(Comparator.comparingDouble(stump -> stump.distance(from.getX(), from.getZ()))).limit(LOOKS).toList();
         for (Stump stump : near) {
             Verdict verdict = look(stump, villager, now);
@@ -814,8 +855,12 @@ public final class Foresters implements Listener {
 
     private void save() {
         dirty = false;
-        String text = ForesterFile.write(posts.values(), stumps, closed);
+        String text = text();
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> write(text));
+    }
+
+    private String text() {
+        return ForesterFile.write(world.getUID(), posts.values(), stumps, closed);
     }
 
     private void write(String text) {
@@ -838,6 +883,13 @@ public final class Foresters implements Listener {
         }
         try {
             ForesterFile.Content content = ForesterFile.read(Files.readString(file));
+            if (!content.world().equals(world.getUID())) {
+                // Nach einem Umzug auf eine andere Karte gälten die alten Orte und Zeiten sonst einfach weiter
+                Path aside = file.resolveSibling("foerster-" + content.world() + ".json");
+                Files.move(file, aside, StandardCopyOption.REPLACE_EXISTING);
+                plugin.getLogger().info("Die Försterstellen gehören zu einer anderen Welt und liegen jetzt in " + aside.getFileName());
+                return true;
+            }
             content.posts().forEach(post -> posts.put(post.id, post));
             stumps.addAll(content.stumps());
             closed.addAll(content.closed());
