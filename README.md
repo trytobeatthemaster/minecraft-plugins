@@ -332,6 +332,19 @@ Sprechblase und Dorfbewohner-Laut. Steht dort eine Adresse, fragt Minecraft jede
 Häufigkeit und Abschalten stehen in der `config.yml` unter `rauchen`. Die Sprüche stehen in
 `src/main/resources/rauchen/sprueche.csv`, die Stimmen mit Anleitung in `ressourcenpaket/`.
 
+## Räume, über die niemand spricht
+
+In wenigen größeren Häusern gibt es ein Hinterzimmer oder einen Keller, den die Bewohner nicht erwähnen. Was sie dort an manchen
+Abenden treiben, findet man am besten selbst heraus. Zu holen gibt es dort nichts.
+
+| Befehl (Admins) | Wirkung |
+|---|---|
+| `/pokern wo` | Bekannte Räume in der Nähe |
+| `/pokern start` | Die Bewohner gleich zusammenrufen, nicht erst am Abend |
+| `/pokern ende` | Alle Runden beenden |
+
+Häufigkeit und Abschalten stehen in der `config.yml` unter `pokern`, die Sprüche in `src/main/resources/pokern/sprueche.csv`.
+
 ## Survival, Kreativ und Punkte
 
 | Befehl | Zweck |
