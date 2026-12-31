@@ -163,6 +163,7 @@ final class Worksites implements Listener {
                 Spot spot = site.spot();
                 // In gekauften Bauten sind die Kisten leer, sonst könnte man Schätze und Quest-Gegenstände kaufen
                 site.shape().furnish(new Area(spot.world()), spot.x(), spot.floor(), spot.z(), permit == null);
+                module.built(spot.center());
                 for (Player player : spot.world().getPlayers()) {
                     if (player.getLocation().distance(spot.center()) < AUDIENCE) {
                         player.sendMessage(Component.text(site.shape().title() + " ist fertig!", NamedTextColor.GREEN));

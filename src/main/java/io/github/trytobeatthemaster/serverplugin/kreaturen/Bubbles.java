@@ -53,7 +53,7 @@ public final class Bubbles {
     }
 
     /** Wichtige Ansage für alle in der Nähe, auch wenn sie gerade erst etwas gehört haben. */
-    void announce(Entity speaker, Layer layer, String name, String text) {
+    public void announce(Entity speaker, Layer layer, String name, String text) {
         Collection<Player> listeners = listeners(speaker);
         if (!listeners.isEmpty()) {
             show(speaker, layer, name, text, listeners);
@@ -64,10 +64,15 @@ public final class Bubbles {
         announce(speaker, layer, name, pick(line));
     }
 
-    /** Wer in der Nähe gerade offen für etwas Beiläufiges ist. */
+    /** Wer in der Nähe gerade offen für etwas Beiläufiges ist. Eine ganze Unterhaltung behält dieselben Zuhörer. */
     public List<Player> audience(Entity speaker) {
         int now = Stage.now();
         return listeners(speaker).stream().filter(player -> ambient.ready(player.getUniqueId(), now)).toList();
+    }
+
+    /** So lange braucht man zum Lesen, so lange ist eine Blase zu sehen. */
+    public static int readingTicks(String text) {
+        return Math.clamp(20 + text.length() * 2, VISIBLE_TICKS, 200);
     }
 
     /** Eigener Text, nur für diese Zuhörer. */
@@ -101,7 +106,8 @@ public final class Bubbles {
         if (name != null) {
             content = layer.title(name).appendNewline().append(content);
         }
-        TextDisplay bubble = overhead(speaker, content, 0.45f, VISIBLE_TICKS);
+        int ticks = readingTicks(text);
+        TextDisplay bubble = overhead(speaker, content, 0.45f, ticks);
         bubble.setVisibleByDefault(false);
         int now = Stage.now();
         for (Player player : players) {
@@ -112,7 +118,7 @@ public final class Bubbles {
         if (before != null) {
             before.remove();
         }
-        Bukkit.getScheduler().runTaskLater(stage.plugin, () -> shown.remove(speaker.getUniqueId(), bubble), VISIBLE_TICKS);
+        Bukkit.getScheduler().runTaskLater(stage.plugin, () -> shown.remove(speaker.getUniqueId(), bubble), ticks);
     }
 
     /** Ausrufezeichen, für alle sichtbar. */

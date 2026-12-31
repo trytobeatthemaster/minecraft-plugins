@@ -41,8 +41,8 @@ public final class CreatureModule {
         bubbles = new Bubbles(stage);
         creatures = new Creatures(stage, director);
         creatures.removeHelpers();
-        // Der Förster nutzt Regie und Sprechblasen auch, wenn die Kreaturen aus sind
-        Bukkit.getScheduler().runTaskTimer(plugin, director::tick, Director.INTERVAL, Director.INTERVAL);
+        // Die Bewohner nutzen Regie und Sprechblasen auch, wenn die Kreaturen aus sind
+        Bukkit.getScheduler().runTaskTimer(plugin, director::tick, 1, 1);
         Bukkit.getScheduler().runTaskTimer(plugin, bubbles::prune, 20, 20);
         PluginCommand command = plugin.getCommand("kreatur");
         if (!settings.active()) {

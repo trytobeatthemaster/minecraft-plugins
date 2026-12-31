@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
+import com.destroystokyo.paper.entity.Pathfinder;
 import com.destroystokyo.paper.entity.ai.GoalKey;
 import java.util.HashMap;
 import java.util.List;
@@ -20,8 +21,8 @@ import org.bukkit.entity.Villager;
 
 /**
  * Regie: schickt Figuren an einen Platz und lässt sie dort stehen, danach machen sie weiter wie immer.
- * Dorfbewohner werden von ihrem eigenen Gehirn gesteuert, deshalb wird der Weg laufend erneuert. Alles hier wirkt nur
- * vorübergehend und wird nicht mit der Figur gespeichert.
+ * Dorfbewohner werden von ihrem eigenen Gehirn gesteuert, deshalb wird der Weg erneuert, sobald es ihn ersetzt hat.
+ * Alles hier wirkt nur vorübergehend und wird nicht mit der Figur gespeichert.
  *
  * <p>Je Figur gilt eine Anweisung, und nur wer sie gegeben hat, nimmt sie zurück. Anweisungen aus diesem Paket gehen
  * vor, andere bekommen eine Figur nur, wenn sie frei ist.
@@ -30,6 +31,9 @@ public final class Director {
 
     static final int INTERVAL = 5;
     private static final int FOREVER = Integer.MAX_VALUE;
+    /** Eine Wegsuche kostet bis zu 1 ms, öfter bringt nichts */
+    private static final int RENEW_TICKS = 10;
+    private static final double SAME_GOAL_SQUARED = 4;
     private static final Object CREATURES = new Object();
 
     /**
@@ -54,6 +58,7 @@ public final class Director {
         final int until;
         final Runnable arrived;
         boolean reached;
+        int renewAt;
 
         Task(Object owner, Mob mob, Duty duty, int until, Runnable arrived) {
             this.owner = owner;
@@ -154,6 +159,7 @@ public final class Director {
         Bukkit.getMobGoals().removeGoal(mob, key);
     }
 
+    /** Jeden Tick, sonst gewinnt beim Schauen das Gehirn. */
     void tick() {
         int now = Stage.now();
         for (Task task : List.copyOf(tasks.values())) {
@@ -188,7 +194,10 @@ public final class Director {
         }
         if (place != null && flatDistance(place, mob.getLocation()) > task.duty.near()) {
             still(mob, stillKey, false);
-            mob.getPathfinder().moveTo(place, task.duty.speed());
+            if (Stage.now() >= task.renewAt && !heading(mob, place)) {
+                task.renewAt = Stage.now() + RENEW_TICKS;
+                mob.getPathfinder().moveTo(place, task.duty.speed());
+            }
             return;
         }
         // Nicht nur den Weg abbrechen: Das Gehirn eines Dorfbewohners würde sofort einen neuen suchen
@@ -201,6 +210,13 @@ public final class Director {
             task.reached = true;
             task.arrived.run();
         }
+    }
+
+    /** Ist schon dorthin unterwegs. */
+    private static boolean heading(Mob mob, Location place) {
+        Pathfinder.PathResult path = mob.getPathfinder().getCurrentPath();
+        Location end = path == null ? null : path.getFinalPoint();
+        return end != null && end.distanceSquared(place) < SAME_GOAL_SQUARED;
     }
 
     private static boolean elsewhere(Location spot, Mob mob) {
