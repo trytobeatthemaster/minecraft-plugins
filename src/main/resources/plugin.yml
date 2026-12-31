@@ -108,11 +108,19 @@ commands:
     usage: /<command> [status|fest|raub|weiter|ende|weg|<Mob>] [Anzahl] [x y z] [Welt]
     aliases: [kreaturen]
     permission: kreaturen.admin
+  haus:
+    description: Häuser per Algorithmus bauen, ausbauen, schmücken und wieder zurücknehmen
+    usage: /<command> [liste|bau|sofort|ausbau|schmuck|weg|pruefen]
+    aliases: [haeuser]
+    permission: haus.bauen
   rauchen:
     description: Stimmen der Raucher umschalten, für Admins auch Zigaretten holen und Pausen auslösen
     usage: /<command> [ton|schachtel|pause|allein|mit|ende]
 
 permissions:
+  haus.bauen:
+    description: Darf mit /haus Häuser bauen, umbauen und zurücknehmen
+    default: op
   rauchen.admin:
     description: Darf Zigaretten holen und Raucherpausen auslösen und beenden
     default: op

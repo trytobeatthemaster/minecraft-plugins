@@ -115,6 +115,23 @@ Abstand, Biome und Häufigkeit stehen in `plugins/ServerPlugin/config.yml` unter
 Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` und eine Zeile in `Designs.java`.
 `DesignsTest` prüft sie dann automatisch mit.
 
+## Häuser
+
+Häuser entstehen per Algorithmus und passen sich dem Gelände an: Hang, Ufer, Moor, Ecke oder Lücke in der Zeile.
+
+| Befehl (Admins) | Wirkung |
+| --- | --- |
+| `/haus bau <Stil> [Zweck] [Wohlstand] [Stufe] [Breite] [Seed]` | Villager bauen das Haus vor dir auf, die Tür zeigt zu dir |
+| `/haus sofort <Stil> …` | Dasselbe ohne Villager. Ohne Stil wird der laufende Bau sofort fertig |
+| `/haus ausbau [sofort]` | Nächste Ausbaustufe des Hauses, vor dem du stehst |
+| `/haus schmuck an` oder `aus` | Weihnachtsschmuck, ebenfalls mit `sofort` |
+| `/haus weg [trotzdem]` | Haus weg, die Landschaft sieht aus wie vorher. Liegt noch etwas in Truhen, geht es nur mit `trotzdem`, dann liegen die Sachen vor dem Haus auf der Straße |
+| `/haus liste`, `/haus pruefen` | Stile, Zwecke und gebaute Häuser, Blöcke aller Baupläne prüfen |
+
+Ausbauen und Schmücken lassen stehen, was ihr im Haus eingerichtet, ausgetauscht oder darunter gegraben habt. Steht etwas genau
+dort, wo umgebaut wird, sagt der Befehl die Stelle und ändert nichts. Beim Wegnehmen verschwindet dagegen alles, was ihr in
+und an das Haus gebaut habt.
+
 ## Wald
 
 Aus gewöhnlichen Setzlingen wachsen in Survival und Kreativ auch eigene Bäume, mit und ohne Knochenmehl: krumme und

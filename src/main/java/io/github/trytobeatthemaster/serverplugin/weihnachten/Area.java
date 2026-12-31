@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntFunction;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -169,17 +170,21 @@ public final class Area {
 
     /** Zapfen und Lichter der eigenen Bäume aus dem Paket wald: Knöpfe und Leuchtbeeren, die an einem Ast oder im Laub hängen. */
     public static boolean isTreeOrnament(RegionAccessor region, int x, int y, int z) {
-        Material material = region.getType(x, y, z);
-        if (!hangsInTrees(material.getKey().getKey()) || region.getBlockData(x, y, z) instanceof FaceAttachable button
-            && button.getAttachedFace() != FaceAttachable.AttachedFace.CEILING) {
+        return hangsInTrees(region.getType(x, y, z).getKey().getKey()) && isTreeOrnament(height -> region.getBlockData(x, height, z), y);
+    }
+
+    /** Dasselbe für eine Spalte aus einer Aufnahme, null heißt außerhalb. */
+    public static boolean isTreeOrnament(IntFunction<BlockData> column, int y) {
+        BlockData data = column.apply(y);
+        if (data == null || !hangsInTrees(data.getMaterial().getKey().getKey())
+            || data instanceof FaceAttachable button && button.getAttachedFace() != FaceAttachable.AttachedFace.CEILING) {
             return false;
         }
-        int above = y + 1;
-        while (isVine(region.getType(x, above, z))) {
-            above++;
+        BlockData holder = column.apply(++y);
+        while (holder != null && isVine(holder.getMaterial())) {
+            holder = column.apply(++y);
         }
-        Material holder = region.getType(x, above, z);
-        return Tag.LEAVES.isTagged(holder) || Tag.LOGS.isTagged(holder);
+        return holder != null && (Tag.LEAVES.isTagged(holder.getMaterial()) || Tag.LOGS.isTagged(holder.getMaterial()));
     }
 
     private static boolean isVine(Material material) {

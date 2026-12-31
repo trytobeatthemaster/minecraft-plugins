@@ -22,11 +22,20 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Zufallsreihenfolge in `Landscape` und `Decor` nicht ändern, sonst werden schon erzeugte Gebiete nicht mehr erkannt
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
+- Häuser per Algorithmus: Paket `hausbau/`, bis auf `HouseModule`, `HouseCommand`, `Worksite` und `Terrain` ohne Bukkit. Neuer Stil:
+  Eintrag in `Style` (Bauweise in `Habit`, Baustoffe in `Look`), neue Möbel als Text in `Program`. Zufall nur über `Dice` mit
+  Schlüssel, sonst passen Ausbaustufen nicht mehr zusammen. Danach der Dauerlauf
+  `gradle test --tests '*HouseTest' -Dhaeuser=1000`, der gewöhnliche Bau prüft nur einen Teil. Bilder zeichnet
+  `hausbau/bild/Bildtafel`. Häuser an einer Straße nur über `Street.plan`, damit Nachbarn sich unterscheiden
+- Umbau eines Hauses: Nur `Extension.removed`, `placed` und die Spalten aus `Extension.plan()` anfassen, alles andere gehört den
+  Bewohnern. Was Fremdes ist, entscheidet `Worksite.isForeign`. Ob eine Arbeit auf der Platte ist, zeigt nur die Notiz im Chunk
+  (`Worksite.mark`), erst danach Sicherung und alte Zustände in `Lot` wegwerfen
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
   `Sketch`, beides ohne Bukkit. Laub höchstens 6 Schritte vom Stamm, sonst zerfällt es (`TreePlanTest`). In der
   Weltgenerierung nur über `Planting` setzen, stückweise je Chunk. Wo Bäume wachsen dürfen, sagt `Surroundings`
-- Von Spielern gesetzte Stämme merkt sich `wald/PlacedLogs` beim Chunk. Stämme, die ohne Ereignis gesetzt werden, etwa von
-  Siedlungen, erkennt nur `TreeScan` an fehlendem Laub und der Form. Neuen Schmuck an Bäumen auch in `Area.hangsInTrees` eintragen
+- Von Spielern gesetzte Stämme merkt sich `wald/PlacedLogs` beim Chunk. Wer Stämme ohne Ereignis setzt, trägt sie mit `remember`
+  ein und beim Abreißen mit `forget` aus, wie `hausbau/Worksite`. Sonst erkennt sie nur `TreeScan` an fehlendem Laub
+  und der Form. Neuen Schmuck an Bäumen auch in `Area.hangsInTrees` eintragen
 - Förster: `wald/Foresters` ist die Schnittstelle, auch für Siedlungen und die Karte (`establish`, `employ`, `felled`,
   `dismiss`). Ob an einem Stumpf gepflanzt werden darf, entscheidet nur `ForestFloor.judge`. Der Bewohner bleibt technisch ein
   Nitwit mit der Kennung `foerster`. Gehen über den `Director` mit eigenem Besitzer (`assign(owner, ...)`)
