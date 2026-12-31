@@ -1,630 +1,774 @@
 {
   "rauchen.a_abnahme": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_abnahme"
     ]
   },
   "rauchen.a_betten": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_betten"
     ]
   },
   "rauchen.a_brand": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_brand"
     ]
   },
+  "rauchen.a_erlaubnis": {
+    "subtitle": "Dorfbewohner meldet",
+    "sounds": [
+      "serverplugin:rauchen/a_erlaubnis"
+    ]
+  },
   "rauchen.a_genehmigung": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_genehmigung"
     ]
   },
   "rauchen.a_hebel": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_hebel"
     ]
   },
   "rauchen.a_hoehle": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_hoehle"
     ]
   },
   "rauchen.a_husten": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_husten"
     ]
   },
+  "rauchen.a_loch": {
+    "subtitle": "Dorfbewohner meldet",
+    "sounds": [
+      "serverplugin:rauchen/a_loch"
+    ]
+  },
   "rauchen.a_nacht": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_nacht"
     ]
   },
   "rauchen.a_regen": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_regen"
     ]
   },
   "rauchen.a_schlaf": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_schlaf"
     ]
   },
   "rauchen.a_schlitten": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_schlitten"
     ]
   },
   "rauchen.a_schwein": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_schwein"
     ]
   },
+  "rauchen.a_tnt": {
+    "subtitle": "Dorfbewohner meldet",
+    "sounds": [
+      "serverplugin:rauchen/a_tnt"
+    ]
+  },
   "rauchen.a_umzug": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_umzug"
     ]
   },
   "rauchen.a_weiter": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_weiter"
     ]
   },
   "rauchen.a_zombie": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/a_zombie"
     ]
   },
   "rauchen.abriss1": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/abriss1"
     ]
   },
   "rauchen.abriss2": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/abriss2"
     ]
   },
   "rauchen.abriss3": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/abriss3"
     ]
   },
   "rauchen.becher1": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/becher1"
     ]
   },
   "rauchen.becher2": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/becher2"
     ]
   },
   "rauchen.becher3": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/becher3"
     ]
   },
   "rauchen.beisst1": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/beisst1"
     ]
   },
   "rauchen.beisst2": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/beisst2"
     ]
   },
   "rauchen.beisst3": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/beisst3"
     ]
   },
   "rauchen.beisst4": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/beisst4"
     ]
   },
+  "rauchen.boot1": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/boot1"
+    ]
+  },
+  "rauchen.boot2": {
+    "subtitle": "Dorfbewohner brummt",
+    "sounds": [
+      "serverplugin:rauchen/boot2"
+    ]
+  },
+  "rauchen.boot3": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/boot3"
+    ]
+  },
   "rauchen.buch1": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/buch1"
     ]
   },
   "rauchen.buch2": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/buch2"
     ]
   },
   "rauchen.buch3": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/buch3"
     ]
   },
   "rauchen.buch4": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/buch4"
     ]
   },
   "rauchen.dach1": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/dach1"
     ]
   },
   "rauchen.dach2": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/dach2"
     ]
   },
   "rauchen.dach3": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/dach3"
     ]
   },
   "rauchen.dach4": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/dach4"
     ]
   },
   "rauchen.dieb1": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/dieb1"
     ]
   },
   "rauchen.dieb2": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/dieb2"
     ]
   },
   "rauchen.dieb3": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/dieb3"
     ]
   },
   "rauchen.dieb4": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/dieb4"
     ]
   },
   "rauchen.erzaehl1": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/erzaehl1"
     ]
   },
   "rauchen.erzaehl2": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/erzaehl2"
     ]
   },
   "rauchen.erzaehl3": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/erzaehl3"
     ]
   },
   "rauchen.feuer1": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/feuer1"
     ]
   },
   "rauchen.feuer2": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/feuer2"
     ]
   },
   "rauchen.feuer3": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/feuer3"
     ]
   },
   "rauchen.g_amboss": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_amboss"
     ]
   },
   "rauchen.g_blasebalg": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_blasebalg"
     ]
   },
   "rauchen.g_dazu": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_dazu"
     ]
   },
   "rauchen.g_dienstag": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_dienstag"
     ]
   },
   "rauchen.g_golem": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_golem"
     ]
   },
+  "rauchen.g_hacke": {
+    "subtitle": "Dorfbewohner brummt",
+    "sounds": [
+      "serverplugin:rauchen/g_hacke"
+    ]
+  },
   "rauchen.g_keller": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_keller"
     ]
   },
+  "rauchen.g_kiste": {
+    "subtitle": "Dorfbewohner brummt",
+    "sounds": [
+      "serverplugin:rauchen/g_kiste"
+    ]
+  },
   "rauchen.g_kurz": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_kurz"
     ]
   },
   "rauchen.g_lava": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_lava"
     ]
   },
   "rauchen.g_mass": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_mass"
     ]
   },
   "rauchen.g_meinung": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_meinung"
     ]
   },
   "rauchen.g_nacht": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_nacht"
     ]
   },
   "rauchen.g_regen": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_regen"
     ]
   },
   "rauchen.g_schief": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_schief"
     ]
   },
   "rauchen.g_schritt": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_schritt"
     ]
   },
   "rauchen.g_selber": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_selber"
     ]
   },
+  "rauchen.g_smaragd": {
+    "subtitle": "Dorfbewohner brummt",
+    "sounds": [
+      "serverplugin:rauchen/g_smaragd"
+    ]
+  },
   "rauchen.g_tuer": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/g_tuer"
     ]
   },
   "rauchen.h_boden": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_boden"
     ]
   },
+  "rauchen.h_drache": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/h_drache"
+    ]
+  },
+  "rauchen.h_eile": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/h_eile"
+    ]
+  },
   "rauchen.h_eis": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_eis"
     ]
   },
   "rauchen.h_hoch": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_hoch"
     ]
   },
   "rauchen.h_husten": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_husten"
     ]
   },
   "rauchen.h_karpfen": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_karpfen"
     ]
   },
   "rauchen.h_moin": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_moin"
     ]
   },
   "rauchen.h_nacht": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_nacht"
     ]
   },
   "rauchen.h_nix": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_nix"
     ]
   },
   "rauchen.h_regen": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_regen"
     ]
   },
   "rauchen.h_sattel": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_sattel"
     ]
   },
   "rauchen.h_schneeball": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_schneeball"
     ]
   },
+  "rauchen.h_stehn": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/h_stehn"
+    ]
+  },
   "rauchen.h_stiefel": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_stiefel"
     ]
   },
   "rauchen.h_treu": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_treu"
     ]
   },
   "rauchen.h_trubel": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/h_trubel"
     ]
   },
   "rauchen.hammer1": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/hammer1"
     ]
   },
   "rauchen.hammer2": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/hammer2"
     ]
   },
   "rauchen.hammer3": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/hammer3"
     ]
   },
+  "rauchen.leiter1": {
+    "subtitle": "Dorfbewohner brummt",
+    "sounds": [
+      "serverplugin:rauchen/leiter1"
+    ]
+  },
+  "rauchen.leiter2": {
+    "subtitle": "Dorfbewohnerin erzählt",
+    "sounds": [
+      "serverplugin:rauchen/leiter2"
+    ]
+  },
+  "rauchen.leiter3": {
+    "subtitle": "Dorfbewohner brummt",
+    "sounds": [
+      "serverplugin:rauchen/leiter3"
+    ]
+  },
   "rauchen.r_akte": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_akte"
     ]
   },
   "rauchen.r_alphabet": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_alphabet"
     ]
   },
   "rauchen.r_ausblick": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_ausblick"
     ]
   },
   "rauchen.r_bett": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_bett"
     ]
   },
   "rauchen.r_deckel": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_deckel"
     ]
   },
   "rauchen.r_feld": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_feld"
     ]
   },
   "rauchen.r_fenster": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_fenster"
     ]
   },
   "rauchen.r_hose": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_hose"
     ]
   },
   "rauchen.r_lama": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_lama"
     ]
   },
   "rauchen.r_licht": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_licht"
     ]
   },
   "rauchen.r_nacht": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_nacht"
     ]
   },
   "rauchen.r_nebenan": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_nebenan"
     ]
   },
+  "rauchen.r_preis": {
+    "subtitle": "Dorfbewohnerin erzählt",
+    "sounds": [
+      "serverplugin:rauchen/r_preis"
+    ]
+  },
   "rauchen.r_regen": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_regen"
     ]
   },
+  "rauchen.r_tuer": {
+    "subtitle": "Dorfbewohnerin erzählt",
+    "sounds": [
+      "serverplugin:rauchen/r_tuer"
+    ]
+  },
+  "rauchen.r_weg": {
+    "subtitle": "Dorfbewohnerin erzählt",
+    "sounds": [
+      "serverplugin:rauchen/r_weg"
+    ]
+  },
   "rauchen.r_wunsch": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/r_wunsch"
     ]
   },
   "rauchen.schein1": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/schein1"
     ]
   },
   "rauchen.schein2": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/schein2"
     ]
   },
   "rauchen.schein3": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/schein3"
     ]
   },
   "rauchen.schein4": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/schein4"
     ]
   },
   "rauchen.schnee1": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/schnee1"
     ]
   },
   "rauchen.schnee2": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/schnee2"
     ]
   },
   "rauchen.sirene1": {
-    "subtitle": "Rosel erzählt",
+    "subtitle": "Dorfbewohnerin erzählt",
     "sounds": [
       "serverplugin:rauchen/sirene1"
     ]
   },
   "rauchen.sirene2": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/sirene2"
     ]
   },
   "rauchen.steg1": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/steg1"
     ]
   },
   "rauchen.steg2": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/steg2"
     ]
   },
   "rauchen.steg3": {
-    "subtitle": "Hinnerk murmelt",
+    "subtitle": "Dorfbewohner murmelt",
     "sounds": [
       "serverplugin:rauchen/steg3"
     ]
   },
+  "rauchen.verbot1": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/verbot1"
+    ]
+  },
+  "rauchen.verbot2": {
+    "subtitle": "Dorfbewohner meldet",
+    "sounds": [
+      "serverplugin:rauchen/verbot2"
+    ]
+  },
+  "rauchen.verbot3": {
+    "subtitle": "Dorfbewohner murmelt",
+    "sounds": [
+      "serverplugin:rauchen/verbot3"
+    ]
+  },
+  "rauchen.verbot4": {
+    "subtitle": "Dorfbewohner meldet",
+    "sounds": [
+      "serverplugin:rauchen/verbot4"
+    ]
+  },
+  "rauchen.verdacht1": {
+    "subtitle": "Dorfbewohner meldet",
+    "sounds": [
+      "serverplugin:rauchen/verdacht1"
+    ]
+  },
+  "rauchen.verdacht2": {
+    "subtitle": "Dorfbewohnerin erzählt",
+    "sounds": [
+      "serverplugin:rauchen/verdacht2"
+    ]
+  },
   "rauchen.zaun1": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/zaun1"
     ]
   },
   "rauchen.zaun2": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/zaun2"
     ]
   },
   "rauchen.zaun3": {
-    "subtitle": "Albrecht meldet",
+    "subtitle": "Dorfbewohner meldet",
     "sounds": [
       "serverplugin:rauchen/zaun3"
     ]
   },
   "rauchen.zaun4": {
-    "subtitle": "Gerold brummt",
+    "subtitle": "Dorfbewohner brummt",
     "sounds": [
       "serverplugin:rauchen/zaun4"
     ]

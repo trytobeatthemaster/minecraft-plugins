@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt die Klänge und die sounds.json des Ressourcenpakets, siehe ANLEITUNG.md.
+"""Erzeugt die Klänge und die sounds.json des Ressourcenpakets und die stimmen.csv des Plugins, siehe ANLEITUNG.md.
 
     python3 stimmen.py                  alles: künstliche Stimmen, eigene Aufnahmen gehen vor
     python3 stimmen.py g_keller zaun2   nur diese Kennungen
@@ -18,6 +18,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 SPRUECHE = HIER.parent / "src/main/resources/rauchen/sprueche.csv"
 AUSSPRACHE = HIER / "aussprache.csv"
+ZEITEN = SPRUECHE.with_name("stimmen.csv")
 EIGENE = HIER / "eigene"
 ASSETS = HIER / "paket/assets/serverplugin"
 KLAENGE = ASSETS / "sounds/rauchen"
@@ -28,14 +29,15 @@ LAUTHEIT = -18.0
 
 # hoehe: unter 1 wird die Stimme samt Klangfarbe tiefer. tempo: über 1 spricht langsamer. rau: 0 bis 1.
 # kehle: Größe des Rachens fürs Husten.
+# Gerold, Rosel, Hinnerk, Albrecht. name ist der Untertitel im Spiel.
 FIGUREN = {
-    "1": dict(name="Gerold brummt", modell="de_DE-thorsten-medium", hoehe=0.86, tempo=1.12, rau=0.45, kehle=0.92,
+    "1": dict(name="Dorfbewohner brummt", modell="de_DE-thorsten-medium", hoehe=0.86, tempo=1.12, rau=0.45, kehle=0.92,
               klang="equalizer=f=170:t=q:w=1:g=3,equalizer=f=2800:t=q:w=1:g=2"),
-    "2": dict(name="Rosel erzählt", modell="de_DE-kerstin-medium", hoehe=0.96, tempo=1.06, rau=0.3, kehle=1.12,
+    "2": dict(name="Dorfbewohnerin erzählt", modell="de_DE-kerstin-medium", hoehe=0.96, tempo=1.06, rau=0.3, kehle=1.12,
               klang="equalizer=f=250:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1:g=1"),
-    "3": dict(name="Hinnerk murmelt", modell="de_DE-thorsten_emotional-medium", sprecher=5, hoehe=0.91, tempo=0.78,
+    "3": dict(name="Dorfbewohner murmelt", modell="de_DE-thorsten_emotional-medium", sprecher=5, hoehe=0.91, tempo=0.78,
               rau=0.2, kehle=0.88, klang="equalizer=f=140:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1:g=3"),
-    "4": dict(name="Albrecht meldet", modell="de_DE-thorsten-medium", hoehe=1.1, tempo=1.13, rau=0.12, kehle=1.0,
+    "4": dict(name="Dorfbewohner meldet", modell="de_DE-thorsten-medium", hoehe=1.1, tempo=1.13, rau=0.12, kehle=1.0,
               klang="highpass=f=130,equalizer=f=1100:t=q:w=1:g=3"),
 }
 
@@ -47,8 +49,7 @@ def zeilen(pfad, felder):
 
 
 def sprueche():
-    alle = list(zeilen(SPRUECHE, 5))[1:]
-    return {kennung: figur for kennung, figur, *_ in alle}
+    return {kennung: (figur, text) for kennung, figur, _, _, text in list(zeilen(SPRUECHE, 5))[1:]}
 
 
 def lautschrift(text, woerter):
@@ -195,12 +196,40 @@ class Sprecher:
             datei.writeframes((np.clip(ton, -1, 1) * 32000).astype("<i2").tobytes())
 
 
+def abschnitte(pfad):
+    """Wann in der Aufnahme gesprochen wird, als Paare von Ticks. Danach nickt die Figur im Spiel."""
+    bericht = ffmpeg("-i", pfad, "-af", "silencedetect=noise=-36dB:d=0.16", "-f", "null", "-")
+    stunde, minute, sekunde = re.search(r"Duration: (\d+):(\d+):([\d.]+)", bericht).groups()
+    grenzen = [0.0]
+    for art, zeit in re.findall(r"silence_(start|end): (-?[\d.]+)", bericht):
+        if art == "end" and float(zeit) < 0.1:
+            grenzen = []
+        grenzen.append(float(zeit))
+    if len(grenzen) % 2:
+        grenzen.append(int(stunde) * 3600 + int(minute) * 60 + float(sekunde))
+    ticks = [round(zeit * 20) for zeit in grenzen]
+    return [(a, b) for a, b in zip(ticks[::2], ticks[1::2]) if b > a]
+
+
+def zeiten(figuren):
+    """stimmen.csv für das Plugin. Das Husten ist der Abschnitt, der im Text an derselben Stelle steht."""
+    ausgabe = ["# Aus stimmen.py, nicht von Hand ändern. Wann in der Aufnahme geredet und gehustet wird, in Ticks",
+               "Kennung;Redet;Hustet"]
+    for kennung, (_, text) in figuren.items():
+        teile, husten = abschnitte(KLAENGE / f"{kennung}.ogg"), ""
+        if "*hust*" in text:
+            stelle = 0 if text.startswith("*hust*") else (text.index("*hust*") + 3) / len(text) * teile[-1][1]
+            husten = "%d-%d" % min(teile, key=lambda teil: max(teil[0] - stelle, stelle - teil[1], 0))
+        ausgabe.append(f"{kennung};{' '.join('%d-%d' % teil for teil in teile)};{husten}")
+    ZEITEN.write_text("\n".join(ausgabe) + "\n", encoding="utf-8")
+
+
 def verzeichnis(figuren):
     """sounds.json, sortiert. Der Untertitel ist fester Text, der volle Spruch steht in der Sprechblase."""
     eintraege = {f"rauchen.{kennung}": {
         "subtitle": FIGUREN[figur]["name"],
         "sounds": [f"serverplugin:rauchen/{kennung}"],
-    } for kennung, figur in sorted(figuren.items())}
+    } for kennung, (figur, _) in sorted(figuren.items())}
     (ASSETS / "sounds.json").write_text(json.dumps(eintraege, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -229,7 +258,7 @@ def main():
     sprecher = None
     with tempfile.TemporaryDirectory() as ordner:
         for kennung in args.kennungen or figuren:
-            figur = FIGUREN[figuren[kennung]]
+            figur = FIGUREN[figuren[kennung][0]]
             if aufnahme := eigene_aufnahme(kennung):
                 fertig(aufnahme, kennung, "anull")
                 print(f"{kennung}: eigene Aufnahme")
@@ -240,6 +269,7 @@ def main():
                 fertig(roh, kennung, figur["klang"])
                 print(f"{kennung}: künstliche Stimme", flush=True)
     verzeichnis(figuren)
+    zeiten(figuren)
 
 
 if __name__ == "__main__":

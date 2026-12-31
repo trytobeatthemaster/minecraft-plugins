@@ -22,7 +22,7 @@ class RhythmTest {
     @Test
     void leavesLongPauses() {
         for (int seed = 0; seed < 50; seed++) {
-            Rhythm rhythm = new Rhythm(20, new Random(seed));
+            Rhythm rhythm = new Rhythm(20, new Random(seed), "");
             int first = nextAfter(rhythm, 0, 0);
             assertTrue(first >= 2 * MINUTE && first <= 8 * MINUTE + 100, "erste nach " + first);
             rhythm.rest(0, 0, first);
@@ -32,8 +32,27 @@ class RhythmTest {
     }
 
     @Test
+    void survivesARestart() {
+        Rhythm before = new Rhythm(20, new Random(1), "");
+        before.due(-500, 0, 0);
+        before.rest(0, 0, 0);
+        Rhythm after = new Rhythm(20, new Random(2), before.save());
+        assertEquals(before.save(), after.save());
+        assertTrue(nextAfter(after, 0, 1) >= 15 * MINUTE);
+    }
+
+    @Test
+    void nobodyWatchedSoTheNextOneComesSooner() {
+        Rhythm rhythm = new Rhythm(20, new Random(1), "");
+        rhythm.rest(0, 0, 0);
+        rhythm.unnoticed(0, 0, 0);
+        int next = nextAfter(rhythm, 0, 1);
+        assertTrue(next >= 4 * MINUTE && next <= 6 * MINUTE + 100, "nach " + next);
+    }
+
+    @Test
     void villagesAreIndependent() {
-        Rhythm rhythm = new Rhythm(20, new Random(1));
+        Rhythm rhythm = new Rhythm(20, new Random(1), "");
         int due = nextAfter(rhythm, 0, 0);
         rhythm.rest(500, 0, due);
         assertTrue(rhythm.due(0, 0, due));

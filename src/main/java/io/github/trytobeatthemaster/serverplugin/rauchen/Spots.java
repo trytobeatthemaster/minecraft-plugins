@@ -17,7 +17,6 @@ final class Spots {
 
     private static final int RADIUS = 4;
     private static final int PATH_TRIES = 3;
-    private static final double PAIR_DISTANCE = 1.5;
     private static final float PAIR_ANGLE = 28;
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
@@ -55,8 +54,8 @@ final class Spots {
         float front = first.getYaw();
         for (float side : new float[] {60, -60, 90, -90, 20, -20, 130, -130, 180}) {
             double angle = Math.toRadians(front + side);
-            Location spot = exact(first, first.getX() - Math.sin(angle) * PAIR_DISTANCE,
-                first.getZ() + Math.cos(angle) * PAIR_DISTANCE);
+            Location spot = exact(first, first.getX() - Math.sin(angle) * SmokeBreak.PAIR_DISTANCE,
+                first.getZ() + Math.cos(angle) * SmokeBreak.PAIR_DISTANCE);
             if (spot != null && reachable(second, spot)) {
                 // Beide drehen sich zur selben offenen Seite, so sieht man die Gesichter
                 float open = side > 0 ? -PAIR_ANGLE : PAIR_ANGLE;

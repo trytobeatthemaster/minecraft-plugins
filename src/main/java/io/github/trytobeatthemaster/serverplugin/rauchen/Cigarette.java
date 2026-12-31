@@ -18,20 +18,30 @@ import org.joml.Vector3f;
 final class Cigarette {
 
     /** Wo sie ist: Ansatzpunkt relativ zum Hals und Richtung, in die sie zeigt. */
-    enum Pose {
+    record Pose(Vector3f base, Quaternionf turn) {
+
         /** Im Mundwinkel, neben der Nase der Dorfbewohner, leicht nach außen und unten */
-        MOUTH(0.1f, 0.075f, 0.225f, 12, 8),
+        static final Pose MOUTH = of(0.1f, 0.075f, 0.225f, 12, 8);
         /** Vor den verschränkten Armen, Glut nach oben */
-        HAND(0.13f, -0.3f, 0.36f, 10, -50),
+        static final Pose HAND = of(0.13f, -0.3f, 0.36f, 10, -50);
         /** Liegt vor den Füßen */
-        GROUND(0.12f, -1.38f, 0.42f, 70, 0);
+        static final Pose GROUND = of(0.12f, -1.38f, 0.42f, 70, 0);
+        /** Von hier streckt sich die Hand aus, höchstens so weit */
+        private static final Vector3f SHOULDER = new Vector3f(0.1f, -0.25f, 0.1f);
+        private static final float REACH = 1.3f;
 
-        final Vector3f base;
-        final Quaternionf turn;
+        private static Pose of(float left, float up, float forward, float outward, float down) {
+            return new Pose(new Vector3f(left, up, forward),
+                new Quaternionf().rotateY((float) Math.toRadians(outward)).rotateX((float) Math.toRadians(down)));
+        }
 
-        Pose(float left, float up, float forward, float outward, float down) {
-            base = new Vector3f(left, up, forward);
-            turn = new Quaternionf().rotateY((float) Math.toRadians(outward)).rotateX((float) Math.toRadians(down));
+        /** Nach vorn gehalten, sodass die Glut target berührt. target relativ zum Hals, length ist die ganze Zigarette. */
+        static Pose reaching(Vector3f target, float length) {
+            Vector3f way = new Vector3f(target).sub(SHOULDER);
+            float reach = Math.min(way.length(), REACH);
+            way.normalize();
+            return new Pose(new Vector3f(way).mul(reach - length).add(SHOULDER),
+                new Quaternionf().rotationTo(new Vector3f(0, 0, 1), way));
         }
 
         /** Punkt auf der Zigarette, along ab dem Filter gemessen. */
@@ -49,12 +59,13 @@ final class Cigarette {
     private final BlockDisplay filter;
     private final BlockDisplay paper;
     private final BlockDisplay ember;
-    private Pose pose = Pose.MOUTH;
+    private Pose pose;
     /** Wie viel noch übrig ist, 1 ist frisch */
     private float rest;
     private float glow = -1;
 
-    Cigarette(World world, Head head, NamespacedKey marker, float rest) {
+    Cigarette(World world, Head head, NamespacedKey marker, Pose pose, float rest) {
+        this.pose = pose;
         this.rest = rest;
         filter = part(world, head, marker, Material.ORANGE_TERRACOTTA);
         paper = part(world, head, marker, Material.WHITE_CONCRETE);
@@ -62,8 +73,8 @@ final class Cigarette {
         shape(0);
     }
 
-    private static BlockDisplay part(World world, Head head, NamespacedKey marker, Material material) {
-        return world.spawn(place(world, head, Pose.MOUTH), BlockDisplay.class, display -> {
+    private BlockDisplay part(World world, Head head, NamespacedKey marker, Material material) {
+        return world.spawn(place(world, head), BlockDisplay.class, display -> {
             display.setPersistent(false);
             display.getPersistentDataContainer().set(marker, PersistentDataType.BOOLEAN, true);
             display.setBlock(material.createBlockData());
@@ -72,7 +83,7 @@ final class Cigarette {
         });
     }
 
-    private static Location place(World world, Head head, Pose pose) {
+    private Location place(World world, Head head) {
         // Nur im Mund nickt sie mit
         return head.neck().toLocation(world, head.yaw(), pose == Pose.MOUTH ? head.pitch() : 0);
     }
@@ -82,12 +93,12 @@ final class Cigarette {
     }
 
     void follow(World world, Head head) {
-        Location place = place(world, head, pose);
+        Location place = place(world, head);
         parts().forEach(part -> part.teleport(place));
     }
 
     void move(Pose to) {
-        if (pose != to) {
+        if (!pose.equals(to)) {
             pose = to;
             shape(MOVE_TICKS);
         }
@@ -134,9 +145,17 @@ final class Cigarette {
 
     /** Wo die Glut in der Welt ist. */
     Vector tip(Head head) {
-        Vector3f end = pose.along(length() + EMBER);
-        Head frame = pose == Pose.MOUTH ? head : new Head(head.neck(), head.yaw(), 0);
+        return tip(pose == Pose.MOUTH ? head : new Head(head.neck(), head.yaw(), 0), pose);
+    }
+
+    private Vector tip(Head frame, Pose at) {
+        Vector3f end = at.along(length() + EMBER);
         return frame.point(end.x, end.y, end.z);
+    }
+
+    /** Hält die Glut an die Zigarette im Mund des anderen. from und to sind beide Köpfe, wenn sie sich ansehen. */
+    void offer(Head from, Cigarette other, Head to) {
+        move(Pose.reaching(from.local(other.tip(to, Pose.MOUTH)), length() + EMBER));
     }
 
     void remove() {

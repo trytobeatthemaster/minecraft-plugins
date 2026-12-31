@@ -92,6 +92,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         smoking = new SmokeModule(this, creatures, this::isPlaying);
+        christmas.setOnBuilt(smoking::built);
         games.addAll(creatures.games());
         new AbortCommand(this, games);
         new StatusCommand(this);

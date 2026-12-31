@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -20,6 +22,8 @@ import org.bukkit.entity.Player;
 final class VillagerVoice implements Voice {
 
     private static final int RANGE = 16;
+    /** So weit sieht man Sprechblasen */
+    private static final int BUBBLE_RANGE = 12;
 
     private record Speech(UUID speaker, Location spot, Saying saying, int until) {
     }
@@ -36,6 +40,9 @@ final class VillagerVoice implements Voice {
     public boolean say(LivingEntity speaker, Saying saying) {
         int now = Bukkit.getCurrentTick();
         Location spot = speaker.getLocation();
+        if (spot.getNearbyPlayers(BUBBLE_RANGE).isEmpty()) {
+            return false;
+        }
         speeches.removeIf(speech -> now >= speech.until);
         // Doppelte Reichweite, sonst hörte jemand in der Mitte zwei auf einmal
         if (speeches.stream().anyMatch(speech -> speech.spot.getWorld() == spot.getWorld()
@@ -43,17 +50,34 @@ final class VillagerVoice implements Voice {
             return false;
         }
         speeches.add(new Speech(speaker.getUniqueId(), spot, saying, now + saying.ticks()));
-        bubbles.announce(speaker, Layer.EVERYDAY, null, saying.text());
-        float pitch = ThreadLocalRandom.current().nextFloat(0.85f, 1.05f);
-        Sound substitute = saying.coughs() ? Sound.ENTITY_PANDA_PRE_SNEEZE : Sound.ENTITY_VILLAGER_AMBIENT;
+        // Hat ihn ein Spieler benannt, steht der Name dabei
+        Component name = speaker.customName();
+        bubbles.announce(speaker, Layer.EVERYDAY,
+            name == null ? null : PlainTextComponentSerializer.plainText().serialize(name), saying.text());
         for (Player player : near(spot)) {
             if (packs.contains(player.getUniqueId())) {
                 player.playSound(speaker, saying.sound(), SoundCategory.VOICE, 1, 1);
-            } else {
-                player.playSound(speaker, substitute, SoundCategory.VOICE, 0.7f, pitch);
             }
         }
+        // Beginnt er mit Husten, kommt das gleich aus cough
+        if (!saying.coughs() || saying.speech().cough().from() > 0) {
+            substitute(speaker, Sound.ENTITY_VILLAGER_AMBIENT);
+        }
         return true;
+    }
+
+    @Override
+    public void cough(LivingEntity speaker) {
+        substitute(speaker, Sound.ENTITY_PANDA_PRE_SNEEZE);
+    }
+
+    private void substitute(LivingEntity speaker, Sound sound) {
+        float pitch = ThreadLocalRandom.current().nextFloat(0.85f, 1.05f);
+        for (Player player : near(speaker.getLocation())) {
+            if (!packs.contains(player.getUniqueId())) {
+                player.playSound(speaker, sound, SoundCategory.VOICE, 0.7f, pitch);
+            }
+        }
     }
 
     @Override

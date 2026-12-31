@@ -41,6 +41,8 @@ final class PlayerSmoking implements Listener {
     private static final int FRIEND_RANGE = 4;
     private static final int COUGH = 30;
     private static final int DIZZY = 7 * 20;
+    /** Ein Klick auf den Boden kommt doppelt an, beim Halten kommt alle 4 Ticks einer. Alles davon ist ein Griff */
+    private static final int SAME_GRIP = 8;
 
     /** Was nach einem Zug noch aus dem Mund kommt. */
     private record Breath(Player player, World world, int from, boolean rings, boolean cough) {
@@ -52,6 +54,8 @@ final class PlayerSmoking implements Listener {
     private final Predicate<Player> playing;
     private final Map<UUID, Habit> habits = new HashMap<>();
     private final Map<UUID, Cigarette> drawing = new HashMap<>();
+    /** Letzter Klick seit dem Griff in die Schachtel */
+    private final Map<UUID, Integer> grips = new HashMap<>();
     private final List<Breath> breaths = new ArrayList<>();
 
     PlayerSmoking(Plugin plugin, SmokeModule module, Cigarettes cigarettes, Predicate<Player> playing) {
@@ -82,6 +86,9 @@ final class PlayerSmoking implements Listener {
             return;
         }
         event.setCancelled(true);
+        if (sameGrip(player)) {
+            return;
+        }
         if (playing.test(player)) {
             hint(player, "Während des Spiels wird nicht geraucht.");
         } else if (packed > 0) {
@@ -91,7 +98,14 @@ final class PlayerSmoking implements Listener {
         }
     }
 
+    private boolean sameGrip(Player player) {
+        int now = Bukkit.getCurrentTick();
+        // Wer weiter hält, verlängert den Griff
+        return grips.computeIfPresent(player.getUniqueId(), (id, last) -> now - last > SAME_GRIP ? null : now) != null;
+    }
+
     private void open(Player player, EquipmentSlot hand, int packed) {
+        grips.put(player.getUniqueId(), Bukkit.getCurrentTick());
         // Erst die Schachtel, sonst landet die Zigarette in ihrem Platz
         player.getInventory().setItem(hand, packed > 1 ? cigarettes.pack(packed - 1) : ItemStack.empty());
         give(player, cigarettes.cigarette());
@@ -227,7 +241,10 @@ final class PlayerSmoking implements Listener {
         } else if (effect == Habit.Effect.COUGH) {
             hint(player, "Hust! Vielleicht mal eine Pause von der Pause?");
         }
-        module.smelled(player);
+        // Einmal je Zigarette, beim zweiten Zug
+        if (left == Cigarettes.DRAWS - 2) {
+            module.smelled(player);
+        }
     }
 
     /** Jeden Tick: Glut beim Ziehen, danach Rauch. */
@@ -244,7 +261,7 @@ final class PlayerSmoking implements Listener {
             }
             Head head = Head.of(player);
             if (shown == null) {
-                shown = new Cigarette(player.getWorld(), head, module.helperKey(),
+                shown = new Cigarette(player.getWorld(), head, module.helperKey(), Cigarette.Pose.MOUTH,
                     (float) cigarettes.draws(player.getActiveItem()) / Cigarettes.DRAWS);
                 drawing.put(player.getUniqueId(), shown);
                 Smoke.inhale(player.getWorld(), head);
@@ -290,6 +307,7 @@ final class PlayerSmoking implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         habits.remove(id);
+        grips.remove(id);
         breaths.removeIf(breath -> breath.player.getUniqueId().equals(id));
         Cigarette shown = drawing.remove(id);
         if (shown != null) {

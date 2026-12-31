@@ -6,25 +6,33 @@ package io.github.trytobeatthemaster.serverplugin.rauchen;
  * @param id       feste Kennung, davon hängt der Klang ab
  * @param figure   wer ihn sagt, 1 bis 4
  * @param answerTo Kennung des Spruchs davor, leer bei einer Eröffnung
+ * @param speech   wann in der Aufnahme geredet wird
  */
-public record Saying(String id, int figure, Occasion occasion, String answerTo, String text) {
+public record Saying(String id, int figure, Occasion occasion, String answerTo, String text, Speech speech) {
 
     public static final int FIGURES = 4;
     public static final int MAX_LENGTH = 90;
-    private static final int MAX_TICKS = 124;
+    /** Danach wirkt der Satz noch kurz nach. Der nächste kommt etwa anderthalb Sekunden nach dem letzten Wort */
+    private static final int ECHO = 18;
+    private static final int MIN_TICKS = 36;
+    private static final int MAX_TICKS = 134;
+
+    Saying(String id, int figure, Occasion occasion, String answerTo, String text) {
+        this(id, figure, occasion, answerTo, text, Speech.guess(text));
+    }
 
     /** Name des Klangs im Ressourcenpaket. */
     public String sound() {
         return "serverplugin:rauchen." + id;
     }
 
-    /** Beginnt mit einem Husten, das in der Aufnahme schon steckt. */
+    /** Enthält ein Husten, das in der Aufnahme schon steckt. */
     public boolean coughs() {
-        return text.startsWith("*hust*");
+        return speech.cough() != null;
     }
 
-    /** So lange hat die Figur das Wort. Reicht für jede Stimme im Paket, das prüft VoicePackTest. */
+    /** So lange hat die Figur das Wort. */
     public int ticks() {
-        return Math.min(Math.round(40 + text.length() * 1.2f), MAX_TICKS);
+        return Math.clamp(speech.end() + ECHO, MIN_TICKS, MAX_TICKS);
     }
 }

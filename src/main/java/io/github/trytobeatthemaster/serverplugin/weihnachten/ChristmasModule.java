@@ -9,10 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.stream.Stream;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -37,6 +39,7 @@ public final class ChristmasModule {
     private volatile List<Building> buildings = List.of();
     private Function<Player, String> wayToMarket = player -> null;
     private Predicate<Player> quiet = player -> false;
+    private Consumer<Location> onBuilt = middle -> { };
 
     /** skins: Textur zu einem Weihnachtsskin, null wenn es sie nicht gibt. */
     public ChristmasModule(JavaPlugin plugin, Function<String, ProfileProperty> skins) {
@@ -94,6 +97,15 @@ public final class ChristmasModule {
 
     boolean isQuiet(Player player) {
         return quiet.test(player);
+    }
+
+    /** Bekommt die Mitte jedes Baus, mit dem ein Bautrupp fertig ist. */
+    public void setOnBuilt(Consumer<Location> onBuilt) {
+        this.onBuilt = onBuilt;
+    }
+
+    void built(Location middle) {
+        onBuilt.accept(middle);
     }
 
     /** Für Welten, die erst nach dem Start dazukommen. */

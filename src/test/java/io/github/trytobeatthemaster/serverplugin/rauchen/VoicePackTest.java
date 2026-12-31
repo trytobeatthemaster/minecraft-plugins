@@ -31,6 +31,7 @@ class VoicePackTest {
     private static final Path ZIP = Path.of("ressourcenpaket/Raucherpause.zip");
     private static final String ASSETS = "assets/serverplugin/";
     private static final long MAX_BYTES = 5_000_000;
+    private static final double LONGEST = 6;
 
     private final Map<String, Saying> sayings = Sayings.load().all().stream()
         .collect(Collectors.toMap(Saying::id, Function.identity()));
@@ -101,8 +102,25 @@ class VoicePackTest {
             assertTrue(text.startsWith("OggS") && head > 0 && head < 64, saying.id() + " ist kein ogg vorbis");
             assertEquals(1, file[head + 11], saying.id() + " ist nicht mono");
             double seconds = (double) data.getLong(text.lastIndexOf("OggS") + 6) / data.getInt(head + 12);
-            assertTrue(seconds > 0.3 && seconds * 20 <= saying.ticks(), saying.id() + " dauert " + seconds + " s, Zeit ist für "
-                + saying.ticks() / 20.0 + " s. Bitte kürzer aufnehmen, sonst redet der nächste hinein");
+            assertTrue(seconds > 0.2 && seconds <= LONGEST, saying.id() + " dauert " + seconds + " s, höchstens " + LONGEST + " s");
+            assertTrue(seconds * 20 <= saying.ticks(), saying.id() + ": Der nächste redet hinein");
+        }
+    }
+
+    /** Danach bewegt sich der Kopf. stimmen.py schreibt die Zeiten zusammen mit den Klängen. */
+    @Test
+    void headMovesOnlyWhileThereIsSound() {
+        for (Saying saying : sayings.values()) {
+            byte[] file = files.get(path(saying.id()));
+            ByteBuffer data = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
+            String text = new String(file, StandardCharsets.ISO_8859_1);
+            double ticks = 20.0 * data.getLong(text.lastIndexOf("OggS") + 6) / data.getInt(text.indexOf("\u0001vorbis") + 12);
+            Speech speech = saying.speech();
+            assertTrue(speech.end() <= ticks + 1 && speech.end() > ticks - 8, saying.id() + " endet bei " + speech.end() + " statt "
+                + ticks + ". Klänge geändert? Dann stimmen.py --eigene ausführen");
+            assertEquals(saying.text().contains(Speech.HUST), saying.coughs(), saying.id());
+            assertEquals(0, speech.nod(speech.end()), saying.id());
+            assertTrue(saying.coughs() || speech.nod(4) > 2 || speech.talks().getFirst().to() <= 4, saying.id());
         }
     }
 

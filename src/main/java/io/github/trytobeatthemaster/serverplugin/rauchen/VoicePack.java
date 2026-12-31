@@ -42,6 +42,8 @@ final class VoicePack implements Listener {
 
     private static final int JOIN_DELAY = 40;
     private static final int RETRY = 5 * 60 * 20;
+    /** Danach könnte unter der Adresse schon etwas anderes liegen */
+    private static final int GOOD_FOR = 10 * 60 * 20;
     private static final String SILENT = "Die Stimmen sind gerade nicht zu laden. Geraucht wird trotzdem, nur ohne Ton.";
 
     private enum State { UNKNOWN, CHECKING, GOOD, BAD }
@@ -61,7 +63,8 @@ final class VoicePack implements Listener {
     /** Haben selbst danach gefragt und wollen wissen, wie es ausgeht */
     private final Set<UUID> curious = new HashSet<>();
     private State state = State.UNKNOWN;
-    private int retryAt;
+    /** Bis dahin gilt das Ergebnis der letzten Prüfung */
+    private int validUntil;
 
     VoicePack(JavaPlugin plugin, Voice voice) {
         this.plugin = plugin;
@@ -205,9 +208,10 @@ final class VoicePack implements Listener {
     // ------------------------------------------------------------------- Paket
 
     private void offer(Player player) {
-        if (state == State.GOOD) {
+        boolean valid = Bukkit.getCurrentTick() < validUntil;
+        if (state == State.GOOD && valid) {
             send(player);
-        } else if (address == null || state == State.BAD && Bukkit.getCurrentTick() < retryAt) {
+        } else if (address == null || state == State.BAD && valid) {
             answer(player, SILENT);
         } else {
             waiting.add(player.getUniqueId());
@@ -224,7 +228,7 @@ final class VoicePack implements Listener {
         }
         player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
             .packs(ResourcePackInfo.resourcePackInfo(ID, address, hash)).replace(false).required(false)
-            .prompt(Component.text("Stimmen für die Raucherpausen der Dorfbewohner, 2 MB. Freiwillig: Ohne gibt es "
+            .prompt(Component.text("Stimmen für die Raucherpausen der Dorfbewohner, 2,5 MB. Freiwillig: Ohne gibt es "
                 + "Sprechblasen. Umschalten geht mit /rauchen ton.")));
     }
 
@@ -248,8 +252,8 @@ final class VoicePack implements Listener {
 
     private void checked(String problem) {
         state = problem.isEmpty() ? State.GOOD : State.BAD;
+        validUntil = Bukkit.getCurrentTick() + (state == State.GOOD ? GOOD_FOR : RETRY);
         if (state == State.BAD) {
-            retryAt = Bukkit.getCurrentTick() + RETRY;
             plugin.getLogger().warning("Stimmen unter " + address + " nicht zu haben, es bleibt bei Sprechblasen: " + problem);
         }
         List<UUID> players = List.copyOf(waiting);

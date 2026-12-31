@@ -27,6 +27,37 @@ class HeadTest {
     }
 
     @Test
+    void localIsTheOppositeOfPoint() {
+        Head head = new Head(new Vector(3, 70, -5), 130, -25);
+        assertEquals(0, head.local(head.point(0.3f, -0.2f, 0.9f)).distance(0.3f, -0.2f, 0.9f), 1e-4);
+    }
+
+    @Test
+    void villagersBlowSmokePastTheirNose() {
+        assertTrue(new Head(new Vector(), 0, 0, true).mouth().getZ() > 0.352);
+        assertTrue(new Head(new Vector(), 0, 0).mouth().getZ() < 0.3);
+    }
+
+    /** Beim Feuergeben liegt die Glut in jedem Abstand, der vorkommt, genau an der Zigarette des anderen. */
+    @Test
+    void embersTouch() {
+        float length = 0.277f;
+        for (double distance = 1.2; distance <= 1.6; distance += 0.05) {
+            for (double height : new double[] {-0.5, 0, 0.5}) {
+                Head giver = new Head(new Vector(0, 70, 0), 0, 0);
+                Head taker = new Head(new Vector(0, 70 + height, distance), 180, Act.ACCEPT.pitch(0));
+                var end = Cigarette.Pose.MOUTH.along(length);
+                Vector other = taker.point(end.x, end.y, end.z);
+                Cigarette.Pose pose = Cigarette.Pose.reaching(giver.local(other), length);
+                var tip = pose.along(length);
+                assertEquals(0, giver.point(tip.x, tip.y, tip.z).distance(other), 1e-4, distance + " " + height);
+                // Der Filter bleibt vor dem Bauch, die eigene Glut zeigt vom Körper weg
+                assertTrue(pose.along(0).z > 0.25 && tip.z > pose.along(0).z + 0.1, distance + " " + pose);
+            }
+        }
+    }
+
+    @Test
     void cigaretteSticksOutOfTheFace() {
         // Das Gesicht liegt 0,234 vor dem Hals, die Nase reicht bis 0,06 zur Seite
         var filter = Cigarette.Pose.MOUTH.along(0);
