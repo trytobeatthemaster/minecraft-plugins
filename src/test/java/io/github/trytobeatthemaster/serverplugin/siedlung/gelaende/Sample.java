@@ -43,7 +43,7 @@ final class Sample {
     }
 
     static Column meadow(int height) {
-        return new Column(height, Patch.DRY, Terrain.Ground.WIESE, false, false, true);
+        return new Column(height, Patch.DRY, Terrain.Ground.WIESE, Patch.Surface.GEWACHSEN, false, true);
     }
 
     private static Field field() {
@@ -56,7 +56,7 @@ final class Sample {
             String row = rows.get(1 + Math.clamp((z - north) / head[0], 0, rows.size() - 2));
             int at = 2 * Math.clamp((x - west) / head[0], 0, row.length() / 2 - 1);
             int height = LOWEST + row.charAt(at) - 'A';
-            return row.charAt(at + 1) == '~' ? new Column(height - 3, height, Terrain.Ground.WASSER, false, false, false) : meadow(height);
+            return row.charAt(at + 1) == '~' ? new Column(height - 3, height, Terrain.Ground.WASSER, Patch.Surface.GEWACHSEN, false, false) : meadow(height);
         });
     }
 

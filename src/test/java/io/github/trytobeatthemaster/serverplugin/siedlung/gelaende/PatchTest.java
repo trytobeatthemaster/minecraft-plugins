@@ -51,23 +51,35 @@ class PatchTest {
     @Test
     void aWallOrABridgeWasThereBefore() {
         assertTrue(scan(Stuff.GEBAUT, Stuff.GEBAUT, Stuff.ERDE).built());
-        Column bridge = scan(Stuff.FELS, Stuff.LUFT, Stuff.LUFT, Stuff.ERDE);
+        Column bridge = scan(Stuff.EIS, Stuff.LUFT, Stuff.LUFT, Stuff.ERDE);
         assertTrue(bridge.built());
         assertEquals(1, bridge.ground());
+        assertFalse(scan(Stuff.EIS, Stuff.FELS).built());
+        Column cave = scan(Stuff.ERDE, Stuff.LUFT, Stuff.LUFT, Stuff.ERDE);
+        assertFalse(cave.built(), "Unter Wiesen gibt es Höhlen");
+        assertEquals(4, cave.ground());
     }
 
     @Test
     void anOldRoadStaysGround() {
         Column column = scan(Stuff.BELAG, Stuff.ERDE);
         assertEquals(2, column.ground());
-        assertTrue(column.paved());
+        assertEquals(Patch.Surface.BELAG, column.surface());
         assertFalse(column.built());
+    }
+
+    @Test
+    void gravelIsARoadOnlyAmongPavement() {
+        Field field = Sample.field(Area.of(0, 0, 32, 16), (x, z) -> new Column(60, Patch.DRY, Terrain.Ground.FELS,
+            x < 8 && x % 2 == 0 ? Patch.Surface.BELAG : Patch.Surface.KIES, false, false));
+        assertTrue(field.paved(3, 5));
+        assertFalse(field.paved(20, 5));
     }
 
     @Test
     void theFieldSurvivesTheDisk() throws IOException {
         Field field = Sample.field(Area.of(-20, 5, 40, 20), (x, z) -> new Column(60 + Math.floorMod(x, 7), z % 3 == 0 ? 70 : Patch.DRY,
-            Terrain.Ground.ERZ, x % 2 == 0, z % 5 == 0, x % 3 == 0));
+            Terrain.Ground.ERZ, x % 2 == 0 ? Patch.Surface.BELAG : Patch.Surface.KIES, z % 5 == 0, x % 3 == 0));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         field.write(new DataOutputStream(out));
         Field read = Field.read(new DataInputStream(new ByteArrayInputStream(out.toByteArray())));

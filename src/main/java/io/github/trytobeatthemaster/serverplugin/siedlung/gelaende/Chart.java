@@ -230,6 +230,9 @@ final class Chart {
             Fit fit = new Fit(place.id(), place.area().moved(dx, dz), place.side(),
                 new Point(place.door().x() + dx, place.door().z() + dz), 0, "");
             String why = obstacle(fit.area(), place.spot() == Spot.WASSERKANTE);
+            if (why.isEmpty() && laid.any(fit.area())) {
+                why = "Hier führt schon ein Weg durch";
+            }
             if (why.isEmpty() && shift != 0 && (roads.any(fit.area()) || isPromised(fit))) {
                 why = "Daneben ist kein Platz";
             }
@@ -259,8 +262,7 @@ final class Chart {
         if (survey.homes.closed().any(place)) {
             return survey.homes.built().any(place) ? "Hier hat jemand etwas gebaut" : "Hier wohnt jetzt jemand nebenan";
         }
-        int low = Integer.MAX_VALUE;
-        int high = Integer.MIN_VALUE;
+        List<Integer> heights = new ArrayList<>();
         int wet = 0;
         for (int z = place.minZ(); z <= place.maxZ(); z++) {
             for (int x = place.minX(); x <= place.maxX(); x++) {
@@ -273,15 +275,17 @@ final class Chart {
                 if (field.wet(x, z)) {
                     wet++;
                 } else {
-                    low = Math.min(low, field.ground(x, z));
-                    high = Math.max(high, field.ground(x, z));
+                    heights.add(field.ground(x, z));
                 }
             }
         }
         if (!shore && wet * 5 > place.width() * place.depth()) {
             return "Zu viel Wasser";
         }
-        return high - low > STEEPEST ? "Zu steil" : "";
+        // Ein einzelnes Loch oder ein Stein macht noch keinen Hang
+        heights.sort(null);
+        int outliers = heights.size() / 20;
+        return !heights.isEmpty() && heights.get(heights.size() - 1 - outliers) - heights.get(outliers) > STEEPEST ? "Zu steil" : "";
     }
 
     /** Von jeder Haustür zur nächsten Straße. */
@@ -366,6 +370,9 @@ final class Chart {
         Map<Point, Integer> fixed = new LinkedHashMap<>();
         survey.laid.forEach(piece -> piece.middle().forEach(spot -> fixed.put(new Point(spot.x(), spot.z()), spot.y())));
         survey.given.forEach(fit -> fixed.putIfAbsent(outside(fit), fit.floor()));
+        // Eine Straße, die schon auf der Karte liegt, bleibt, wie sie ist
+        nodes.stream().filter(node -> field.knows(node.x(), node.z()) && field.paved(node.x(), node.z()) && !field.wet(node.x(), node.z())
+            && !field.built(node.x(), node.z())).forEach(node -> fixed.putIfAbsent(node, field.ground(node.x(), node.z())));
         Point bell = new Point(survey.layout.bellX(), survey.layout.bellZ());
         int square = fixed.getOrDefault(bell, wanted(bell));
         if (square != Slopes.UNKNOWN) {
@@ -476,6 +483,13 @@ final class Chart {
     /** Liegt hier ein Weg, oder kommt einer hin? */
     boolean isWay(int x, int z) {
         return roads.get(x, z) || approaches.get(x, z);
+    }
+
+    /** Alle Wege samt den Zugängen, auch die, die erst noch kommen. */
+    Mask ways() {
+        Mask ways = roads.copy();
+        ways.set(approaches);
+        return ways;
     }
 
     boolean crossesWay(Area place) {

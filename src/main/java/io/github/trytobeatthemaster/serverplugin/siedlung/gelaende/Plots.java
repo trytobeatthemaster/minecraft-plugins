@@ -87,6 +87,9 @@ final class Plots {
             if (piece.isApproach() ? approaches.contains(piece.line()) : piece.phase() == 0 || allotment.opened.contains(piece.line())) {
                 Piece laid = allotment.lay(piece);
                 allotment.parcels.put(laid.number(), parcel(laid.number(), laid));
+                if (laid.cells().stream().allMatch(cell -> RoadPlan.isThere(cell, chart.field()))) {
+                    allotment.there.add(laid.number());
+                }
                 changes++;
             }
         }
@@ -97,7 +100,7 @@ final class Plots {
     List<Goal> withPaths(List<Goal> goals) {
         List<Goal> all = new ArrayList<>(goals);
         for (Piece piece : allotment.paths) {
-            if (!allotment.paved.containsKey(piece.number())) {
+            if (!allotment.paved.containsKey(piece.number()) && !allotment.there.contains(piece.number())) {
                 Tile middle = piece.middle().get(piece.middle().size() / 2);
                 all.add(new Goal(piece.number(), PATH, 0, middle.x() - bellX, middle.z() - bellZ, 1, false, 0, 0));
             }
