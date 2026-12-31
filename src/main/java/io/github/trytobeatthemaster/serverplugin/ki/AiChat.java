@@ -85,8 +85,8 @@ final class AiChat {
                         conversation.removeFirst();
                     }
                     AiModule.tell(sender, result.text());
-                    sender.sendMessage(Component.text("  " + result.model() + ", "
-                        + String.format(Locale.GERMANY, "%.4f", result.cost()) + " $", NamedTextColor.DARK_GRAY));
+                    sender.sendMessage(Component.text("  " + result.model() + ", " + cents(result.cost()),
+                        NamedTextColor.DARK_GRAY));
                 });
             }
         });
@@ -102,6 +102,12 @@ final class AiChat {
         if (client != null) {
             client.close();
         }
+    }
+
+    /** Preise sind in Dollar, einzelne Fragen kosten oft nur Bruchteile eines Cents. */
+    static String cents(double dollars) {
+        double cents = dollars * 100;
+        return cents < 0.01 ? "unter 0,01 US-Cent" : String.format(Locale.GERMANY, "%.2f US-Cent", cents);
     }
 
     private static UUID id(CommandSender sender) {

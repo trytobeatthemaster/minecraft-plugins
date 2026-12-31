@@ -71,6 +71,12 @@ class AiClientTest {
     }
 
     @Test
+    void showsReadableCosts() {
+        assertEquals("unter 0,01 US-Cent", AiChat.cents(0.000045));
+        assertEquals("0,18 US-Cent", AiChat.cents(0.0018));
+    }
+
+    @Test
     void marksCutOffAnswers() throws AiClient.Failure {
         reply = message("max_tokens", "{\"type\":\"text\",\"text\":\"Es war einmal\"}");
         assertEquals("Es war einmal …", ask(List.of()).text());
