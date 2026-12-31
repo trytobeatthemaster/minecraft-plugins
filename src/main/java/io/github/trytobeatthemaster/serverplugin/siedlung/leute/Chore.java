@@ -18,6 +18,9 @@ import java.util.List;
  */
 record Chore(String good, String tool, String load, String sound) {
 
+    /** Einmal quer durch ein Städtchen */
+    private static final int WALK_SECONDS = 240;
+
     private static final List<Chore> ALL = List.of(
         new Chore("nahrung", "wooden_hoe", "wheat", "item.hoe.till"),
         new Chore("fisch", "fishing_rod", "cod", "entity.fishing_bobber.splash"),
@@ -52,7 +55,7 @@ record Chore(String good, String tool, String load, String sound) {
     /** Einmal arbeiten und das Ergebnis ins Lager tragen. */
     List<Step> steps(Spot work, Spot depot) {
         return List.of(Step.of(new Action.Collect(good, 1, new Target.Place("Arbeit", work))),
-            Step.of(new Action.Bring(good, 1, new Target.Place("Lager", depot))));
+            new Step(new Action.Bring(good, 1, new Target.Place("Lager", depot)), null, WALK_SECONDS, Step.Otherwise.GIVE_UP));
     }
 
     /**
@@ -65,7 +68,8 @@ record Chore(String good, String tool, String load, String sound) {
             return List.of(new Step(new Action.Build(site), null, seconds, Step.Otherwise.GIVE_UP));
         }
         List<Step> steps = new ArrayList<>();
-        steps.add(Step.of(new Action.Go(new Target.Place("Baustelle", place), Action.Pace.NORMAL)));
+        steps.add(new Step(new Action.Go(new Target.Place("Baustelle", place), Action.Pace.NORMAL), null, WALK_SECONDS,
+            Step.Otherwise.GIVE_UP));
         steps.add(Step.of(new Action.Show("iron_axe")));
         for (int i = 0; i < 4; i++) {
             steps.add(Step.of(new Action.Gesticulate(Action.Gesture.WORK)));

@@ -64,6 +64,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -136,6 +137,7 @@ public final class Residents implements Dwellers, Scene.Company {
     private final Lookout lookout;
     private Dwellers.Manners manners = Dwellers.Manners.NONE;
     private Labour labour = Labour.NONE;
+    private BiPredicate<UUID, Location> ownTown = (citizen, place) -> false;
     private final Map<UUID, Resident> byEntity = new LinkedHashMap<>();
     private final Map<UUID, Resident> byMind = new HashMap<>();
     private final Map<String, Village> villages = new HashMap<>();
@@ -963,6 +965,15 @@ public final class Residents implements Dwellers, Scene.Company {
     /** Wie sich Bewohner Spielern gegenüber verhalten. */
     public void setManners(Dwellers.Manners manners) {
         this.manners = manners;
+    }
+
+    /** @param ownTown Liegt diese Stelle in dem Ort, zu dem er gehört? Dort ist ihm kein Weg zu weit */
+    public void setOwnTown(BiPredicate<UUID, Location> ownTown) {
+        this.ownTown = ownTown;
+    }
+
+    boolean ownTown(Mind mind, Location place) {
+        return mind.adult() && ownTown.test(mind.id(), place);
     }
 
     void setLabour(Labour labour) {

@@ -17,6 +17,8 @@ public record Township(Town town, Settlement settlement, Ledger.Page page) {
 
     /** So nah ist jemand im Ort */
     private static final double NEAR = 128;
+    private static final double CORE = 96;
+    private static final double AROUND = 32;
     private static final int BELL_DEPTH = 24;
     /** So nah sähe man jemanden auch aus dem Augenwinkel auftauchen */
     private static final double CLOSE = 12;
@@ -74,8 +76,17 @@ public record Township(Town town, Settlement settlement, Ledger.Page page) {
             && Math.hypot(spot.getX() - town.x(), spot.getZ() - town.z()) <= radius;
     }
 
+    /** Bis zum äußersten Bau und ein Stück darum herum. */
+    public boolean owns(Location spot) {
+        return inhabits(spot, Math.max(CORE, edge() + AROUND));
+    }
+
     public boolean visitedBy(Player player) {
-        return inhabits(player.getLocation(), NEAR);
+        return inhabits(player.getLocation(), Math.max(NEAR, edge() + AROUND));
+    }
+
+    private double edge() {
+        return settlement.buildings().stream().mapToDouble(building -> Math.hypot(building.x(), building.z())).max().orElse(0);
     }
 
     /** Kann gerade jemand sehen, wie hier etwas auftaucht? Wer in die andere Richtung schaut, sieht es nicht. */

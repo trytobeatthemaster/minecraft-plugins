@@ -106,7 +106,7 @@ public final class SettlementCommand implements TabExecutor {
 
     private void report(CommandSender sender, Township town, Pulse pulse) {
         var settlement = town.settlement();
-        tell(sender, town.town().name() + ", " + settlement.rank().title() + " am Tag " + pulse.realm().state().lastDay() + ", "
+        tell(sender, town.town().name() + ", " + settlement.rank().title() + " am Tag " + Math.max(0, pulse.realm().state().lastDay()) + ", "
             + Math.round(pulse.share() * 100) + " Prozent des Tages sind zu sehen" + (pulse.resting() ? ", angehalten" : "")
             + (pulse.tempo() > 1 ? ", Tempo " + pulse.tempo() : ""), NamedTextColor.GOLD);
         long ruins = settlement.buildings().stream().filter(Building::ruin).count();

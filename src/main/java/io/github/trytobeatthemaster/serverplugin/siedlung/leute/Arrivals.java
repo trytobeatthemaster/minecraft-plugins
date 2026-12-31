@@ -57,6 +57,7 @@ final class Arrivals {
     private static final int MISSING = 30;
     private static final int TOWN_CHUNKS = 4;
     private static final int BOAT_SECONDS = 240;
+    private static final double BOAT_WIDTH = 3;
     private static final double MOVED = 8;
     private static final int GREET_SECONDS = 180;
 
@@ -298,6 +299,11 @@ final class Arrivals {
     }
 
     private void sail(Jetty jetty) {
+        if (boats.keySet().stream().anyMatch(boat -> boat.isValid() && boat.getWorld().equals(jetty.water().getWorld())
+            && boat.getLocation().distance(jetty.water()) < BOAT_WIDTH)) {
+            // Am selben Steg liegt schon eins, die Neuen saßen mit darin
+            return;
+        }
         Boat boat = (Boat) jetty.water().getWorld().spawnEntity(jetty.water(), EntityType.SPRUCE_BOAT);
         boat.setPersistent(false);
         boat.setInvulnerable(true);

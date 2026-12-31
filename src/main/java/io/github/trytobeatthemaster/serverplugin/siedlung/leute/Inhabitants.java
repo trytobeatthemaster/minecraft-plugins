@@ -44,6 +44,8 @@ public final class Inhabitants implements Listener {
         this.realm = realm;
         this.towns = towns;
         arrivals = new Arrivals(residents, works, realm, boatKey, logger);
+        residents.setOwnTown((citizen, place) -> towns.values().stream()
+            .anyMatch(town -> town.settlement().citizen(citizen).isPresent() && town.owns(place)));
     }
 
     /**
@@ -77,6 +79,7 @@ public final class Inhabitants implements Listener {
 
     public void close() {
         arrivals.close();
+        residents.setOwnTown((citizen, place) -> false);
     }
 
     // ------------------------------------------------------------ Ereignisse

@@ -35,7 +35,7 @@ import org.bukkit.Location;
 final class Duties {
 
     private static final String CLIENT = "siedlung";
-    private static final int CHORE_SECONDS = 6 * 60;
+    private static final int CHORE_SECONDS = 9 * 60;
     private static final int BUILD_SECONDS = 25 * 60;
     /** Pause nach einem Gang für den Ort, in Ticks, und bis zu so viel länger */
     private static final int PAUSE = 100 * 20;

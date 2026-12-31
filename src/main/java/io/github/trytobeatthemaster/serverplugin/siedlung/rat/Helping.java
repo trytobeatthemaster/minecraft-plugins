@@ -110,7 +110,7 @@ public final class Helping {
         }
         Goal site = site(town);
         menu.button(16, new ItemStack(Material.BUNDLE), Component.text("Bündel zur Baustelle tragen", NamedTextColor.GOLD), site == null
-            ? List.of(gray("Gerade wird nirgends gebaut, wo du helfen kannst."))
+            ? List.of(gray("Gerade fehlt auf keiner Baustelle etwas."))
             : List.of(gray("Baustelle: " + Bulletin.name(pulse.realm(), town.settlement(), site.number())),
                 gray("Am Bündel ist nichts, was du behalten könntest."), rest(left)), false, clicked -> {
                     clicked.closeInventory();

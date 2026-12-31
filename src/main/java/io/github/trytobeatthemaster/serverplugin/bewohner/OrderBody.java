@@ -769,7 +769,8 @@ final class OrderBody implements Body {
                 if (spot == null || !MOVING.contains(skill) && skill != Skill.GATHER) {
                     continue;
                 }
-                far = Math.max(far, spot.distance(home));
+                // Bürger sind im ganzen eigenen Ort zu Hause
+                far = Math.max(far, residents.ownTown(resident.mind(), spot) ? 0 : spot.distance(home));
                 if (target instanceof Target.Place && spot.isChunkLoaded()) {
                     Material ground = spot.getBlock().getType();
                     if (ground == Material.LAVA || ground == Material.FIRE || ground == Material.SOUL_FIRE) {
