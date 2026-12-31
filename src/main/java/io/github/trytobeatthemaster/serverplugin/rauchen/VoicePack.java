@@ -118,8 +118,17 @@ final class VoicePack implements Listener {
             say(player, on ? "Die Stimmen sind an." : "Die Stimmen sind aus. Noch einmal /rauchen ton schaltet sie ein.");
             return;
         }
+        if (!isOffered()) {
+            say(player, "Stimmen zum Anhören gibt es gerade nicht. Bis dahin hörst du sie brummeln und siehst Sprechblasen.");
+            return;
+        }
         curious.add(player.getUniqueId());
         offer(player);
+    }
+
+    /** false, wenn in der config.yml keine Adresse steht. */
+    boolean isOffered() {
+        return address != null;
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

@@ -29,7 +29,7 @@ final class SmokeCommand implements TabExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String action = args.length == 0 ? "schachtel" : args[0].toLowerCase(Locale.ROOT);
         if (!action.equals("ton") && !sender.hasPermission(ADMIN)) {
-            say(sender, "Mit /rauchen ton schaltest du die Stimmen der Dorfbewohner ein oder aus. "
+            say(sender, (module.offersVoices() ? "Mit /rauchen ton schaltest du die Stimmen der Dorfbewohner ein oder aus. " : "")
                 + "Zigaretten drehst du aus Papier und Laub.");
             return true;
         }
@@ -83,7 +83,7 @@ final class SmokeCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         String typed = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : "";
         return args.length == 1 ? OPTIONS.stream().filter(option -> option.startsWith(typed)
-            && (option.equals("ton") || sender.hasPermission(ADMIN))).toList() : List.of();
+            && (option.equals("ton") ? module.offersVoices() : sender.hasPermission(ADMIN))).toList() : List.of();
     }
 
     private static void say(CommandSender sender, String text) {
