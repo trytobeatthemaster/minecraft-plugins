@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -28,15 +29,19 @@ import org.bukkit.plugin.Plugin;
  */
 final class Counter {
 
-    /** Wer die Taste gedrückt hält, klickt alle 200 ms, hier kommt das bis zu 100 ms ungenau an. Er soll nichts kaufen. */
+    /**
+     * Wer die Taste gedrückt hält, klickt alle 200 ms und soll nichts kaufen. Hier kommt das bis zu 100 ms ungenau an.
+     * Die Ticks zählen, wenn der Server hängt, die Zeit, wenn er danach aufholt.
+     */
     private static final long HOLD_MILLIS = 300;
+    private static final int HOLD_TICKS = 6;
     private static final long OFFER_MILLIS = 5_000;
     /** So oft erklärt eine Bude höchstens im Chat ihren Preis oder bedankt sich. */
     private static final long REPEAT_MILLIS = 60_000;
     private static final int PAID_PER_FREE = 9;
 
     /** rushed: wie oft hintereinander zu schnell geklickt wurde. */
-    private record Click(long time, int rushed) {
+    private record Click(long time, int tick, int rushed) {
     }
 
     /** Der genannte Preis gilt bis zum Kauf, auch wenn er inzwischen steigt. */
@@ -70,8 +75,9 @@ final class Counter {
     void click(Player player, Goods goods) {
         long now = System.currentTimeMillis();
         Click last = lastClicks.get(player.getUniqueId());
-        int rushed = last != null && now - last.time() < HOLD_MILLIS ? last.rushed() + 1 : 0;
-        lastClicks.put(player.getUniqueId(), new Click(now, rushed));
+        int tick = Bukkit.getCurrentTick();
+        int rushed = last != null && (now - last.time() < HOLD_MILLIS || tick - last.tick() < HOLD_TICKS) ? last.rushed() + 1 : 0;
+        lastClicks.put(player.getUniqueId(), new Click(now, tick, rushed));
         if (rushed > 0) {
             if (rushed > 1 && offers.containsKey(player.getUniqueId())) {
                 player.sendActionBar(Component.text("Nicht so hastig! Kurz loslassen, dann kauft ein Klick", NamedTextColor.YELLOW));

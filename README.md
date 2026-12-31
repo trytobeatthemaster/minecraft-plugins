@@ -69,7 +69,7 @@ Grundpreise und Pfand stehen in `Goods`, die Ware in `Treats`, Aufschläge und F
 
 - **Baupläne** für alle Weihnachtsbauten, auch ohne Admin-Recht. Rechtsklick auf den Platz, bestätigen, und Villager
   bauen es auf. Ein bezahlter Plan baut genau einmal. Wer das Papier verliert, bekommt es im Laden noch einmal. Gebaut
-  wird nur, wo auch acht Blöcke ringsum nichts Gebautes steht. Die Kisten sind leer. Kosten: 500 bis 1.650 Taler,
+  wird nur, wo auch acht Blöcke ringsum nichts Gebautes steht. Die Kisten sind leer. Kosten: 550 bis 1.600 Taler,
   Schneekugel wegen des Goldes 2.700
 - **Schmuck und Raketen**: Banner, Lichterkette, Adventskranz, der eigene Kopf und Feuerwerksraketen
 - **Geschenk verschicken**: verpackt den Gegenstand in der Hand, mit Nachricht. Es kommt an, sobald der andere da ist

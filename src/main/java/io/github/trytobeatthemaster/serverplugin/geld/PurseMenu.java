@@ -65,7 +65,7 @@ public final class PurseMenu {
         List<Component> earned = new ArrayList<>();
         boolean resting = Purse.isResting(player);
         if (resting) {
-            earned.add(Component.text("Ruht hier, weiter geht es in Survival", NamedTextColor.RED));
+            earned.add(Component.text("Dein Konto ruht, bis du in Survival spielst", NamedTextColor.RED));
         }
         earned.add(Component.text("So kommst du an Taler, heute bisher:", NamedTextColor.WHITE));
         for (Source source : Source.values()) {
