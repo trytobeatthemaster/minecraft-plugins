@@ -9,10 +9,11 @@ Die Sprüche stehen in `../src/main/resources/rauchen/sprueche.csv`, vorne die K
 2. Datei nach der Kennung benennen: `g_keller.m4a`. Es gehen auch `mp3`, `wav`, `ogg` und `opus`.
 3. In den Ordner `eigene/` legen.
 4. `python3 stimmen.py --eigene` ausführen. Das schneidet Stille ab, gleicht die Lautstärke an und ersetzt die
-   künstliche Stimme. Nötig sind nur Python und ffmpeg.
-5. `gradle ressourcenpaket build` ausführen. Das packt die Zip neu und prüft sie. Meldet der Test, eine Aufnahme sei zu
-   lang, etwas zügiger sprechen: Je länger der Spruch im Text, desto mehr Zeit hat er.
-6. Die neuen Dateien aus `eigene/` und `paket/` und die `Raucherpause.zip` einchecken.
+   künstliche Stimme. Außerdem misst es, wann geredet und gehustet wird (`rauchen/stimmen.csv`), danach nickt die
+   Figur. Nötig sind nur Python und ffmpeg.
+5. `gradle ressourcenpaket build` ausführen. Das packt die Zip neu und prüft sie. Meldet der Test, eine Aufnahme oder
+   ein Wortwechsel sei zu lang, etwas zügiger sprechen.
+6. Die neuen Dateien aus `eigene/` und `paket/`, die `stimmen.csv` und die `Raucherpause.zip` einchecken.
 
 Alles andere behält die künstliche Stimme. Wer seine Aufnahme wieder loswerden will, löscht sie aus `eigene/` und
 erzeugt den Spruch neu. Nur Stimmen einlegen, deren Besitzer einverstanden ist, das Repo und das Paket kann jeder laden.

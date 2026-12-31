@@ -410,7 +410,7 @@ public final class SmokeModule implements Listener {
 
     void ended(SmokeBreak one, End reason) {
         breaks.remove(one);
-        if (one.unheard()) {
+        if (one.unnoticed()) {
             rhythm.unnoticed(one.spot().getX(), one.spot().getZ(), one.spot().getWorld().getGameTime());
             save();
         }

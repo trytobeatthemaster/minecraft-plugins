@@ -25,10 +25,13 @@ public final class SmokeBreak {
     /** So lange stehen alle schon still, bevor das Gehirn ruht. Sonst liefe der letzte Schritt immer weiter. */
     private static final int SETTLE_TICKS = 8;
     private static final int REACH_TICKS = 15 * 20;
-    private static final double NEAR = 0.6;
+    /** Der Weg endet in der Mitte eines Blocks, bis in dessen Ecken sind es 0,71 */
+    private static final double NEAR = 0.75;
     /** So weit stehen zwei auseinander, nah genug zum Feuergeben. Der Weg allein trifft das nur auf einen Block genau */
     static final double PAIR_DISTANCE = 1.35;
     private static final double PAIR_TOLERANCE = 0.1;
+    /** So nah am ersten reicht dem zweiten auch, sein Platz ist oft nur an ihm vorbei zu erreichen */
+    private static final double PAIR_CLOSE = 2;
     private static final double SHUFFLE = 0.05;
     private static final int SHUFFLE_TICKS = 50;
     private static final double WALK_SPEED = 0.55;
@@ -74,6 +77,8 @@ public final class SmokeBreak {
     private final Player company;
     private final Consumer<End> done;
     private final int allPuffs;
+    /** Zu zweit drehen sich beide um so viel zur selben offenen Seite, damit man die Gesichter sieht */
+    private final float open;
     private final int length;
     private final int began = Bukkit.getCurrentTick();
     private int tick = -1;
@@ -98,6 +103,8 @@ public final class SmokeBreak {
         for (int i = 0; i < villagers.size(); i++) {
             smokers.add(new Smoker(villagers.get(i), spots.get(i)));
         }
+        Location first = spots.getFirst();
+        open = spots.size() < 2 ? 0 : Location.normalizeYaw(first.getYaw() - yawTo(first, spots.getLast()));
         length = Script.length(script);
         allPuffs = Math.max(1, (int) script.stream().filter(beat -> beat.act() == Act.DRAW && beat.who() == 0).count());
     }
@@ -127,9 +134,9 @@ public final class SmokeBreak {
         return !over && smokers.stream().anyMatch(smoker -> smoker.puffs > 0);
     }
 
-    /** Es gab etwas zu sagen, aber niemand war nah genug. */
-    boolean unheard() {
-        return spoke && !heard;
+    /** Es kam nicht dazu, oder es gab etwas zu sagen und niemand war nah genug. */
+    boolean unnoticed() {
+        return tick < 0 || spoke && !heard;
     }
 
     void begin() {
@@ -164,8 +171,8 @@ public final class SmokeBreak {
     }
 
     private void approach() {
-        boolean there = smokers.stream().allMatch(smoker ->
-            Director.flatDistance(smoker.spot, smoker.villager.getLocation()) <= NEAR && smoker.villager.isOnGround());
+        joinFirst();
+        boolean there = smokers.stream().allMatch(SmokeBreak::arrived);
         settled = there ? settled + 1 : 0;
         if (settled > SETTLE_TICKS && !shuffle()) {
             tick = 0;
@@ -178,6 +185,22 @@ public final class SmokeBreak {
             module.log(this, "Pause beginnt mit " + smokers.size() + " nach " + (Bukkit.getCurrentTick() - began) / 20.0 + " s Weg, geplant " + length / 20.0 + " s");
         } else if (Bukkit.getCurrentTick() - began > REACH_TICKS) {
             end(End.UNREACHED);
+        }
+    }
+
+    private static boolean arrived(Smoker smoker) {
+        return Director.flatDistance(smoker.spot, smoker.villager.getLocation()) <= NEAR && smoker.villager.isOnGround();
+    }
+
+    /** Ist der zweite schon beim ersten, bleibt er dort. */
+    private void joinFirst() {
+        if (smokers.size() == 2 && arrived(smokers.getFirst()) && !arrived(smokers.getLast())) {
+            Smoker second = smokers.getLast();
+            Location here = second.villager.getLocation();
+            double distance = here.distance(smokers.getFirst().villager.getLocation());
+            if (distance < PAIR_CLOSE && distance > PAIR_DISTANCE / 2 && second.villager.isOnGround()) {
+                second.spot = here.setRotation(second.spot.getYaw(), 0);
+            }
         }
     }
 
@@ -207,7 +230,6 @@ public final class SmokeBreak {
         Location first = smokers.getFirst().spot;
         if (smokers.size() == 2) {
             Location second = smokers.getLast().spot;
-            float open = Location.normalizeYaw(first.getYaw() - yawTo(first, second));
             Location here = smokers.getFirst().villager.getLocation();
             Location there = smokers.getLast().villager.getLocation();
             first.setYaw(yawTo(here, there) + open);
@@ -249,10 +271,10 @@ public final class SmokeBreak {
         return time >= BEDTIME && time < MORNING;
     }
 
-    /** Gegner in der Nähe oder ein Überfall auf das Dorf. */
+    /** Gegner in der Nähe oder ein Überfall auf das Dorf, auch schon während er sich ankündigt. */
     static boolean danger(Location spot) {
         Raid raid = spot.getWorld().locateNearestRaid(spot, RAID_RANGE);
-        return raid != null && raid.isStarted() && raid.getStatus() == Raid.RaidStatus.ONGOING
+        return raid != null && raid.getStatus() == Raid.RaidStatus.ONGOING
             || !spot.getWorld().getNearbyEntitiesByType(LivingEntity.class, spot, RAIDER_RANGE, 6,
                 entity -> entity instanceof Enemy && entity.isValid() && (entity instanceof Raider
                     || entity.getLocation().distanceSquared(spot) < DANGER_RANGE * DANGER_RANGE)).isEmpty();

@@ -136,12 +136,13 @@ Alles lässt sich in der `config.yml` unter `kreaturen` einzeln abschalten.
 ## Rauchen
 
 Tagsüber machen erwachsene Dorfbewohner in der Survival-Welt ab und zu eine Raucherpause, allein oder zu zweit, mit einem
-Spruch dazu. Schaden, Gegner, Regen, Schlafenszeit oder ein Klick beenden sie sofort, handeln geht also immer. Spieler
+Spruch dazu. Welche der vier Figuren jemand ist, hängt am Beruf. Schaden, Gegner, Überfälle, Regen, Schlafenszeit oder ein
+Klick beenden sie sofort, handeln geht also immer. Spieler
 drehen sich Zigaretten aus Papier und Laub oder bauen eine Schachtel (3 Papier, 3 Laub, dann Papier, Wolle, Papier).
 Anzünden geht mit Feuerzeug in der Tasche, Fackel, Lagerfeuer oder bei jemandem, der schon raucht. Rechtsklick halten
 zieht, Schleichen macht Rauchringe. Vorteile gibt es keine, zu viele hintereinander machen schwindlig.
 
-Die Sprüche gibt es auch zum Hören, in einem freiwilligen Ressourcenpaket (2 MB). Minecraft fragt jeden beim Beitreten
+Die Sprüche gibt es auch zum Hören, in einem freiwilligen Ressourcenpaket (2,5 MB). Minecraft fragt jeden beim Beitreten
 einmal danach. Ohne Paket, oder wenn es nicht zu laden ist, bleibt es bei Sprechblase und Dorfbewohner-Laut.
 
 | Befehl | Wirkung |
