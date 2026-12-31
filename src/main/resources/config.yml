@@ -55,6 +55,12 @@ weihnachten:
   # Beispiel: gewichte: { eispalast: 2, krippe: 0, mein-haus: 20 }
   gewichte: {}
 
+# Wald
+wald:
+  # Förster pflanzen gefällte Bäume nach. Dafür ein Schild mit "Förster" an einen Baumstamm hängen,
+  # ein Dorfbewohner ohne Beruf fängt dann dort an
+  foerster: true
+
 # Klügere Dorfbewohner, Händler und Illager, Weihnachts-Mobs und Gruppenereignisse
 kreaturen:
   aktiv: true

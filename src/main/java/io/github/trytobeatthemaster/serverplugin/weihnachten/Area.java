@@ -14,6 +14,7 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.FaceAttachable;
 import org.bukkit.block.sign.Side;
 import org.bukkit.generator.LimitedRegion;
 
@@ -21,7 +22,7 @@ import org.bukkit.generator.LimitedRegion;
  * Gemeinsamer Zugriff auf eine fertige Welt (Befehl) und auf einen Chunk, der gerade entsteht.
  * Der zweite Fall läuft nicht im Haupt-Thread, deshalb nur über {@link RegionAccessor}.
  */
-final class Area {
+public final class Area {
 
     static final int NO_GROUND = Integer.MIN_VALUE;
 
@@ -144,7 +145,7 @@ final class Area {
             Material material = get(x, y, z);
             if (isWater(material)) {
                 water = Math.max(water, y);
-            } else if (!isRemovable(material) && !isScenery(x, y, z)) {
+            } else if (!isRemovable(material) && !isTreeOrnament(region, x, y, z) && !isScenery(x, y, z)) {
                 return isRock(material) || isLandscapeGround(x, y, z) ? new Terrain(y, water, NO_GROUND) : new Terrain(NO_GROUND, water, y);
             }
         }
@@ -162,7 +163,35 @@ final class Area {
     /** Gewachsen oder Teil einer Landschaft, darf also abgetragen werden. */
     boolean isNatural(int x, int y, int z) {
         Material material = get(x, y, z);
-        return isRock(material) || isRemovable(material) || isWater(material) || isScenery(x, y, z) || isLandscapeGround(x, y, z);
+        return isRock(material) || isRemovable(material) || isWater(material) || isTreeOrnament(region, x, y, z) || isScenery(x, y, z)
+            || isLandscapeGround(x, y, z);
+    }
+
+    /** Zapfen und Lichter der eigenen Bäume aus dem Paket wald: Knöpfe und Leuchtbeeren, die an einem Ast oder im Laub hängen. */
+    public static boolean isTreeOrnament(RegionAccessor region, int x, int y, int z) {
+        Material material = region.getType(x, y, z);
+        if (!hangsInTrees(material.getKey().getKey()) || region.getBlockData(x, y, z) instanceof FaceAttachable button
+            && button.getAttachedFace() != FaceAttachable.AttachedFace.CEILING) {
+            return false;
+        }
+        int above = y + 1;
+        while (isVine(region.getType(x, above, z))) {
+            above++;
+        }
+        Material holder = region.getType(x, above, z);
+        return Tag.LEAVES.isTagged(holder) || Tag.LOGS.isTagged(holder);
+    }
+
+    private static boolean isVine(Material material) {
+        return material == Material.CAVE_VINES || material == Material.CAVE_VINES_PLANT;
+    }
+
+    /** Schmuck, der nur an Bäumen als gewachsen gilt. */
+    public static boolean hangsInTrees(String block) {
+        return switch (block) {
+            case "spruce_button", "cave_vines", "cave_vines_plant" -> true;
+            default -> false;
+        };
     }
 
     void clearDecor(Set<Column> columns) {
@@ -171,7 +200,7 @@ final class Area {
         }
     }
 
-    static boolean isWater(Material material) {
+    public static boolean isWater(Material material) {
         String name = material.name();
         return name.contains("CORAL") || switch (name) {
             case "WATER", "BUBBLE_COLUMN", "ICE", "FROSTED_ICE", "SEAGRASS", "TALL_SEAGRASS", "KELP", "KELP_PLANT",
@@ -180,12 +209,13 @@ final class Area {
         };
     }
 
-    /** Pflanzen, aber keine entrindeten Stämme: Die hat immer jemand gebaut. */
-    static boolean isRemovable(Material material) {
-        return material == Material.LILY_PAD || isVegetation(material) && !material.name().startsWith("STRIPPED_");
+    /** Pflanzen und Stelzwurzeln, aber keine entrindeten Stämme: Die hat immer jemand gebaut oder als Wahrzeichen hingestellt. */
+    public static boolean isRemovable(Material material) {
+        return material == Material.LILY_PAD || material == Material.MANGROVE_ROOTS
+            || isVegetation(material) && !material.name().startsWith("STRIPPED_");
     }
 
-    static boolean isRock(Material material) {
+    public static boolean isRock(Material material) {
         return isEarth(material) || switch (material.name()) {
             case "SMOOTH_BASALT", "MAGMA_BLOCK", "BLUE_ICE", "INFESTED_STONE", "INFESTED_DEEPSLATE" -> true;
             default -> false;

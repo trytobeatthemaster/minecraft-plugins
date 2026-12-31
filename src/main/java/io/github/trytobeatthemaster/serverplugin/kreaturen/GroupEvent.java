@@ -199,6 +199,10 @@ final class GroupEvent {
         return spot.getWorld() == center.getWorld() && spot.distanceSquared(center) <= plan.radius() * plan.radius();
     }
 
+    boolean includes(Entity entity) {
+        return members.containsKey(entity.getUniqueId());
+    }
+
     boolean isFoe(Entity entity) {
         Member member = members.get(entity.getUniqueId());
         return member != null && member.role.foe();
