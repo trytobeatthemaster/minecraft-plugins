@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.pokern.spiel;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
@@ -19,7 +20,7 @@ import java.util.random.RandomGenerator;
 public record View(List<Card> hand, List<Card> board, int opponents, int toCall, boolean mayRaise, int pot, int stack, int paid,
                    double whim) {
 
-    private static final int SAMPLES = 60;
+    private static final int SAMPLES = 40;
 
     /** Hat heute schon ordentlich verloren. */
     boolean behind() {
@@ -34,20 +35,21 @@ public record View(List<Card> hand, List<Card> board, int opponents, int toCall,
         List<Card> rest = Card.all();
         rest.removeAll(hand);
         rest.removeAll(board);
+        Card[] mine = new Card[7];
+        List<Card> seven = Arrays.asList(mine);
         double share = 0;
         for (int i = 0; i < SAMPLES; i++) {
             int drawn = 0;
-            Card[] mine = new Card[7];
             hand.toArray(mine);
             for (int j = 0; j < 5; j++) {
                 mine[2 + j] = j < board.size() ? board.get(j) : draw(rest, drawn++, random);
             }
-            Rank own = Rank.of(List.of(mine));
+            Rank own = Rank.of(seven);
             int equal = 1;
             for (int other = 0; other < opponents && equal > 0; other++) {
                 mine[0] = draw(rest, drawn++, random);
                 mine[1] = draw(rest, drawn++, random);
-                int compared = Rank.of(List.of(mine)).compareTo(own);
+                int compared = Rank.of(seven).compareTo(own);
                 equal = compared > 0 ? 0 : compared == 0 ? equal + 1 : equal;
             }
             share += equal == 0 ? 0 : 1.0 / equal;
