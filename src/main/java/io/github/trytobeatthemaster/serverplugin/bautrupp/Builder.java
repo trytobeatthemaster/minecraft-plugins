@@ -40,14 +40,22 @@ public final class Builder {
 
     /** So tief wird unter dem Boden aufgefüllt. */
     public static final int DEPTH = 8;
+    /** Damit wird aufgefüllt. */
+    public static final Material FILLING = Material.STONE;
     private static final int CLEAR_TICKS = 260;
     private static final int PAVE_TICKS = 460;
     private static final int THROW_PAUSE = 8;
     private static final int FLIGHT_TICKS = 9;
+    private static final int LARGEST_CARGO = 24;
     /** Anteile der Phasen am Fortschritt, entsprechend ihrer Dauer. */
     private static final double CLEAR_SHARE = 0.1;
     private static final double PAVE_SHARE = 0.18;
     private static final int BAR_LENGTH = 12;
+    /** Spalten je Schritt beim Untersuchen des Platzes. */
+    private static final int COLUMNS_PER_STEP = 64;
+
+    private static final BlockData AIR = Material.AIR.createBlockData();
+    private static final BlockData FILL = FILLING.createBlockData();
 
     private enum Phase { CLEAR, PAVE, PARTS, DONE }
 
@@ -61,6 +69,7 @@ public final class Builder {
         final List<Pos> spots;
         int landed;
         int workers;
+        boolean reported;
         TextDisplay label;
         int labelUntil;
 
@@ -112,32 +121,64 @@ public final class Builder {
     private final List<Worker> crew = new ArrayList<>();
     private final List<Flight> flights = new ArrayList<>();
     private final Map<String, BlockData> dataCache = new HashMap<>();
-    private final int clearTotal;
-    private final int paveTotal;
-    private final int batch;
+    /** Was vor dem ersten Spatenstich noch zu untersuchen ist, in kleinen Schritten. */
+    private final Deque<Runnable> preparation = new ArrayDeque<>();
+    private final long prepareNanos;
+    private int clearTotal;
+    private int paveTotal;
+    /** Blöcke aller Abschnitte, auch der schon stehenden. */
+    private int blocks;
+    private int batch;
+    /** Blöcke, um die der Trupp hinter seinem Zeitplan liegt. Nur bei großen Bauten. */
+    private double behind;
     private Phase phase = Phase.CLEAR;
+    private boolean evacuated;
     private int tick;
     private double reach;
 
     public Builder(Ground site, BuildPlan plan) {
+        this(site, plan, Long.MAX_VALUE);
+    }
+
+    /** Für große Bauten: Der Platz wird erst in {@link #tick} untersucht, je Tick höchstens so lange. */
+    public Builder(Ground site, BuildPlan plan, long prepareNanos) {
         this.site = site;
         this.plan = plan;
+        this.prepareNanos = prepareNanos;
         extent = plan.extent();
         size = plan.crew();
         planGround();
-        int work = 0;
-        for (Part part : plan.parts()) {
+        plan.parts().forEach(part -> preparation.add(() -> {
             List<Work> missing = new ArrayList<>();
             for (var entry : part.buildOrder()) {
                 addIfMissing(missing, entry.getKey(), entry.getValue());
             }
-            jobs.add(new Job(part, missing, plan.routes().around(part)));
-            work += missing.size();
+            jobs.add(new Job(part, missing, plan.spots(part)));
+        }));
+        preparation.add(() -> {
+            clearTotal = clearing.size();
+            paveTotal = paving.size();
+            blocks = jobs.stream().mapToInt(job -> job.total).sum();
+            int work = jobs.stream().mapToInt(job -> job.open.size()).sum();
+            // Etwa ein Drittel der Zeit geht fürs Laufen drauf
+            batch = Math.max(1, (int) Math.ceil(work / (plan.duration() / (double) THROW_PAUSE * size * 0.67)));
+        });
+        if (prepareNanos == Long.MAX_VALUE) {
+            prepare(prepareNanos);
         }
-        clearTotal = clearing.size();
-        paveTotal = paving.size();
-        // Etwa ein Drittel der Zeit geht fürs Laufen drauf
-        batch = Math.max(1, (int) Math.ceil(work / (plan.duration() / (double) THROW_PAUSE * size * 0.67)));
+    }
+
+    /** Liefert true, wenn der ganze Platz untersucht ist. */
+    private boolean prepare(long nanos) {
+        long start = System.nanoTime();
+        while (!preparation.isEmpty() && System.nanoTime() - start < nanos) {
+            preparation.poll().run();
+        }
+        return preparation.isEmpty();
+    }
+
+    public boolean isPreparing() {
+        return !preparation.isEmpty();
     }
 
     private void addIfMissing(List<Work> target, Pos pos, String state) {
@@ -149,65 +190,71 @@ public final class Builder {
 
     /** Spalte für Spalte von innen nach außen: Bewuchs und Hügel weg, Löcher auffüllen, pflastern. */
     private void planGround() {
-        BlockData air = Material.AIR.createBlockData();
-        BlockData fill = Material.STONE.createBlockData();
-        List<Work> pavingWork = new ArrayList<>();
-        for (int i = 0; i < (2 * extent + 1) * (2 * extent + 1); i++) {
-            int x = i % (2 * extent + 1) - extent;
-            int z = i / (2 * extent + 1) - extent;
-            if (!plan.usesColumn(x, z)) {
-                continue;
-            }
-            Block ground = site.block(new Pos(x, 0, z));
-            // Mit Gras und Laub, die in der üblichen Höhenkarte fehlen
-            int highest = site.world().getHighestBlockYAt(ground.getX(), ground.getZ(), HeightMap.WORLD_SURFACE) - site.floor();
-            for (int y = highest; y > 0; y--) {
-                Pos pos = new Pos(x, y, z);
-                Material type = site.block(pos).getType();
-                String planned = plan.blockAt(pos);
-                if (!type.isAir() && (planned == null
-                    || dataCache.computeIfAbsent(planned, Bukkit::createBlockData).getMaterial() != type)) {
-                    clearing.add(new Work(pos, air));
-                }
-            }
-            for (int y = -DEPTH; y < 0; y++) {
-                Pos pos = new Pos(x, y, z);
-                if (!site.block(pos).getType().isSolid()) {
-                    clearing.add(new Work(pos, fill));
-                }
-            }
+        List<Pos> columns = plan.columns();
+        for (int from = 0; from < columns.size(); from += COLUMNS_PER_STEP) {
+            List<Pos> step = columns.subList(from, Math.min(from + COLUMNS_PER_STEP, columns.size()));
+            preparation.add(() -> step.forEach(this::planColumn));
         }
-        List<Work> sorted = new ArrayList<>(clearing);
-        sorted.sort(java.util.Comparator.comparingInt(work -> ring(work.pos())));
-        clearing.clear();
-        clearing.addAll(sorted);
-        for (var entry : plan.floorOrder()) {
-            addIfMissing(pavingWork, entry.getKey(), plan.blockAt(entry.getKey()));
+        var floor = plan.floorOrder();
+        for (int from = 0; from < floor.size(); from += COLUMNS_PER_STEP) {
+            var step = floor.subList(from, Math.min(from + COLUMNS_PER_STEP, floor.size()));
+            preparation.add(() -> {
+                List<Work> missing = new ArrayList<>();
+                step.forEach(entry -> addIfMissing(missing, entry.getKey(), plan.blockAt(entry.getKey())));
+                paving.addAll(missing);
+            });
         }
-        paving.addAll(pavingWork);
     }
 
-    private static int ring(Pos pos) {
-        return (int) Math.hypot(pos.x(), pos.z());
+    private void planColumn(Pos column) {
+        int x = column.x();
+        int z = column.z();
+        Block ground = site.block(new Pos(x, 0, z));
+        // Mit Gras und Laub, die in der üblichen Höhenkarte fehlen
+        int highest = site.world().getHighestBlockYAt(ground.getX(), ground.getZ(), HeightMap.WORLD_SURFACE) - site.floor();
+        for (int y = highest; y > column.y(); y--) {
+            Pos pos = new Pos(x, y, z);
+            Material type = site.block(pos).getType();
+            String planned = plan.blockAt(pos);
+            if (!type.isAir() && (plan.fills(x, z) || !site.block(pos).isLiquid()) && (planned == null
+                || dataCache.computeIfAbsent(planned, Bukkit::createBlockData).getMaterial() != type)) {
+                clearing.add(new Work(pos, AIR));
+            }
+        }
+        for (int y = -plan.depth(); y < column.y() && plan.fills(x, z); y++) {
+            Pos pos = new Pos(x, y, z);
+            if (!site.block(pos).getType().isSolid()) {
+                clearing.add(new Work(pos, FILL));
+            }
+        }
     }
 
     // -------------------------------------------------------------------- Ablauf
 
     /** Baut einen Tick lang weiter. Liefert true, sobald alles steht. */
     public boolean tick() {
-        if (crew.isEmpty()) {
-            arrive();
+        if (!prepare(prepareNanos)) {
+            return false;
+        }
+        if (crew.size() < size) {
+            if (crew.isEmpty()) {
+                evacuate();
+            }
+            arrive(prepareNanos == Long.MAX_VALUE ? size : 1);
+            if (crew.size() < size) {
+                return false;
+            }
         }
         tick++;
         switch (phase) {
             case CLEAR -> {
-                circle(clearing, clearTotal, CLEAR_TICKS);
+                circle(clearing, clearTotal, CLEAR_TICKS * pace());
                 if (clearing.isEmpty()) {
                     phase = Phase.PAVE;
                 }
             }
             case PAVE -> {
-                circle(paving, paveTotal, PAVE_TICKS);
+                circle(paving, paveTotal, PAVE_TICKS * pace());
                 if (paving.isEmpty() && flights.isEmpty()) {
                     phase = Phase.PARTS;
                     crew.forEach(worker -> worker.figure.walk(List.of(
@@ -215,8 +262,14 @@ public final class Builder {
                 }
             }
             case PARTS -> {
+                if (prepareNanos != Long.MAX_VALUE) {
+                    // Auf großen Plätzen sind die Wege lang, wer hinterherhinkt, wirft mehr auf einmal
+                    behind += blocks / (double) plan.duration();
+                    batch = Math.clamp((int) Math.ceil(behind / size), 1, LARGEST_CARGO);
+                }
                 crew.forEach(this::work);
                 updateLabels();
+                reportFinished();
                 if (flights.isEmpty() && jobs.stream().allMatch(job -> job.landed >= job.total)) {
                     phase = Phase.DONE;
                 }
@@ -228,14 +281,14 @@ public final class Builder {
         return phase == Phase.DONE;
     }
 
-    /** Der Trupp erscheint in der Mitte. */
-    private void arrive() {
-        for (Entity entity : site.world().getNearbyEntities(site.center(), extent + 1, 12, extent + 1)) {
-            if (entity instanceof Mob mob && mob.isPersistent()) {
-                evacuate(mob);
-            }
-        }
-        for (int i = 0; i < size; i++) {
+    /** Lange Baustellen dürfen sich auch beim Räumen und Pflastern Zeit lassen. */
+    private double pace() {
+        return Math.max(1, Math.sqrt(plan.duration() / 1900.0));
+    }
+
+    /** Der Trupp erscheint in der Mitte, ein großer nach und nach. */
+    private void arrive(int amount) {
+        for (int i = crew.size(), end = i + amount; i < end; i++) {
             double angle = 2 * Math.PI * i / size;
             double x = Math.cos(angle) * 4;
             double z = Math.sin(angle) * 4;
@@ -243,6 +296,16 @@ public final class Builder {
                 i % 3 == 0 ? Material.GREEN_WOOL : Material.RED_WOOL);
             site.world().spawnParticle(Particle.CLOUD, figure.head(), 12, 0.3, 0.6, 0.3, 0.02);
             crew.add(new Worker(figure));
+        }
+    }
+
+    private void evacuate() {
+        evacuated = true;
+        int height = Math.max(12, plan.depth());
+        for (Entity entity : site.world().getNearbyEntities(site.center(), extent + 1, height, extent + 1)) {
+            if (entity instanceof Mob mob && mob.isPersistent() && !site.isAtHome(mob)) {
+                evacuate(mob);
+            }
         }
     }
 
@@ -258,8 +321,8 @@ public final class Builder {
     }
 
     /** Räumen und Pflastern: Der Trupp läuft im wachsenden Kreis um die Mitte. */
-    private void circle(Deque<Work> open, int total, int duration) {
-        int amount = Math.max(2, (int) Math.ceil(total / (double) duration));
+    private void circle(Deque<Work> open, int total, double duration) {
+        int amount = Math.max(2, (int) Math.ceil(total / duration));
         boolean clear = phase == Phase.CLEAR;
         List<Work> thrown = new ArrayList<>();
         for (int i = 0; i < amount && !open.isEmpty(); i++) {
@@ -315,6 +378,7 @@ public final class Builder {
         for (int i = 0; i < batch && !worker.job.open.isEmpty(); i++) {
             cargo.add(worker.job.open.poll());
         }
+        behind = Math.max(0, behind - cargo.size());
         Pos target = cargo.getFirst().pos();
         figure.hop();
         figure.lookAt(target.x(), target.z());
@@ -328,8 +392,9 @@ public final class Builder {
             worker.job = null;
         }
         Job next = null;
+        int turn = turn();
         for (Job job : jobs) {
-            if (!job.open.isEmpty() && job.workers < job.part.crew) {
+            if (job.part.turn == turn && !job.open.isEmpty() && job.workers < job.part.crew) {
                 next = job;
                 break;
             }
@@ -337,7 +402,7 @@ public final class Builder {
         if (next == null) {
             // Alles besetzt: dort helfen, wo am meisten offen ist
             for (Job job : jobs) {
-                if (!job.open.isEmpty() && (next == null || job.open.size() > next.open.size())) {
+                if (job.part.turn == turn && !job.open.isEmpty() && (next == null || job.open.size() > next.open.size())) {
                     next = job;
                 }
             }
@@ -353,21 +418,23 @@ public final class Builder {
         }
     }
 
+    /** Welche Abschnitte gerade dran sind. */
+    private int turn() {
+        return jobs.stream().filter(job -> job.landed < job.total).mapToInt(job -> job.part.turn).min().orElse(0);
+    }
+
     private void sendTo(Worker worker, Job job) {
         var random = ThreadLocalRandom.current();
         Pos from = plan.routes().nearest(worker.figure.x(), worker.figure.z());
-        // Von ein paar Plätzen den nächsten nehmen, sonst wird mehr gelaufen als gebaut
-        Pos best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (int i = 0; i < 4; i++) {
-            Pos spot = job.spots.get(random.nextInt(job.spots.size()));
-            double distance = Math.hypot(spot.x() - worker.figure.x(), spot.z() - worker.figure.z());
-            if (distance < bestDistance) {
-                best = spot;
-                bestDistance = distance;
+        // Von ein paar Plätzen den mit dem kürzesten Weg nehmen, sonst wird mehr gelaufen als gebaut
+        List<Pos> best = null;
+        for (int i = 0; i < 4 && (best == null || !best.isEmpty()); i++) {
+            List<Pos> path = plan.routes().path(from, job.spots.get(random.nextInt(job.spots.size())));
+            if (best == null || path.size() < best.size()) {
+                best = path;
             }
         }
-        worker.figure.walk(plan.routes().path(from, best));
+        worker.figure.walk(best);
         worker.throwsLeft = random.nextInt(6, 12);
     }
 
@@ -435,6 +502,9 @@ public final class Builder {
     }
 
     private void set(Work work) {
+        if (site.spares(work.pos(), work.data())) {
+            return;
+        }
         Block block = site.block(work.pos());
         block.setBlockData(work.data(), false);
         site.placed(work.pos(), work.data());
@@ -461,6 +531,9 @@ public final class Builder {
     // ---------------------------------------------------------------- Fortschritt
 
     public double progress() {
+        if (isPreparing()) {
+            return 0;
+        }
         double cleared = clearTotal == 0 ? 1 : 1 - clearing.size() / (double) clearTotal;
         double paved = paveTotal == 0 ? 1 : 1 - paving.size() / (double) paveTotal;
         int landed = 0;
@@ -478,12 +551,17 @@ public final class Builder {
 
     /** Woran gerade gearbeitet wird. */
     public String activity() {
+        if (isPreparing()) {
+            return "Der Platz wird vermessen";
+        }
         return switch (phase) {
             case CLEAR -> "Der Platz wird vorbereitet";
             case PAVE -> "Das Pflaster wird verlegt";
             case PARTS -> {
-                long done = jobs.stream().filter(job -> job.landed >= job.total).count();
-                yield done + " von " + jobs.size() + " Bauwerken fertig";
+                int turn = turn();
+                List<Job> current = jobs.stream().filter(job -> job.part.turn == turn).toList();
+                long done = current.stream().filter(job -> job.landed >= job.total).count();
+                yield plan.activity(turn, (int) done, current.size());
             }
             case DONE -> "Fertig";
         };
@@ -539,18 +617,55 @@ public final class Builder {
 
     /** Setzt alles Fehlende auf einmal. */
     public void finish() {
+        // Ging schon immer ohne, Tiere bleiben dabei stehen
+        evacuated = true;
+        rush(Long.MAX_VALUE);
+    }
+
+    /**
+     * Baut ohne Schauspiel weiter, höchstens so lange. Bis zum Ende immer wieder rufen, statt {@link #tick}.
+     * Liefert true, sobald alles steht.
+     */
+    public boolean rush(long nanos) {
+        long start = System.nanoTime();
         flights.forEach(this::land);
         flights.clear();
-        clearing.forEach(this::set);
-        clearing.clear();
-        paving.forEach(this::set);
-        paving.clear();
+        if (!prepare(nanos) || !drain(clearing, nanos, start) || !drain(paving, nanos, start)) {
+            return false;
+        }
+        phase = Phase.PARTS;
+        if (!evacuated) {
+            evacuate();
+        }
         for (Job job : jobs) {
-            job.open.forEach(this::set);
-            job.open.clear();
-            job.landed = job.total;
+            boolean done = drain(job.open, nanos, start);
+            job.landed = job.total - job.open.size();
+            if (!done) {
+                return false;
+            }
+            reportFinished();
         }
         phase = Phase.DONE;
+        return true;
+    }
+
+    private boolean drain(Deque<Work> open, long nanos, long start) {
+        for (int i = 1; !open.isEmpty(); i++) {
+            set(open.poll());
+            if (i % 16 == 0 && System.nanoTime() - start > nanos) {
+                return open.isEmpty();
+            }
+        }
+        return true;
+    }
+
+    private void reportFinished() {
+        for (Job job : jobs) {
+            if (!job.reported && job.landed >= job.total) {
+                job.reported = true;
+                site.finished(job.part);
+            }
+        }
     }
 
     /** Räumt Anzeigen weg und übergibt die Villager. */

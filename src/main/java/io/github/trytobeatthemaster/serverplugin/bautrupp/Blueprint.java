@@ -21,11 +21,18 @@ public final class Blueprint {
         public final String title;
         /** Wie viele Villager höchstens gleichzeitig daran arbeiten. */
         final int crew;
+        /** Abschnitte mit höherer Zahl fangen erst an, wenn alle mit kleinerer fertig sind. */
+        public final int turn;
         public final Map<Pos, String> blocks = new LinkedHashMap<>();
 
         public Part(String title, int crew) {
+            this(title, crew, 0);
+        }
+
+        public Part(String title, int crew, int turn) {
             this.title = title;
             this.crew = crew;
+            this.turn = turn;
         }
 
         /** Von unten nach oben, je Lage reihum. */
@@ -150,6 +157,8 @@ public final class Blueprint {
                 turned.put(SIDES.get((SIDES.indexOf(key) + turns) % 4), value);
             } else if (key.equals("facing") && SIDES.contains(value)) {
                 turned.put(key, SIDES.get((SIDES.indexOf(value) + turns) % 4));
+            } else if (key.equals("rotation")) {
+                turned.put(key, String.valueOf((Integer.parseInt(value) + 4 * turns) % 16));
             } else if (key.equals("axis") && turns % 2 == 1 && !value.equals("y")) {
                 turned.put(key, value.equals("x") ? "z" : "x");
             } else {

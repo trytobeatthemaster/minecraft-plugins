@@ -5,10 +5,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
@@ -20,6 +18,9 @@ public final class Routes {
     private final Set<Pos> reachable = new LinkedHashSet<>();
     private final List<Pos> spots;
     private final Pos start;
+    private final int extent;
+    private final int width;
+    private final boolean[] free;
 
     /** start: freie Stelle, von der aus alles erreichbar sein soll. */
     public Routes(BiPredicate<Integer, Integer> walkable, int extent, Pos start) {
@@ -37,6 +38,10 @@ public final class Routes {
             }
         }
         spots = List.copyOf(reachable);
+        this.extent = extent;
+        width = 2 * extent + 3;
+        free = new boolean[width * width];
+        reachable.forEach(spot -> free[index(spot.x(), spot.z())] = true);
     }
 
     /** Alle Stellen, die man vom Platz aus zu Fuß erreicht. */
@@ -86,30 +91,40 @@ public final class Routes {
 
     /** Kürzester Weg ohne die Startstelle, leer wenn man schon da ist. */
     public List<Pos> path(Pos from, Pos to) {
-        Map<Pos, Pos> cameFrom = new HashMap<>();
-        Deque<Pos> open = new ArrayDeque<>(List.of(from));
-        cameFrom.put(from, from);
-        while (!open.isEmpty() && !cameFrom.containsKey(to)) {
-            Pos current = open.poll();
+        if (!reachable.contains(from) || !reachable.contains(to)) {
+            return List.of();
+        }
+        // Auf großen Baustellen sind das Tausende Stellen, deshalb Felder statt Karten
+        int[] cameFrom = new int[width * width];
+        int[] open = new int[spots.size()];
+        int start = index(from.x(), from.z());
+        int goal = index(to.x(), to.z());
+        cameFrom[start] = start + 1;
+        open[0] = start;
+        for (int head = 0, tail = 1; head < tail && cameFrom[goal] == 0; head++) {
+            int current = open[head];
             for (int[] step : STEPS) {
-                Pos next = new Pos(current.x() + step[0], 1, current.z() + step[1]);
+                int next = current + step[0] + step[1] * width;
                 // Nicht schräg durch Ecken
-                if (reachable.contains(next) && !cameFrom.containsKey(next)
-                    && reachable.contains(new Pos(current.x() + step[0], 1, current.z()))
-                    && reachable.contains(new Pos(current.x(), 1, current.z() + step[1]))) {
-                    cameFrom.put(next, current);
-                    open.add(next);
+                if (free[next] && cameFrom[next] == 0 && free[current + step[0]] && free[current + step[1] * width]) {
+                    cameFrom[next] = current + 1;
+                    open[tail++] = next;
                 }
             }
         }
-        if (!cameFrom.containsKey(to)) {
+        if (cameFrom[goal] == 0) {
             return List.of();
         }
         List<Pos> path = new ArrayList<>();
-        for (Pos at = to; !at.equals(from); at = cameFrom.get(at)) {
-            path.add(at);
+        for (int at = goal; at != start; at = cameFrom[at] - 1) {
+            path.add(new Pos(at % width - extent - 1, 1, at / width - extent - 1));
         }
         Collections.reverse(path);
         return path;
+    }
+
+    /** Rundherum bleibt ein Rand, damit Nachbarn nie außerhalb liegen. */
+    private int index(int x, int z) {
+        return (z + extent + 1) * width + x + extent + 1;
     }
 }

@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
+import io.github.trytobeatthemaster.serverplugin.hausbau.HouseModule;
 import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
@@ -55,6 +56,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private WaldModule wald;
     private Foresters foresters;
     private AiModule ai;
+    private HouseModule houses;
     private SmokeModule smoking;
 
     @Override
@@ -103,6 +105,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         smoking = new SmokeModule(this, creatures, this::isPlaying);
         christmas.setOnBuilt(smoking::built);
         games.addAll(creatures.games());
+        houses = new HouseModule(this, placedLogs);
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
@@ -155,6 +158,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (ai != null) {
             ai.disable();
+        }
+        if (houses != null) {
+            houses.disable();
         }
         if (geld != null) {
             geld.disable();
