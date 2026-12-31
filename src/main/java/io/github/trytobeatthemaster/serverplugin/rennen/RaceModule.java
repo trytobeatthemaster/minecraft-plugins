@@ -44,6 +44,10 @@ public final class RaceModule {
         }
     }
 
+    public void setMayPlay(Predicate<Player> mayPlay) {
+        races.forEach(race -> race.setMayPlay(mayPlay));
+    }
+
     /** Spielt mit oder hat sich gerade angemeldet. */
     public boolean isPlaying(Player player) {
         return races.stream().anyMatch(race -> race.isPlaying(player));

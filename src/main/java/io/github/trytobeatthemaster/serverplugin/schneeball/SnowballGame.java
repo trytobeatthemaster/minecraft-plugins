@@ -4,6 +4,7 @@ import io.github.trytobeatthemaster.serverplugin.AbortCommand;
 import io.github.trytobeatthemaster.serverplugin.HomeFlight;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicPlayer;
 import io.github.trytobeatthemaster.serverplugin.musik.Songs;
+import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -132,6 +133,7 @@ final class SnowballGame {
     /** Alles, was das Spiel selbst in die Welt setzt, damit es am Ende wieder verschwindet. */
     private final Set<Entity> props = new HashSet<>();
     private Predicate<Player> busyElsewhere = player -> false;
+    private Predicate<Player> mayPlay = player -> true;
     private Phase phase = Phase.IDLE;
     private int tick;
     private int phaseEnd;
@@ -160,6 +162,11 @@ final class SnowballGame {
     // ------------------------------------------------------------ Einladung
 
     /** Wer woanders mitspielt oder angemeldet ist, darf hier nicht beitreten. */
+    /** Wer gerade in der Kreativwelt ist. Nur dort gibt es die Spiele. */
+    void setMayPlay(Predicate<Player> mayPlay) {
+        this.mayPlay = mayPlay;
+    }
+
     void setBusyElsewhere(Predicate<Player> busyElsewhere) {
         this.busyElsewhere = busyElsewhere;
     }
@@ -176,6 +183,10 @@ final class SnowballGame {
         }
         if (busyElsewhere.test(player)) {
             player.sendMessage(info("Du bist schon bei einem anderen Spiel dabei."));
+            return;
+        }
+        if (!mayPlay.test(player)) {
+            player.sendMessage(WorldModule.creativeOnly());
             return;
         }
         if (phase != Phase.IDLE && phase != Phase.INVITE) {
@@ -255,12 +266,15 @@ final class SnowballGame {
 
     private void tickInvite(int remaining) {
         arena.buildStep();
-        invited.removeIf(id -> Bukkit.getPlayer(id) == null);
+        invited.removeIf(id -> {
+            Player player = Bukkit.getPlayer(id);
+            return player == null || !mayPlay.test(player);
+        });
         if (invited.isEmpty()) {
             stop();
             return;
         }
-        boolean everyoneIn = invited.size() == Bukkit.getOnlinePlayers().size();
+        boolean everyoneIn = invited.size() == Bukkit.getOnlinePlayers().stream().filter(mayPlay).count();
         if (remaining <= 0 || (everyoneIn && tick >= 2 * SECOND)) {
             begin();
         } else if (remaining % SECOND == 0) {

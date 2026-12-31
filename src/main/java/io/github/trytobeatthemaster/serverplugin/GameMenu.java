@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -37,10 +38,12 @@ public final class GameMenu implements TabExecutor {
 
     private final List<Entry> entries;
     private final Predicate<Player> busy;
+    private final Predicate<Player> mayPlay;
 
-    GameMenu(JavaPlugin plugin, List<Entry> entries, Predicate<Player> busy) {
+    GameMenu(JavaPlugin plugin, List<Entry> entries, Predicate<Player> busy, Predicate<Player> mayPlay) {
         this.entries = entries;
         this.busy = busy;
+        this.mayPlay = mayPlay;
         var command = plugin.getCommand("spiel");
         command.setExecutor(this);
         command.setTabCompleter(this);
@@ -52,6 +55,8 @@ public final class GameMenu implements TabExecutor {
             sender.sendMessage(info("Das geht nur im Spiel."));
         } else if (busy.test(player)) {
             player.sendMessage(info("Du bist gerade in einem Spiel. Mit /abbrechen beendest du es."));
+        } else if (!mayPlay.test(player)) {
+            player.sendMessage(WorldModule.creativeOnly());
         } else {
             openGames(player);
         }
@@ -120,7 +125,8 @@ public final class GameMenu implements TabExecutor {
         boolean in = chosen.contains(player.getUniqueId());
         ItemStack icon = new ItemStack(Material.PLAYER_HEAD);
         icon.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(player.getPlayerProfile()));
-        Component state = !isFree(player) ? Component.text("Kann gerade nicht", NamedTextColor.RED)
+        Component state = !mayPlay.test(player) ? Component.text("Ist nicht in der Kreativwelt", NamedTextColor.RED)
+            : !isFree(player) ? Component.text("Kann gerade nicht", NamedTextColor.RED)
             : in ? Component.text("✔ Spielt mit, Klick nimmt ihn raus", NamedTextColor.GREEN)
             : Component.text("✖ Spielt nicht mit, Klick holt ihn rein", NamedTextColor.GRAY);
         menu.button(slot, icon, Component.text(player.getName(), in ? NamedTextColor.GREEN : NamedTextColor.GRAY),
@@ -154,7 +160,7 @@ public final class GameMenu implements TabExecutor {
     }
 
     private boolean isFree(Player player) {
-        return player.isOnline() && !player.isDead() && !busy.test(player);
+        return player.isOnline() && !player.isDead() && !busy.test(player) && mayPlay.test(player);
     }
 
     private static List<Player> starterFirst(Player starter) {

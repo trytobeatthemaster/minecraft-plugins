@@ -180,7 +180,7 @@ public final class HomeFlight implements Listener {
             && (!visiting || failed.contains(player.getUniqueId()))) {
             player.leaveVehicle();
             player.setFallDistance(0);
-            if (player.teleport(SnapshotStore.fallback(player))) {
+            if (player.teleport(snapshots.fallback(player))) {
                 player.sendMessage(info("Du hingst in der Spielwelt fest und bist jetzt wieder draußen."));
             }
         }
