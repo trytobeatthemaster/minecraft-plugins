@@ -73,27 +73,18 @@ public final class Townsfolk implements Folk {
 
     @Override
     public void between(UUID one, UUID other, double change) {
-        // EREIGNIS hat dieselbe Tagesgrenze, die für RAT vorgesehen ist
-        mind(one).bonds().change(other, false, change, BondReason.EREIGNIS, clock.day());
-        mind(other).bonds().change(one, false, change, BondReason.EREIGNIS, clock.day());
+        chronicle.between(mind(one), mind(other), change, BondReason.RAT);
     }
 
     @Override
     public void felt(UUID who, Need need, int change) {
-        mind(who).needs().add(need, change);
+        chronicle.felt(mind(who), need, change);
     }
 
     @Override
     public long remember(Moment moment, UUID doer, UUID whom, Collection<UUID> eyes, String note) {
-        long number = 1_000_000 + memoir.nextIncident++;
-        for (UUID id : eyes) {
-            boolean close = id.equals(doer) || id.equals(whom);
-            mind(id).memories().add(new Memory(number, moment.bad() ? Topic.STREIT : Topic.GESPRAECH, doer, false, whom, SOMEWHERE,
-                clock.time(), moment.weight() * (close ? 1 : 0.5), 0, null, 1, note), clock.time());
-            // Topic kennt diese Anlässe noch nicht, deshalb wirkt die Freude hier unmittelbar
-            felt(id, Need.SPASS, moment.bad() ? -8 : 6);
-        }
-        return number;
+        return chronicle.witnessed(new Incident(Topic.valueOf(moment.name()), null, doer, whom, note), SOMEWHERE, null,
+            eyes.stream().map(this::mind).toList());
     }
 
     @Override
@@ -103,9 +94,7 @@ public final class Townsfolk implements Folk {
         arrived.add(first);
         if (most > 1 && Dice.roll(first, "kind", 0) < 0.25) {
             UUID child = create(false);
-            mind(child).born(first, first);
-            mind(first).bonds().relate(child, 60);
-            mind(child).bonds().relate(first, 60);
+            chronicle.brought(mind(child), mind(first));
             arrived.add(child);
         }
         return arrived;

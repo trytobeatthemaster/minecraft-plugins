@@ -148,10 +148,23 @@ public final class Words {
             default -> null;
         };
         if (sentence == null) {
-            return Optional.of(memory.note()).filter(note -> !note.isEmpty());
+            return Optional.ofNullable(retell(memory, who));
         }
         return who == null || sentence.indexOf("%s", 2) > 0 && whom == null ? Optional.empty()
             : Optional.of(sentence.formatted(who, whom));
+    }
+
+    /** Ereignisse haben ganze Sätze als Notiz, Siedlungen nur "das Backhaus" oder "ist neu hier". null, wenn nichts zu sagen ist. */
+    private static String retell(Memory memory, String who) {
+        String note = memory.note();
+        if (note.isEmpty() || note.matches(".*[.!?]")) {
+            return note.isEmpty() ? null : note;
+        }
+        if (note.startsWith("ist ") || note.startsWith("hat ")) {
+            return who == null ? null : who + " " + note + ".";
+        }
+        return (memory.topic() == Topic.BAU ? "Fertig geworden: " : memory.topic().bad() ? "Das gab Ärger: " : "Alle reden davon: ")
+            + note + ".";
     }
 
     /** Marken für Tageszeit und Wetter. */
@@ -161,6 +174,6 @@ public final class Words {
 
     static List<Topic> remarkable() {
         return List.of(Topic.RETTUNG, Topic.TOETUNG, Topic.TOD, Topic.SCHLAG, Topic.HILFE, Topic.BITTE_ERFUELLT,
-            Topic.GESCHENK, Topic.STREIT, Topic.VERSOEHNUNG, Topic.EREIGNIS);
+            Topic.GESCHENK, Topic.STREIT, Topic.VERSOEHNUNG, Topic.EREIGNIS, Topic.BAU, Topic.RUECKSCHLAG, Topic.FEST);
     }
 }

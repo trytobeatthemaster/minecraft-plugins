@@ -55,8 +55,9 @@ public final class Chronicle {
      *
      * @param affected wen es betrifft, null wenn niemanden oder tot
      * @param eyes     Augenzeugen, dürfen den Betroffenen enthalten
+     * @return Nummer des Vorfalls, sie steht in allen Erinnerungen daran
      */
-    public void witnessed(Incident incident, Point place, Mind affected, Collection<Mind> eyes) {
+    public long witnessed(Incident incident, Point place, Mind affected, Collection<Mind> eyes) {
         long number = nextIncident++;
         Set<Mind> all = new LinkedHashSet<>(eyes);
         if (affected != null) {
@@ -64,7 +65,8 @@ public final class Chronicle {
         }
         Topic topic = incident.topic();
         for (Mind mind : all) {
-            boolean close = mind == affected || incident.whom() != null && mind.bonds().family(incident.whom());
+            boolean close = mind == affected || mind.id().equals(incident.doer())
+                || incident.whom() != null && (mind.id().equals(incident.whom()) || mind.bonds().family(incident.whom()));
             UUID who = incident.player() != null ? incident.player().id() : incident.doer();
             Memory memory = new Memory(number, topic, who, incident.player() != null, incident.whom(), place, clock.time(),
                 topic.weight() * (close ? 1 : WITNESS_WEIGHT), 0, null, 1, incident.note());
@@ -76,6 +78,18 @@ public final class Chronicle {
                 mind.needs().add(Need.SICHERHEIT, -FRIGHT * (close ? 1 : WITNESS_WEIGHT));
             }
         }
+        return number;
+    }
+
+    /** Zwei Bewohner stehen danach anders zueinander, beide gleich. Wie viel davon ankommt, begrenzt der Grund. */
+    public void between(Mind one, Mind other, double change, BondReason why) {
+        one.bonds().change(other.id(), false, change, why, clock.day());
+        other.bonds().change(one.id(), false, change, why, clock.day());
+    }
+
+    /** Etwas im Ort tut ihm gut oder fehlt ihm, etwa ein Fest oder ein warmes Essen. */
+    public void felt(Mind mind, Need need, int change) {
+        mind.needs().add(need, change);
     }
 
     /** Der erste hört vom zweiten höchstens eine Neuigkeit. */
@@ -172,8 +186,7 @@ public final class Chronicle {
 
     /** Zwei vertragen sich wieder. */
     public void reconciled(Mind a, Mind b) {
-        a.bonds().change(b.id(), false, RECONCILED, BondReason.EREIGNIS, clock.day());
-        b.bonds().change(a.id(), false, RECONCILED, BondReason.EREIGNIS, clock.day());
+        between(a, b, RECONCILED, BondReason.EREIGNIS);
     }
 
     /** Wer ähnlich albern und fleißig ist, versteht sich. Von -2 bis 2. */
@@ -210,13 +223,22 @@ public final class Chronicle {
         return true;
     }
 
+    /** Ein Kind kommt mit nur einem Elternteil in den Ort. */
+    public void brought(Mind child, Mind parent) {
+        child.born(parent.female() ? parent.id() : null, parent.female() ? null : parent.id());
+        related(child, parent);
+    }
+
+    private static void related(Mind child, Mind parent) {
+        parent.bonds().relate(child.id(), FAMILY);
+        child.bonds().relate(parent.id(), FAMILY);
+    }
+
     /** Ein Kind kommt zur Welt. */
     public void born(Mind child, Mind mother, Mind father) {
         child.born(mother.id(), father.id());
-        for (Mind parent : List.of(mother, father)) {
-            parent.bonds().relate(child.id(), FAMILY);
-            child.bonds().relate(parent.id(), FAMILY);
-        }
+        related(child, mother);
+        related(child, father);
         mother.bonds().relate(father.id(), FAMILY);
         father.bonds().relate(mother.id(), FAMILY);
     }

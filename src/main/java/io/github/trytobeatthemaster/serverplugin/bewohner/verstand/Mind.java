@@ -36,6 +36,8 @@ public final class Mind {
     private UUID mother;
     private UUID father;
     private Point favourite;
+    /** Aufgabe im Ort, etwa "Bäckerin". Geht dem Vanilla-Beruf vor, leer ohne */
+    private String task = "";
     /** Dorfzeit, bis zu der alles fortgeschrieben ist, -1 noch nie */
     private long passedAt = -1;
 
@@ -68,7 +70,7 @@ public final class Mind {
 
     /** "Berta, Bäuerin". */
     public String title() {
-        String job = Names.job(profession, female, adult);
+        String job = adult && !task.isEmpty() ? task : Names.job(profession, female, adult);
         return job.isEmpty() ? name : name + ", " + job;
     }
 
@@ -92,6 +94,10 @@ public final class Mind {
     /** Marke der Marotte fürs Antwortbuch. */
     public String quirkTag() {
         return Names.QUIRK_TAGS.get(Math.floorMod(quirk, Names.QUIRK_TAGS.size()));
+    }
+
+    public boolean female() {
+        return female;
     }
 
     public Traits traits() {
@@ -211,6 +217,11 @@ public final class Mind {
         }
     }
 
+    /** @param task wie er sich deshalb nennt, leer für keine */
+    public void employ(String task) {
+        this.task = task;
+    }
+
     public void favour(Point place) {
         favourite = place;
     }
@@ -232,6 +243,7 @@ public final class Mind {
         name = name == null || name.isBlank() ? Names.pick(id, female, Set.of()) : name;
         key = key == null || key.isBlank() ? id.toString() : key;
         profession = Objects.requireNonNullElse(profession, "none");
+        task = Objects.requireNonNullElse(task, "");
         traits = traits == null ? Traits.of(id) : traits;
         needs = Objects.requireNonNullElseGet(needs, Needs::new);
         needs.repair();
