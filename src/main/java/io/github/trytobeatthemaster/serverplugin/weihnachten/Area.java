@@ -4,6 +4,7 @@ import io.github.trytobeatthemaster.serverplugin.weihnachten.Building.Column;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -30,6 +31,7 @@ final class Area {
     private final World world;
     private final Map<Column, Integer> ground = new HashMap<>();
     private final Map<Column, Terrain> terrain = new HashMap<>();
+    private Wilderness wilderness;
 
     /**
      * Gelände einer Spalte für Orte, die ein Spieler selbst ausgesucht hat.
@@ -51,6 +53,11 @@ final class Area {
     Area(World world) {
         this.region = world;
         this.world = world;
+    }
+
+    /** Nur in der fertigen Welt, bei der Weltgenerierung kommt die Landschaft erst dazu. */
+    void setWilderness(Wilderness wilderness) {
+        this.wilderness = wilderness;
     }
 
     RegionAccessor region() {
@@ -137,11 +144,31 @@ final class Area {
             Material material = get(x, y, z);
             if (isWater(material)) {
                 water = Math.max(water, y);
-            } else if (!isRemovable(material)) {
-                return isRock(material) ? new Terrain(y, water, NO_GROUND) : new Terrain(NO_GROUND, water, y);
+            } else if (!isRemovable(material) && !isScenery(x, y, z)) {
+                return isRock(material) || isLandscapeGround(x, y, z) ? new Terrain(y, water, NO_GROUND) : new Terrain(NO_GROUND, water, y);
             }
         }
         return new Terrain(NO_GROUND, water, NO_GROUND);
+    }
+
+    private boolean isScenery(int x, int y, int z) {
+        return wilderness != null && wilderness.isScenery(x, y, z);
+    }
+
+    private boolean isLandscapeGround(int x, int y, int z) {
+        return wilderness != null && wilderness.isGround(x, y, z);
+    }
+
+    /** Gewachsen oder Teil einer Landschaft, darf also abgetragen werden. */
+    boolean isNatural(int x, int y, int z) {
+        Material material = get(x, y, z);
+        return isRock(material) || isRemovable(material) || isWater(material) || isScenery(x, y, z) || isLandscapeGround(x, y, z);
+    }
+
+    void clearDecor(Set<Column> columns) {
+        if (wilderness != null) {
+            wilderness.clearDecor(columns);
+        }
     }
 
     static boolean isWater(Material material) {

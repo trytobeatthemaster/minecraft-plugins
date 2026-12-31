@@ -257,7 +257,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             }
         }
         CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new)).thenRunAsync(() -> {
-            Site site = new Site(new Area(target), shape, x, z, true);
+            Site site = new Site(module.area(target), shape, x, z, true);
             int floor = site.findFloor();
             if (floor == Area.NO_GROUND) {
                 tell(sender, site.problem() + ". Such dir einen anderen Platz.");

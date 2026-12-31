@@ -117,7 +117,7 @@ final class BuildingMarker implements Listener {
             ? shown.shape() : building.shape(ThreadLocalRandom.current().nextLong(), facing + 2);
         Preview fresh;
         if (load(mark)) {
-            Site site = new Site(new Area(mark.getWorld()), shape, mark.getBlockX(), mark.getBlockZ(), true);
+            Site site = new Site(module.area(mark.getWorld()), shape, mark.getBlockX(), mark.getBlockZ(), true);
             int floor = site.findFloor();
             fresh = new Preview(id, facing, mark, building, shape, floor == Area.NO_GROUND ? mark.getBlockY() : floor, site.problem());
         } else {

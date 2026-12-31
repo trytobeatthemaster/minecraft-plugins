@@ -113,8 +113,7 @@ final class ChristmasPopulator extends BlockPopulator {
         if (!any && !here) {
             return;
         }
-        Grid grid = new Grid(seed, spacing);
-        Landscape.Spared spared = (blockX, blockZ) -> structures && isSite(grid, blockX, blockZ);
+        Landscape.Spared spared = spared(seed);
         Landscape landscape = new Landscape(area, zones, excludedBiomes);
         // Erst das Laub und den Boden, weil beide das ursprüngliche Biom prüfen
         landscape.crowns(x, z, x + 15, z + 15, spared);
@@ -122,8 +121,24 @@ final class ChristmasPopulator extends BlockPopulator {
         if (here) {
             landscape.ground(x + 8 - SITE, z + 8 - SITE, x + 8 + SITE, z + 8 + SITE, (blockX, blockZ) -> false);
         }
-        landscape.decorate(x, z, new Random(seed ^ x * 341_873_128_712L ^ z * 132_897_987_541L), spared);
+        landscape.decorate(x, z, seed, spared);
         landscape.biomes(x, z);
+    }
+
+    private Landscape.Spared spared(long seed) {
+        Grid grid = new Grid(seed, spacing);
+        return (blockX, blockZ) -> structures && isSite(grid, blockX, blockZ);
+    }
+
+    /** Für die fertige Welt, damit Landschaft dort nicht als gebaut gilt. */
+    Area area(World world) {
+        Area area = new Area(world);
+        ZoneMap map = zones(world);
+        if (map != null) {
+            long seed = world.getSeed();
+            area.setWilderness(new Wilderness(area, map, new Landscape(area, map, excludedBiomes), spared(seed), seed));
+        }
+        return area;
     }
 
     private static boolean isSite(Grid grid, int x, int z) {
