@@ -1,14 +1,21 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
+import io.github.trytobeatthemaster.serverplugin.Distance;
+import io.github.trytobeatthemaster.serverplugin.Items;
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import java.io.IOException;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -56,6 +63,9 @@ public final class MarketModule implements TabExecutor {
     private final NamespacedKey markerKey;
     private final MarketPlan plan = new MarketPlan();
     private final Treats treats;
+    private final Prices prices = new Prices(Clock.systemDefaultZone());
+    private final Counter counter;
+    private final Consumer<Player> openAccount;
     private final Map<UUID, Preview> previews = new HashMap<>();
     private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.RED, BossBar.Overlay.NOTCHED_20);
 
@@ -70,11 +80,14 @@ public final class MarketModule implements TabExecutor {
     private double startProgress;
     private int fireworksUntil;
 
-    public MarketModule(JavaPlugin plugin) {
+    /** playing: Wer gerade in einem Spiel ist, kann nichts kaufen. openAccount: Klick auf die Taler-Kasse. */
+    public MarketModule(JavaPlugin plugin, Purse purse, Consumer<Player> openAccount, Predicate<Player> playing) {
         this.plugin = plugin;
+        this.openAccount = openAccount;
         markerKey = new NamespacedKey(plugin, "weihnachtsmarkt_bauplan");
         treats = new Treats(plugin);
-        plugin.getServer().getPluginManager().registerEvents(new MarketListener(this, treats), plugin);
+        counter = new Counter(plugin, purse, playing, treats, prices);
+        plugin.getServer().getPluginManager().registerEvents(new MarketListener(this, treats, counter), plugin);
         var command = plugin.getCommand("weihnachtsmarkt");
         command.setExecutor(this);
         command.setTabCompleter(this);
@@ -92,7 +105,7 @@ public final class MarketModule implements TabExecutor {
             case OPEN -> {
                 // Setzt nur, was fehlt, etwa wenn die Welt vor dem Absturz nicht mehr gespeichert wurde
                 new Builder(site, plan).finish();
-                life = new MarketLife(site, plan, treats);
+                life = newLife();
             }
             case DISMANTLING -> startDismantling();
         }
@@ -111,6 +124,31 @@ public final class MarketModule implements TabExecutor {
 
     Site site() {
         return site;
+    }
+
+    private MarketLife newLife() {
+        return new MarketLife(site, plan, treats, prices, counter, openAccount);
+    }
+
+    /** Wo der Markt steht, als Satz. Null, wenn es keinen gibt. */
+    public String way(Player player) {
+        if (site == null || site.stage() == Site.Stage.DISMANTLING) {
+            return null;
+        }
+        if (isAtMarket(player)) {
+            return "Du stehst mitten auf dem Weihnachtsmarkt.";
+        }
+        Location center = site.center();
+        String place = " bei " + center.getBlockX() + " " + center.getBlockY() + " " + center.getBlockZ();
+        String way = site.world().equals(player.getWorld())
+            ? ", " + Distance.text(player.getLocation(), center.getBlockX(), center.getBlockZ())
+            : SurvivalWorld.is(site.world()) ? " in der Oberwelt von Survival" : " in einer anderen Welt";
+        return (life == null ? "Der Weihnachtsmarkt wird gerade gebaut," : "Der Weihnachtsmarkt steht") + place + way + ".";
+    }
+
+    /** Steht jemand auf dem eröffneten Markt? Dort bringt Verkaufen mehr. */
+    public boolean isAtMarket(Player player) {
+        return life != null && site.distance(player.getLocation()) <= MarketPlan.EXTENT + 4;
     }
 
     MarketLife life() {
@@ -195,7 +233,7 @@ public final class MarketModule implements TabExecutor {
         site.setStage(Site.Stage.OPEN);
         site.keepLoaded(false);
         hideBar();
-        life = new MarketLife(site, plan, treats);
+        life = newLife();
         life.welcome(crew);
         fireworksUntil = tick + FIREWORK_TICKS;
         Location center = site.center();
@@ -259,7 +297,7 @@ public final class MarketModule implements TabExecutor {
                     if (result == null) {
                         site.setStage(Site.Stage.OPEN);
                         site.keepLoaded(false);
-                        life = new MarketLife(site, plan, treats);
+                        life = newLife();
                     } else {
                         layer = result.size() - 1;
                     }
@@ -310,7 +348,7 @@ public final class MarketModule implements TabExecutor {
     }
 
     private void giveMarker(Player player) {
-        ItemStack marker = Treats.named(new ItemStack(Material.PAPER), "Bauplan: Weihnachtsmarkt",
+        ItemStack marker = Items.named(new ItemStack(Material.PAPER), "Bauplan: Weihnachtsmarkt",
             "Platz anvisieren, dann Rechtsklick");
         marker.editMeta(meta -> {
             meta.setEnchantmentGlintOverride(true);
@@ -425,10 +463,17 @@ public final class MarketModule implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission(PERMISSION)) {
+            String way = sender instanceof Player player ? way(player) : null;
+            tell(sender, way == null ? "Es steht noch kein Weihnachtsmarkt. Admins können hier einen bauen lassen." : way);
+            return true;
+        }
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (action) {
             case "" -> {
-                if (sender instanceof Player player) {
+                if (sender instanceof Player player && way(player) != null) {
+                    tell(sender, way(player));
+                } else if (sender instanceof Player player) {
                     giveMarker(player);
                 } else {
                     tell(sender, "Den Bauplan gibt es nur im Spiel. Sonst: /weihnachtsmarkt hier <x> <y> <z>");
@@ -479,7 +524,7 @@ public final class MarketModule implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return args.length == 1
+        return args.length == 1 && sender.hasPermission(PERMISSION)
             ? List.of("hier", "sofort", "abbauen").stream()
                 .filter(option -> option.startsWith(args[0].toLowerCase(Locale.ROOT))).toList()
             : List.of();

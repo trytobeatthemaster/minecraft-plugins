@@ -90,13 +90,13 @@ record PlanBuilding(Design design, int weight, Figures figures) implements Build
         @Override
         public void place(Area area, int x, int y, int z) {
             blocks.forEach((pos, block) -> area.set(x + pos.x(), y + pos.y(), z + pos.z(), block));
-            furnish(area, x, y, z);
+            furnish(area, x, y, z, true);
         }
 
         /** Füllt Kisten, beschriftet Schilder und stellt Figuren auf, sobald die Blöcke stehen. */
-        void furnish(Area area, int x, int y, int z) {
+        void furnish(Area area, int x, int y, int z, boolean gifts) {
             Random content = new Random(contentSeed);
-            for (int i = 0; i < plan.loot().size(); i++) {
+            for (int i = 0; gifts && i < plan.loot().size(); i++) {
                 Plan.Pos pos = plan.loot().get(i);
                 Gifts.fill(area, x + pos.x(), y + pos.y(), z + pos.z(), building.id(), i == 0, content);
             }

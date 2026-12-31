@@ -142,6 +142,17 @@ final class Site {
         return (area.get(cx, y, cz) == Material.LAVA ? "Hier ist Lava" : "Hier ist schon etwas gebaut") + where;
     }
 
+    /** Was jemand rings um den Bauplatz gebaut hat, oder null. Gilt nur für Plätze, die ein Spieler ausgesucht hat. */
+    String neighbour() {
+        for (Column column : apron.keySet()) {
+            Area.Terrain terrain = area.terrain(x + column.x(), z + column.z());
+            if (terrain.solid() == Area.NO_GROUND && terrain.obstacle() != Area.NO_GROUND) {
+                return "Zu nah an etwas Gebautem (" + (x + column.x()) + " " + terrain.obstacle() + " " + (z + column.z()) + ")";
+            }
+        }
+        return null;
+    }
+
     /** Auch was am Hang abgetragen wird, muss natürlich sein, etwa kein Keller. */
     private int obstacleBetween(int cx, int from, int to, int cz) {
         for (int y = from; y < to; y++) {
