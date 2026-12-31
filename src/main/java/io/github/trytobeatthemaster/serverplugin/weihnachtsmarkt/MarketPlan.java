@@ -35,6 +35,10 @@ final class MarketPlan implements BuildPlan {
     record Stall(Goods goods, Pos seller, int turns) {
     }
 
+    /** Preistafel mit ihrer Mitte am Boden, rechts daneben steht die Taler-Kasse. */
+    record Board(Pos foot, Pos cashier, int turns) {
+    }
+
     private static final String LEAVES = "spruce_leaves[persistent=true]";
     private static final String[] BAUBLES = {"red_concrete", "gold_block", "light_blue_concrete", "red_concrete",
         "magenta_concrete", "gold_block"};
@@ -45,6 +49,7 @@ final class MarketPlan implements BuildPlan {
     private final Map<Pos, String> floor = new LinkedHashMap<>();
     private final List<Sign> signs = new ArrayList<>();
     private final List<Stall> stalls = new ArrayList<>();
+    private final List<Board> boards = new ArrayList<>();
     private final Routes routes;
 
     MarketPlan() {
@@ -53,6 +58,8 @@ final class MarketPlan implements BuildPlan {
         stallRing();
         gate(0);
         gate(2);
+        priceBoard(0);
+        priceBoard(2);
         stage();
         santaHouse();
         carousel();
@@ -86,6 +93,10 @@ final class MarketPlan implements BuildPlan {
 
     List<Sign> signs() {
         return signs;
+    }
+
+    List<Board> boards() {
+        return boards;
     }
 
     List<Stall> stalls() {
@@ -358,6 +369,21 @@ final class MarketPlan implements BuildPlan {
         sign(0, 5.4, 0.8, "Weihnachtsmarkt", 3.2f);
         plan.at(origin.x(), origin.z(), side + 2);
         sign(0, 5.4, 0.8, "Weihnachtsmarkt", 3.2f);
+    }
+
+    /** Tafel vor dem großen Baum, wer durchs Tor kommt, läuft darauf zu. */
+    private void priceBoard(int side) {
+        plan.begin("Preistafel", 1);
+        Pos origin = Blueprint.turn(0, 0, -7, side);
+        plan.at(origin.x(), origin.z(), side + 2);
+        for (int x : new int[] {-2, 2}) {
+            plan.fill(x, 1, 0, x, 3, 0, "stripped_spruce_log");
+            plan.put(x, 4, 0, "lantern");
+        }
+        plan.fill(-1, 2, 0, 1, 3, 0, "dark_oak_planks");
+        plan.fill(-1, 4, 0, 1, 4, 0, "snow[layers=1]");
+        plan.put(3, 1, 0, "red_carpet");
+        boards.add(new Board(plan.locate(0, 1, 0), plan.locate(3, 1, 0), side + 2));
     }
 
     // ------------------------------------------------------------------- Bühne

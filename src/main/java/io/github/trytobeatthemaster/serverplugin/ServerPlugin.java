@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
+import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
+import io.github.trytobeatthemaster.serverplugin.geld.Shop;
 import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
@@ -17,6 +19,7 @@ import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
+import io.github.trytobeatthemaster.serverplugin.weihnachten.Discoveries;
 import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -35,6 +38,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class ServerPlugin extends JavaPlugin implements Listener {
 
+    private GeldModule geld;
     private HomeFlight homeFlight;
     private SnowballModule snowball;
     private RaceModule races;
@@ -53,6 +57,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
+        geld = new GeldModule(this, this::isPlaying);
         MusicModule music = new MusicModule(this);
         SnapshotStore snapshots = new SnapshotStore(this);
         homeFlight = new HomeFlight(this, snapshots);
@@ -76,8 +81,12 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         homeFlight.rescueStranded(this::isPlaying);
         nick = new NickModule(this, this::isPlaying);
         new TeleportModule(this, this::isPlaying);
-        market = new MarketModule(this);
+        market = new MarketModule(this, geld.purse(), geld.menu()::open, this::isPlaying);
+        geld.setMarket(market::isAtMarket, market::way);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        christmas.setWayToMarket(market::way);
+        christmas.setQuiet(player -> market.isAtMarket(player) || geld.purse().isShowing(player));
+        new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         worlds.setOnCreated(christmas::attach);
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
@@ -86,6 +95,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         games.addAll(creatures.games());
         new AbortCommand(this, games);
         new StatusCommand(this);
+        new Shop(this, geld, christmas.planStore(), this::isPlaying);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }
@@ -129,6 +139,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (ai != null) {
             ai.disable();
+        }
+        if (geld != null) {
+            geld.disable();
         }
     }
 

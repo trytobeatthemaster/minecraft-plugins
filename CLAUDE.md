@@ -23,8 +23,20 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - `rauchen/`: Raucherpausen starten nur über `SmokeModule.start(...)`, der Ablauf steht ohne Bukkit in `Script`. Sprüche in
   `resources/rauchen/sprueche.csv`, Kennungen nie ändern, daran hängen die Klänge
 - Stimmen zu den Sprüchen liegen in `ressourcenpaket/` (Anleitung dort): Zu jeder Zeile in `rauchen/sprueche.csv` gehören eine
-  Zeile in `aussprache.csv` und ein Klang aus `stimmen.py`, sonst schlägt `VoicePackTest` fehl. Danach `gradle ressourcenpaket` und die Zip
-  mit einchecken, Spieler laden sie direkt aus dem Repo (`VoicePack`). Keine Sprachmodelle einchecken
+  Zeile in `aussprache.csv` und ein Klang aus `stimmen.py`, sonst schlägt `VoicePackTest` fehl. Danach
+  `gradle ressourcenpaket` und die Zip mit einchecken, Spieler laden sie direkt aus dem Repo (`VoicePack`). Keine
+  Sprachmodelle einchecken
+- Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
+  außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
+- Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und
+  `MarketResaleTest`. Neue Ware des Marktes in `Treats.WARES`, neuer Schmuck in `Decoration`, dann prüfen sie es mit
+- Weihnachtsmarkt: Grundpreise in `Goods`, Aufschläge in `Prices` (ohne Bukkit, getestet), Sprüche nur in `Sayings`,
+  Ablauf beim Klick in `Counter`. Gekaufte Ware trägt die Kennung `gekauft`
+- Laden: `geld/Shop`. Gekaufte Baupläne zählen nur in `BoughtPlans`, nie dem Gegenstand glauben
+- Menüs: nur über `Menu`. Es sperrt Knöpfe kurz nach dem Öffnen, damit ein Doppelklick nichts im nächsten Menü kauft
+- Wer für Taler etwas gibt oder nimmt, speichert danach mit `player.saveData()`: Das Konto ist nach einer Sekunde auf der
+  Platte, das Inventar sonst erst Minuten später
+- Nur echtes Spielen ändert den Stand, die Prüfung dafür steht in `SurvivalWorld`
 - `MCP_TOKEN` und `ANTHROPIC_API_KEY` nie ins Repo schreiben oder loggen. Den Schlüssel fürs Sprachmodell und das gewählte Modell
   liefert `ki/AiModule`, Modelle stehen in `ki/AiModel`
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`

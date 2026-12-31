@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -31,20 +32,24 @@ final class Worksites implements Listener {
 
     static final int MOST = 3;
     private static final int AUDIENCE = 100;
+    /** Minecraft speichert jeden geänderten Chunk nach spätestens 6000 Ticks. */
+    private static final int SAVED_TICKS = 7000;
     /** So hoch kann ein Hang über dem Boden liegen, den der Trupp noch abträgt. */
     private static final int MAX_HILL = 26;
 
-    /** Alles, was nötig ist, um denselben Bau noch einmal zu beginnen. */
-    private record Order(String id, UUID world, int x, int floor, int z, long seed, int turns) {
+    /** Alles, was nötig ist, um denselben Bau noch einmal zu beginnen. permit: gekaufter Bauplan oder null. */
+    private record Order(String id, UUID world, int x, int floor, int z, long seed, int turns, UUID permit) {
 
         String line() {
-            return id + ";" + world + ";" + x + ";" + floor + ";" + z + ";" + seed + ";" + turns;
+            return id + ";" + world + ";" + x + ";" + floor + ";" + z + ";" + seed + ";" + turns
+                + (permit == null ? "" : ";" + permit);
         }
 
         static Order parse(String line) {
             String[] part = line.split(";");
             return new Order(part[0], UUID.fromString(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3]),
-                Integer.parseInt(part[4]), Long.parseLong(part[5]), Integer.parseInt(part[6]));
+                Integer.parseInt(part[4]), Long.parseLong(part[5]), Integer.parseInt(part[6]),
+                part.length > 7 ? UUID.fromString(part[7]) : null);
         }
     }
 
@@ -75,12 +80,18 @@ final class Worksites implements Listener {
     private record Site(Order order, Spot spot, PlanBuilding.PlanShape shape, int extent, Builder builder) {
     }
 
+    /** Fertig, aber erst ab until sicher auf der Platte. */
+    private record Finished(Order order, int until) {
+    }
+
     private final JavaPlugin plugin;
     private final ChristmasModule module;
     private final Path file;
     private final List<Site> sites = new ArrayList<>();
     /** Aufträge, die gerade nicht laufen können, etwa weil ihre Welt fehlt. */
     private final List<Order> waiting = new ArrayList<>();
+    /** Bezahlte Bauten, die nach einem Absturz noch einmal ergänzt würden, statt mit dem Plan verloren zu sein. */
+    private final List<Finished> finished = new ArrayList<>();
 
     Worksites(JavaPlugin plugin, ChristmasModule module, Path file) {
         this.plugin = plugin;
@@ -95,10 +106,20 @@ final class Worksites implements Listener {
         return sites.size() >= MOST;
     }
 
-    /** Der Platz muss geprüft und sein Unterbau fertig sein. */
-    void start(PlanBuilding.PlanShape shape, World world, int x, int floor, int z) {
-        open(new Order(shape.id(), world.getUID(), x, floor, z, shape.seed(), shape.quarterTurns()), shape, world);
+    /** Der Platz muss geprüft und sein Unterbau fertig sein. permit: gekaufter Bauplan oder null. */
+    void start(PlanBuilding.PlanShape shape, World world, int x, int floor, int z, UUID permit) {
+        open(new Order(shape.id(), world.getUID(), x, floor, z, shape.seed(), shape.quarterTurns(), permit), shape, world);
         write();
+    }
+
+    /** Ob mit diesem gekauften Bauplan gerade gebaut wird. */
+    boolean uses(UUID permit) {
+        return orders().anyMatch(order -> permit.equals(order.permit()));
+    }
+
+    private Stream<Order> orders() {
+        return Stream.of(waiting.stream(), sites.stream().map(Site::order), finished.stream().map(Finished::order))
+            .flatMap(orders -> orders);
     }
 
     boolean overlaps(World world, int x, int z, int reach) {
@@ -114,7 +135,11 @@ final class Worksites implements Listener {
     }
 
     private void tick() {
+        settle(plugin.getServer().getCurrentTick());
         for (Site site : List.copyOf(sites)) {
+            if (!hasEntities(site)) {
+                continue;
+            }
             boolean done;
             try {
                 done = site.builder().tick();
@@ -123,21 +148,59 @@ final class Worksites implements Listener {
                 sites.remove(site);
                 close(site);
                 write();
+                refund(site.order());
                 continue;
             }
             if (done) {
+                UUID permit = site.order().permit();
                 sites.remove(site);
+                if (permit != null) {
+                    finished.add(new Finished(site.order(), plugin.getServer().getCurrentTick() + SAVED_TICKS));
+                }
                 // Erst austragen, damit nach einem Absturz nichts doppelt eingerichtet wird
                 write();
                 close(site);
                 Spot spot = site.spot();
-                site.shape().furnish(new Area(spot.world()), spot.x(), spot.floor(), spot.z());
+                // In gekauften Bauten sind die Kisten leer, sonst könnte man Schätze und Quest-Gegenstände kaufen
+                site.shape().furnish(new Area(spot.world()), spot.x(), spot.floor(), spot.z(), permit == null);
                 for (Player player : spot.world().getPlayers()) {
                     if (player.getLocation().distance(spot.center()) < AUDIENCE) {
                         player.sendMessage(Component.text(site.shape().title() + " ist fertig!", NamedTextColor.GREEN));
                     }
                 }
             }
+        }
+    }
+
+    /** Streicht bezahlte Pläne, deren Bau inzwischen gespeichert ist. */
+    private void settle(int now) {
+        List<Finished> saved = finished.stream().filter(done -> done.until() <= now).toList();
+        if (!saved.isEmpty()) {
+            finished.removeAll(saved);
+            saved.forEach(done -> module.plans().remove(done.order().permit()));
+            write();
+        }
+    }
+
+    /** Figuren kommen erst nach den Blöcken aus der Datei. Vorher wüsste niemand, ob sie schon da sind. */
+    private static boolean hasEntities(Site site) {
+        Spot spot = site.spot();
+        for (int x = spot.x() - site.extent() >> 4; x <= spot.x() + site.extent() >> 4; x++) {
+            for (int z = spot.z() - site.extent() >> 4; z <= spot.z() + site.extent() >> 4; z++) {
+                if (!spot.world().getChunkAt(x, z).isEntitiesLoaded()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Der Plan ist erst nach dem fertigen Bau verbraucht, hier muss es der Käufer nur erfahren. */
+    private void refund(Order order) {
+        BoughtPlans.Permit permit = order.permit() == null ? null : module.plans().get(order.permit());
+        Player buyer = permit == null ? null : plugin.getServer().getPlayer(permit.buyer());
+        if (buyer != null) {
+            ChristmasCommand.tell(buyer, "Der Bautrupp musste abbrechen. Dein Bauplan liegt wieder im Laden bereit.");
         }
     }
 
@@ -149,6 +212,8 @@ final class Worksites implements Listener {
     /** Villager und Anzeigen wegnehmen, der Rohbau bleibt für das nächste Mal. */
     void disable() {
         sites.forEach(this::close);
+        // Beim normalen Beenden speichert der Server gleich danach die Welt. Vor write() darf sites noch nicht leer sein
+        settle(Integer.MAX_VALUE);
         sites.clear();
     }
 
@@ -196,8 +261,7 @@ final class Worksites implements Listener {
     }
 
     private void write() {
-        List<String> lines = new ArrayList<>(waiting.stream().map(Order::line).toList());
-        sites.forEach(site -> lines.add(site.order().line()));
+        List<String> lines = orders().map(Order::line).toList();
         try {
             Files.createDirectories(file.getParent());
             Path temp = file.resolveSibling(file.getFileName() + ".tmp");

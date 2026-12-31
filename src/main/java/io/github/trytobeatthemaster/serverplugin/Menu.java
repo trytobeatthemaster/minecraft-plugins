@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
@@ -19,9 +20,14 @@ import org.bukkit.inventory.ItemStack;
 /** Einfaches Auswahlmenü in einer Kiste, aus der sich nichts herausnehmen lässt. */
 public final class Menu implements InventoryHolder {
 
+    /** So lange nach dem Öffnen gilt kein Klick, sonst trifft ein Doppelklick blind den Knopf des nächsten Menüs. */
+    private static final long SETTLE_MILLIS = 400;
+
     private final Inventory inventory;
     private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
     private final Map<Integer, Consumer<Player>> rightActions = new HashMap<>();
+    private Consumer<InventoryClickEvent> ownItems = event -> { };
+    private long opened;
 
     public Menu(Component title, int rows) {
         inventory = Bukkit.createInventory(this, rows * 9, title);
@@ -45,7 +51,19 @@ public final class Menu implements InventoryHolder {
         rightActions.put(slot, rightAction);
     }
 
+    public void clear(int slot) {
+        inventory.setItem(slot, null);
+        actions.remove(slot);
+        rightActions.remove(slot);
+    }
+
+    /** Klicks ins eigene Inventar, solange das Menü offen ist. Bewegt wird dabei nichts. */
+    public void onOwnItems(Consumer<InventoryClickEvent> action) {
+        ownItems = action;
+    }
+
     public void open(Player player) {
+        opened = System.currentTimeMillis();
         player.openInventory(inventory);
     }
 
@@ -70,14 +88,27 @@ public final class Menu implements InventoryHolder {
                 return;
             }
             event.setCancelled(true);
+            if (event.getClickedInventory() == event.getView().getBottomInventory()) {
+                menu.ownItems.accept(event);
+                return;
+            }
             Consumer<Player> action = event.getClickedInventory() == menu.inventory
                 ? menu.actions.get(event.getSlot()) : null;
             if (action != null && event.isRightClick()) {
                 action = menu.rightActions.getOrDefault(event.getSlot(), action);
             }
-            if (action != null && event.getWhoClicked() instanceof Player player) {
+            if (action != null && event.getWhoClicked() instanceof Player player && isPress(event.getClick())
+                && System.currentTimeMillis() - menu.opened >= SETTLE_MILLIS) {
                 action.accept(player);
             }
+        }
+
+        /** Ein Doppelklick kommt zusätzlich zu seinen zwei Klicks an, und mit Zifferntasten oder Q meint niemand einen Knopf. */
+        private static boolean isPress(ClickType click) {
+            return switch (click) {
+                case LEFT, RIGHT, SHIFT_LEFT, SHIFT_RIGHT -> true;
+                default -> false;
+            };
         }
 
         @EventHandler

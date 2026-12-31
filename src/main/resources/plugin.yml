@@ -64,15 +64,22 @@ commands:
     description: Alle anderen Spieler zu dir teleportieren
     usage: /<command>
     permission: teleport.all
+  taler:
+    description: Dein Konto mit Weihnachtstalern, verkaufen und Taler verschicken
+    usage: /<command> [verkaufen|verlauf|senden <Spieler> <Betrag>]
+    aliases: [geld, konto]
   weihnachtsmarkt:
-    description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz
+    description: Zeigt, wo der Weihnachtsmarkt steht. Admins lassen ihn hier von Villagern bauen
     usage: /<command> [hier|sofort|abbauen]
     aliases: [markt, wm]
-    permission: weihnachtsmarkt.bauen
   weihnacht:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
     usage: /<command> [liste|finde|bau|sofort|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
+  laden:
+    description: Laden für Baupläne, Schmuck, Raketen, Geschenke, Schneefall und Durchsagen
+    usage: /<command>
+    aliases: [ausgeben, shop]
   survival:
     description: In die Survival-Welt wechseln, mit eigenem Inventar
     usage: /<command>
@@ -108,6 +115,9 @@ commands:
 permissions:
   rauchen.admin:
     description: Darf Zigaretten holen und Raucherpausen auslösen und beenden
+    default: op
+  geld.verwalten:
+    description: Darf mit /taler geben und /taler setzen Konten ändern
     default: op
   kreaturen.admin:
     description: Darf Weihnachts-Mobs erzeugen und Ereignisse starten und beenden
