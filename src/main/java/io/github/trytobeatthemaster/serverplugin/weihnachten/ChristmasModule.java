@@ -118,6 +118,11 @@ public final class ChristmasModule {
         return populator == null ? null : populator.zones(world);
     }
 
+    /** Gelände für Orte, die ein Spieler ausgesucht hat. */
+    Area area(World world) {
+        return populator == null || world.getEnvironment() != World.Environment.NORMAL ? new Area(world) : populator.area(world);
+    }
+
     // ------------------------------------------------------- Eigene Strukturen
 
     private Path file(String id) {

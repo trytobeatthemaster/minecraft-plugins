@@ -44,6 +44,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private EffectModule effects;
     private WorldModule worlds;
     private CreatureModule creatures;
+    private AiModule ai;
 
     @Override
     public void onEnable() {
@@ -77,7 +78,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         christmas = new ChristmasModule(this, nick::festiveTexture);
         worlds.setOnCreated(christmas::attach);
         effects = new EffectModule(this, this::isPlaying);
-        new AiModule(this);
+        ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         games.addAll(creatures.games());
         new AbortCommand(this, games);
@@ -119,6 +120,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (effects != null) {
             effects.disable();
+        }
+        if (ai != null) {
+            ai.disable();
         }
     }
 

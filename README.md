@@ -148,15 +148,18 @@ Anmeldung „API key“ mit „Authorization: Bearer“ wählen und den Schlüss
 
 ## Sprachmodell für Dorfbewohner
 
-Dorfbewohner sollen sich später über ein kleines Sprachmodell (Claude) unterhalten können. Das Plugin erkennt den
-Schlüssel schon, benutzt ihn aber noch nicht: Es entstehen keine Anfragen und keine Kosten.
+Dorfbewohner sollen sich später über ein kleines Sprachmodell (Claude) unterhalten können. Bis dahin können Admins mit
+`/ki frag <Text>` selbst mit dem Modell chatten und so den Schlüssel prüfen. Nur diese Fragen kosten etwas, was genau,
+steht unter jeder Antwort. `/ki neu` beginnt ein neues Gespräch.
 
 1. In der [Claude Console](https://platform.claude.com/) einen API-Schlüssel nur für den Server anlegen, am besten in
    einem eigenen Workspace mit niedrigem Ausgabenlimit
 2. Beim Minecraft-Service in Coolify die Umgebungsvariable `ANTHROPIC_API_KEY` setzen. Bei Docker Compose muss sie auch
    unter `environment` stehen: `ANTHROPIC_API_KEY: '${ANTHROPIC_API_KEY}'`
-3. Service neu starten. Im Log und für Admins bei `/ki` steht dann `Schlüssel gefunden`. Ob Claude ihn annimmt, prüft
-   das Plugin noch nicht
+3. Service neu starten. Im Log und für Admins bei `/ki` steht dann `Schlüssel gefunden`. Ob Claude ihn annimmt,
+   zeigt `/ki frag Hallo`
+
+Beim ersten Start mit dieser Version lädt der Server einmalig die Bibliothek von Anthropic (etwa 60 MB) nach `libraries/`.
 
 Das Modell wählen Admins im Spiel mit `/ki modell <haiku|sonnet|opus>`, das gilt sofort und bleibt nach einem Neustart.
 Voreinstellung ist `haiku`. Neue Modelle und die Voreinstellung stehen im Code in `ki/AiModel`.
