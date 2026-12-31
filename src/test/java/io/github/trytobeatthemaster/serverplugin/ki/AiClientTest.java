@@ -5,12 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +27,10 @@ class AiClientTest {
     private String reply;
     private String received;
     private String authorization;
+    private long delay;
+    private boolean drip;
+    private boolean hangUp;
+    private int requests;
 
     @BeforeEach
     void start() throws IOException {
@@ -31,12 +38,34 @@ class AiClientTest {
         server.createContext("/v1/messages", exchange -> {
             received = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             authorization = exchange.getRequestHeaders().getFirst("Authorization");
+            requests++;
+            if (hangUp) {
+                exchange.close();
+                return;
+            }
+            try {
+                Thread.sleep(delay);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             byte[] body = reply.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, body.length);
-            exchange.getResponseBody().write(body);
+            try {
+                for (byte one : drip ? body : new byte[0]) {
+                    exchange.getResponseBody().write(one);
+                    exchange.getResponseBody().flush();
+                    Thread.sleep(20);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (!drip) {
+                exchange.getResponseBody().write(body);
+            }
             exchange.close();
         });
+        server.setExecutor(task -> Thread.ofVirtual().start(task));
         server.start();
     }
 
@@ -93,6 +122,87 @@ class AiClientTest {
         assertTrue(assertThrows(AiClient.Failure.class, () -> ask(List.of())).getMessage().contains("nicht antworten"));
         reply = "<html>";
         assertTrue(assertThrows(AiClient.Failure.class, () -> ask(List.of())).getMessage().contains("nicht lesbar"));
+    }
+
+    // ------------------------------------------------------- Kurze Antworten im Spiel
+
+    private static final String JSON = "{\\\"text\\\":\\\"Hallo\\\"}";
+
+    private AiClient.Reply reply(Duration limit) throws AiClient.Failure {
+        try (AiClient client = new AiClient(KEY, "http://127.0.0.1:" + server.getAddress().getPort())) {
+            return client.reply(AiModel.HAIKU, "Fester Text", Map.of("type", "object"), List.of("Lage", "<besucher>Hallo</besucher>"), limit);
+        }
+    }
+
+    private AiClient.Failure trouble(Duration limit) {
+        return assertThrows(AiClient.Failure.class, () -> reply(limit));
+    }
+
+    @Test
+    void asksOnceWithSchemaAndCachedInstructions() throws AiClient.Failure {
+        reply = message("end_turn", """
+            {"type":"thinking","thinking":"","signature":"abc"},{"type":"text","text":"%s"}""".formatted(JSON))
+            .replace("\"output_tokens\":2000", "\"output_tokens\":200,\"cache_read_input_tokens\":900,\"cache_creation_input_tokens\":0");
+        AiClient.Reply answer = reply(Duration.ofSeconds(6));
+        assertEquals("{\"text\":\"Hallo\"}", answer.json());
+        assertTrue(answer.complete());
+        assertEquals((1000 * 0.1 + 900 * 0.01 + 200 * 0.5) / 1_000_000, answer.cost(), 1e-12);
+        var sent = JsonParser.parseString(received).getAsJsonObject();
+        assertEquals("[{\"text\":\"Fester Text\",\"type\":\"text\",\"cache_control\":{\"type\":\"ephemeral\"}}]", sent.get("system").toString());
+        assertEquals("low", sent.getAsJsonObject("output_config").get("effort").getAsString());
+        assertEquals("json_schema", sent.getAsJsonObject("output_config").getAsJsonObject("format").get("type").getAsString());
+        assertEquals(1, sent.getAsJsonArray("messages").size());
+        assertEquals(2, sent.getAsJsonArray("messages").get(0).getAsJsonObject().getAsJsonArray("content").size());
+        assertFalse(sent.has("thinking") || sent.has("temperature") || sent.has("tools"), received);
+    }
+
+    @Test
+    void refusedAndCutOffRepliesAreNotComplete() throws AiClient.Failure {
+        for (String stop : List.of("refusal", "max_tokens", "schema_enforcement_failed", "etwas_neues")) {
+            reply = message(stop, "{\"type\":\"text\",\"text\":\"%s\"}".formatted(JSON));
+            assertFalse(reply(Duration.ofSeconds(6)).complete(), stop);
+        }
+        reply = message("refusal", "");
+        assertEquals("", reply(Duration.ofSeconds(6)).json());
+    }
+
+    @Test
+    void givesUpInTimeWithoutAskingAgain() {
+        reply = message("end_turn", "{\"type\":\"text\",\"text\":\"%s\"}".formatted(JSON));
+        delay = 1500;
+        long start = System.nanoTime();
+        assertEquals(AiClient.Trouble.LOST, trouble(Duration.ofMillis(300)).trouble());
+        // Am Netz liegt es dann nicht
+        assertEquals("Die Antwort dauerte länger als 1 Sekunde.", trouble(Duration.ofSeconds(1)).getMessage());
+        delay = 0;
+        drip = true;
+        // Auch wenn ständig ein bisschen ankommt
+        assertEquals(AiClient.Trouble.LOST, trouble(Duration.ofMillis(300)).trouble());
+        assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 5000);
+        assertEquals(3, requests);
+    }
+
+    @Test
+    void tellsTroublesApart() {
+        hangUp = true;
+        assertEquals(AiClient.Trouble.LOST, trouble(Duration.ofSeconds(6)).trouble());
+        assertTrue(trouble(Duration.ofSeconds(6)).getMessage().contains("nicht erreichbar"));
+        hangUp = false;
+        reply = "<html>";
+        assertEquals(AiClient.Trouble.LOST, trouble(Duration.ofSeconds(6)).trouble());
+        reply = "{\"type\":\"error\",\"error\":{\"type\":\"x\",\"message\":\"%s\"}}".formatted(KEY);
+        for (int code : List.of(401, 403)) {
+            status = code;
+            assertEquals(AiClient.Trouble.KEY, trouble(Duration.ofSeconds(6)).trouble());
+        }
+        requests = 0;
+        for (int code : List.of(400, 429, 500, 529)) {
+            status = code;
+            AiClient.Failure failure = trouble(Duration.ofSeconds(6));
+            assertEquals(AiClient.Trouble.OTHER, failure.trouble());
+            assertFalse(failure.getMessage().contains(KEY));
+        }
+        assertEquals(4, requests, "keine Wiederholung");
     }
 
     private String failure(int code, String type, String text) {

@@ -36,6 +36,13 @@ class VillageClockTest {
     }
 
     @Test
+    void tellsHowLongTheDayStillTakes() {
+        assertEquals(20, new VillageClock(3 * VillageClock.DAY).minutesLeft());
+        assertEquals(10, new VillageClock(VillageClock.DAY / 2).minutesLeft());
+        assertEquals(1, new VillageClock(VillageClock.DAY - 1).minutesLeft());
+    }
+
+    @Test
     void sleepingThroughTheNightCounts() {
         VillageClock clock = new VillageClock(0);
         clock.slept(11_000);

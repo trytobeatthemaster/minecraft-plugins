@@ -62,27 +62,21 @@ final class Treats {
     private final NamespacedKey giftDayKey;
     /** Bezahltes Pfand, am vollen Getränk und danach am leeren Becher. */
     private final NamespacedKey depositKey;
-    /** Gekauftes darf man nicht wieder verkaufen können. */
-    private final NamespacedKey boughtKey;
     private final Map<UUID, List<Long>> mulledWines = new HashMap<>();
 
     Treats(Plugin plugin) {
         drinkKey = new NamespacedKey(plugin, "markt_getraenk");
         giftDayKey = new NamespacedKey(plugin, "markt_geschenk_tag");
         depositKey = new NamespacedKey(plugin, "markt_pfand");
-        boughtKey = new NamespacedKey(plugin, "gekauft");
     }
 
     // ------------------------------------------------------------------- Buden
 
     ItemStack item(Goods goods) {
-        ItemStack item = make(goods);
-        item.editPersistentDataContainer(data -> {
-            data.set(boughtKey, PersistentDataType.BOOLEAN, true);
-            if (goods.deposit() > 0) {
-                data.set(depositKey, PersistentDataType.INTEGER, goods.deposit());
-            }
-        });
+        ItemStack item = Items.bought(make(goods));
+        if (goods.deposit() > 0) {
+            item.editPersistentDataContainer(data -> data.set(depositKey, PersistentDataType.INTEGER, goods.deposit()));
+        }
         return item;
     }
 

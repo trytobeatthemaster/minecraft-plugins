@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -45,7 +46,11 @@ public final class Replies {
 
     /** Antwort auf einen frei geschriebenen Satz, soweit Reden allein genügt. */
     String answer(Mind mind, UUID player, String text) {
-        return switch (Understanding.of(text)) {
+        return answer(mind, player, Understanding.of(text));
+    }
+
+    String answer(Mind mind, UUID player, Understanding.Intent intent) {
+        return switch (intent) {
             case BEFINDEN -> wellbeing(mind, player);
             case NEUES -> news(mind, player);
             case TUN -> plain("tun", mind, player);
@@ -58,8 +63,13 @@ public final class Replies {
             case GRUSS -> plain("gruss", mind, player);
             case BELEIDIGUNG -> plain("beleidigt", mind, player);
             case ABSCHIED -> plain("abschied", mind, player);
+            // Erwachsene handeln dann wirklich, siehe TalkDesk
+            case HANDELN, FEILSCHEN -> plain("handel.kind", mind, player);
             case HILFE -> plain("hilfe.nein", mind, player);
             case MITKOMMEN -> plain("begleiten.nein", mind, player);
+            case SCHENKEN, WOHNEN, WER, ALTER, LIEBE, GOLEM, MONSTER, HUNGER, LOB, FREUNDSCHAFT, LACHEN, NECKEN, JA, NEIN ->
+                plain(intent.name().toLowerCase(Locale.GERMAN), mind, player);
+            case FRAGE -> plain("ratlos.frage", mind, player);
             case ENTSCHULDIGUNG, UNKLAR -> plain("ratlos", mind, player);
         };
     }

@@ -1,7 +1,9 @@
 package io.github.trytobeatthemaster.serverplugin.bewohner;
 
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.TradeBook;
 import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.FavorBook;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.VillageClock;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -41,6 +43,7 @@ final class MindStore {
         Map<String, UUID> keys = new HashMap<>();
         Map<UUID, Long> dead = new HashMap<>();
         FavorBook favors = new FavorBook();
+        TradeBook trade = new TradeBook();
 
         /** Mit dem Archiv verschwindet auch die Kennung. */
         private void tidy(long before) {
@@ -89,6 +92,8 @@ final class MindStore {
                 found.keys = found.keys == null ? new HashMap<>() : found.keys;
                 found.favors = found.favors == null ? new FavorBook() : found.favors;
                 found.favors.repair();
+                found.trade = found.trade == null ? new TradeBook() : found.trade;
+                found.trade.repair((int) (found.time / VillageClock.DAY));
                 found.dead = found.dead == null ? new HashMap<>() : found.dead;
                 found.tidy(Instant.now().minus(KEEP).toEpochMilli());
                 return found;
