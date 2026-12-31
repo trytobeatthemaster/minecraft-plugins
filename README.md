@@ -229,9 +229,9 @@ Mit einem Schlüssel fürs [Sprachmodell](#sprachmodell) antworten sie auf eigen
 ihnen sagt, geht dann an Anthropic**, dazu Stichworte: Wesen, Laune und Erinnerungen des Bewohners, Wetter, Freundschaft, was
 der Spieler in der Hand hält und was es zu handeln gibt. Koordinaten und der übrige Chat bleiben auf dem Server. Alles
 Getippte geht hinaus, so wie es dasteht. Nur die Namen von Spielern, die gerade da sind oder die ein Bewohner kennt, werden
-vorher ersetzt, auch Nicks und Abwandlungen wie `xTomx`. Spitznamen, richtige Namen oder Telefonnummern erkennt das Plugin
-nicht, die gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit `/bewohner ki aus` ab und
-mit `/bewohner ki an` wieder ein.
+vorher ersetzt, auch Nicks und Abwandlungen wie `xTomx`. Abgelegte Nicks, Spitznamen, richtige Namen oder Telefonnummern
+erkennt das Plugin nicht, die gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit
+`/bewohner ki aus` ab und mit `/bewohner ki an` wieder ein.
 
 Das Modell liefert nur Worte. Fragt man nach einer Ware, redet der Bewohner über Geschäfte, die es wirklich gibt, und der Knopf
 dazu steht vorn. Gekauft wird erst mit dem Klick. Was etwas kostet, wer mitkommt und wem verziehen wird, entscheiden immer die
