@@ -16,6 +16,7 @@ import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
+import io.github.trytobeatthemaster.serverplugin.wald.WaldModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Discoveries;
@@ -48,6 +49,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private EffectModule effects;
     private WorldModule worlds;
     private CreatureModule creatures;
+    private WaldModule wald;
     private AiModule ai;
 
     @Override
@@ -86,6 +88,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         christmas.setQuiet(player -> market.isAtMarket(player) || geld.purse().isShowing(player));
         new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         worlds.setOnCreated(christmas::attach);
+        wald = new WaldModule(this);
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
@@ -124,6 +127,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (christmas != null) {
             christmas.disable();
+        }
+        if (wald != null) {
+            wald.disable();
         }
         if (worlds != null) {
             worlds.disable();

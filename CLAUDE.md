@@ -22,6 +22,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Zufallsreihenfolge in `Landscape` und `Decor` nicht ändern, sonst werden schon erzeugte Gebiete nicht mehr erkannt
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
+- Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
+  `Sketch`, beides ohne Bukkit. Laub höchstens 6 Schritte vom Stamm, sonst zerfällt es (`TreePlanTest`). In der
+  Weltgenerierung nur über `Planting` setzen, stückweise je Chunk. Wo Bäume wachsen dürfen, sagt `Surroundings`
 - Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
   außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
 - Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und

@@ -115,6 +115,17 @@ Abstand, Biome und Häufigkeit stehen in `plugins/ServerPlugin/config.yml` unter
 Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` und eine Zeile in `Designs.java`.
 `DesignsTest` prüft sie dann automatisch mit.
 
+## Wald
+
+Aus gewöhnlichen Setzlingen wachsen in Survival und Kreativ auch eigene Bäume, mit und ohne Knochenmehl: krumme und
+gegabelte Eichen, verschneite Fichten mit Zapfen, Hängebirken, Schirmakazien und viele mehr, zusammen 33 Formen. Knapp die
+Hälfte der Setzlinge wird wie gewohnt.
+
+- **Vier gleiche Setzlinge im Quadrat** ergeben immer einen großen Baum, bei jeder Holzart. Die größten sind über 40 Blöcke hoch
+- Aus einem einzelnen Setzling wird nur ganz selten ein Riese oder eine Fichte mit Lichtern im Geäst
+- Bäume ersetzen nur Luft, Pflanzen und Schnee und halten drei Blöcke Abstand zu allem Gebauten. Dazu zählen auch Fackeln
+  und Wege. Ist es zu eng, wächst eine kleinere Form oder der gewohnte Baum
+
 ## Kreaturen und Ereignisse
 
 In der Survival-Welt werfen Dorfbewohner Schneebälle zurück, bedanken sich und schlagen Alarm. Der fahrende Händler lässt

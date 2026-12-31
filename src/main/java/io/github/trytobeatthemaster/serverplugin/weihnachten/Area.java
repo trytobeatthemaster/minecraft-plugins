@@ -21,7 +21,7 @@ import org.bukkit.generator.LimitedRegion;
  * Gemeinsamer Zugriff auf eine fertige Welt (Befehl) und auf einen Chunk, der gerade entsteht.
  * Der zweite Fall läuft nicht im Haupt-Thread, deshalb nur über {@link RegionAccessor}.
  */
-final class Area {
+public final class Area {
 
     static final int NO_GROUND = Integer.MIN_VALUE;
 
@@ -171,7 +171,7 @@ final class Area {
         }
     }
 
-    static boolean isWater(Material material) {
+    public static boolean isWater(Material material) {
         String name = material.name();
         return name.contains("CORAL") || switch (name) {
             case "WATER", "BUBBLE_COLUMN", "ICE", "FROSTED_ICE", "SEAGRASS", "TALL_SEAGRASS", "KELP", "KELP_PLANT",
@@ -185,7 +185,7 @@ final class Area {
         return material == Material.LILY_PAD || isVegetation(material) && !material.name().startsWith("STRIPPED_");
     }
 
-    static boolean isRock(Material material) {
+    public static boolean isRock(Material material) {
         return isEarth(material) || switch (material.name()) {
             case "SMOOTH_BASALT", "MAGMA_BLOCK", "BLUE_ICE", "INFESTED_STONE", "INFESTED_DEEPSLATE" -> true;
             default -> false;
@@ -193,7 +193,7 @@ final class Area {
     }
 
     /** Darf für ein Bauwerk weg. Alles, was hier fehlt, gilt als gebaut und bleibt unberührt. */
-    static boolean isVegetation(Material material) {
+    public static boolean isVegetation(Material material) {
         if (material.isAir() || Tag.LEAVES.isTagged(material) || Tag.LOGS.isTagged(material)
             || Tag.FLOWERS.isTagged(material) || Tag.SAPLINGS.isTagged(material)) {
             return true;
