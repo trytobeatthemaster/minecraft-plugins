@@ -898,6 +898,11 @@ public final class Residents implements Dwellers, Scene.Company {
         return byMind.values().stream().filter(Resident::alive).toList();
     }
 
+    /** Seine Seite für Auftraggeber. */
+    public Performer performer(Resident resident) {
+        return new ResidentPerformer(this, resident);
+    }
+
     /** Alle Personen, auch Bürger, die nicht geladen sind. */
     public Minds minds() {
         return minds;
@@ -1043,8 +1048,20 @@ public final class Residents implements Dwellers, Scene.Company {
         saveShared();
     }
 
+    /** Starb, ohne gerade ein Villager zu sein, etwa als Zombie. */
+    public void lost(UUID id) {
+        Mind mind = minds.get(id);
+        if (mind != null) {
+            minds.forget(id);
+            shared.favors.drop(id);
+            shared.dead.put(id, System.currentTimeMillis());
+            store.bury(mind, null, false);
+            saveShared();
+        }
+    }
+
     /** Steht schon wieder in der Welt, auch wenn er noch nicht aufgelebt ist. */
-    boolean stands(UUID mind) {
+    public boolean stands(UUID mind) {
         return byMind.containsKey(mind) || byEntity.values().stream().anyMatch(resident -> mind.equals(mark(resident.villager())));
     }
 

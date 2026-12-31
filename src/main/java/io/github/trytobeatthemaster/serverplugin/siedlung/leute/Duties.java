@@ -1,0 +1,140 @@
+package io.github.trytobeatthemaster.serverplugin.siedlung.leute;
+
+import io.github.trytobeatthemaster.serverplugin.auftrag.Assignment;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Crew;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Rank;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Refusal;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Report;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Skill;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Spot;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Step;
+import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
+import io.github.trytobeatthemaster.serverplugin.bewohner.Residents;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Dice;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Section;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Township;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Works;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Bulletin;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Citizen;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+
+/**
+ * Was Bürger tagsüber für ihren Ort tun, als Aufträge vom niedrigsten Rang. Schlaf, Gefahr, Gespräche und Ereignisse gehen vor, und
+ * zwischen zwei Aufträgen haben alle Zeit für sich. Erteilt wird nur, was jemand sehen kann.
+ */
+final class Duties {
+
+    private static final String CLIENT = "siedlung";
+    private static final int CHORE_SECONDS = 6 * 60;
+    private static final int BUILD_SECONDS = 25 * 60;
+    /** Pause nach einem Gang für den Ort, in Ticks, und bis zu so viel länger */
+    private static final int PAUSE = 100 * 20;
+    private static final int PAUSE_MORE = 160 * 20;
+    private static final int CREW_PAUSE = 25 * 20;
+    /** Wer nicht hinfand, versucht es erst einmal nicht wieder */
+    private static final int AFTER_FAILURE = 5 * 60 * 20;
+
+    private final Residents residents;
+    private final Works works;
+    private final Realm realm;
+    /** Dann darf er wieder gefragt werden */
+    private final Map<UUID, Long> free = new HashMap<>();
+    private final Map<UUID, String> running = new HashMap<>();
+    private int turn;
+    private int lastId;
+
+    Duties(Residents residents, Works works, Realm realm) {
+        this.residents = residents;
+        this.works = works;
+        this.realm = realm;
+    }
+
+    /**
+     * Jede Sekunde ein Bürger je Ort.
+     *
+     * @param now     Server-Ticks
+     * @param dayTime Tageszeit
+     * @param depot   vor dem Lager, null wenn es noch keins gibt
+     */
+    void tick(Township town, long now, int dayTime, Location depot, int day) {
+        List<Citizen> citizens = List.copyOf(town.settlement().citizens());
+        if (citizens.isEmpty() || !Section.workTime(dayTime)) {
+            return;
+        }
+        Citizen citizen = citizens.get(Math.floorMod(turn++, citizens.size()));
+        UUID id = citizen.id();
+        Resident resident = residents.of(id).filter(Resident::alive).orElse(null);
+        if (resident == null || !resident.near() || !resident.mind().adult() || running.containsKey(id)
+            || now < free.getOrDefault(id, 0L) || Bulletin.sick(citizen, day)) {
+            return;
+        }
+        Performer performer = residents.performer(resident);
+        if (performer.sheet().busy()) {
+            return;
+        }
+        boolean builds = town.page().crew.contains(id) && town.page().site > 0;
+        List<Step> steps = builds ? build(town, resident) : chore(town, citizen, depot);
+        if (steps.isEmpty()) {
+            // Er hat gerade nichts zu tun, was man sehen könnte, zum Beispiel weil sein Arbeitsplatz noch nicht steht
+            free.put(id, now + PAUSE);
+            return;
+        }
+        order(performer, id, builds, steps, now);
+    }
+
+    private void order(Performer performer, UUID id, boolean builds, List<Step> steps, long now) {
+        String order = CLIENT + ++lastId;
+        running.put(id, order);
+        long pause = builds ? CREW_PAUSE : PAUSE + (long) (PAUSE_MORE * Dice.roll(id, "pause", now));
+        Refusal refusal = performer.accept(new Assignment(order, CLIENT, builds ? "hilft auf der Baustelle" : "arbeitet für den Ort",
+            Rank.EVERYDAY, "", false, builds ? BUILD_SECONDS : CHORE_SECONDS, steps), new Crew(), report -> {
+                if (report.last()) {
+                    running.remove(id, order);
+                    free.put(id, Bukkit.getCurrentTick() + (report.kind() == Report.Kind.DONE ? pause : AFTER_FAILURE));
+                }
+            });
+        if (refusal != null) {
+            running.remove(id, order);
+            free.put(id, now + pause);
+        }
+    }
+
+    private List<Step> build(Township town, Resident resident) {
+        int site = town.page().site;
+        Location place = place(town, site);
+        return place == null ? List.of() : Chore.building(town.town().site(site), spot(place),
+            residents.performer(resident).sheet().skills().contains(Skill.BUILD), BUILD_SECONDS);
+    }
+
+    private List<Step> chore(Township town, Citizen citizen, Location depot) {
+        Integer workplace = Bulletin.workplace(citizen);
+        if (citizen.job() == null || workplace == null || depot == null) {
+            return List.of();
+        }
+        Location place = works.rooms(town.town(), workplace).flatMap(rooms -> rooms.workplaces().stream().findFirst())
+            .or(() -> Optional.ofNullable(place(town, workplace))).orElse(null);
+        return place == null ? List.of() : Chore.of(citizen.job()).steps(spot(place), spot(depot));
+    }
+
+    private Location place(Township town, int building) {
+        return realm.goals(town.id()).stream().filter(goal -> goal.number() == building).findFirst().map(town::at).orElse(null);
+    }
+
+    static Spot spot(Location place) {
+        return new Spot(place.getWorld().getName(), place.getX(), place.getY(), place.getZ());
+    }
+
+    /** Arbeitet gerade für den Ort. */
+    boolean works(UUID citizen) {
+        return running.containsKey(citizen);
+    }
+}
