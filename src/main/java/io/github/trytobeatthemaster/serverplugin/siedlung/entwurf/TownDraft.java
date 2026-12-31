@@ -24,7 +24,7 @@ public final class TownDraft {
 
     /** So viele Tage braucht die erste Baustelle vom Anfang noch, jede weitere so viel länger */
     private static final int FIRST_SITE = 6;
-    private static final List<String> PHASES = List.of("anfang", "dorf", "staedtchen", "stadt");
+    static final List<String> PHASES = List.of("anfang", "dorf", "staedtchen", "stadt");
 
     /** Was am Anfang schon dasteht. */
     public enum Beginning { ALT_BEWOHNT, ALT_VERFALLEN, BAUSTELLE }
@@ -129,11 +129,11 @@ public final class TownDraft {
             words(object, "nahe"), intent, object.has("spaeter") && object.get("spaeter").getAsBoolean());
     }
 
-    private static String text(JsonObject object, String key, String missing) {
+    static String text(JsonObject object, String key, String missing) {
         return object.has(key) ? object.get(key).getAsString() : missing;
     }
 
-    private static List<String> words(JsonObject object, String key) {
+    static List<String> words(JsonObject object, String key) {
         return object.has(key) ? object.getAsJsonArray(key).asList().stream().map(JsonElement::getAsString).toList() : List.of();
     }
 }

@@ -10,11 +10,11 @@
  {"id":"oberer_platz","name":"Oberer Platz","art":"markt","teil":"ebene_nord","groesse":"mittel"},
  {"id":"huegelhof","name":"Hügelhof","art":"kirchplatz","teil":"huegel","groesse":"klein"}],
 "strassen":[
- {"id":"kaigasse","name":"Kaigasse","rang":"haupt","von":"kaiplatz","nach":"oberer_platz","etappe":"anfang"},
- {"id":"uferweg","name":"Uferweg","rang":"haupt","von":"ufer_west","nach":"ufer_ost","etappe":"anfang"},
- {"id":"landstrasse","name":"Landstraße","rang":"haupt","von":"ebene_west","nach":"ebene_ost","etappe":"anfang"},
- {"id":"huegelpfad","name":"Hügelpfad","rang":"weg","von":"oberer_platz","nach":"huegelhof","etappe":"anfang"},
- {"id":"quergasse","name":"Quergasse","rang":"gasse","von":"ebene_west","nach":"ebene_ost","etappe":"dorf"}],
+ {"id":"kaigasse","name":"Kaigasse","rang":"haupt","von":"kaiplatz","nach":"oberer_platz","ueber":["ebene_mitte"],"verlauf":"sanft","etappe":"anfang"},
+ {"id":"uferweg","name":"Uferweg","rang":"haupt","von":"ufer_west","nach":"ufer_ost","ueber":["ufer_mitte"],"verlauf":"am_ufer","etappe":"anfang"},
+ {"id":"landstrasse","name":"Landstraße","rang":"haupt","von":"ebene_west","nach":"ebene_ost","ueber":["ebene_nord"],"verlauf":"kurz","etappe":"anfang"},
+ {"id":"huegelpfad","name":"Hügelpfad","rang":"gasse","von":"oberer_platz","nach":"huegelhof","verlauf":"am_hang","etappe":"anfang"},
+ {"id":"quergasse","name":"Quergasse","rang":"gasse","von":"ebene_west","nach":"ebene_ost","ueber":["ebene_mitte"],"verlauf":"sanft","etappe":"dorf"}],
 "etappen":[
  {"id":"anfang","ziel":"Ein paar warme Fenster am Wasser."},
  {"id":"dorf","ziel":"Die Gasse ist unten bewohnt."},
@@ -64,5 +64,5 @@
  {"id":"werft_dock","etappe":"stadt","art":"ausbau","bau":"werft","wo":["werft_halle"],"warum":"Für große Boote reicht die Halle nicht.","nach":["werft_halle"]}],
 "frei":[
  {"teil":"hain","wofuer":"hain","bis":"immer","satz":"Hier bleibt der Wald."},
- {"teil":"ebene_suedost","wofuer":"bauland","bis":"immer","satz":"Platz für Spieler."}]
+ {"teil":"ebene_suedost","wofuer":"bauland_spieler","bis":"immer","satz":"Platz für Spieler."}]
 }
