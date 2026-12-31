@@ -63,14 +63,17 @@ public final class Ornaments {
     private static final class Ornament {
         final Village village;
         final Location spot;
+        /** Tür, an der es hängt, null beim Schneemann */
+        final Block door;
         final List<Piece> pieces;
         long until;
         int built;
         final List<BlockDisplay> shown = new ArrayList<>();
 
-        Ornament(Village village, Location spot, List<Piece> pieces, int built, long until) {
+        Ornament(Village village, Location spot, Block door, List<Piece> pieces, int built, long until) {
             this.village = village;
             this.spot = spot;
+            this.door = door;
             this.pieces = pieces;
             this.built = built;
             this.until = until;
@@ -112,7 +115,7 @@ public final class Ornaments {
         out = Math.abs(out.getX()) > Math.abs(out.getZ()) ? new org.bukkit.util.Vector(Math.signum(out.getX()), 0, 0)
             : new org.bukkit.util.Vector(0, 0, Math.signum(out.getZ()));
         Location spot = middle.add(out.clone().multiply(0.8)).add(-out.getZ() * 0.75, HEIGHT - 0.7, out.getX() * 0.75);
-        all.put(door, new Ornament(village, spot, LANTERN, 1, clock.time() + LANTERN_TIME));
+        all.put(door, new Ornament(village, spot, block, LANTERN, 1, clock.time() + LANTERN_TIME));
         tick();
     }
 
@@ -124,7 +127,7 @@ public final class Ornaments {
     /** @param step 0 bis 3, danach ist er fertig */
     void snowman(World world, Village village, Point place, int step) {
         Ornament one = snowmen.computeIfAbsent(village, key -> new Ornament(village,
-            new Location(world, place.x() + 0.5, place.y() + 0.05, place.z() + 0.5), SNOWMAN, 0, 0));
+            new Location(world, place.x() + 0.5, place.y() + 0.05, place.z() + 0.5), null, SNOWMAN, 0, 0));
         one.built = Math.max(one.built, SNOWMAN_STEPS[step]);
         one.until = clock.time() + (one.built == SNOWMAN.size() ? SNOWMAN_TIME : UNFINISHED_TIME);
         tick();
@@ -151,9 +154,14 @@ public final class Ornaments {
 
     /** Alle paar Sekunden: nimmt Altes ab und hängt wieder auf, was mit seinem Chunk verschwunden ist. */
     public void tick() {
-        all.values().removeIf(this::over);
+        // Ohne Tür hinge die Laterne in der Luft
+        all.values().removeIf(one -> over(one) || doorless(one.door) && remove(one));
         // Baut jemand dort, war der Schneemann nur im Weg
         snowmen.values().removeIf(one -> over(one) || one.spot.isChunkLoaded() && !free(one.spot) && remove(one));
+    }
+
+    private static boolean doorless(Block door) {
+        return door.getWorld().isChunkLoaded(door.getX() >> 4, door.getZ() >> 4) && !Tag.DOORS.isTagged(door.getType());
     }
 
     private boolean over(Ornament one) {
