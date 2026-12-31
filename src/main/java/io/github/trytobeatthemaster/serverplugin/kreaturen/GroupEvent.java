@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -72,6 +73,8 @@ final class GroupEvent {
     private static final double SIGHT = 26;
     private static final double BONUS = 70;
     private static final int PARTICIPATION_SECONDS = 30;
+    /** Wer weiter weg ist, hat das Ereignis verlassen, etwas mehr als der Umkreis eines Raubs */
+    private static final double GONE_DISTANCE = 100;
 
     private static final class Member {
         final Mob mob;
@@ -130,6 +133,8 @@ final class GroupEvent {
     /** Figuren fehlen, ohne dass jemand sie besiegt hat, ein Ergebnis wäre nichts wert */
     private boolean spoiled;
     private boolean closed;
+    /** Ergebnis für listener, bis es abgeholt ist */
+    private RaidReport report;
 
     GroupEvent(Stage stage, Bubbles bubbles, Director director, Creatures creatures, SnowedIn snowedIn,
                MusicPlayer music, GroupPlan plan, Location bell, boolean probe,
@@ -171,6 +176,10 @@ final class GroupEvent {
 
     Location center() {
         return center;
+    }
+
+    Location bell() {
+        return bell;
     }
 
     /** Richtung in Grad, aus der die Bande kommt. */
@@ -259,6 +268,9 @@ final class GroupEvent {
                 if (spawn.role() == Role.CAPTAIN) {
                     Creatures.health(mob, Plans.captainHealth(present().size()));
                 }
+                if (creatures.get(mob).spacing != null) {
+                    creatures.get(mob).spacing.stayNear(center);
+                }
                 add(new Member(mob, spawn.role(), false));
             }
         }
@@ -311,7 +323,7 @@ final class GroupEvent {
 
     /** Im echten Ereignis darf nur mitmachen, wer wirklich spielt. */
     boolean admits(Player player) {
-        return probe ? stage.present(player) : stage.plays(player);
+        return player.getWorld() == center.getWorld() && (probe ? stage.present(player) : stage.plays(player));
     }
 
     boolean probe() {
@@ -326,6 +338,12 @@ final class GroupEvent {
         spoiled |= members.values().stream().anyMatch(member -> member.role.foe() && !member.mob.isValid())
             || parts.values().stream().anyMatch(EventPart::broken);
         boolean calm = !plan.peaceful() && center.getWorld().getDifficulty() == Difficulty.PEACEFUL;
+        if (spoiled && present().isEmpty()) {
+            // Sind alle weit weg, verschwinden die Figuren schon vor Ablauf der Frist mit ihren Chunks
+            farewell();
+            abandon();
+            return;
+        }
         if (spoiled || calm) {
             chat(calm ? "Auf Friedlich traut sich die Bande nicht. Schluss, das zählt nicht."
                 : "Hier fehlen auf einmal Figuren. Schluss, das zählt nicht.");
@@ -339,6 +357,9 @@ final class GroupEvent {
         Situation now = new Situation(players.size(), foes(), loot() != null && loot().remaining() == 0, answered, blocked);
         if (run.tick(now)) {
             if (run.result() != null) {
+                if (run.result() == Result.ABANDONED) {
+                    farewell();
+                }
                 finish();
                 return;
             }
@@ -535,7 +556,7 @@ final class GroupEvent {
                 member.spot = Stage.ground(center, center.getX() + offset.x(), center.getZ() + offset.z(), 4);
                 playmate(mob).ifPresent(friend -> {
                     mob.lookAt(friend);
-                    VillageLife.lob(mob, friend.getEyeLocation(), false);
+                    VillageLife.lob(stage, mob, friend.getEyeLocation(), false);
                 });
             }
             case STEAL -> steal(member);
@@ -871,18 +892,37 @@ final class GroupEvent {
                     players.forEach(player -> Presents.give(player, Presents.socks()));
                 }
             }
-            case DECLINED -> chat("Die Bande zieht mit der Deko ab. Den Geschenken geht es gut.");
+            case DECLINED -> chat((loot() != null && loot().complete() ? "Die Bande zieht ohne Deko ab."
+                : "Die Bande zieht mit der Deko ab.") + " Den Geschenken geht es gut.");
             case ABANDONED -> { }
         }
-        RaidReport report = new RaidReport(switch (run.result()) {
+        report = new RaidReport(switch (run.result()) {
             case SUCCESS -> RaidReport.Outcome.WON;
             case FAILURE -> RaidReport.Outcome.LOST;
             case DECLINED, ABANDONED -> RaidReport.Outcome.ABORTED;
         }, probe, gifts, giftsAtStart, participants());
         close(run.result() != Result.ABANDONED);
-        if (listener != null) {
-            listener.accept(report);
+    }
+
+    /** Ordentlich zu Ende gegangen und keine Probe: Das Dorf braucht danach eine Pause. */
+    boolean counts() {
+        return !probe && listener == null && run.result() != null && run.result() != Result.ABANDONED;
+    }
+
+    /** Meldet das Ergebnis einmal. Erst rufen, wenn der Platz frei ist: Der Empfänger darf gleich etwas Neues starten. */
+    void deliver() {
+        if (listener != null && report != null) {
+            RaidReport result = report;
+            report = null;
+            listener.accept(result);
         }
+    }
+
+    /** Zu lange war niemand da. Das sagen wir auch denen, die gerade tot oder weit weg sind. */
+    private void farewell() {
+        Component message = layer.line("Zu lange war niemand mehr da. " + plan.title() + " endet ohne Wertung.");
+        attendance.keySet().stream().map(Bukkit::getPlayer).filter(Objects::nonNull)
+            .forEach(player -> player.sendMessage(message));
     }
 
     private Set<UUID> participants() {
@@ -898,7 +938,8 @@ final class GroupEvent {
 
     /** War schon dabei, auch wenn er gerade tot oder etwas weiter weg ist. */
     boolean takesPart(Player player) {
-        return attendance.containsKey(player.getUniqueId()) && player.getWorld() == center.getWorld();
+        return attendance.containsKey(player.getUniqueId()) && player.getWorld() == center.getWorld()
+            && player.getLocation().distance(center) <= GONE_DISTANCE;
     }
 
     private void rewardFestival(Collection<Player> players) {
@@ -938,8 +979,8 @@ final class GroupEvent {
         for (Member member : members.values()) {
             if (member.mob instanceof Villager villager) {
                 var reputation = villager.getReputation(player.getUniqueId());
-                ReputationType good = ReputationType.MINOR_POSITIVE;
-                reputation.setReputation(good, Math.min(100, reputation.getReputation(good) + 25));
+                // Mehr merkt sich ein Dorfbewohner auch sonst nicht, sonst würde der Handel nach jedem Raub billiger
+                reputation.setReputation(ReputationType.MINOR_POSITIVE, 25);
                 villager.setReputation(player.getUniqueId(), reputation);
             }
         }

@@ -157,6 +157,16 @@ class GroupRunTest {
         assertEquals(0, new Spawn("frostling", Role.HARASSER, 3, 0, 3).count(1, 0));
     }
 
+    @Test
+    void smallestLimitStillFitsAWaveForOne() {
+        assertEquals(Plans.MIN_FOES, Math.min(waveSize("welle1", 1), waveSize("welle2", 1)));
+    }
+
+    @Test
+    void golemLeavesTheMessengerAlone() {
+        assertEquals(Order.WATCH, Plans.RAID.phase("drohbrief").order(Role.GUARD));
+    }
+
     private static int waveSize(String phase, int players) {
         return Plans.RAID.phase(phase).spawns().stream().mapToInt(spawn -> spawn.count(players, 100)).sum();
     }

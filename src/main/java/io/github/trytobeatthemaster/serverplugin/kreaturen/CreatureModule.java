@@ -55,8 +55,8 @@ public final class CreatureModule {
         TraderTalk traders = settings.traders() ? new TraderTalk(stage, bubbles, director, places) : null;
         illagers = settings.illagers() ? new Illagers(stage, bubbles, director, creatures) : null;
         WildSpawns wild = new WildSpawns(stage, creatures, places);
-        for (Listener listener : new Listener[] {new CreatureRules(stage, creatures, snowedIn), village, events, traders,
-            illagers}) {
+        CreatureRules rules = new CreatureRules(stage, creatures, director, snowedIn);
+        for (Listener listener : new Listener[] {rules, village, events, traders, illagers}) {
             if (listener != null) {
                 plugin.getServer().getPluginManager().registerEvents(listener, plugin);
             }

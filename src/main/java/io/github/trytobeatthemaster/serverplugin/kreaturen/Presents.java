@@ -73,6 +73,8 @@ final class Presents {
         Vector way = to.toVector().subtract(from.toVector());
         thrown.setVelocity(way.setY(0).multiply(0.09).setY(0.25));
         thrown.setPickupDelay(15);
+        // Brot ist für den Spieler gedacht, nicht für den nächsten Dorfbewohner
+        thrown.setCanMobPickup(false);
         return thrown;
     }
 }

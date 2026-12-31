@@ -5,6 +5,7 @@ import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Slime;
 import org.bukkit.util.Vector;
@@ -21,11 +22,12 @@ final class BitingGiftGoal extends CreatureGoal<Slime> {
     private static final int WOBBLE_PAUSE = 5 * 20;
     private static final int HOP_PAUSE = 16;
     private static final int BITE_PAUSE = 40;
-    /** Danach ist es satt, damit es niemanden besiegt, der gerade nicht hinsieht. */
+    /** So oft beißt es höchstens, bevor es eine Pause braucht. */
     private static final int MAX_BITES = 4;
 
     private final Stage stage;
     private final PresentLook look;
+    private final Appetite appetite = new Appetite();
     private Mood mood = Mood.SLEEPING;
     private int moodUntil;
     private int nextMove;
@@ -84,7 +86,8 @@ final class BitingGiftGoal extends CreatureGoal<Slime> {
 
     private List<Player> victims(double range, boolean loudOnly) {
         return stage.playersNear(mob.getLocation(), range).stream()
-            .filter(stage::vulnerable).filter(player -> !loudOnly || !player.isSneaking()).toList();
+            .filter(stage::vulnerable).filter(player -> !loudOnly || !player.isSneaking())
+            .filter(player -> appetite.wants(player.getUniqueId(), Stage.now())).toList();
     }
 
     private void hop(Player player) {
@@ -96,8 +99,15 @@ final class BitingGiftGoal extends CreatureGoal<Slime> {
         Stage.sound(mob.getLocation(), Sound.ENTITY_FOX_AGGRO, 0.5f, 1.4f);
     }
 
-    /** Auch ein Schlag weckt es. */
-    void wake() {
+    /** Auch ein Schlag weckt es, und wer zuschlägt, wird wieder gebissen. */
+    void struck(Entity attacker) {
+        if (attacker instanceof Player player) {
+            appetite.provoke(player.getUniqueId(), Stage.now());
+        }
+        wake();
+    }
+
+    private void wake() {
         if (mood == Mood.AWAKE) {
             return;
         }
@@ -110,13 +120,14 @@ final class BitingGiftGoal extends CreatureGoal<Slime> {
     }
 
     /** Beißt nur, wenn es wach ist, nicht beim bloßen Danebenstehen. */
-    boolean bites() {
-        return mood == Mood.AWAKE && Stage.now() >= nextBite;
+    boolean bites(Player player) {
+        return mood == Mood.AWAKE && Stage.now() >= nextBite && appetite.wants(player.getUniqueId(), Stage.now());
     }
 
     /** Nach jedem Biss federt es zurück und muss kurz verschnaufen. Sonst wäre man in Sekunden besiegt. */
     void bitten(Player player) {
         bites++;
+        appetite.bite(player.getUniqueId(), Stage.now());
         nextBite = Stage.now() + BITE_PAUSE;
         nextMove = Stage.now() + BITE_PAUSE / 2;
         Vector back = mob.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);

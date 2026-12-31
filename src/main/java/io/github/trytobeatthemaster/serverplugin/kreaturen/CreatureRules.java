@@ -5,6 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.damage.DamageSource;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.IronGolem;
@@ -21,11 +22,14 @@ import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.entity.SlimeSplitEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.vehicle.VehicleDamageEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -37,15 +41,18 @@ final class CreatureRules implements Listener {
     private static final double ICE_DAMAGE = 3;
     private static final int ICE_SLOW_TICKS = 40;
     /** Tiefer bringt die Bande einen Golem nicht. */
+    private static final double ARROW_DAMAGE = 0.6;
     private static final double GOLEM_MIN_HEALTH = 10;
 
     private final Stage stage;
     private final Creatures creatures;
+    private final Director director;
     private final SnowedIn snowedIn;
 
-    CreatureRules(Stage stage, Creatures creatures, SnowedIn snowedIn) {
+    CreatureRules(Stage stage, Creatures creatures, Director director, SnowedIn snowedIn) {
         this.stage = stage;
         this.creatures = creatures;
+        this.director = director;
         this.snowedIn = snowedIn;
     }
 
@@ -100,7 +107,7 @@ final class CreatureRules implements Listener {
                 // Haustiere, Rahmen und Rüstungsständer gehören jemandem
                 event.setCancelled(true);
             } else if (attacker.gift != null) {
-                if (!attacker.gift.bites()) {
+                if (!attacker.gift.bites(player)) {
                     event.setCancelled(true);
                 } else {
                     attacker.gift.bitten(player);
@@ -109,7 +116,15 @@ final class CreatureRules implements Listener {
         }
         Creatures.Creature victim = creatures.get(event.getEntity());
         if (victim != null && victim.gift != null && !event.isCancelled()) {
-            victim.gift.wake();
+            victim.gift.struck(event.getDamageSource().getCausingEntity());
+        }
+    }
+
+    /** Zusammen mit den Eisbällen wären ganze Pfeile für ein Dorffest zu viel. */
+    @EventHandler(ignoreCancelled = true)
+    public void onArrow(ProjectileLaunchEvent event) {
+        if (event.getEntity() instanceof AbstractArrow arrow && ours(arrow)) {
+            arrow.setDamage(arrow.getDamage() * ARROW_DAMAGE);
         }
     }
 
@@ -224,8 +239,26 @@ final class CreatureRules implements Listener {
         }
     }
 
+    /** Boote und Loren melden sich nicht über den gewöhnlichen Schaden. */
+    @EventHandler(ignoreCancelled = true)
+    public void onVehicle(VehicleDamageEvent event) {
+        if (event.getAttacker() != null && ours(event.getAttacker())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Beim Tanzen, Fliehen und Kämpfen zertritt niemand Äcker oder Schildkröteneier. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTrample(EntityInteractEvent event) {
+        Material block = event.getBlock().getType();
+        if ((block == Material.FARMLAND || block == Material.TURTLE_EGG)
+            && (ours(event.getEntity()) || director.busy(event.getEntity()))) {
+            event.setCancelled(true);
+        }
+    }
+
     private boolean ours(Entity entity) {
-        return creatures.get(entity) != null
+        return creatures.get(entity) != null || entity.getPersistentDataContainer().has(stage.funBallKey)
             || entity instanceof Projectile shot && shot.getShooter() instanceof Entity shooter
             && creatures.get(shooter) != null;
     }
