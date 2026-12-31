@@ -68,7 +68,7 @@ commands:
     permission: weihnachtsmarkt.bauen
   weihnacht:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
-    usage: /<command> [liste|finde|bau|pos1|pos2|speichern|entfernen]
+    usage: /<command> [liste|finde|bau|sofort|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
   survival:
     description: In die Survival-Welt wechseln, mit eigenem Inventar
@@ -89,6 +89,10 @@ commands:
     usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|zuender|fluegel|stop]
     aliases: [effekte, fx, show]
     permission: effekte.nutzen
+  ki:
+    description: Zeigt den Stand des Sprachmodells und wählt das Modell
+    usage: /<command> [modell <Name>]
+    permission: ki.verwalten
 
 permissions:
   zeit.setzen:
@@ -99,6 +103,9 @@ permissions:
     default: true
   effekte.stop:
     description: Beendet mit /effekt stop auch die Shows der anderen
+    default: op
+  ki.verwalten:
+    description: Darf das Sprachmodell für Dorfbewohner einstellen
     default: op
   spiele.hinzufuegen:
     description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen

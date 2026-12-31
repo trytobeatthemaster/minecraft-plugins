@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
+import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
@@ -75,6 +76,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         christmas = new ChristmasModule(this, nick::festiveTexture);
         worlds.setOnCreated(christmas::attach);
         effects = new EffectModule(this, this::isPlaying);
+        new AiModule(this);
         new StatusCommand(this);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");

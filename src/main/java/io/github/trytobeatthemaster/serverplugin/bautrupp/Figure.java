@@ -1,6 +1,6 @@
-package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
+package io.github.trytobeatthemaster.serverplugin.bautrupp;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,9 +21,9 @@ import org.joml.Vector3f;
 
 /**
  * Eine Figur ohne eigene KI, meist ein Villager mit Weihnachtsmütze. Wird Tick für Tick geführt,
- * damit sie nirgends hängen bleibt. Positionen sind relativ zur Marktmitte.
+ * damit sie nirgends hängen bleibt. Positionen sind relativ zur Mitte der Baustelle.
  */
-final class Figure {
+public final class Figure {
 
     private static final double WALK_SPEED = 0.17;
     private static final double CLIMB_SPEED = 0.3;
@@ -32,7 +32,7 @@ final class Figure {
         Villager.Profession.FARMER, Villager.Profession.FLETCHER, Villager.Profession.LIBRARIAN,
         Villager.Profession.BUTCHER, Villager.Profession.SHEPHERD, Villager.Profession.CARTOGRAPHER};
 
-    private final Site site;
+    private final Ground site;
     private final LivingEntity body;
     private final List<BlockDisplay> hat = new ArrayList<>();
     private final Deque<Pos> path = new ArrayDeque<>();
@@ -42,7 +42,7 @@ final class Figure {
     private float yaw;
     private int hop;
 
-    private Figure(Site site, LivingEntity body, double x, double y, double z, float yaw) {
+    private Figure(Ground site, LivingEntity body, double x, double y, double z, float yaw) {
         this.site = site;
         this.body = body;
         this.x = x;
@@ -53,7 +53,7 @@ final class Figure {
 
     // ---------------------------------------------------------------- Erschaffen
 
-    static Figure villager(Site site, double x, double y, double z, float yaw, boolean child, double scale, Material hatColor) {
+    public static Figure villager(Ground site, double x, double y, double z, float yaw, boolean child, double scale, Material hatColor) {
         Villager villager = site.world().spawn(site.at(x, y, z, yaw), Villager.class, spawned -> {
             calm(spawned);
             spawned.setVillagerType(Villager.Type.SNOW);
@@ -74,7 +74,7 @@ final class Figure {
         return figure;
     }
 
-    static <T extends Mob> Figure animal(Site site, Class<T> type, double x, double y, double z, float yaw,
+    public static <T extends Mob> Figure animal(Ground site, Class<T> type, double x, double y, double z, float yaw,
                                          java.util.function.Consumer<T> setup) {
         T mob = site.world().spawn(site.at(x, y, z, yaw), type, spawned -> {
             calm(spawned);
@@ -83,7 +83,7 @@ final class Figure {
         return new Figure(site, mob, x, y, z, yaw);
     }
 
-    /** Alles auf dem Markt ist unverwundbar und wird nie mit der Welt gespeichert. */
+    /** Solche Figuren sind unverwundbar und werden nie mit der Welt gespeichert. */
     private static void calm(Mob mob) {
         mob.setAI(false);
         mob.setSilent(true);
@@ -123,17 +123,17 @@ final class Figure {
     // ------------------------------------------------------------------- Bewegen
 
     /** Schickt die Figur über das fertige Wegenetz. */
-    void walk(Collection<Pos> route) {
+    public void walk(Collection<Pos> route) {
         path.clear();
         path.addAll(route);
     }
 
-    boolean isWalking() {
+    public boolean isWalking() {
         return !path.isEmpty();
     }
 
     /** Ein Schritt auf dem Wegenetz. */
-    void stroll() {
+    public void stroll() {
         Pos next = path.peek();
         if (next != null && glide(next.x(), next.z(), WALK_SPEED, 1)) {
             path.poll();
@@ -143,7 +143,7 @@ final class Figure {
     }
 
     /** Geht geradewegs auf einen Punkt zu, auch über noch unebenes Gelände. Liefert true bei Ankunft. */
-    boolean glide(double toX, double toZ, double speed, double ground) {
+    public boolean glide(double toX, double toZ, double speed, double ground) {
         double dx = toX - x;
         double dz = toZ - z;
         double distance = Math.hypot(dx, dz);
@@ -158,7 +158,7 @@ final class Figure {
         return arrived;
     }
 
-    void place(double toX, double toY, double toZ, float newYaw) {
+    public void place(double toX, double toY, double toZ, float newYaw) {
         x = toX;
         y = toY;
         z = toZ;
@@ -166,7 +166,7 @@ final class Figure {
         move();
     }
 
-    void lookAt(double toX, double toZ) {
+    public void lookAt(double toX, double toZ) {
         if (Math.hypot(toX - x, toZ - z) > 0.1) {
             yaw = yaw(toX - x, toZ - z);
             move();
@@ -174,7 +174,7 @@ final class Figure {
     }
 
     /** Kleiner Hüpfer, etwa beim Anpacken. */
-    void hop() {
+    public void hop() {
         hop = HOP_TICKS;
     }
 
@@ -186,37 +186,37 @@ final class Figure {
         }
     }
 
-    static float yaw(double dx, double dz) {
+    public static float yaw(double dx, double dz) {
         return (float) Math.toDegrees(Math.atan2(-dx, dz));
     }
 
     // ------------------------------------------------------------------ Abfragen
 
-    double x() {
+    public double x() {
         return x;
     }
 
-    double y() {
+    public double y() {
         return y;
     }
 
-    double z() {
+    public double z() {
         return z;
     }
 
-    LivingEntity body() {
+    public LivingEntity body() {
         return body;
     }
 
-    Location head() {
+    public Location head() {
         return site.at(x, y + 1.6, z, yaw);
     }
 
-    boolean isGone() {
+    public boolean isGone() {
         return !body.isValid();
     }
 
-    void remove() {
+    public void remove() {
         hat.forEach(Entity::remove);
         body.eject();
         body.remove();

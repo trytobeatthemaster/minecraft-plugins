@@ -1,31 +1,47 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.World;
+import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
 
-/** Setzt Strukturen in Chunks, die gerade neu entstehen. Läuft in den Threads der Weltgenerierung. */
+/** Gestaltet Landschaft und setzt Strukturen in Chunks, die gerade neu entstehen. Läuft in den Threads der Weltgenerierung. */
 final class ChristmasPopulator extends BlockPopulator {
 
+    /** Halbe Breite eines Bauplatzes, seinen Boden gestaltet nur der Chunk in der Mitte. */
+    private static final int SITE = Plan.EXTENT + Site.APRON;
+    private static final int FAVORITE = 5;
+    /** Ungefähre Höhe der Oberfläche für die Vorhersage der Biome. */
+    private static final int SURFACE = 72;
+
     private final int spacing;
+    /** Abstand der Landschaften in Chunks, 0 schaltet sie ab. */
+    private final int zoneSpacing;
+    private final boolean structures;
+    private final Map<UUID, ZoneMap> zones = new ConcurrentHashMap<>();
     private final Set<String> excludedBiomes;
     private final Supplier<List<Building>> buildings;
     private final FindLog finds;
     private final Logger logger;
     private final ReadWriteLock running = new ReentrantReadWriteLock();
 
-    ChristmasPopulator(int spacing, Set<String> excludedBiomes, Supplier<List<Building>> buildings, FindLog finds,
+    ChristmasPopulator(int spacing, boolean structures, int zoneSpacing, Set<String> excludedBiomes, Supplier<List<Building>> buildings, FindLog finds,
                        Logger logger) {
         this.spacing = spacing;
+        this.structures = structures;
+        this.zoneSpacing = zoneSpacing;
         this.excludedBiomes = excludedBiomes;
         this.buildings = buildings;
         this.finds = finds;
@@ -53,15 +69,73 @@ final class ChristmasPopulator extends BlockPopulator {
         }
         try {
             Grid.Spot spot = new Grid(info.getSeed(), spacing).spotFor(chunkX, chunkZ);
-            if (spot.chunkX() == chunkX && spot.chunkZ() == chunkZ) {
-                populate(info, spot, new Area(region));
+            Area area = new Area(region);
+            boolean here = structures && spot.chunkX() == chunkX && spot.chunkZ() == chunkZ;
+            if (zoneSpacing > 0) {
+                landscape(zones(info), area, chunkX * 16, chunkZ * 16, here, info.getSeed());
+            }
+            if (here) {
+                populate(info, spot, area);
             }
         } catch (RuntimeException | LinkageError e) {
             // Ein Fehler hier darf nie die Weltgenerierung anhalten
-            logger.log(Level.WARNING, "Weihnachtsstruktur in Chunk " + chunkX + ", " + chunkZ + " fehlgeschlagen", e);
+            logger.log(Level.WARNING, "Weihnachten in Chunk " + chunkX + ", " + chunkZ + " fehlgeschlagen", e);
         } finally {
             running.readLock().unlock();
         }
+    }
+
+    /** Dieselbe Verteilung für Weltgenerierung und Befehl, null wenn die Landschaften aus sind. */
+    ZoneMap zones(WorldInfo info) {
+        if (zoneSpacing == 0) {
+            return null;
+        }
+        return zones.computeIfAbsent(info.getUID(), id -> {
+            // Der Zustand der Biome vor unseren Änderungen, ohne dass dafür Chunks entstehen
+            BiomeProvider biomes = info.vanillaBiomeProvider();
+            return new ZoneMap(info.getSeed(), zoneSpacing,
+                (x, z) -> isLand(biomes.getBiome(info, x, SURFACE, z).getKey().getKey()));
+        });
+    }
+
+    private boolean isLand(String biome) {
+        return !excludedBiomes.contains(biome) && !biome.endsWith("ocean") && !biome.endsWith("river") && !biome.endsWith("beach");
+    }
+
+    private void landscape(ZoneMap zones, Area area, int x, int z, boolean here, long seed) {
+        // Schneller Ausstieg für Chunks ohne Landschaft
+        boolean any = false;
+        for (int dx = -7; dx <= 22 && !any; dx += 7) {
+            for (int dz = -7; dz <= 22 && !any; dz += 7) {
+                any = zones.at(x + dx, z + dz) != null;
+            }
+        }
+        if (!any && !here) {
+            return;
+        }
+        Grid grid = new Grid(seed, spacing);
+        Landscape.Spared spared = (blockX, blockZ) -> structures && isSite(grid, blockX, blockZ);
+        Landscape landscape = new Landscape(area, zones, excludedBiomes);
+        // Erst das Laub und den Boden, weil beide das ursprüngliche Biom prüfen
+        landscape.crowns(x, z, x + 15, z + 15, spared);
+        landscape.ground(x, z, x + 15, z + 15, spared);
+        if (here) {
+            landscape.ground(x + 8 - SITE, z + 8 - SITE, x + 8 + SITE, z + 8 + SITE, (blockX, blockZ) -> false);
+        }
+        landscape.decorate(x, z, new Random(seed ^ x * 341_873_128_712L ^ z * 132_897_987_541L), spared);
+        landscape.biomes(x, z);
+    }
+
+    private static boolean isSite(Grid grid, int x, int z) {
+        for (int dx = -SITE; dx <= SITE; dx += 2 * SITE) {
+            for (int dz = -SITE; dz <= SITE; dz += 2 * SITE) {
+                Grid.Spot spot = grid.spotFor(x + dx >> 4, z + dz >> 4);
+                if (Math.abs(spot.chunkX() * 16 + 8 - x) <= SITE && Math.abs(spot.chunkZ() * 16 + 8 - z) <= SITE) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void populate(WorldInfo info, Grid.Spot spot, Area area) {
@@ -73,7 +147,8 @@ final class ChristmasPopulator extends BlockPopulator {
             return;
         }
         Random random = new Random(spot.seed());
-        for (Building building : WeightedOrder.shuffle(buildings.get(), Building::weight, random)) {
+        Zone zone = zoneSpacing > 0 ? zones(info).at(x, z) : null;
+        for (Building building : WeightedOrder.shuffle(buildings.get(), building -> weight(building, zone), random)) {
             Building.Shape shape = building.shape(random, random.nextInt(4));
             Site site = new Site(area, shape, x, z, false);
             int floor = site.findFloor();
@@ -83,5 +158,9 @@ final class ChristmasPopulator extends BlockPopulator {
                 return;
             }
         }
+    }
+
+    private static int weight(Building building, Zone zone) {
+        return building.weight() * (zone != null && zone.favorites().contains(building.id()) ? FAVORITE : 1);
     }
 }

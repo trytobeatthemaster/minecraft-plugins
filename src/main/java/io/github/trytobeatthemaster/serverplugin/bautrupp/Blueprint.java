@@ -1,4 +1,4 @@
-package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
+package io.github.trytobeatthemaster.serverplugin.bautrupp;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -8,22 +8,22 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Sammelt die Blöcke des Marktes, aufgeteilt in Bauabschnitte. Koordinaten sind relativ zur Mitte,
- * y = 0 ist das Pflaster. Bewusst ohne Bukkit, damit sich der Plan testen lässt.
+ * Sammelt die Blöcke eines Bauwerks, aufgeteilt in Bauabschnitte. Koordinaten sind relativ zur Mitte,
+ * y = 0 ist der Boden. Bewusst ohne Bukkit, damit sich der Plan testen lässt.
  */
-final class Blueprint {
+public final class Blueprint {
 
-    record Pos(int x, int y, int z) {
+    public record Pos(int x, int y, int z) {
     }
 
     /** Ein Bauabschnitt, etwa eine Bude. */
-    static final class Part {
-        final String title;
+    public static final class Part {
+        public final String title;
         /** Wie viele Villager höchstens gleichzeitig daran arbeiten. */
         final int crew;
-        final Map<Pos, String> blocks = new LinkedHashMap<>();
+        public final Map<Pos, String> blocks = new LinkedHashMap<>();
 
-        Part(String title, int crew) {
+        public Part(String title, int crew) {
             this.title = title;
             this.crew = crew;
         }
@@ -63,7 +63,7 @@ final class Blueprint {
     private int originZ;
     private int turns;
 
-    Part begin(String title, int crew) {
+    public Part begin(String title, int crew) {
         current = new Part(title, crew);
         parts.add(current);
         at(0, 0, 0);
@@ -71,18 +71,18 @@ final class Blueprint {
     }
 
     /** Legt fest, wohin die folgenden Blöcke kommen: Ursprung und Vierteldrehungen im Uhrzeigersinn. */
-    void at(int x, int z, int quarterTurns) {
+    public void at(int x, int z, int quarterTurns) {
         originX = x;
         originZ = z;
         turns = Math.floorMod(quarterTurns, 4);
     }
 
-    Pos locate(int x, int y, int z) {
+    public Pos locate(int x, int y, int z) {
         Pos turned = turn(x, y, z, turns);
         return new Pos(originX + turned.x(), y, originZ + turned.z());
     }
 
-    static Pos turn(int x, int y, int z, int turns) {
+    public static Pos turn(int x, int y, int z, int turns) {
         return switch (Math.floorMod(turns, 4)) {
             case 1 -> new Pos(-z, y, x);
             case 2 -> new Pos(-x, y, -z);
@@ -91,7 +91,7 @@ final class Blueprint {
         };
     }
 
-    void put(int x, int y, int z, String state) {
+    public void put(int x, int y, int z, String state) {
         Pos pos = locate(x, y, z);
         Part before = owners.put(pos, current);
         if (before != null) {
@@ -100,7 +100,7 @@ final class Blueprint {
         current.blocks.put(pos, turnState(state, turns));
     }
 
-    void remove(int x, int y, int z) {
+    public void remove(int x, int y, int z) {
         Pos pos = locate(x, y, z);
         Part owner = owners.remove(pos);
         if (owner != null) {
@@ -108,13 +108,13 @@ final class Blueprint {
         }
     }
 
-    void putIfFree(int x, int y, int z, String state) {
+    public void putIfFree(int x, int y, int z, String state) {
         if (!owners.containsKey(locate(x, y, z))) {
             put(x, y, z, state);
         }
     }
 
-    void fill(int x1, int y1, int z1, int x2, int y2, int z2, String state) {
+    public void fill(int x1, int y1, int z1, int x2, int y2, int z2, String state) {
         for (int y = y1; y <= y2; y++) {
             for (int x = x1; x <= x2; x++) {
                 for (int z = z1; z <= z2; z++) {
@@ -124,22 +124,22 @@ final class Blueprint {
         }
     }
 
-    String get(Pos pos) {
+    public String get(Pos pos) {
         Part owner = owners.get(pos);
         return owner == null ? null : owner.blocks.get(pos);
     }
 
-    List<Part> parts() {
+    public List<Part> parts() {
         return parts;
     }
 
-    Collection<Pos> positions() {
+    public Collection<Pos> positions() {
         return owners.keySet();
     }
 
     // ------------------------------------------------------------ Blockzustände
 
-    static String turnState(String state, int turns) {
+    public static String turnState(String state, int turns) {
         int bracket = state.indexOf('[');
         if (turns == 0 || bracket < 0) {
             return state;
@@ -182,7 +182,7 @@ final class Blueprint {
      * Gebaut wird ohne Blockphysik, deshalb müssen Zäune und Scheiben hier schon wissen,
      * mit welchen Nachbarn sie sich verbinden.
      */
-    void connectNeighbours() {
+    public void connectNeighbours() {
         for (Part part : parts) {
             part.blocks.replaceAll((pos, state) -> {
                 if (!connects(state)) {

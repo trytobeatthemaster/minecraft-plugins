@@ -48,6 +48,18 @@ class DesignsTest {
     }
 
     @Test
+    void signsAreReadableAndStand() {
+        forEachPlan((name, plan) -> {
+            for (Plan.Sign sign : plan.signs()) {
+                Plan.Pos pos = sign.pos();
+                assertTrue(plan.get(pos.x(), pos.y(), pos.z()).startsWith("spruce_sign["), name + " " + sign);
+                assertTrue(Plan.isFullBlock(plan.get(pos.x(), pos.y() - 1, pos.z())), name + " " + sign);
+                assertTrue(sign.lines().size() <= 4 && sign.lines().stream().allMatch(line -> line.length() <= 16), name + " " + sign);
+            }
+        });
+    }
+
+    @Test
     void figuresStandOnTheGroundWithFreeHeads() {
         forEachPlan((name, plan) -> {
             for (Plan.Actor actor : plan.actors()) {
@@ -71,6 +83,7 @@ class DesignsTest {
             assertEquals(plan.blocks(), turned.blocks(), design.id());
             assertEquals(plan.loot(), turned.loot());
             assertEquals(plan.actors(), turned.actors());
+            assertEquals(plan.signs(), turned.signs());
         }
     }
 

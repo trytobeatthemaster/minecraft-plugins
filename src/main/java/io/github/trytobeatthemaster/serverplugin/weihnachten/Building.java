@@ -19,6 +19,11 @@ interface Building {
     /** Legt Zufall und Drehung fest. */
     Shape shape(Random random, int quarterTurns);
 
+    /** Bei gleichem Seed immer dieselbe Ausführung. */
+    default Shape shape(long seed, int quarterTurns) {
+        return shape(new Random(seed), quarterTurns);
+    }
+
     /** Eine fertig gedrehte Struktur, Koordinaten relativ zur Mitte. */
     interface Shape {
 

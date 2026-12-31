@@ -27,6 +27,7 @@ public final class ChristmasModule {
     private final FindLog finds;
     private final int spacing;
     private final ChristmasPopulator populator;
+    private final Worksites worksites;
     /** Wird als Ganzes ersetzt, weil die Weltgenerierung in anderen Threads mitliest. */
     private volatile List<Building> buildings = List.of();
 
@@ -38,10 +39,13 @@ public final class ChristmasModule {
         figures = new Figures(skins);
         finds = new FindLog(folder.resolve("fundorte.csv"), plugin.getLogger());
         spacing = config.getInt("weihnachten.abstand");
+        int zoneSpacing = config.getBoolean("weihnachten.landschaften")
+            ? Math.max(ZoneMap.MIN_SPACING, config.getInt("weihnachten.landschaften-abstand")) : 0;
         reload();
 
-        if (config.getBoolean("weihnachten.generieren")) {
-            populator = new ChristmasPopulator(spacing,
+        boolean structures = config.getBoolean("weihnachten.generieren");
+        if (structures || zoneSpacing > 0) {
+            populator = new ChristmasPopulator(spacing, structures, zoneSpacing,
                 Set.copyOf(config.getStringList("weihnachten.ausgeschlossene-biome")), () -> buildings, finds,
                 plugin.getLogger());
             worlds().forEach(this::attach);
@@ -53,9 +57,12 @@ public final class ChristmasModule {
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         plugin.getServer().getPluginManager().registerEvents(executor, plugin);
+        plugin.getServer().getPluginManager().registerEvents(new QuestGuard(), plugin);
+        worksites = new Worksites(plugin, this, folder.resolve("baustellen.txt"));
     }
 
     public void disable() {
+        worksites.disable();
         if (populator != null) {
             populator.stop();
             plugin.getServer().getWorlds().forEach(populator::detach);
@@ -83,12 +90,21 @@ public final class ChristmasModule {
         return buildings.stream().filter(building -> building.id().equals(id)).findFirst().orElse(null);
     }
 
+    Worksites worksites() {
+        return worksites;
+    }
+
     FindLog finds() {
         return finds;
     }
 
     Grid grid(World world) {
         return new Grid(world.getSeed(), spacing);
+    }
+
+    /** Verteilung der Landschaften, null wenn sie abgeschaltet sind. */
+    ZoneMap zones(World world) {
+        return populator == null ? null : populator.zones(world);
     }
 
     // ------------------------------------------------------- Eigene Strukturen

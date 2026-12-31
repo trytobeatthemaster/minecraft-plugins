@@ -175,6 +175,18 @@ final class Site {
     }
 
     void build(int floor) {
+        prepare(floor);
+        for (Column column : shape.columns()) {
+            int cx = x + column.x();
+            int cz = z + column.z();
+            clearAbove(cx, cz, floor, floor + shape.height());
+            area.set(cx, floor, cz, "snow_block");
+        }
+        shape.place(area, x, floor, z);
+    }
+
+    /** Gleicht das Gelände außen herum an und baut den Unterbau. Über dem Boden bleibt innen alles, wie es ist. */
+    void prepare(int floor) {
         for (Map.Entry<Column, Integer> entry : apron.entrySet()) {
             if (adapt) {
                 blendWide(x + entry.getKey().x(), z + entry.getKey().z(), floor, entry.getValue());
@@ -185,15 +197,12 @@ final class Site {
         for (Column column : shape.columns()) {
             int cx = x + column.x();
             int cz = z + column.z();
-            clearAbove(cx, cz, floor, floor + shape.height());
             int ground = adapt ? area.terrain(cx, cz).solid() : area.ground(cx, cz);
             String filling = adapt && floor - ground > WALL_DEPTH && isEdge(column) ? "stone_bricks" : "dirt";
             for (int y = Math.min(ground, floor); ground != Area.NO_GROUND && y < floor; y++) {
                 area.set(cx, y, cz, filling);
             }
-            area.set(cx, floor, cz, "snow_block");
         }
-        shape.place(area, x, floor, z);
     }
 
     private boolean isEdge(Column column) {

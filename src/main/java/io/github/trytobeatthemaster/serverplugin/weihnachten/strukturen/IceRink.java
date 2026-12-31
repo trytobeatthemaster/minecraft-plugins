@@ -48,6 +48,7 @@ public final class IceRink {
         Parts.roof(plan, 8, 15, 4, 13, 17, "quartz_stairs", "snow_block", "spruce_planks");
         plan.put(10, 2, 13, "red_candle[candles=3,lit=true]").put(13, 2, 13, "cake").put(12, 3, 15, "lantern[hanging=true]");
         plan.box(12, 4, 15, 12, 4, 15, "spruce_planks").loot(14, 1, 16, "north").actor(Plan.Figure.ELF, 11, 1, 14, 180);
+        plan.sign(12, 1, 16, 8, "Fundsachen:", "1 Krone", "12 Schals", "0 Handschuhe");
         // Feuer und Bänke
         plan.put(-10, 1, 15, "campfire[lit=true]").box(-13, 1, 14, -13, 1, 16, "spruce_stairs[facing=west]");
         plan.box(-7, 1, 14, -7, 1, 16, "spruce_stairs[facing=east]");

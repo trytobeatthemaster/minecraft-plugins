@@ -20,6 +20,7 @@ public final class Plan {
 
     private static final Pattern FACING = Pattern.compile("facing=(north|east|south|west)");
     private static final Pattern AXIS = Pattern.compile("axis=([xz])");
+    private static final Pattern ROTATION = Pattern.compile("rotation=(\\d+)");
 
     public record Pos(int x, int y, int z) {
     }
@@ -30,9 +31,14 @@ public final class Plan {
     public record Actor(Figure figure, Pos pos, float yaw) {
     }
 
+    /** Schild mit bis zu vier Zeilen. */
+    public record Sign(Pos pos, List<String> lines) {
+    }
+
     private final Map<Pos, String> blocks = new LinkedHashMap<>();
     private final List<Pos> loot = new ArrayList<>();
     private final List<Actor> actors = new ArrayList<>();
+    private final List<Sign> signs = new ArrayList<>();
 
     /** Alle Blöcke mit fertig verbundenen Zäunen und Scheiben. */
     public Map<Pos, String> blocks() {
@@ -47,6 +53,10 @@ public final class Plan {
 
     public List<Actor> actors() {
         return actors;
+    }
+
+    public List<Sign> signs() {
+        return signs;
     }
 
     public String get(int x, int y, int z) {
@@ -71,6 +81,12 @@ public final class Plan {
     public Plan loot(int x, int y, int z, String facing) {
         loot.add(new Pos(x, y, z));
         return put(x, y, z, "chest[facing=" + facing + "]");
+    }
+
+    /** Stehendes Schild, rotation in Sechzehnteln: 0 zeigt nach Süden, 4 nach Westen, 8 nach Norden, 12 nach Osten. */
+    public Plan sign(int x, int y, int z, int rotation, String... lines) {
+        signs.add(new Sign(new Pos(x, y, z), List.of(lines)));
+        return put(x, y, z, "spruce_sign[rotation=" + rotation + "]");
     }
 
     public Plan actor(Figure figure, int x, int y, int z, float yaw) {
@@ -139,6 +155,7 @@ public final class Plan {
         int turns = Math.floorMod(quarterTurns, 4);
         other.blocks.forEach((pos, block) -> blocks.put(turn(pos, turns, dx, dy, dz), turn(block, turns)));
         other.loot.forEach(pos -> loot.add(turn(pos, turns, dx, dy, dz)));
+        other.signs.forEach(sign -> signs.add(new Sign(turn(sign.pos(), turns, dx, dy, dz), sign.lines())));
         other.actors.forEach(actor -> actors.add(
             new Actor(actor.figure(), turn(actor.pos(), turns, dx, dy, dz), (actor.yaw() + 90 * turns) % 360)));
         return this;
@@ -155,7 +172,7 @@ public final class Plan {
         return new Pos(x + dx, pos.y() + dy, z + dz);
     }
 
-    /** Dreht facing und axis im Blocknamen mit. */
+    /** Dreht facing, axis und rotation im Blocknamen mit. */
     static String turn(String block, int turns) {
         String result = block;
         for (int i = 0; i < turns; i++) {
@@ -165,6 +182,7 @@ public final class Plan {
                 case "south" -> "west";
                 default -> "north";
             });
+            result = ROTATION.matcher(result).replaceAll(match -> "rotation=" + (Integer.parseInt(match.group(1)) + 4) % 16);
             result = AXIS.matcher(result).replaceAll(match -> "axis=" + (match.group(1).equals("x") ? "z" : "x"));
         }
         return result;

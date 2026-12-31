@@ -4,8 +4,8 @@ import io.github.trytobeatthemaster.serverplugin.weihnachten.Building.Column;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -114,7 +114,7 @@ final class BuildingMarker implements Listener {
         }
         // Beim Zielen dieselbe Ausführung behalten, sonst springt der Umriss
         Building.Shape shape = shown != null && shown.id().equals(id) && shown.facing() == facing
-            ? shown.shape() : building.shape(new Random(), facing + 2);
+            ? shown.shape() : building.shape(ThreadLocalRandom.current().nextLong(), facing + 2);
         Preview fresh;
         if (load(mark)) {
             Site site = new Site(new Area(mark.getWorld()), shape, mark.getBlockX(), mark.getBlockZ(), true);
@@ -191,6 +191,10 @@ final class BuildingMarker implements Listener {
         if (preview.problem() != null) {
             ChristmasCommand.tell(player, preview.problem() + ".");
         } else {
+            if (module.worksites().isFull()) {
+                ChristmasCommand.tell(player, "Alle Bautrupps sind beschäftigt. Warte kurz.");
+                return;
+            }
             player.getInventory().setItemInMainHand(null);
             previews.remove(player.getUniqueId());
             order.build(player, preview.building(), preview.shape(), preview.mark());

@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

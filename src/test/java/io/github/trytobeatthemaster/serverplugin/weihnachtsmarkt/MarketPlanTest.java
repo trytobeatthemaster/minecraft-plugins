@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

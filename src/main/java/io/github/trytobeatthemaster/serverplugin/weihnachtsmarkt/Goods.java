@@ -1,6 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.Map;
 
 /** Was es an welcher Bude gibt und was dort auf Tresen (z = 2) und Regal (z = -1) steht. */

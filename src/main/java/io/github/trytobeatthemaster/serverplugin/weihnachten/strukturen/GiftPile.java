@@ -25,6 +25,7 @@ public final class GiftPile {
         // Hohles Geschenk mit Eingang vorn
         plan.box(-1, 1, -1, 1, 4, 1, "air").box(0, 1, 2, 0, 2, 2, "air").box(-1, 0, -1, 1, 0, 1, "red_wool");
         plan.loot(0, 1, -1, "south").put(-1, 4, -1, "shroomlight").put(1, 4, 1, "shroomlight");
+        plan.sign(2, 1, 4, 0, "Wenn es knurrt:", "nicht schütteln,", "sondern", "schleichen");
         Parts.scatterGifts(plan, 1, 7, 11, 10, 2, random);
         Parts.candyCane(plan, -3, 1, 9, 6, 1, 0);
         Parts.candyCane(plan, 3, 1, 9, 6, -1, 0);

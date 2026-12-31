@@ -34,7 +34,12 @@ weihnachten:
   # Im Schnitt ein möglicher Bauplatz je so viele Chunks in beide Richtungen, mindestens 6
   abstand: 9
 
-  # In diesen Biomen steht nichts
+  # Weihnachtliche Landschaften mit eigenem Boden, Bäumen und Deko: Zuckerstangenwald, Lebkuchenhügel,
+  # Frostlichtwald und Nordpolebene. Eine je so viele Chunks in beide Richtungen, mindestens 24
+  landschaften: true
+  landschaften-abstand: 34
+
+  # In diesen Biomen steht nichts, und die Landschaft bleibt, wie sie ist
   ausgeschlossene-biome:
     - desert
     - badlands

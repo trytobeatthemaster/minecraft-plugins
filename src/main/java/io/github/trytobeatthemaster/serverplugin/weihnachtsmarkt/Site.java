@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Ground;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -35,7 +37,7 @@ import org.bukkit.util.BoundingBox;
  * Der Platz, auf dem der Markt steht. Merkt sich auf der Festplatte, wie es dort vorher aussah,
  * damit der Abbau die Landschaft genau wiederherstellt.
  */
-final class Site {
+final class Site implements Ground {
 
     enum Stage { BUILDING, OPEN, DISMANTLING }
 
@@ -47,7 +49,7 @@ final class Site {
     }
 
     /** So tief wird unter dem Pflaster aufgefüllt, und so hoch darf Gelände abgetragen werden. */
-    static final int DEPTH = 8;
+    static final int DEPTH = Builder.DEPTH;
     private static final int MAX_TREE_HEIGHT = 45;
     private static final int MAX_OFFSET_FROM_MARK = 6;
     private static final int WIDTH = 2 * MarketPlan.EXTENT + 1;
@@ -282,15 +284,18 @@ final class Site {
         return stage;
     }
 
-    World world() {
+    @Override
+    public World world() {
         return world;
     }
 
-    int floor() {
+    @Override
+    public int floor() {
         return floor;
     }
 
-    Block block(Pos pos) {
+    @Override
+    public Block block(Pos pos) {
         return world.getBlockAt(centerX + pos.x(), floor + pos.y(), centerZ + pos.z());
     }
 
@@ -301,12 +306,9 @@ final class Site {
     }
 
     /** Punkt relativ zur Mitte des mittleren Blocks, y = 1 heißt: steht auf dem Pflaster. */
-    Location at(double x, double y, double z, float yaw) {
+    @Override
+    public Location at(double x, double y, double z, float yaw) {
         return new Location(world, centerX + 0.5 + x, floor + y, centerZ + 0.5 + z, yaw, 0);
-    }
-
-    Location center() {
-        return at(0, 1, 0, 0);
     }
 
     boolean covers(Location location) {
@@ -322,7 +324,8 @@ final class Site {
     }
 
     /** Wo ein Villager steht, solange der Boden noch uneben ist (relativ zum Pflaster). */
-    double standingHeight(double x, double z) {
+    @Override
+    public double standingHeight(double x, double z) {
         int blockX = (int) Math.round(x);
         int blockZ = (int) Math.round(z);
         for (int y = DEPTH; y >= -DEPTH; y--) {
