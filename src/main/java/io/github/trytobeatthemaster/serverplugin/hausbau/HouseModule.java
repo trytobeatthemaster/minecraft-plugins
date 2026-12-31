@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Premises;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Lot.Work;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Worksite.Design;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
@@ -331,7 +332,7 @@ public final class HouseModule implements Listener {
 
     /** Eine Wand aus Stämmen sieht für {@link Terrain} aus wie Wald. Wer sie gesetzt hat, will sie behalten. */
     private Block placedLog(World world, Design design) {
-        return Worksite.rememberedLogs(logs, world, design.lot().place(), design.plan()).stream()
+        return Premises.rememberedLogs(logs, Worksite.spot(world, design.lot().place()), design.plan()).stream()
             .filter(log -> Tag.LOGS.isTagged(log.getType())).findFirst().orElse(null);
     }
 

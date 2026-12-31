@@ -45,6 +45,11 @@ public interface BuildPlan {
         return Builder.DEPTH;
     }
 
+    /** Beim Umbau: was vom Alten zuerst wegkommt, von oben nach unten, mit dem Block, der dort noch steht. */
+    default List<Map.Entry<Pos, String>> removed() {
+        return List.of();
+    }
+
     /** Alle Spalten der Baustelle in der Reihenfolge, in der sie geräumt werden: von innen nach außen. */
     default List<Pos> columns() {
         List<Pos> columns = new ArrayList<>();

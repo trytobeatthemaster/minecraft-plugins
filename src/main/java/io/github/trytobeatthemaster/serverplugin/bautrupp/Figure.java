@@ -15,6 +15,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Villager;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -210,6 +211,14 @@ public final class Figure implements Hand {
     @Override
     public double z() {
         return z;
+    }
+
+    @Override
+    public void carry(Material item) {
+        var equipment = body.getEquipment();
+        if (equipment != null) {
+            equipment.setItemInMainHand(item == null ? null : new ItemStack(item));
+        }
     }
 
     @Override

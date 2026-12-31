@@ -5,15 +5,12 @@ import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
-import io.github.trytobeatthemaster.serverplugin.bautrupp.Ground;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Premises;
 import io.github.trytobeatthemaster.serverplugin.hausbau.House.Step;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
-import io.github.trytobeatthemaster.serverplugin.weihnachten.Area;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Deque;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -31,15 +28,10 @@ import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Hanging;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.Inventory;
@@ -48,27 +40,18 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.util.BoundingBox;
 
 /**
  * Ein Haus, an dem gerade gearbeitet wird: führt den Bautrupp, baut selbst in kleinen Etappen oder stellt die
  * Landschaft wieder her. Läuft im Haupt-Thread, nur {@link #design} nicht.
  */
-final class Worksite implements Ground {
+final class Worksite extends Premises {
 
     /** So lange darf ein Bau je Tick rechnen. */
     private static final long TICK_NANOS = 3_000_000;
     private static final int SOFT_LANDING = 15 * 20;
     /** So viele Stellen nennt eine Absage. */
     private static final int SPOTS = 3;
-    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.DOWN};
-
-    /** Verwandelt sich ohne Zutun ineinander: Unter Mauern stirbt Gras ab, auf Erde breitet es sich aus. */
-    private static final Set<Material> SOIL = EnumSet.of(Material.GRASS_BLOCK, Material.DIRT, Material.PODZOL, Material.MYCELIUM,
-        Material.DIRT_PATH, Material.FARMLAND);
-    /** Gilt in der Landschaft als gewachsen, an einem Haus hat es jemand hingestellt. */
-    private static final Set<Material> HARVEST = EnumSet.of(Material.PUMPKIN, Material.MELON, Material.BEE_NEST);
-
     /**
      * Fertig durchgerechneter Auftrag.
      *
@@ -134,27 +117,30 @@ final class Worksite implements Ground {
         return Backup.chunkKey(lot.place().x() + pos.x(), lot.place().z() + pos.z());
     }
 
-    private final Plugin plugin;
-    private final PlacedLogs logs;
-    private final World world;
     private final Design design;
     private final Deque<Step> removing;
-    private final Map<Pos, Material> old = new HashMap<>();
     private final Set<Pos> building = new HashSet<>();
     private Lot lot;
     private Builder builder;
     private boolean cleared;
 
     Worksite(Plugin plugin, PlacedLogs logs, World world, Design design) {
-        this.plugin = plugin;
-        this.logs = logs;
-        this.world = world;
+        super(plugin, logs, spot(world, design.lot.place()), new Task(design.before, design.plan, old(design), design.materials));
         this.design = design;
         lot = design.lot;
         removing = new ArrayDeque<>(design.removed);
-        design.removed.forEach(step -> old.put(step.pos(), material(step)));
         design.placed.forEach(step -> building.add(step.pos()));
         keepLoaded(true);
+    }
+
+    static Spot spot(World world, Lot.Place place) {
+        return new Spot(world, place.x(), place.floor(), place.z(), place.extent());
+    }
+
+    private static Map<Pos, Material> old(Design design) {
+        Map<Pos, Material> old = new HashMap<>();
+        design.removed.forEach(step -> old.put(step.pos(), design.materials.get(step.block())));
+        return old;
     }
 
     Lot lot() {
@@ -169,7 +155,7 @@ final class Worksite implements Ground {
 
     /** Liefert true, sobald der Auftrag erledigt ist. */
     boolean tick() {
-        if (!isReady()) {
+        if (!isLoaded(1)) {
             return false;
         }
         if (lot.work() == Lot.Work.WEG) {
@@ -179,36 +165,16 @@ final class Worksite implements Ground {
             return false;
         }
         if (builder == null) {
-            logs.forget(design.removed.stream().map(step -> block(step.pos())).toList());
-            rememberLogs();
+            forgetLogs(design.removed.stream().map(Step::pos).toList());
+            rememberLogs(design.house.blocks());
             builder = new Builder(this, design.plan, TICK_NANOS);
         }
         if (!(lot.quick() ? builder.rush(TICK_NANOS) : builder.tick())) {
             return false;
         }
         // Wer beim Bauen einen Stamm wegschlägt, bringt das Gedächtnis durcheinander
-        rememberLogs();
+        rememberLogs(design.house.blocks());
         return true;
-    }
-
-    /** Stämme des Hauses sind keine Bäume, sonst räumt sie der Förster. Gilt schon, bevor sie stehen, auch nach einem Neustart. */
-    private void rememberLogs() {
-        logs.remember(design.house.blocks().entrySet().stream()
-            .filter(entry -> Tag.LOGS.isTagged(design.materials.get(entry.getValue())))
-            .map(entry -> block(entry.getKey())).toList());
-    }
-
-    /** Alle gemerkten Stämme in den Spalten eines Bauplans. Die Chunks müssen geladen sein. */
-    static List<Block> rememberedLogs(PlacedLogs logs, World world, Lot.Place place, BuildPlan plan) {
-        List<Block> found = new ArrayList<>();
-        int reach = place.extent();
-        for (int x = place.x() - reach >> 4; x <= place.x() + reach >> 4; x++) {
-            for (int z = place.z() - reach >> 4; z <= place.z() + reach >> 4; z++) {
-                logs.all(world.getChunkAt(x, z)).stream().filter(log -> Math.abs(log.getX() - place.x()) <= reach
-                    && Math.abs(log.getZ() - place.z()) <= reach && plan.usesColumn(log.getX() - place.x(), log.getZ() - place.z())).forEach(found::add);
-            }
-        }
-        return found;
     }
 
     /** Beim Umbau zuerst alles weg, was sich ändert: Der Bautrupp erkennt nur die Art eines Blocks, nicht seine Lage. */
@@ -221,56 +187,17 @@ final class Worksite implements Ground {
             removing.poll();
             Block block = block(step.pos());
             if (block.getType() == material(step)) {
-                rescue(block);
-                BlockData natural = design.before.at(step.pos().x(), step.pos().y(), step.pos().z());
-                // Über dem Fußboden kommt der Hang nicht zurück, dort ist jetzt ein Zimmer
-                boolean open = natural == null || Area.isRemovable(natural.getMaterial())
-                    || step.pos().y() > design.plan.level(step.pos().x(), step.pos().z());
-                block.setBlockData(open ? Material.AIR.createBlockData() : natural, false);
-                // Schnee, der auf das alte Dach gefallen ist, hinge sonst in der Luft
-                Pos above = new Pos(step.pos().x(), step.pos().y() + 1, step.pos().z());
-                if (block(above).getType() == Material.SNOW && design.plan.blockAt(above) == null) {
-                    block(above).setType(Material.AIR, false);
-                }
+                rescue(block, stores(design.house.blocks()));
+                block.setBlockData(beneath(step.pos()), false);
+                dropSnow(step.pos());
             }
         }
         return true;
     }
 
-    /** Was in einem Fass liegt, das gleich wegkommt, wandert in die übrigen Behälter des Hauses, notfalls fällt es heraus. */
-    private void rescue(Block block) {
-        if (!(block.getState(false) instanceof BlockInventoryHolder holder) || holder.getInventory().isEmpty()) {
-            return;
-        }
-        List<ItemStack> left = items(holder.getInventory());
-        for (Inventory store : stores()) {
-            left = List.copyOf(store.addItem(left.toArray(ItemStack[]::new)).values());
-        }
-        holder.getInventory().clear();
-        left.forEach(item -> world.dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), item));
-    }
-
-    private static List<ItemStack> items(Inventory inventory) {
-        return Arrays.stream(inventory.getContents()).filter(item -> item != null && !item.isEmpty()).map(ItemStack::clone).toList();
-    }
-
-    /** Fässer und Truhen, die beim Umbau stehen bleiben. */
-    private List<Inventory> stores() {
-        Set<Pos> going = new HashSet<>();
-        design.removed.forEach(step -> going.add(step.pos()));
-        List<Inventory> stores = new ArrayList<>();
-        design.house.blocks().forEach((pos, state) -> {
-            if ((state.startsWith("barrel") || state.startsWith("chest")) && !going.contains(pos)
-                && block(pos).getState(false) instanceof BlockInventoryHolder holder) {
-                stores.add(holder.getInventory());
-            }
-        });
-        return stores;
-    }
-
     /** Passt der Inhalt der Behälter, die wegkommen, in die übrigen? Liefert die Stelle, an der es klemmt, oder null. */
     private String overflow() {
-        List<Inventory> room = stores().stream().map(store -> {
+        List<Inventory> room = stores(design.house.blocks()).stream().map(store -> {
             Inventory copy = Bukkit.createInventory(null, InventoryType.CHEST);
             for (int slot = 0; slot < store.getSize(); slot++) {
                 ItemStack item = store.getItem(slot);
@@ -286,7 +213,7 @@ final class Worksite implements Ground {
                     left = List.copyOf(store.addItem(left.toArray(ItemStack[]::new)).values());
                 }
                 if (!left.isEmpty()) {
-                    return spot(step.pos());
+                    return name(step.pos());
                 }
             }
         }
@@ -305,7 +232,7 @@ final class Worksite implements Ground {
         if (!design.before.restore(this, design.plan, TICK_NANOS)) {
             return false;
         }
-        logs.forget(rememberedLogs(logs, world, lot.place(), design.plan));
+        logs.forget(rememberedLogs(logs, spot(), design.plan));
         return true;
     }
 
@@ -323,7 +250,7 @@ final class Worksite implements Ground {
     /** Warum hier nicht umgebaut werden kann, oder null. Nur vor dem ersten Handgriff fragen. */
     String objection() {
         Set<Pos> foreign = new LinkedHashSet<>();
-        Stream.concat(old.keySet().stream(), building.stream()).filter(pos -> isForeign(pos, block(pos))).forEach(foreign::add);
+        Stream.concat(task.old().keySet().stream(), building.stream()).filter(pos -> isForeign(pos, block(pos))).forEach(foreign::add);
         Lot.Place place = lot.place();
         for (Pos column : design.plan.columns()) {
             int highest = world.getHighestBlockYAt(place.x() + column.x(), place.z() + column.z(), HeightMap.WORLD_SURFACE) - place.floor();
@@ -336,62 +263,25 @@ final class Worksite implements Ground {
         }
         if (!foreign.isEmpty()) {
             int more = foreign.size() - SPOTS;
-            return "Wo umgebaut wird, steht etwas, das nicht zum Haus gehört" + foreign.stream().limit(SPOTS).map(this::spot).collect(Collectors.joining(","))
+            return "Wo umgebaut wird, steht etwas, das nicht zum Haus gehört" + foreign.stream().limit(SPOTS).map(this::name).collect(Collectors.joining(","))
                 + (more > 0 ? " und an " + more + (more == 1 ? " weiteren Stelle" : " weiteren Stellen") : "");
         }
         String full = overflow();
         return full == null ? null : "Beim Umbau kommt ein Behälter weg, dessen Inhalt nirgends mehr hineinpasst" + full;
     }
 
-    /** Weder vom Haus noch gewachsen, das hat also jemand hingestellt. */
-    private boolean isForeign(Pos pos, Block block) {
-        Material now = block.getType();
-        String planned = design.plan.blockAt(pos);
-        Material own = planned == null ? null : design.materials.get(planned);
-        BlockData natural = design.before.at(pos.x(), pos.y(), pos.z());
-        if (now.isAir() || now == own || now == old.get(pos) || natural != null && now == natural.getMaterial() || Area.isWater(now)) {
-            return false;
-        }
-        if (Area.isRemovable(now)) {
-            return HARVEST.contains(now) || Tag.LOGS.isTagged(now) && logs.contains(block);
-        }
-        return !(SOIL.contains(now) && (SOIL.contains(own) || SOIL.contains(old.get(pos)) || natural != null && SOIL.contains(natural.getMaterial())));
-    }
-
-    /** Fremdes bleibt auch dann stehen, wenn es erst während der Arbeit oder vor einem Neustart dazukam. */
     @Override
     public boolean spares(Pos pos, BlockData next) {
-        if (lot.work() == Lot.Work.WEG) {
-            return design.settled.contains(chunkKey(lot, pos));
-        }
-        Block block = block(pos);
-        boolean fills = !next.getMaterial().isAir() && design.plan.blockAt(pos) == null;
-        if (fills) {
-            // Wo Fels war und jetzt ein Hohlraum ist, hat jemand einen Keller gegraben
-            BlockData natural = design.before.at(pos.x(), pos.y(), pos.z());
-            return natural != null && natural.getMaterial().isSolid() && !block.isSolid() || isForeign(pos, block);
-        }
-        return isForeign(pos, block) && !(block.getType() == Builder.FILLING && pos.y() <= design.plan.level(pos.x(), pos.z()));
+        return lot.work() == Lot.Work.WEG ? design.settled.contains(chunkKey(lot, pos)) : super.spares(pos, next);
     }
 
     private Material material(Step step) {
         return design.materials.get(step.block());
     }
 
-    /** Bild oder Rüstungsständer, wo gebaut werden soll, oder null. */
-    Location decoration() {
-        Lot.Place place = lot.place();
-        int reach = place.extent();
-        BoundingBox box = new BoundingBox(place.x() - reach, place.floor() - Site.MAX_SLOPE, place.z() - reach, place.x() + reach + 1,
-            place.floor() + 40, place.z() + reach + 1);
-        return world.getNearbyEntities(box, other -> (other instanceof Hanging || other instanceof ArmorStand) && isInTheWay(other)).stream()
-            .map(Entity::getLocation).findFirst().orElse(null);
-    }
-
-    /** Steht dort, wo geräumt oder etwas gesetzt wird. */
-    private boolean isInTheWay(Entity entity) {
-        Location spot = entity.getLocation();
-        Pos pos = new Pos(spot.getBlockX() - lot.place().x(), spot.getBlockY() - lot.place().floor(), spot.getBlockZ() - lot.place().z());
+    @Override
+    protected boolean isInTheWay(Entity entity) {
+        Pos pos = pos(entity.getLocation());
         return building.contains(pos) || design.plan.usesColumn(pos.x(), pos.z())
             && (lot.work() == Lot.Work.BAU || pos.y() > design.plan.level(pos.x(), pos.z()));
     }
@@ -400,27 +290,6 @@ final class Worksite implements Ground {
     @Override
     public boolean isAtHome(Entity entity) {
         return lot.work() == Lot.Work.UMBAU && !isInTheWay(entity);
-    }
-
-    /** Truhen, Öfen und Ähnliches, in denen noch etwas liegt und die beim Zurücknehmen verschwinden. */
-    private List<BlockInventoryHolder> containers() {
-        List<BlockInventoryHolder> found = new ArrayList<>();
-        Lot.Place place = lot.place();
-        int reach = place.extent();
-        for (int x = place.x() - reach >> 4; x <= place.x() + reach >> 4; x++) {
-            for (int z = place.z() - reach >> 4; z <= place.z() + reach >> 4; z++) {
-                for (BlockState state : world.getChunkAt(x, z).getTileEntities(block ->
-                    design.plan.usesColumn(block.getX() - place.x(), block.getZ() - place.z()), false)) {
-                    BlockData natural = design.before.at(state.getX() - place.x(), state.getY() - place.floor(), state.getZ() - place.z());
-                    // Truhen, die schon vorher da waren, etwa in einem Stollen darunter, bleiben ja stehen
-                    if (natural != null && natural.getMaterial() != state.getType()
-                        && state instanceof BlockInventoryHolder holder && !holder.getInventory().isEmpty()) {
-                        found.add(holder);
-                    }
-                }
-            }
-        }
-        return found;
     }
 
     /** Eine Truhe oder ein Ofen, in dem noch etwas liegt, oder null. */
@@ -464,7 +333,7 @@ final class Worksite implements Ground {
             IntStream.rangeClosed(place.z() - reach >> 4, place.z() + reach >> 4).mapToObj(z -> new int[] {x, z}));
     }
 
-    private String spot(Pos pos) {
+    private String name(Pos pos) {
         Lot.Place place = lot.place();
         return " (" + (place.x() + pos.x()) + " " + (place.floor() + pos.y()) + " " + (place.z() + pos.z()) + ")";
     }
@@ -489,33 +358,6 @@ final class Worksite implements Ground {
         return builder != null && builder.employs(entity);
     }
 
-    private boolean isReady() {
-        Lot.Place place = lot.place();
-        int reach = place.extent() + 1;
-        for (int x = place.x() - reach >> 4; x <= place.x() + reach >> 4; x++) {
-            for (int z = place.z() - reach >> 4; z <= place.z() + reach >> 4; z++) {
-                if (!world.isChunkLoaded(x, z) || !world.getChunkAt(x, z).isEntitiesLoaded()) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    void keepLoaded(boolean loaded) {
-        Lot.Place place = lot.place();
-        int reach = place.extent() + 1;
-        for (int x = place.x() - reach >> 4; x <= place.x() + reach >> 4; x++) {
-            for (int z = place.z() - reach >> 4; z <= place.z() + reach >> 4; z++) {
-                if (loaded) {
-                    world.addPluginChunkTicket(x, z, plugin);
-                } else {
-                    world.removePluginChunkTicket(x, z, plugin);
-                }
-            }
-        }
-    }
-
     // ---------------------------------------------------------------------- Platz
 
     double distance(Location location) {
@@ -528,55 +370,5 @@ final class Worksite implements Ground {
         return location.getWorld().getUID().equals(place.world())
             ? Math.max(0, Math.hypot(location.getX() - place.x(), location.getZ() - place.z()) - place.extent())
             : Double.POSITIVE_INFINITY;
-    }
-
-    @Override
-    public World world() {
-        return world;
-    }
-
-    @Override
-    public int floor() {
-        return lot.place().floor();
-    }
-
-    @Override
-    public Block block(Pos pos) {
-        Lot.Place place = lot.place();
-        return world.getBlockAt(place.x() + pos.x(), place.floor() + pos.y(), place.z() + pos.z());
-    }
-
-    @Override
-    public Location at(double x, double y, double z, float yaw) {
-        Lot.Place place = lot.place();
-        return new Location(world, place.x() + 0.5 + x, place.floor() + y, place.z() + 0.5 + z, yaw, 0);
-    }
-
-    @Override
-    public double standingHeight(double x, double z) {
-        int blockX = (int) Math.round(x);
-        int blockZ = (int) Math.round(z);
-        for (int y = Site.MAX_SLOPE; y >= -Site.MAX_SLOPE; y--) {
-            Block block = block(new Pos(blockX, y, blockZ));
-            if (block.isSolid() && !Area.isRemovable(block.getType())) {
-                return y + 1;
-            }
-        }
-        return 1;
-    }
-
-    /** Gefällte Bäume: Das restliche Laub soll wie sonst auch zerfallen. */
-    @Override
-    public void placed(Pos pos, BlockData data) {
-        if (!data.getMaterial().isAir()) {
-            return;
-        }
-        Block block = block(pos);
-        for (BlockFace side : SIDES) {
-            Block beside = block.getRelative(side);
-            if (Tag.LEAVES.isTagged(beside.getType())) {
-                beside.tick();
-            }
-        }
     }
 }
