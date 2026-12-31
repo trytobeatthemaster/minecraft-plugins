@@ -59,7 +59,6 @@ final class BuildingMarker implements Listener {
     }
 
     private final ChristmasModule module;
-    private final SurvivalWorld survival;
     private final Order order;
     private final NamespacedKey key;
     private final NamespacedKey permitKey;
@@ -68,7 +67,6 @@ final class BuildingMarker implements Listener {
     BuildingMarker(JavaPlugin plugin, ChristmasModule module, Order order) {
         this.module = module;
         this.order = order;
-        survival = SurvivalWorld.load(plugin.getConfig());
         key = new NamespacedKey(plugin, "weihnacht_bauplan");
         permitKey = new NamespacedKey(plugin, "weihnacht_bauplan_gekauft");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -169,7 +167,7 @@ final class BuildingMarker implements Listener {
         int facing = ChristmasCommand.facing(player);
         Preview shown = previews.get(player.getUniqueId());
         boolean same = shown != null && shown.isFor(building, permit, facing);
-        boolean trying = permit != null && !survival.isRealPlay(player);
+        boolean trying = permit != null && !SurvivalWorld.isRealPlay(player);
         if (same && !sure && shown.mark().equals(mark) && !LOADING.equals(shown.problem())
             && trying == ONLY_REAL_PLAY.equals(shown.problem())) {
             return shown;

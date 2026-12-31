@@ -1,7 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
 import io.github.trytobeatthemaster.serverplugin.Menu;
-import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Treasure;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -51,7 +50,6 @@ public final class SellMenu {
     private final Purse purse;
     private final Predicate<Player> playing;
     private final Consumer<Player> back;
-    private final SurvivalWorld survival;
     private final JavaPlugin plugin;
     /** Verkaufte Bündel je Ware und der Tag, für den sie gelten. Liegt beim Spieler, wie sein Inventar. */
     private final NamespacedKey soldKey;
@@ -63,7 +61,6 @@ public final class SellMenu {
         this.purse = purse;
         this.playing = playing;
         this.back = back;
-        survival = SurvivalWorld.load(plugin.getConfig());
         soldKey = new NamespacedKey(plugin, "verkauft");
         dayKey = new NamespacedKey(plugin, "tag");
     }
@@ -74,10 +71,7 @@ public final class SellMenu {
     }
 
     public void open(Player player) {
-        String problem = problem(player);
-        if (problem != null) {
-            player.closeInventory();
-            Purse.tell(player, problem);
+        if (isRefused(player)) {
             return;
         }
         Offer offer = new Offer();
@@ -89,14 +83,13 @@ public final class SellMenu {
         offer.menu.open(player);
     }
 
-    private String problem(Player player) {
-        if (playing.test(player)) {
-            return "Verkaufen geht wieder nach dem Spiel.";
+    private boolean isRefused(Player player) {
+        if (!playing.test(player) && !Purse.isResting(player)) {
+            return false;
         }
-        if (!survival.is(player.getWorld())) {
-            return "Verkaufen geht nur in der Survival-Welt.";
-        }
-        return survival.isRealPlay(player) ? null : Purse.RESTING;
+        player.closeInventory();
+        player.sendMessage(playing.test(player) ? Purse.info("Verkaufen geht wieder nach dem Spiel.") : Purse.resting(player));
+        return true;
     }
 
     // ------------------------------------------------------------------ Angebot
@@ -219,10 +212,7 @@ public final class SellMenu {
     }
 
     private void sell(Offer offer, Player player) {
-        String problem = problem(player);
-        if (problem != null) {
-            player.closeInventory();
-            Purse.tell(player, problem);
+        if (isRefused(player)) {
             return;
         }
         Tariff.Quote<Material> seen = offer.shown;

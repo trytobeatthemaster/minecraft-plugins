@@ -77,11 +77,6 @@ final class Scoring {
         return points.keySet().stream().filter(id -> points(id) == best).toList();
     }
 
-    /** Bei Gleichstand haben mehrere denselben Platz. */
-    int place(UUID player) {
-        return 1 + (int) points.values().stream().filter(other -> other > points(player)).count();
-    }
-
     private int best() {
         return points.values().stream().mapToInt(Integer::intValue).max().orElse(0);
     }

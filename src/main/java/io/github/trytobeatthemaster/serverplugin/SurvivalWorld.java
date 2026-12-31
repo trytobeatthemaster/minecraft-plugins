@@ -1,30 +1,43 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.welten.Mode;
+import java.util.Collection;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.World;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 /**
- * Die Welt, in der Geschichte, Dorfleben und alles spielt, was Fortschritt bringt.
- *
- * @param name aus der Einstellung survival-welt, leer für die Hauptwelt des Servers
+ * Trennt echtes Spiel vom Ausprobieren. Geschichte, Dorfleben, Belohnungen und Ruf fragen alle hier nach.
+ * Welche Welt wozu gehört, legt {@link Mode} fest.
  */
-public record SurvivalWorld(String name) {
+public final class SurvivalWorld {
 
-    public static SurvivalWorld load(ConfigurationSection config) {
-        return new SurvivalWorld(config.getString("survival-welt", "").strip());
+    private SurvivalWorld() {
     }
 
-    /** Nether und Ende sind eigene Welten und zählen nicht dazu. */
-    public boolean is(World world) {
-        return name.isEmpty() ? world.equals(Bukkit.getWorlds().getFirst()) : world.getName().equals(name);
+    /** Die Hauptwelt. Nur hier stehen Geschichte, Bewohner und Ereignisse. */
+    public static boolean is(World world) {
+        return world.equals(Bukkit.getWorlds().getFirst());
     }
 
-    /** Spielt wirklich und probiert nicht nur aus. Nur das darf Geschichte, Belohnungen und Ruf verändern. */
-    public boolean isRealPlay(Player player) {
-        return is(player.getWorld())
+    /** Spielt wirklich, und zwar in der Hauptwelt. Für alles, was an einem Ort der Geschichte passiert. */
+    public static boolean isRealPlay(Player player) {
+        return isSurvival(player) && is(player.getWorld());
+    }
+
+    /** Spielt wirklich, auch in Nether und Ende, aber nie in der Kreativ- oder der Spielwelt. */
+    public static boolean isSurvival(Player player) {
+        return Mode.of(player.getWorld()) == Mode.SURVIVAL
             && (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE);
+    }
+
+    /** Alle, die online sind, spielen wirklich. Nur dann beginnt etwas Neues, sonst macht die Welt Pause. */
+    public static boolean isOpen() {
+        return isOpen(Bukkit.getOnlinePlayers());
+    }
+
+    static boolean isOpen(Collection<? extends Player> online) {
+        return !online.isEmpty() && online.stream().allMatch(SurvivalWorld::isSurvival);
     }
 }

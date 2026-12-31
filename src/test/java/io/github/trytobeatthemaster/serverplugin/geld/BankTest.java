@@ -65,7 +65,7 @@ class BankTest {
     void negativeAmountsAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> bank.withdraw(anna, -5, "x"));
         assertThrows(IllegalArgumentException.class, () -> bank.deposit(anna, -5, "x"));
-        assertThrows(IllegalArgumentException.class, () -> bank.earn(anna, Source.GAMES, -5, "x"));
+        assertThrows(IllegalArgumentException.class, () -> bank.earn(anna, Source.SALES, -5, "x"));
         assertThrows(IllegalArgumentException.class, () -> bank.transfer(anna, ben, -5, "x", "x"));
         assertThrows(IllegalArgumentException.class, () -> bank.transfer(anna, anna, 5, "x", "x"));
         assertEquals(Bank.START, bank.balance(anna));
@@ -82,16 +82,16 @@ class BankTest {
 
     @Test
     void earningStopsAtDailyLimitPerSource() {
-        long limit = Source.GAMES.perDay();
-        assertEquals(limit - 10, bank.earn(anna, Source.GAMES, limit - 10, "Spiel"));
-        assertEquals(10, bank.earn(anna, Source.GAMES, 25, "Spiel"));
-        assertEquals(0, bank.earn(anna, Source.GAMES, 25, "Spiel"));
+        long limit = Source.SALES.perDay();
+        assertEquals(limit - 10, bank.earn(anna, Source.SALES, limit - 10, "Spiel"));
+        assertEquals(10, bank.earn(anna, Source.SALES, 25, "Spiel"));
+        assertEquals(0, bank.earn(anna, Source.SALES, 25, "Spiel"));
         assertEquals(5, bank.earn(anna, Source.FINDS, 5, "Fund"));
-        assertEquals(5, bank.earn(ben, Source.GAMES, 5, "Spiel"));
+        assertEquals(5, bank.earn(ben, Source.SALES, 5, "Spiel"));
         assertEquals(Bank.START + limit + 5, bank.balance(anna));
         clock.now = clock.now.plus(Duration.ofHours(6));
-        assertEquals(limit, bank.leftToday(anna, Source.GAMES));
-        assertEquals(25, bank.earn(anna, Source.GAMES, 25, "Spiel"));
+        assertEquals(limit, bank.leftToday(anna, Source.SALES));
+        assertEquals(25, bank.earn(anna, Source.SALES, 25, "Spiel"));
     }
 
     @Test
@@ -119,13 +119,13 @@ class BankTest {
     void everythingSurvivesTheFile() {
         bank.register(anna, "Anna");
         bank.register(ben, "Ben");
-        bank.earn(anna, Source.GAMES, 40, "Erster\tPlatz\n");
+        bank.earn(anna, Source.SALES, 40, "Erster\tPlatz\n");
         bank.set(ben, 1234, "Neu gesetzt");
         Bank copy = new Bank(clock, () -> { });
         assertEquals(List.of(), copy.load(bank.lines()));
         assertEquals(bank.lines(), copy.lines());
         assertEquals(1234, copy.balance(ben));
-        assertEquals(Source.GAMES.perDay() - 40, copy.leftToday(anna, Source.GAMES));
+        assertEquals(Source.SALES.perDay() - 40, copy.leftToday(anna, Source.SALES));
         assertEquals("Erster Platz ", copy.history(anna).getFirst().text());
     }
 
@@ -141,7 +141,7 @@ class BankTest {
     @Test
     void readingChangesNothing() {
         bank.balance(anna);
-        bank.leftToday(anna, Source.GAMES);
+        bank.leftToday(anna, Source.SALES);
         bank.history(anna);
         assertEquals(0, changes);
     }

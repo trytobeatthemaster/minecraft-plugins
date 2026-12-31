@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -32,10 +33,16 @@ public final class SnapshotStore {
 
     private final Plugin plugin;
     private final Path folder;
+    private Function<Player, Location> spawn = player -> Bukkit.getWorlds().getFirst().getSpawnLocation();
 
     public SnapshotStore(Plugin plugin) {
         this.plugin = plugin;
         this.folder = plugin.getDataFolder().toPath().resolve("schneeball-sicherungen");
+    }
+
+    /** Startpunkt für alle ohne Bett. Er hängt davon ab, ob jemand in Survival oder Kreativ spielt. */
+    public void setSpawn(Function<Player, Location> spawn) {
+        this.spawn = spawn;
     }
 
     public boolean exists(Player player) {
@@ -143,18 +150,18 @@ public final class SnapshotStore {
         }
     }
 
-    private static Location home(Player player, YamlConfiguration yaml) {
+    private Location home(Player player, YamlConfiguration yaml) {
         World world = Bukkit.getWorld(UUID.fromString(yaml.getString("world", "")));
         return world == null || world.getName().equals(GAME_WORLD) ? fallback(player)
             : new Location(world, yaml.getDouble("x"), yaml.getDouble("y"), yaml.getDouble("z"),
                 (float) yaml.getDouble("yaw"), (float) yaml.getDouble("pitch"));
     }
 
-    /** Eigener Spawnpunkt oder, wenn es keinen gibt, der Startpunkt der normalen Welt. */
-    public static Location fallback(Player player) {
+    /** Eigener Spawnpunkt oder, wenn es keinen gibt, der Startpunkt der eigenen Welt. */
+    public Location fallback(Player player) {
         Location bed = player.getRespawnLocation();
         return bed != null && !bed.getWorld().getName().equals(GAME_WORLD) ? bed
-            : Bukkit.getWorlds().getFirst().getSpawnLocation();
+            : spawn.apply(player);
     }
 
     private Path file(Player player) {

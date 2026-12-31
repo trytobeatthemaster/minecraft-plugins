@@ -20,7 +20,7 @@ dependencies {
     // Die API liefert der Server zur Laufzeit, deshalb nur compileOnly
     compileOnly("io.papermc.paper:paper-api:$mcVersion.build.+")
 
-    // Nur für Aufzählungen wie Material, einen Server gibt es in den Tests nicht
+    // Tests brauchen einfache API-Klassen wie Material und Vector
     testImplementation("io.papermc.paper:paper-api:$mcVersion.build.+")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

@@ -1,6 +1,5 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
-import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.geld.GiftStore.Parcel;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -32,7 +31,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 final class GiftPost implements Listener {
 
     static final long PRICE = 20;
-    private static final String ELSEWHERE = "Geschenke gehen nur in der Survival-Welt auf die Reise.";
     private static final int MOST = 27;
     private static final int ROUND_TICKS = 60;
     private static final List<Material> WRAPPINGS = List.of(Material.RED_BUNDLE, Material.GREEN_BUNDLE, Material.WHITE_BUNDLE);
@@ -40,8 +38,6 @@ final class GiftPost implements Listener {
     private final JavaPlugin plugin;
     private final Purse purse;
     private final Predicate<Player> playing;
-    /** Sonst ließen sich Sachen aus anderen Welten herüberschicken. */
-    private final SurvivalWorld survival;
     private final GiftStore store;
     /** Was die Spieler in der Vorschau gesehen haben. Nur genau das wird verschickt. */
     private final Map<UUID, ItemStack> shown = new HashMap<>();
@@ -52,7 +48,6 @@ final class GiftPost implements Listener {
         this.plugin = plugin;
         this.purse = purse;
         this.playing = playing;
-        survival = SurvivalWorld.load(plugin.getConfig());
         store = new GiftStore(plugin.getDataFolder().toPath().resolve("geschenke"), plugin.getLogger());
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> List.copyOf(Bukkit.getOnlinePlayers()).forEach(this::deliver),
@@ -69,9 +64,6 @@ final class GiftPost implements Listener {
 
     /** Warum das nicht geht, oder null. Merkt sich sonst den Gegenstand für {@link #send}. */
     String prepare(Player from, UUID to, String name) {
-        if (!survival.isRealPlay(from)) {
-            return Purse.isResting(from) ? Purse.RESTING : ELSEWHERE;
-        }
         ItemStack item = from.getInventory().getItemInMainHand();
         if (item.isEmpty()) {
             return "Nimm zuerst in die Hand, was du verschenken willst.";
@@ -85,10 +77,6 @@ final class GiftPost implements Listener {
 
     void send(Player from, UUID to, String name, String text) {
         ItemStack item = shown.remove(from.getUniqueId());
-        if (!survival.isRealPlay(from)) {
-            Purse.tell(from, Purse.isResting(from) ? Purse.RESTING : ELSEWHERE);
-            return;
-        }
         if (item == null || !item.equals(from.getInventory().getItemInMainHand())) {
             Purse.tell(from, "Du hast inzwischen etwas anderes in der Hand. Es wurde nichts verschickt.");
             return;
@@ -106,15 +94,15 @@ final class GiftPost implements Listener {
         // Sonst wäre der Gegenstand nach einem Absturz wieder da und trotzdem verschenkt
         from.saveData();
         Player receiver = Bukkit.getPlayer(to);
-        Purse.tell(from, receiver != null ? "Dein Geschenk ist unterwegs zu " + name + "."
-            : name + " ist nicht da und bekommt dein Geschenk beim nächsten Besuch.");
+        Purse.tell(from, receiver != null && !Purse.isResting(receiver) ? "Dein Geschenk ist unterwegs zu " + name + "."
+            : name + " bekommt dein Geschenk beim nächsten Besuch in Survival.");
     }
 
     // ----------------------------------------------------------------- Zustellen
 
     private void deliver(Player player) {
         Map<Path, Parcel> waiting = store.of(player.getUniqueId());
-        if (waiting.isEmpty() || playing.test(player) || player.isDead() || !survival.isRealPlay(player)) {
+        if (waiting.isEmpty() || playing.test(player) || player.isDead() || Purse.isResting(player)) {
             return;
         }
         List<Path> delivered = new ArrayList<>();

@@ -1,5 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
+import io.github.trytobeatthemaster.serverplugin.welten.Mode;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -8,7 +10,6 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -19,7 +20,6 @@ import org.bukkit.entity.Player;
  */
 public final class Purse {
 
-    static final String RESTING = "Im Kreativmodus ruht dein Konto. Sobald du wieder normal spielst, geht es weiter.";
     private static final long HINT_PAUSE_MILLIS = 20_000;
 
     private final Bank bank;
@@ -34,9 +34,16 @@ public final class Purse {
         return bank;
     }
 
-    /** Wer nur ausprobiert, kauft und verdient nichts. */
+    /** In der Kreativwelt und im Kreativmodus wird nur ausprobiert: ansehen geht, buchen nicht. */
     public static boolean isResting(Player player) {
-        return player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR;
+        return !SurvivalWorld.isSurvival(player);
+    }
+
+    /** Was jemand dann zu lesen bekommt. */
+    static Component resting(Player player) {
+        return Mode.of(player.getWorld()) == Mode.SURVIVAL
+            ? info("Im Kreativmodus ruht dein Konto. Sobald du wieder normal spielst, geht es weiter.")
+            : info("Taler gibt es nur in der Survival-Welt, hier ruht dein Konto. ").append(link("[Hingehen]", "/survival"));
     }
 
     public long balance(Player player) {
@@ -50,7 +57,7 @@ public final class Purse {
     /** Erst bezahlen, dann die Ware geben. false: Es wurde nichts bezahlt, warum, weiß der Spieler dann schon. */
     public boolean pay(Player player, long price, String what) {
         if (isResting(player)) {
-            tell(player, RESTING);
+            player.sendMessage(resting(player));
             return false;
         }
         if (!bank.withdraw(player.getUniqueId(), price, what)) {
@@ -64,7 +71,7 @@ public final class Purse {
         return true;
     }
 
-    /** Gibt höchstens so viel, wie die Quelle heute noch hergibt, und sagt, wie viel das war. Im Kreativmodus nichts. */
+    /** Gibt höchstens so viel, wie die Quelle heute noch hergibt, und sagt, wie viel das war. Wer nur ausprobiert, bekommt nichts. */
     public long earn(Player player, Source source, long amount, String what) {
         if (isResting(player)) {
             return 0;
@@ -92,7 +99,7 @@ public final class Purse {
     /** name: wie der Empfänger gerade heißt. */
     boolean send(Player from, UUID to, String name, long amount) {
         if (isResting(from)) {
-            tell(from, RESTING);
+            from.sendMessage(resting(from));
             return false;
         }
         if (!bank.transfer(from.getUniqueId(), to, amount, "An " + name, "Von " + from.getName())) {
@@ -118,8 +125,8 @@ public final class Purse {
         long now = System.currentTimeMillis();
         if (now - lastHints.getOrDefault(player.getUniqueId(), 0L) > HINT_PAUSE_MILLIS) {
             lastHints.put(player.getUniqueId(), now);
-            player.sendMessage(info(missing + " Taler gibt es für Spiele, Funde und Verkauftes. ")
-                .append(link("[Spielen]", "/spiel")).append(Component.space()).append(link("[Konto]", "/taler")));
+            player.sendMessage(info(missing + " Taler bekommst du fürs Verkaufen, für Entdeckungen und jeden Tag zur Begrüßung. ")
+                .append(link("[Verkaufen]", "/taler verkaufen")).append(Component.space()).append(link("[Konto]", "/taler")));
         }
     }
 

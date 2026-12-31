@@ -11,18 +11,23 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Haupt-Threads, Zugriffe auf die Bukkit-API nur über `onMainThread(...)`
 - Weihnachtsstrukturen liegen in `weihnachten/`: neue als Klasse in `strukturen/` und Zeile in `Designs`. Der Code in
   `ChristmasPopulator`, `Site` und `Area` läuft in Threads der Weltgenerierung, also nur `RegionAccessor` benutzen
+- `welten/`: Survival ist die Hauptwelt, `kreativ` ihre Kopie. Das Inventar wird in `WorldModule.onWorldChange` getauscht,
+  außer es liegt gerade eine Spielsicherung (`SnapshotStore`) vor
+- Effekte liegen in `effekte/`: neue Show als Klasse, die `Effect` erweitert, und Zeile in `Show`. Nie echte Blöcke
+  ändern, Entities nur über `box(...)`/`cube(...)`, damit sie am Ende verschwinden
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
-- Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und sperrt den
-  Kreativmodus), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
+- Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
+  außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
 - Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und
   `MarketResaleTest`. Neue Ware des Marktes in `Treats.WARES`, neuer Schmuck in `Decoration`, dann prüfen sie es mit
 - Weihnachtsmarkt: Grundpreise in `Goods`, Aufschläge in `Prices` (ohne Bukkit, getestet), Sprüche nur in `Sayings`,
   Ablauf beim Klick in `Counter`. Gekaufte Ware trägt die Kennung `gekauft`
 - Laden: `geld/Shop`. Gekaufte Baupläne zählen nur in `BoughtPlans`, nie dem Gegenstand glauben
-- Nur echtes Spielen ändert den Stand: `SurvivalWorld.isRealPlay` (Survival-Welt, nicht im Kreativmodus)
-- `MCP_TOKEN` nie ins Repo schreiben oder loggen
+- Nur echtes Spielen ändert den Stand, die Prüfung dafür steht in `SurvivalWorld`
+- `MCP_TOKEN` und `ANTHROPIC_API_KEY` nie ins Repo schreiben oder loggen. Den Schlüssel fürs Sprachmodell und das gewählte Modell
+  liefert `ki/AiModule`, Modelle stehen in `ki/AiModel`
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`
 - Jeder Push auf `main` baut die Jar und veröffentlicht sie als Release. Der Server lädt
   beim nächsten Neustart automatisch `releases/latest/download/ServerPlugin.jar`

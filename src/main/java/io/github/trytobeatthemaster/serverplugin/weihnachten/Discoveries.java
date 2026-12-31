@@ -31,20 +31,18 @@ public final class Discoveries {
     private final ChristmasModule module;
     private final Purse purse;
     private final Predicate<Player> playing;
-    private final SurvivalWorld survival;
     private final NamespacedKey key;
 
     public Discoveries(JavaPlugin plugin, ChristmasModule module, Purse purse, Predicate<Player> playing) {
         this.module = module;
         this.purse = purse;
         this.playing = playing;
-        survival = SurvivalWorld.load(plugin.getConfig());
         key = new NamespacedKey(plugin, "entdeckt");
         Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers().forEach(this::look), INTERVAL, INTERVAL);
     }
 
     private void look(Player player) {
-        if (playing.test(player) || !survival.isRealPlay(player) || player.isDead()) {
+        if (playing.test(player) || !SurvivalWorld.isRealPlay(player) || player.isDead()) {
             return;
         }
         var data = player.getPersistentDataContainer();

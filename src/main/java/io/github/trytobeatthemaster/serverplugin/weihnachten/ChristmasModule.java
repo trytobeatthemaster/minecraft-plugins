@@ -51,7 +51,7 @@ public final class ChristmasModule {
             populator = new ChristmasPopulator(spacing, structures, zoneSpacing,
                 Set.copyOf(config.getStringList("weihnachten.ausgeschlossene-biome")), () -> buildings, finds,
                 plugin.getLogger());
-            worlds().forEach(populator::attach);
+            worlds().forEach(this::attach);
         } else {
             populator = null;
         }
@@ -71,6 +71,13 @@ public final class ChristmasModule {
         if (populator != null) {
             populator.stop();
             plugin.getServer().getWorlds().forEach(populator::detach);
+        }
+    }
+
+    /** Für Welten, die erst nach dem Start dazukommen. */
+    public void attach(World world) {
+        if (populator != null) {
+            populator.attach(world);
         }
     }
 
@@ -100,6 +107,17 @@ public final class ChristmasModule {
     /** Bezahlt, noch nicht verbaut und auch nicht gerade im Bau. */
     boolean isUnused(UUID permit) {
         return plans.get(permit) != null && !worksites.uses(permit);
+    }
+
+    /** Bekannter Ort einer Struktur, für andere Pakete. */
+    public record Place(String id, String title, String world, int x, int z) {
+    }
+
+    public List<Place> places() {
+        return finds.all().stream().map(find -> {
+            Building building = building(find.id());
+            return new Place(find.id(), building == null ? find.id() : building.title(), find.world(), find.x(), find.z());
+        }).toList();
     }
 
     Worksites worksites() {

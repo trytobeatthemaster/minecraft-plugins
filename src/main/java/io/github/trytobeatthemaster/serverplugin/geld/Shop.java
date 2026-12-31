@@ -77,7 +77,7 @@ public final class Shop implements Listener {
         }
         if (Purse.isResting(player)) {
             player.closeInventory();
-            Purse.tell(player, Purse.RESTING);
+            player.sendMessage(Purse.resting(player));
             return;
         }
         Menu menu = menu("Laden", 3);

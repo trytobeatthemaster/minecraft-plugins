@@ -3,11 +3,11 @@ package io.github.trytobeatthemaster.serverplugin.geld;
 /** Womit man Taler verdient und wie viele es davon höchstens am Tag gibt. Kennungen stehen in der Datei, nie ändern. */
 public enum Source {
 
-    GAMES("spiele", "Spiele", 150),
     SALES("verkauf", "Verkaufen", 120),
     FINDS("funde", "Entdeckungen", 90),
-    DAILY("tagesgruss", "Tagesgruß", 10),
-    STORY("geschichte", "Geschichte", 150);
+    DAILY("tagesgruss", "Tagesgruß", 20),
+    STORY("geschichte", "Geschichte", 150),
+    EVENTS("ereignisse", "Ereignisse", 80);
 
     private final String id;
     private final String title;

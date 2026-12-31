@@ -104,8 +104,8 @@ public final class GeldModule implements TabExecutor, Listener {
     /** Läuft regelmäßig, damit der Gruß auch kommt, wenn jemand über Mitternacht spielt oder erst später richtig da ist. */
     private void greet(Player player) {
         if (!playing.test(player) && !Purse.isResting(player) && purse.leftToday(player, Source.DAILY) > 0) {
-            Purse.tell(player, "Schön, dass du da bist! Dein Tagesgruß: " + Taler.format(Source.DAILY.perDay()) + ".");
-            purse.earn(player, Source.DAILY, Source.DAILY.perDay(), Source.DAILY.title());
+            long paid = purse.earn(player, Source.DAILY, Source.DAILY.perDay(), Source.DAILY.title());
+            Purse.tell(player, "Schön, dass du da bist! Dein Tagesgruß: " + Taler.format(paid) + ".");
         }
     }
 

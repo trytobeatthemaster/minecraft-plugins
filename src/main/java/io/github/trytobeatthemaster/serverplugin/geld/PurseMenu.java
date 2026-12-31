@@ -54,8 +54,8 @@ public final class PurseMenu {
         earned.add(gray("Heute verdient:"));
         for (Source source : Source.values()) {
             long today = source.perDay() - purse.leftToday(player, source);
-            // Taler aus der Geschichte gibt es nur ab und zu, da wäre "0 von 150" ein leeres Versprechen
-            if (source != Source.STORY || today > 0) {
+            // Geschichte und Ereignisse gibt es nicht jeden Tag, da wäre "0 von 150" ein leeres Versprechen
+            if (today > 0 || source != Source.STORY && source != Source.EVENTS) {
                 earned.add(gray(source.title() + ": " + Taler.number(today) + " von " + Taler.number(source.perDay())));
             }
         }

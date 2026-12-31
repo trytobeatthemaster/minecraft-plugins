@@ -71,13 +71,4 @@ class TariffTest {
             assertTrue(quote(Map.of("Eisen", 5_000, "Weizen", 5_000), left, true).total() <= left);
         }
     }
-
-    @Test
-    void spieleZahlenAlleinWenigerUndSiegernMehr() {
-        assertEquals(5, GameReward.amount(1, 1));
-        assertEquals(20, GameReward.amount(1, 2));
-        assertEquals(16, GameReward.amount(2, 2));
-        assertEquals(13, GameReward.amount(3, 5));
-        assertEquals(10, GameReward.amount(6, 2));
-    }
 }

@@ -30,17 +30,16 @@ verloren. Taler braucht man nur für Spaß, nie zum Überleben.
 | `/taler verlauf` | Die letzten 20 Buchungen |
 | `/taler geben <Spieler> <Betrag>`, `/taler setzen <Spieler> <Betrag>` | Konto ändern (Admins, `geld.verwalten`) |
 
-Im Kreativmodus ruht das Konto: ansehen geht, kaufen, verkaufen, senden und verdienen nicht. Verkaufen, Entdecken,
-Geschenke und gekaufte Baupläne gibt es nur in der Survival-Welt (`survival-welt` in der `config.yml`).
+Taler gehören zur Survival-Welt, auch in Nether und Ende. In der Kreativwelt und im Kreativmodus kann man das Konto nur
+ansehen. Minispiele laufen in der Kreativwelt und bringen deshalb keine Taler.
 
 ### Taler verdienen
 
 | Womit | Wie viel | Höchstens am Tag |
 | - | - | - |
-| Spiele (`/spiel`) zu Ende spielen | 10, für die ersten drei Plätze 10, 6 oder 3 dazu. Allein 5, bei Abbruch nichts | 150 |
 | Verkaufen | Je nach Ware, auf dem Weihnachtsmarkt 10 % mehr | 120 |
-| Entdecken | Je Sorte Bauwerk 15, je Sorte Fundstück 10, für jeden Spieler einmal | 90 |
-| Tagesgruß | 10 für jeden Tag, an dem man da ist | 10 |
+| Entdecken | Je Sorte Bauwerk 15, je Sorte Fundstück 10, für jeden Spieler einmal, nur in der Oberwelt | 90 |
+| Tagesgruß | 20 für jeden Tag, an dem man in Survival spielt | 20 |
 
 Zum Verkaufen im eigenen Inventar anklicken, was weg soll, der Preis steht sofort da. Wer am selben Tag viel von einer
 Sache verkauft, bekommt weniger. Fundstücke, Gekauftes, Beschriftetes, Verzaubertes und Gefülltes werden nicht angekauft.
@@ -109,6 +108,61 @@ Abstand, Biome und Häufigkeit stehen in `plugins/ServerPlugin/config.yml` unter
 Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` und eine Zeile in `Designs.java`.
 `DesignsTest` prüft sie dann automatisch mit.
 
+## Kreaturen und Ereignisse
+
+In der Survival-Welt werfen Dorfbewohner Schneebälle zurück, bedanken sich und schlagen Alarm. Der fahrende Händler lässt
+mit sich feilschen (schleichen und Rechtsklick) und kennt Gerüchte über Weihnachtsstrukturen. Illager rufen mit dem Horn
+Verstärkung und kämpfen als Gruppe. Dazu kommen Beißpaket, Keksdieb und Frostling.
+
+Das **Lichterfest** beginnt abends, wenn jemand schleicht und mit 8 Keksen in der Hand auf eine Dorfglocke klickt. Der
+**Geschenkeraub** beginnt nur, wenn ihn die Geschichte startet. Beide zählen nur Spieler im Überlebensmodus.
+
+| Befehl (Admins) | Wirkung |
+|---|---|
+| `/kreatur fest`, `/kreatur raub` `[x y z] [Welt]` | Probe im Dorf mit Glocke, ohne Belohnung, auch im Kreativmodus |
+| `/kreatur weiter`, `/kreatur ende` | Bei einer Probe eine Phase weiter, Ereignis ohne Wertung beenden |
+| `/kreatur <beisspaket\|keksdieb\|frostling> [Anzahl] [x y z] [Welt]` | Mobs erzeugen |
+| `/kreatur status`, `/kreatur weg` | Übersicht, alle freien Kreaturen entfernen |
+
+Alles lässt sich in der `config.yml` unter `kreaturen` einzeln abschalten.
+
+## Survival, Kreativ und Punkte
+
+| Befehl | Zweck |
+| - | - |
+| `/survival` | In die Survival-Welt, das ist die bisherige Welt samt Nether und Ende |
+| `/creativ` | In die Kreativwelt |
+| `/time night`, `/time day` | Nacht oder Tag, in der Kreativwelt für alle, in Survival nur für Admins |
+| `/check` | Menü mit den eigenen Punkten: Linksklick teleportiert, Rechtsklick löscht |
+| `/check <Name>` | Punkt mit diesem Namen setzen. Gibt es ihn schon, geht es direkt dorthin |
+
+Beim ersten Start mit dieser Version kopiert das Plugin die Oberwelt nach `kreativ`, im Hintergrund. Danach verändern
+sich beide unabhängig. Es muss so viel Platz frei sein, wie die Karte groß ist, plus 1 GB. Inventar, Endertruhe, Level,
+Leben, Bett und Position sind je Modus getrennt und liegen in `plugins/ServerPlugin/modus-inventare`. Getauscht wird
+bei jedem Weltwechsel, auch über `/tpa` oder `/check`. In der Kreativwelt sind Portale abgeschaltet.
+
+Schneeballschlacht, Schlittenrennen und Rentierreiten gibt es nur in der Kreativwelt.
+
+## Effekte und Shows
+
+`/effekt` öffnet das Menü. Jede Show startet vor dir in Blickrichtung. Die Welt bleibt dabei unverändert, auch die
+Schneedecke der Kanone ist nur Schein und verschwindet am Ende wieder.
+
+| Befehl | Zweck |
+| - | - |
+| `/effekt kanone` | Schwenkende Schneekanone, die alles beschneit |
+| `/effekt drohnen [Text]` | Drohnenshow, am Ende mit eigenem Text (höchstens 12 Zeichen, `<3` wird ein Herz) |
+| `/effekt feuerwerk` | Feuerwerksshow mit Schneeflocken, Sternen, Herz und Finale |
+| `/effekt silvester` | Countdown aus Drohnen, dann Jahreszahl und Feuerwerk. Null ist gut 14 Sekunden nach dem Start |
+| `/effekt drache`, `wirbel`, `polarlicht`, `fontaenen` | Eisdrache, Schneewirbel, Polarlicht, tanzende Schneefontänen |
+| `/effekt bazooka` | Schneebazooka für die Hand, Rechtsklick schießt |
+| `/effekt zuender` | Zünder: Rechtsklick startet die Show, Schleichen + Rechtsklick wechselt sie |
+| `/effekt fluegel` | Schneeflügel an oder aus |
+| `/effekt stop` | Eigene Shows beenden, Admins beenden alle |
+
+Die Shows gehen auch in Befehlsblöcken, also per Knopf oder Redstone. Sie starten dann über dem Block in die Richtung,
+in die er zeigt. Eine neue Show braucht eine Klasse in `effekte/` und eine Zeile in `Show.java`.
+
 ## KI-Zugang (MCP)
 
 Das Plugin enthält einen MCP-Server. Darüber kann eine KI wie Claude live auf den Minecraft-Server zugreifen.
@@ -155,6 +209,23 @@ Anmeldung „API key“ mit „Authorization: Bearer“ wählen und den Schlüss
 - Spieler können im Chat versuchen, der KI Anweisungen zu geben. Befehle deshalb in Claude einzeln bestätigen lassen
 - Jeder ausgeführte Befehl steht mit dem Namen aus `MCP_TOKEN` im Server-Log
 - Befehle wirken sofort. Vor größeren Umbauten die Welt sichern
+
+## Sprachmodell für Dorfbewohner
+
+Dorfbewohner sollen sich später über ein kleines Sprachmodell (Claude) unterhalten können. Das Plugin erkennt den
+Schlüssel schon, benutzt ihn aber noch nicht: Es entstehen keine Anfragen und keine Kosten.
+
+1. In der [Claude Console](https://platform.claude.com/) einen API-Schlüssel nur für den Server anlegen, am besten in
+   einem eigenen Workspace mit niedrigem Ausgabenlimit
+2. Beim Minecraft-Service in Coolify die Umgebungsvariable `ANTHROPIC_API_KEY` setzen. Bei Docker Compose muss sie auch
+   unter `environment` stehen: `ANTHROPIC_API_KEY: '${ANTHROPIC_API_KEY}'`
+3. Service neu starten. Im Log und für Admins bei `/ki` steht dann `Schlüssel gefunden`. Ob Claude ihn annimmt, prüft
+   das Plugin noch nicht
+
+Das Modell wählen Admins im Spiel mit `/ki modell <haiku|sonnet|opus>`, das gilt sofort und bleibt nach einem Neustart.
+Voreinstellung ist `haiku`. Neue Modelle und die Voreinstellung stehen im Code in `ki/AiModel`.
+
+Der Schlüssel gehört nie in `config.yml`, ins Repo oder in den Chat. Das Plugin zeigt und loggt ihn nie.
 
 ## Versionen
 
