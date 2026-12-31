@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.bewohner.verstand;
 
 import io.github.trytobeatthemaster.serverplugin.bewohner.Actor;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Cradle;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Folk;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -92,7 +93,7 @@ public final class Townsfolk implements Folk {
         List<UUID> arrived = new ArrayList<>();
         UUID first = create(true);
         arrived.add(first);
-        if (most > 1 && Dice.roll(first, "kind", 0) < 0.25) {
+        if (most > 1 && Cradle.bringsChild(first)) {
             UUID child = create(false);
             chronicle.brought(mind(child), mind(first));
             arrived.add(child);
@@ -123,21 +124,11 @@ public final class Townsfolk implements Folk {
         return id;
     }
 
-    /** Ein Kind zweier Bewohner, die sich mögen. null, wenn es kein Paar gibt. */
-    public UUID born(List<UUID> place, int day) {
-        for (UUID one : place) {
-            for (UUID other : place) {
-                Mind mother = mind(one);
-                Mind father = mind(other);
-                if (mother.adult() && father.adult() && female(one) && !female(other) && mother.bonds().value(other) >= 40
-                    && Dice.roll(one, "paar" + other, day) < 0.3) {
-                    UUID child = create(false);
-                    chronicle.born(mind(child), mother, father);
-                    return child;
-                }
-            }
-        }
-        return null;
+    /** Ein Kind zweier Bewohner. */
+    public UUID born(UUID mother, UUID father) {
+        UUID child = create(false);
+        chronicle.born(mind(child), mind(mother), mind(father));
+        return child;
     }
 
     /** Wer stirbt, fehlt auch im Gedächtnis der Welt. */

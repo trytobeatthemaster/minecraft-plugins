@@ -110,6 +110,14 @@ public final class Bonds {
         bond.value = Math.max(bond.value, value);
     }
 
+    /** Kennt ihn schon so lange, dass es keinen Anlass mehr braucht. */
+    void acquaint(UUID id, double value, int day) {
+        Bond bond = bond(id, false);
+        bond.friend |= value >= Standing.BEFREUNDET.from();
+        bond.value = Math.clamp(value, -100, 100);
+        bond.contactDay = day;
+    }
+
     /** Hält die Tagesgrenze des Grundes ein. false, wenn sie schon erreicht war. */
     boolean change(UUID id, boolean player, double change, BondReason reason, int day) {
         Bond bond = bond(id, player);

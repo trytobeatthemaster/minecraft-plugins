@@ -87,6 +87,12 @@ public final class Chronicle {
         other.bonds().change(one.id(), false, change, why, clock.day());
     }
 
+    /** Die beiden wohnen schon länger im selben Ort. */
+    public void acquainted(Mind one, Mind other, double value) {
+        one.bonds().acquaint(other.id(), value, clock.day());
+        other.bonds().acquaint(one.id(), value, clock.day());
+    }
+
     /** Etwas im Ort tut ihm gut oder fehlt ihm, etwa ein Fest oder ein warmes Essen. */
     public void felt(Mind mind, Need need, int change) {
         mind.needs().add(need, change);

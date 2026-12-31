@@ -71,9 +71,8 @@ final class World implements Outside {
     }
 
     /** Der Startort. Mit Entwurf steht er auf dem echten Gelände. */
-    void add(Settlement place) {
+    void ground(Settlement place) {
         terrains.put(place.id(), awakened(place));
-        realm.state().add(place);
     }
 
     /** Ein gewöhnlicher Nachbarort. */
@@ -212,14 +211,7 @@ final class World implements Outside {
     }
 
     private void births(Settlement place) {
-        long children = place.citizens().stream().filter(citizen -> !folk.mind(citizen.id()).adult()).count();
-        int beds = place.buildings().stream().mapToInt(building -> realm.gives(place, building).beds()).sum();
-        if (children < 3 && beds > place.heads() && Dice.roll(place.uuid(), "geburt", day) < 0.02) {
-            UUID child = folk.born(place.citizens().stream().map(Citizen::id).toList(), day);
-            if (child != null) {
-                place.join(child, day);
-            }
-        }
+        Cradle.birth(realm, place, folk, day).ifPresent(parents -> place.join(folk.born(parents.mother(), parents.father()), day));
     }
 
     /** Wer stirbt oder verschwindet, fehlt beim Abgleich. */
