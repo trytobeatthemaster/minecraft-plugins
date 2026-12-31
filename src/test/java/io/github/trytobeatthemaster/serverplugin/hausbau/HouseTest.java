@@ -414,7 +414,7 @@ class HouseTest {
     }
 
     /** Die Maße, die /haus ohne Angaben nimmt. */
-    private static Site standard(Purpose purpose, int wealth) {
+    static Site standard(Purpose purpose, int wealth) {
         int half = (13 + 2 * wealth + (purpose.isHall() ? 4 : 0)) / 2;
         int back = Math.clamp(half, 8, 12);
         return new Site(Math.max(half, back), Side.SOUTH, (x, z) -> Math.abs(x) <= half && Math.abs(z) <= back);
