@@ -122,9 +122,9 @@ public final class NoticeBoard {
         }
         sections.add(new Section("Was gebaut wird", building.isEmpty() ? List.of("Gerade nichts. Der Rat überlegt noch.") : building));
         List<String> missing = Bulletin.needs(realm, town.id()).stream().filter(need -> need.missing() > 0)
-            .map(need -> need.missing() + " Lasten " + need.good().title()).toList();
+            .map(need -> (need.missing() == 1 ? "eine Last " : need.missing() + " Lasten ") + need.good().title()).toList();
         if (!missing.isEmpty()) {
-            sections.add(new Section("Was noch fehlt", List.of("Für " + Bulletin.gathering(realm, town.id()) + ": "
+            sections.add(new Section("Was noch fehlt", List.of("Baustelle: " + Bulletin.gathering(realm, town.id()) + ": "
                 + String.join(", ", missing) + ". Bringen kannst du es am Lager.")));
         }
         List<String> motions = Bulletin.agenda(realm, town.id(), folk).stream()

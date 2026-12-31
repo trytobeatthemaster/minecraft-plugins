@@ -99,7 +99,6 @@ public final class SettlementModule implements Listener {
             inhabitants = new Inhabitants(residents, works, realm, towns, key, logger);
             helping = new Helping(residents.real(), purse, pulse, new Helpers(book.helpers), works, survey, key, () -> ledger.save(book, false));
             Bukkit.getPluginManager().registerEvents(inhabitants, plugin);
-            gather();
         }
 
         /** Holt alle Bürger ins Gedächtnis. Ohne sie würde der Ort glauben, sie seien fort. */
@@ -320,6 +319,7 @@ public final class SettlementModule implements Listener {
         }
         if (life == null) {
             life = new Life(residents);
+            life.gather();
         }
         if (!life.ready) {
             if (++life.waited >= RETRY_SECONDS) {

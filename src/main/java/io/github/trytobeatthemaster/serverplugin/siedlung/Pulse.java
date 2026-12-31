@@ -105,7 +105,8 @@ public final class Pulse {
         book.reckoned += later;
         long late = now - book.began - (realm.state().lastDay() + 1L) * DAY;
         boolean due = late >= 0 && (tempo > 1 || worldTime < MORNING || late >= LATEST);
-        return !book.resting && due ? reckon(now) : List.of();
+        // Steht die Dorfzeit, spielt gerade niemand wirklich
+        return passed > 0 && !book.resting && due ? reckon(now) : List.of();
     }
 
     /** Rechnet den nächsten Tag sofort. Die übrige Zeit rückt mit, danach geht es im gewohnten Takt weiter. */

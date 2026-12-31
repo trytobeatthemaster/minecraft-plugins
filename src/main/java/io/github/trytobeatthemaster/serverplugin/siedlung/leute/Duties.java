@@ -21,6 +21,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,8 @@ final class Duties {
     private static final int PAUSE = 100 * 20;
     private static final int PAUSE_MORE = 160 * 20;
     private static final int CREW_PAUSE = 25 * 20;
+    /** So weit von der Glocke sucht jemand ohne feste Aufgabe */
+    private static final int OUTSIDE = 26;
     /** Wer nicht hinfand, versucht es erst einmal nicht wieder */
     private static final int AFTER_FAILURE = 5 * 60 * 20;
 
@@ -116,13 +119,25 @@ final class Duties {
     }
 
     private List<Step> chore(Township town, Citizen citizen, Location depot) {
-        Integer workplace = Bulletin.workplace(citizen);
-        if (citizen.job() == null || workplace == null || depot == null) {
+        if (depot == null) {
             return List.of();
+        }
+        Integer workplace = Bulletin.workplace(citizen);
+        if (citizen.job() == null || workplace == null) {
+            return odd(town, citizen, depot);
         }
         Location place = works.rooms(town.town(), workplace).flatMap(rooms -> rooms.workplaces().stream().findFirst())
             .or(() -> Optional.ofNullable(place(town, workplace))).orElse(null);
         return place == null ? List.of() : Chore.of(citizen.job()).steps(spot(place), spot(depot));
+    }
+
+    /** Ohne feste Aufgabe trägt er herbei, was für den nächsten Bau fehlt, sonst Holz. */
+    private List<Step> odd(Township town, Citizen citizen, Location depot) {
+        String good = Bulletin.needs(realm, town.id()).stream().filter(need -> need.missing() > 0).findFirst()
+            .map(need -> need.good().name().toLowerCase(Locale.ROOT)).orElse("holz");
+        double angle = 2 * Math.PI * Dice.roll(citizen.id(), "gang", Bukkit.getCurrentTick());
+        Location place = town.ground(town.town().x() + OUTSIDE * Math.cos(angle), town.town().z() + OUTSIDE * Math.sin(angle));
+        return place == null || Chore.of(good) == null ? List.of() : Chore.of(good).steps(spot(place), spot(depot));
     }
 
     private Location place(Township town, int building) {

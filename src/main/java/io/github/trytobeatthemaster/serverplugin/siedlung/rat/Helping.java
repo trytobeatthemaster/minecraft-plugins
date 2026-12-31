@@ -111,7 +111,7 @@ public final class Helping {
         Goal site = site(town);
         menu.button(16, new ItemStack(Material.BUNDLE), Component.text("Bündel zur Baustelle tragen", NamedTextColor.GOLD), site == null
             ? List.of(gray("Gerade wird nirgends gebaut, wo du helfen kannst."))
-            : List.of(gray("Für " + Bulletin.name(pulse.realm(), town.settlement(), site.number()) + "."),
+            : List.of(gray("Baustelle: " + Bulletin.name(pulse.realm(), town.settlement(), site.number())),
                 gray("Am Bündel ist nichts, was du behalten könntest."), rest(left)), false, clicked -> {
                     clicked.closeInventory();
                     take(clicked, town);
@@ -121,7 +121,7 @@ public final class Helping {
 
     private void button(Menu menu, int slot, Player player, Township town, Bulletin.Need need, Load load, int left) {
         List<Component> lore = new ArrayList<>();
-        lore.add(gray("Für " + Bulletin.gathering(pulse.realm(), town.id())));
+        lore.add(gray("Baustelle: " + Bulletin.gathering(pulse.realm(), town.id())));
         lore.add(gray("Gebraucht: " + need.cost() + " Lasten, davon gebracht: " + need.brought()));
         lore.add(gray("Im Lager: " + need.stored()));
         lore.add(Component.text(need.missing() > 0 ? "Es fehlen noch " + need.missing() : need.open() > 0
@@ -269,7 +269,7 @@ public final class Helping {
                     marks.get(entry.getKey()).text(bundle.goal.clone().add(0, 0.9, 0),
                         Component.text("Bündel hier ablegen", NamedTextColor.GOLD), 0.8);
                 });
-                player.sendActionBar(Component.text("Bündel für " + name + ", noch "
+                player.sendActionBar(Component.text("Bündel: " + name + ", noch "
                     + Math.round(player.getLocation().distance(bundle.goal)) + " Blöcke", NamedTextColor.GOLD));
                 continue;
             }
