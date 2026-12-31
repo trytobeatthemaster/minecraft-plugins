@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.bau;
 
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Site;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Terrain;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import org.bukkit.Location;
@@ -10,6 +11,8 @@ record Tract(Parcel parcel) implements Terrain.Plot {
 
     /** Kleiner darf ein Grundstück dort nicht sein, der Rest gehört dann niemandem. */
     private static final int SMALLEST = 3;
+    /** Mehr kann ein Bau in beide Richtungen von der Mitte aus nicht reichen. */
+    static final int LARGEST = Site.MAX_EXTENT;
 
     @Override
     public int extent() {

@@ -72,10 +72,11 @@ final class Fields {
     /** Ein Acker vorn, ein zweiter daneben oder dahinter, zuletzt die Scheune. */
     static void farm(Sheet sheet, int stage) {
         Palette look = sheet.look;
-        int half = Math.floorDiv(sheet.back + sheet.front, 2);
+        // Hinten bleibt Platz für die Scheune
+        int half = sheet.back + 6;
         int y = sheet.settle(sheet.left, sheet.back, sheet.right, sheet.front);
         int x = sheet.middle();
-        field(sheet, sheet.left + 1, half + 2, x - 1, sheet.front - 1, y, "wheat[age=7]");
+        field(sheet, sheet.left, half + 1, x - 1, sheet.front, y, "wheat[age=7]");
         sheet.part("Gerät", Phase.EINRICHTUNG);
         sheet.put(sheet.left, y + 1, half, "composter");
         sheet.put(sheet.left + 1, y + 1, half, "barrel[facing=up]");
@@ -83,7 +84,7 @@ final class Fields {
         sheet.store(sheet.left + 1, y + 1, half);
         scarecrow(sheet, x, y, sheet.front - 1);
         if (stage >= 2) {
-            field(sheet, x + 1, half + 2, sheet.right - 1, sheet.front - 1, y, "carrots[age=7]");
+            field(sheet, x + 1, half + 1, sheet.right, sheet.front, y, "carrots[age=7]");
             sheet.workplace(sheet.right, y + 1, half);
             sheet.put(sheet.right, y + 1, half, "composter");
         }

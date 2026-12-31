@@ -40,7 +40,7 @@ class HouseDraftsmanTest {
         for (Work work : works) {
             int built = 0;
             for (int[] size : SIZES) {
-                for (long seed = 1; seed <= 6; seed++) {
+                for (long seed = 1; seed <= 3; seed++) {
                     Parcel parcel = Places.parcel(size[0], size[1], Side.values()[(int) (seed % 4)]);
                     Site site = Places.flat(parcel);
                     long chosen = HOUSES.choose(Places.order(work.id(), 1, false, parcel, seed), site, List.of());

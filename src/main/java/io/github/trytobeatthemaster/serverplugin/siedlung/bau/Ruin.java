@@ -20,8 +20,8 @@ final class Ruin {
 
     private static final int[][] AROUND = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     /** Auf so viele Dachblöcke kommt ein Loch, mindestens eins */
-    private static final int ROOF_PER_HOLE = 90;
-    private static final double HOLE = 1.9;
+    private static final int ROOF_PER_HOLE = 60;
+    private static final double HOLE = 2.3;
     private static final int WEBS = 7;
 
     private final Drawing whole;
