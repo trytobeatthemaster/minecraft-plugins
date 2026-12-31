@@ -19,7 +19,7 @@ g_schief;1;BAU;;Schief? Das Dorf is schief. Das Haus is gerade.
 
 # Figur 2: Rosel Pfeifer, Krämerin mit Fensterplatz, berlinert. Schreibt alles auf, mit Seitenzahl.
 r_fenster;2;ALLEIN;;Ick rooche nich jern. Aber hier draußen sieht man eenfach mehr.
-r_hose;2;ALLEIN;;Kommt in Diamanthosen rin und fragt, ob's dit Brot ooch billijer jibt.
+r_hose;2;ALLEIN;;Kommt in Diamanthosen rin und will Rabatt uff een Brot.
 r_deckel;2;ALLEIN;;Kiste leer, aber Deckel zu. Ick sag ja, Erziehung is allet.
 r_lama;2;ALLEIN;;Der Händler hat zwee Lamas dabei. Dit linke macht die Preise.
 r_nebenan;2;ALLEIN;;Hier nebenan wird wat frei. Der Creeper war heute zur Besichtigung.
@@ -72,7 +72,7 @@ hammer2;2;ZU_ZWEIT;hammer1;Seite zwölf. Dienstag, halb drei. Da haste jearbeite
 hammer3;1;ZU_ZWEIT;hammer2;Da haste's. Das kommt vom Arbeiten.
 dach1;2;ZU_ZWEIT;;Gerold, dit Dach tropft.
 dach2;1;ZU_ZWEIT;dach1;Das tropft bloß, wenn's regnet.
-dach3;2;ZU_ZWEIT;dach2;Et regnet seit Oktober.
+dach3;2;ZU_ZWEIT;dach2;Dit regnet seit Oktober.
 dach4;1;ZU_ZWEIT;dach3;Da siehste mal, wie lange das schon hält.
 feuer1;3;ZU_ZWEIT;;Gerold, hast mal Feuer?
 feuer2;1;ZU_ZWEIT;feuer1;Isch bin Schmied. Isch hab ooch Lava.
@@ -112,4 +112,4 @@ schein3;4;ZU_ZWEIT;schein2;Dann ist das kein Angeln. Dann ist das Herumstehen.
 schein4;3;ZU_ZWEIT;schein3;Jo. Den Schein hab ich.
 steg1;3;ZU_ZWEIT;;Heute Nacht stand 'n Ertrunkener auf'm Steg.
 steg2;4;ZU_ZWEIT;steg1;Und was haben Sie unternommen?
-steg3;3;ZU_ZWEIT;steg2;Platz gemacht.
+steg3;3;ZU_ZWEIT;steg2;Hab Platz gemacht.
