@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
+import io.github.trytobeatthemaster.serverplugin.bewohner.Labour;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
@@ -19,6 +20,9 @@ import io.github.trytobeatthemaster.serverplugin.rauchen.SmokeModule;
 import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Unbuilt;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
@@ -63,6 +67,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private AiModule ai;
     private HouseModule houses;
     private SmokeModule smoking;
+    private SettlementModule settlements;
 
     @Override
     public void onEnable() {
@@ -115,6 +120,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces);
         troupes.register(residents::performers);
         houses = new HouseModule(this, placedLogs);
+        // Gelände und Baustellen kommen beim Zusammenführen dazu, bis dahin entsteht alles nur auf dem Papier
+        Unbuilt unbuilt = new Unbuilt();
+        settlements = new SettlementModule(this, unbuilt, unbuilt, Labour.NONE, Catalog.standard(), residents, geld.purse());
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
@@ -127,6 +135,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        // Vor den Bewohnern, die Bürger gehören beiden
+        if (settlements != null) {
+            settlements.disable();
         }
         if (residents != null) {
             residents.disable();

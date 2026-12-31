@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung;
 
 import io.github.trytobeatthemaster.serverplugin.siedlung.leute.Townspeople;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Building;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Change;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Citizen;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Cradle;
@@ -183,7 +184,20 @@ public final class Pulse {
         page.shift = new Shift(page.shift.morning(), realm.goals(place));
     }
 
-    /** Der Ort steht jetzt so da, wie er gerechnet ist, etwa nach der Gründung oder wenn ein Bau zurückgenommen wurde. */
+    /** Ein Admin hat diesen Bau zurückgenommen. Der Ort vergisst ihn sofort und baut dort vielleicht einmal etwas anderes. */
+    public void takenBack(String place, int building) {
+        Settlement town = realm.state().find(place);
+        realm.reconcile(place, town.citizens().stream().map(Citizen::id).toList(),
+            town.buildings().stream().map(Building::number).filter(number -> number != building).toList(), realm.state().lastDay());
+        Ledger.Page page = book.page(place);
+        page.shift = new Shift(without(page.shift.morning(), building), without(page.shift.evening(), building));
+    }
+
+    private static List<Goal> without(List<Goal> goals, int building) {
+        return goals.stream().filter(goal -> goal.number() != building).toList();
+    }
+
+    /** Der Ort steht jetzt so da, wie er gerechnet ist, etwa nach der Gründung. */
     public void settle(String place) {
         book.page(place).shift = Shift.resting(realm.goals(place));
     }
