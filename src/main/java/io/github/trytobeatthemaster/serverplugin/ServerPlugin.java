@@ -5,6 +5,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Dens;
 import io.github.trytobeatthemaster.serverplugin.hausbau.HouseModule;
 import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
@@ -115,7 +116,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces,
             ai.talks(), nick::names);
         troupes.register(residents::performers);
-        houses = new HouseModule(this, placedLogs);
+        houses = new HouseModule(this, placedLogs, new Dens(this));
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);

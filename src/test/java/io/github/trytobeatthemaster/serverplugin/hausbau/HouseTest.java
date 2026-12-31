@@ -353,9 +353,10 @@ class HouseTest {
         Lot lot = Lot.create(new Lot.Place(UUID.randomUUID(), -120, 64, 33, Side.WEST, 9, 8), Style.FUENFLICHT, Purpose.BAECKEREI, 4, 77,
             new Lot.State(2, false), true);
         House house = House.plan(lot.commission(Site.flat(17, 17), lot.now())).orElseThrow();
-        lot = lot.planned(house).rebuild(new Lot.State(3, true), false);
+        lot = lot.den(true).planned(house).rebuild(new Lot.State(3, true), false);
         lot.write(folder.resolve("haus.properties"));
         assertEquals(lot, Lot.read(folder.resolve("haus.properties")));
+        assertTrue(lot.commission(Site.flat(17, 17), lot.now()).den());
         assertEquals(house.columns(), lot.columns());
         assertTrue(lot.place().owns(8, 9) && !lot.place().owns(9, 8), "Die Straße im Westen läuft entlang z");
     }

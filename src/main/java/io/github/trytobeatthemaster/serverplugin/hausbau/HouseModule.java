@@ -58,6 +58,7 @@ public final class HouseModule implements Listener {
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
+    private final Dens dens;
     private final Path folder;
     private final Executor background;
     private final Executor mainThread;
@@ -75,9 +76,10 @@ public final class HouseModule implements Listener {
     /** Längster Tick der laufenden Arbeit in Nanosekunden, landet zum Schluss im Log. */
     private long slowest;
 
-    public HouseModule(JavaPlugin plugin, PlacedLogs logs) {
+    public HouseModule(JavaPlugin plugin, PlacedLogs logs, Dens dens) {
         this.plugin = plugin;
         this.logs = logs;
+        this.dens = dens;
         folder = plugin.getDataFolder().toPath().resolve("haeuser");
         background = task -> Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
         mainThread = task -> {
@@ -212,6 +214,7 @@ public final class HouseModule implements Listener {
             world.spawnParticle(Particle.HAPPY_VILLAGER, center.add(0, 3, 0), 40, 6, 3, 6);
         }
         site.mark();
+        site.report(dens);
         leave();
         plugin.getLogger().info(lot.title() + (gone ? " zurückgenommen bei " : " fertig bei ") + place(lot) + ", längster Tick "
             + slowest / 1_000_000 + " ms");

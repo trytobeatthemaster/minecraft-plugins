@@ -23,6 +23,8 @@ final class Rooms {
     final List<Pos> beds = new ArrayList<>();
     final List<Pos> work = new ArrayList<>();
     final List<Pos> stores = new ArrayList<>();
+    /** Pokerraum, null wenn es keinen gibt */
+    Den den;
 
     Rooms(Commission order, Look look, Dice dice, Grid grid, Layout layout) {
         this.order = order;
