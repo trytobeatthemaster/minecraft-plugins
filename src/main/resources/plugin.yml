@@ -4,6 +4,9 @@ main: io.github.trytobeatthemaster.serverplugin.ServerPlugin
 api-version: '26.3'
 description: Eigene Erweiterungen für den Minecraft-Server
 
+libraries:
+  - ${anthropicSdk}
+
 commands:
   serverplugin:
     description: Zeigt, ob das Plugin läuft und in welcher Version
@@ -90,8 +93,8 @@ commands:
     aliases: [effekte, fx, show]
     permission: effekte.nutzen
   ki:
-    description: Zeigt den Stand des Sprachmodells und wählt das Modell
-    usage: /<command> [modell <Name>]
+    description: Mit dem Sprachmodell chatten, Schlüssel prüfen und Modell wählen
+    usage: /<command> [frag <Text>|neu|modell <Name>]
     permission: ki.verwalten
 
 permissions:
@@ -105,7 +108,7 @@ permissions:
     description: Beendet mit /effekt stop auch die Shows der anderen
     default: op
   ki.verwalten:
-    description: Darf das Sprachmodell für Dorfbewohner einstellen
+    description: Darf mit dem Sprachmodell chatten und es einstellen
     default: op
   spiele.hinzufuegen:
     description: Darf andere über /spiel ohne deren Zustimmung in ein Spiel holen

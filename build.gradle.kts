@@ -6,6 +6,9 @@ plugins {
 // Muss zur MINECRAFT_VERSION des Servers in Coolify passen
 val mcVersion = "26.3"
 
+// Lädt der Server beim ersten Start selbst, siehe libraries in plugin.yml
+val anthropicSdk = "com.anthropic:anthropic-java:3.24.0"
+
 group = "io.github.trytobeatthemaster"
 version = (findProperty("pluginVersion") as String?) ?: "dev"
 
@@ -20,7 +23,10 @@ dependencies {
     // Die API liefert der Server zur Laufzeit, deshalb nur compileOnly
     compileOnly("io.papermc.paper:paper-api:$mcVersion.build.+")
 
+    compileOnly(anthropicSdk)
+
     // Tests brauchen einfache API-Klassen wie Material und Vector
+    testImplementation(anthropicSdk)
     testImplementation("io.papermc.paper:paper-api:$mcVersion.build.+")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -40,7 +46,7 @@ tasks {
         useJUnitPlatform()
     }
     processResources {
-        val props = mapOf("version" to project.version.toString())
+        val props = mapOf("version" to project.version.toString(), "anthropicSdk" to anthropicSdk)
         inputs.properties(props)
         filesMatching("plugin.yml") {
             expand(props)
