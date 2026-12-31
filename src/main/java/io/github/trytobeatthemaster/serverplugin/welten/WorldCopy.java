@@ -19,6 +19,9 @@ final class WorldCopy {
 
     /** Blöcke, Entities und Dorfdaten. Der Rest gehört zur Welt selbst, etwa ihre eindeutige ID. */
     private static final List<String> PARTS = List.of("region", "entities", "poi");
+    /** Startpunkt, Seed, Grenze und Regeln. Ohne sie sucht der Server im Haupt-Thread lange nach einem Startpunkt. */
+    private static final List<String> SETTINGS = List.of("data/paper/level_overrides.dat", "data/minecraft/world_gen_settings.dat",
+        "data/minecraft/world_border.dat", "data/minecraft/game_rules.dat");
     private static final int ATTEMPTS = 10;
     private static final long RESERVE_BYTES = 1L << 30;
 
@@ -41,6 +44,7 @@ final class WorldCopy {
         if (files.isEmpty()) {
             throw new IOException("Keine Kartendateien in " + source);
         }
+        SETTINGS.stream().map(source::resolve).filter(Files::isRegularFile).forEach(files::add);
         for (Path file : files) {
             size += Files.exists(file) ? Files.size(file) : 0;
         }
