@@ -73,6 +73,17 @@ bewohner:
   # Sie hängen Laternen an ihre Türen und bauen bei Schnee Schneemänner. Nur Anzeige, nach ein bis zwei Tagen weg
   deko: true
 
+# Freie Antworten von Dorfbewohnern über das Sprachmodell. Braucht ANTHROPIC_API_KEY.
+# Ohne ihn und über den Grenzen antworten sie aus ihrem Antwortbuch. Den Verbrauch zeigt /ki
+ki:
+  gespraeche:
+    aktiv: true
+    # Antworten am Tag, gezählt wird jede Anfrage
+    je-spieler: 80
+    je-server: 300
+    # Betrag in US-Dollar. Mit Haiku reicht er für über 1000 Antworten, mit Opus nur für etwa 35
+    dollar-am-tag: 0.25
+
 # Wald
 wald:
   # Förster pflanzen gefällte Bäume nach. Dafür ein Schild mit "Förster" an einen Baumstamm hängen,
