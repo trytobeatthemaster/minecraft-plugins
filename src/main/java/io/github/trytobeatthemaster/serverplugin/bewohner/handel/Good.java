@@ -5,22 +5,15 @@ package io.github.trytobeatthemaster.serverplugin.bewohner.handel;
  * Dateien.
  */
 public enum Good {
-    HOLZ("Holz", true), STEIN("Stein", true), NAHRUNG("Nahrung", true), WOLLE("Wolle", true), METALL("Metall", true),
-    BROT("Brot", false), WERKZEUG("Werkzeug", false), KEKSE("Kekse", false);
+    HOLZ("Holz"), STEIN("Stein"), NAHRUNG("Nahrung"), WOLLE("Wolle"), METALL("Metall");
 
     private final String title;
-    private final boolean raw;
 
-    Good(String title, boolean raw) {
+    Good(String title) {
         this.title = title;
-        this.raw = raw;
     }
 
     public String title() {
         return title;
-    }
-
-    public boolean raw() {
-        return raw;
     }
 }

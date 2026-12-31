@@ -36,7 +36,6 @@ class TradeBookTest {
     void professionsFillTheShelves() {
         assertEquals(7, stock().level(BELL, Good.NAHRUNG));
         assertEquals(3, stock().level(BELL, Good.HOLZ));
-        assertEquals(0, stock().level(BELL, Good.KEKSE));
         people = Collections.nCopies(12, "none");
         assertEquals(2, stock().level("anderes Dorf", Good.HOLZ));
         people = Collections.nCopies(12, "armorer");

@@ -31,13 +31,13 @@ final class EstimatedStock implements VillageStock {
 
     @Override
     public double level(String village, Good good) {
-        return good.raw() ? shelf(village).loads.getOrDefault(good, USUAL) : 0;
+        return shelf(village).loads.getOrDefault(good, USUAL);
     }
 
     @Override
     public boolean move(String village, Good good, int loads) {
         int after = (int) level(village, good) + loads;
-        if (!good.raw() || after < 0 || after > ROOM) {
+        if (after < 0 || after > ROOM) {
             return false;
         }
         shelf(village).loads.put(good, after);
@@ -67,10 +67,8 @@ final class EstimatedStock implements VillageStock {
     private void count(String village, TradeBook.Shelf shelf) {
         List<String> people = professions.apply(village);
         for (Good good : Good.values()) {
-            if (good.raw()) {
-                long producers = people.stream().filter(profession -> Wares.PRODUCERS.get(profession) == good).count();
-                shelf.usual.put(good, (int) Math.clamp(USUAL + PER_PRODUCER * producers - (people.size() >= CROWD ? 1 : 0), LEAST, MOST));
-            }
+            long producers = people.stream().filter(profession -> Wares.PRODUCERS.get(profession) == good).count();
+            shelf.usual.put(good, (int) Math.clamp(USUAL + PER_PRODUCER * producers - (people.size() >= CROWD ? 1 : 0), LEAST, MOST));
         }
     }
 }
