@@ -20,6 +20,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Ablauf beim Klick in `Counter`. Gekaufte Ware trägt die Kennung `gekauft` und darf nie verkäuflich sein
 - Taler verdienen: `purse.earn` mit einer `Source`, Ankaufspreise in `geld/PriceList`. Dort nichts aufnehmen, was man
   für Taler kaufen und mit Gewinn zurückverkaufen könnte
+- Laden: `geld/Shop`, neuer Schmuck ist eine Zeile in `Decoration`. Gekaufte Baupläne zählen nur in `BoughtPlans`, nie
+  dem Gegenstand glauben
 - `MCP_TOKEN` nie ins Repo schreiben oder loggen
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`
 - Jeder Push auf `main` baut die Jar und veröffentlicht sie als Release. Der Server lädt

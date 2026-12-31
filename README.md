@@ -42,6 +42,18 @@ verloren. Taler gibt es fürs Spielen, je Quelle mit einer Obergrenze am Tag (`S
 - Klick auf die Taler-Kasse neben der Tafel öffnet das Konto. Das Geschenk des Weihnachtsmanns bleibt gratis
 
 Grundpreise und Pfand stehen in `Goods`, Aufschläge und Feilschen in `Prices`, alle Sprüche in `Sayings`.
+Unter "Ausgeben" im Konto oder mit `/ausgeben` gibt es Dinge, die niemand zum Überleben braucht:
+
+- **Baupläne** für alle Weihnachtsbauten, auch ohne Admin-Recht. Rechtsklick auf den Platz, bestätigen, und Villager
+  bauen es auf. Ein bezahlter Plan baut genau einmal. Wer das Papier verliert, bekommt es im Laden noch einmal. Gebaut
+  wird nur, wo auch acht Blöcke ringsum nichts Gebautes steht. Die Kisten sind leer
+- **Schmuck**: Banner, Lichterkette, Adventskranz und der eigene Kopf
+- **Geschenk verschicken**: verpackt den Gegenstand in der Hand, mit Nachricht. Es kommt an, sobald der andere da ist
+  und Platz im Inventar hat
+- **Feuerwerk**, **Schneefall** (nur Flocken, das Wetter bleibt) und eine **Durchsage** des Marktschreiers
+
+Die Preise der Baupläne rechnet `ShopRules` aus der Größe aus, alle anderen stehen in `Fun`, `GiftPost` und
+`Decoration`. Bezahlte Pläne stehen in `weihnachten/gekaufte-bauplaene.txt`, Geschenke unterwegs in `geschenke/`.
 
 Die Konten stehen in `plugins/ServerPlugin/taler.tsv`. Die Datei nur bearbeiten, wenn der Server aus ist.
 

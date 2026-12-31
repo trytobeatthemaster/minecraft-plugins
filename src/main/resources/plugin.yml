@@ -74,6 +74,10 @@ commands:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
     usage: /<command> [liste|finde|bau|sofort|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
+  ausgeben:
+    description: Laden für Baupläne, Schmuck, Geschenke, Feuerwerk, Schneefall und Durchsagen
+    usage: /<command>
+    aliases: [laden]
 
 permissions:
   geld.verwalten:
