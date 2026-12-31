@@ -5,13 +5,17 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
+  # Pull Requests werden nur gebaut und getestet, veröffentlicht wird allein von main
+  pull_request:
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -26,17 +30,16 @@ jobs:
           java-version: '25'
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.2.1'
 
       - name: Plugin bauen
-        run: gradle build -PpluginVersion=1.0.${{ github.run_number }}
+        run: ./gradlew build -PpluginVersion=1.8.${{ github.run_number }}
 
       - name: Release veröffentlichen
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" build/libs/ServerPlugin.jar \
-            --title "ServerPlugin 1.0.${{ github.run_number }}" \
+          gh release create "v1.8.${{ github.run_number }}" build/libs/ServerPlugin.jar \
+            --title "ServerPlugin 1.8.${{ github.run_number }}" \
             --notes "Automatischer Build von Commit ${{ github.sha }}" \
             --latest
