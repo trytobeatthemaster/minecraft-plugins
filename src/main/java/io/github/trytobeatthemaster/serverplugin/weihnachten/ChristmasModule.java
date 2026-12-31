@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
+import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -58,6 +59,7 @@ public final class ChristmasModule {
             populator = new ChristmasPopulator(spacing, structures, zoneSpacing,
                 Set.copyOf(config.getStringList("weihnachten.ausgeschlossene-biome")), () -> buildings, finds,
                 plugin.getLogger());
+            populator.setLayout(layout());
             worlds().forEach(this::attach);
         } else {
             populator = null;
@@ -71,6 +73,17 @@ public final class ChristmasModule {
         plugin.getServer().getPluginManager().registerEvents(executor, plugin);
         plugin.getServer().getPluginManager().registerEvents(new QuestGuard(), plugin);
         worksites = new Worksites(plugin, this, folder.resolve("baustellen.txt"));
+    }
+
+    /** Was die Insel vorgibt, leer wenn sie nicht da ist. */
+    private Layout layout() {
+        Path file = Maps.card();
+        try {
+            return Files.exists(file) ? Layout.read(file) : Layout.EMPTY;
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, file + " ist nicht lesbar", e);
+            return Layout.EMPTY;
+        }
     }
 
     public void disable() {
