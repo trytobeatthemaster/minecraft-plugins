@@ -14,6 +14,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
+- `welten/`: Survival ist die Hauptwelt, `kreativ` ihre Kopie. Das Inventar wird in `WorldModule.onWorldChange` getauscht,
+  außer es liegt gerade eine Spielsicherung (`SnapshotStore`) vor
+- Effekte liegen in `effekte/`: neue Show als Klasse, die `Effect` erweitert, und Zeile in `Show`. Nie echte Blöcke
+  ändern, Entities nur über `box(...)`/`cube(...)`, damit sie am Ende verschwinden
 - `MCP_TOKEN` und `ANTHROPIC_API_KEY` nie ins Repo schreiben oder loggen. Den Schlüssel fürs Sprachmodell und das gewählte Modell
   liefert `ki/AiModule`, Modelle stehen in `ki/AiModel`
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`

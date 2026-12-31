@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
@@ -7,12 +8,14 @@ import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
 import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
 import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
+import io.github.trytobeatthemaster.serverplugin.punkte.CheckpointModule;
 import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
+import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +40,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private NickModule nick;
     private MarketModule market;
     private ChristmasModule christmas;
+    private EffectModule effects;
+    private WorldModule worlds;
 
     @Override
     public void onEnable() {
@@ -46,7 +51,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         MusicModule music = new MusicModule(this);
         SnapshotStore snapshots = new SnapshotStore(this);
         homeFlight = new HomeFlight(this, snapshots);
-        snowball = new SnowballModule(this, music.player(), homeFlight);
+        snowball = new SnowballModule(this, snapshots, music.player(), homeFlight);
         races = new RaceModule(this, snapshots, music.player(), snowball::isPlaying, homeFlight);
         snowball.setBusyElsewhere(races::isPlaying);
         music.player().setInGame(this::isPlaying);
@@ -56,12 +61,21 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         List<GameMenu.Entry> entries = new ArrayList<>();
         entries.add(snowball.entry());
         entries.addAll(races.entries());
-        new GameMenu(this, entries, this::isPlaying);
+        // Vor allem, was Welten beim Start durchgeht oder Spieler nach Hause bringt
+        worlds = new WorldModule(this, snapshots, this::isPlaying);
+        snapshots.setSpawn(worlds::spawn);
+        snowball.setMayPlay(worlds::isCreative);
+        races.setMayPlay(worlds::isCreative);
+        new GameMenu(this, entries, this::isPlaying, worlds::isCreative);
+        new TimeCommand(this, worlds::isCreative);
+        new CheckpointModule(this, this::isPlaying);
         homeFlight.rescueStranded(this::isPlaying);
         nick = new NickModule(this, this::isPlaying);
         new TeleportModule(this, this::isPlaying);
         market = new MarketModule(this);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        worlds.setOnCreated(christmas::attach);
+        effects = new EffectModule(this, this::isPlaying);
         new AiModule(this);
         new StatusCommand(this);
         startMcp();
@@ -92,6 +106,12 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (christmas != null) {
             christmas.disable();
+        }
+        if (worlds != null) {
+            worlds.disable();
+        }
+        if (effects != null) {
+            effects.disable();
         }
     }
 

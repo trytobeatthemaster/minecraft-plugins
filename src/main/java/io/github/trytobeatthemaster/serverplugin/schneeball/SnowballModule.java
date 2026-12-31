@@ -22,10 +22,9 @@ public final class SnowballModule implements TabExecutor {
 
     private final SnowballGame game;
 
-    public SnowballModule(JavaPlugin plugin, MusicPlayer music, HomeFlight homeFlight) {
+    public SnowballModule(JavaPlugin plugin, SnapshotStore snapshots, MusicPlayer music, HomeFlight homeFlight) {
         Arena arena = new Arena(plugin);
         arena.removeLeftovers();
-        SnapshotStore snapshots = new SnapshotStore(plugin);
         game = new SnowballGame(plugin, arena, snapshots, music, homeFlight);
         plugin.getServer().getPluginManager().registerEvents(new SnowballListener(game, arena, snapshots), plugin);
         PluginCommand command = plugin.getCommand("schneeball");
@@ -47,6 +46,10 @@ public final class SnowballModule implements TabExecutor {
 
     public void setBusyElsewhere(Predicate<Player> busyElsewhere) {
         game.setBusyElsewhere(busyElsewhere);
+    }
+
+    public void setMayPlay(Predicate<Player> mayPlay) {
+        game.setMayPlay(mayPlay);
     }
 
     /** Spielt mit oder hat sich gerade angemeldet. */
