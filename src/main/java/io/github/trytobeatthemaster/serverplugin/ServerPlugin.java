@@ -101,7 +101,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
-        foresters = new Foresters(this, placedLogs, creatures.director(), creatures.bubbles(), creatures::inEvent);
+        foresters = new Foresters(this, placedLogs, creatures);
         smoking = new SmokeModule(this, creatures, this::isPlaying);
         christmas.setOnBuilt(smoking::built);
         games.addAll(creatures.games());

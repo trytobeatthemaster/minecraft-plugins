@@ -24,8 +24,9 @@ import org.bukkit.entity.Villager;
  * Dorfbewohner werden von ihrem eigenen Gehirn gesteuert, deshalb wird der Weg erneuert, sobald es ihn ersetzt hat.
  * Alles hier wirkt nur vorübergehend und wird nicht mit der Figur gespeichert.
  *
- * <p>Je Figur gilt eine Anweisung, und nur wer sie gegeben hat, nimmt sie zurück. Anweisungen aus diesem Paket gehen
- * vor, andere bekommen eine Figur nur, wenn sie frei ist.
+ * <p>Je Figur gilt eine Anweisung, und nur wer sie gegeben hat, nimmt sie zurück. Der Vorrang: Anweisungen aus diesem Paket
+ * (Fest, Raub, Alarm, Dank) gelten sofort. Alle anderen (Raucherpause, Förster, Handlungen der Bewohner) bekommen eine
+ * Figur nur, wenn sie {@link #available} ist. Bewohner geben dafür ihren Alltag auf, ihre Gespräche und Aufträge nicht.
  */
 public final class Director {
 
@@ -58,6 +59,7 @@ public final class Director {
         final int until;
         final Runnable arrived;
         boolean reached;
+        boolean standing;
         int renewAt;
 
         Task(Object owner, Mob mob, Duty duty, int until, Runnable arrived) {
@@ -99,10 +101,13 @@ public final class Director {
         put(new Task(CREATURES, mob, duty, ticks == FOREVER ? FOREVER : Stage.now() + ticks, arrived));
     }
 
-    /** Für andere Pakete, gilt bis {@link #release(Object, Mob)}. false, wenn die Figur gerade jemand anderem gehört. */
+    /** Für andere Pakete, gilt bis {@link #release(Object, Mob)}. false, wenn die Figur gerade nicht {@link #available} ist. */
     public boolean assign(Object owner, Mob mob, Duty duty) {
-        if (claimed(owner, mob)) {
+        if (!available(owner, mob)) {
             return false;
+        }
+        if (mob instanceof Villager villager && !holds(owner, mob)) {
+            stage.dwellers.lend(villager, owner);
         }
         put(new Task(owner, mob, duty, FOREVER, () -> { }));
         return true;
@@ -121,13 +126,33 @@ public final class Director {
 
     /** Hat eine Anweisung aus diesem Paket. */
     boolean busy(Entity mob) {
-        Task task = tasks.get(mob.getUniqueId());
-        return task != null && task.owner == CREATURES;
+        return holds(CREATURES, mob);
     }
 
     /** Hat irgendeine Anweisung. */
     boolean guided(Entity mob) {
         return tasks.containsKey(mob.getUniqueId());
+    }
+
+    private boolean holds(Object owner, Entity mob) {
+        Task task = tasks.get(mob.getUniqueId());
+        return task != null && task.owner == owner;
+    }
+
+    /** Gehört schon diesem Besitzer oder ließe sich jetzt von ihm übernehmen. */
+    public boolean available(Object owner, Mob mob) {
+        Task task = tasks.get(mob.getUniqueId());
+        if (task != null && task.owner == owner) {
+            return true;
+        }
+        Object holder = task == null ? null : task.owner;
+        return mob instanceof Villager villager ? stage.dwellers.spares(villager, owner, holder) : holder == null;
+    }
+
+    /** Steht auf Anweisung an seinem Platz. */
+    boolean standing(Entity mob) {
+        Task task = tasks.get(mob.getUniqueId());
+        return task != null && task.standing;
     }
 
     /** Jemand anderes hat gerade das Sagen. */
@@ -193,6 +218,7 @@ public final class Director {
             return;
         }
         if (place != null && flatDistance(place, mob.getLocation()) > task.duty.near()) {
+            task.standing = false;
             still(mob, stillKey, false);
             if (Stage.now() >= task.renewAt && !heading(mob, place)) {
                 task.renewAt = Stage.now() + RENEW_TICKS;
@@ -200,8 +226,12 @@ public final class Director {
             }
             return;
         }
-        // Nicht nur den Weg abbrechen: Das Gehirn eines Dorfbewohners würde sofort einen neuen suchen
-        mob.getPathfinder().stopPathfinding();
+        if (!task.standing) {
+            // Nur einmal: Das Gehirn eines Dorfbewohners sucht sofort einen neuen Weg. Den darf er behalten, er kommt ja
+            // nicht von der Stelle. In jedem Tick abzubrechen hieße, in jedem Tick neu suchen zu lassen
+            task.standing = true;
+            mob.getPathfinder().stopPathfinding();
+        }
         still(mob, stillKey, true);
         if (look != null) {
             mob.lookAt(look, 30, 40);
@@ -227,16 +257,23 @@ public final class Director {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ()) + Math.max(0, Math.abs(a.getY() - b.getY()) - 3);
     }
 
-    /** Nimmt der Figur die Geschwindigkeit. Der Aufschlag ist flüchtig und übersteht kein Speichern. */
+    /**
+     * Nimmt der Figur die Geschwindigkeit und die Sprungkraft, sonst hüpft sie vor jeder Stufe, über die ihr eigener Weg
+     * führt. Beides ist flüchtig und übersteht kein Speichern.
+     */
     static void still(LivingEntity figure, NamespacedKey key, boolean on) {
-        AttributeInstance speed = figure.getAttribute(Attribute.MOVEMENT_SPEED);
-        if (speed == null || on == (speed.getModifier(key) != null)) {
+        paralyse(figure.getAttribute(Attribute.MOVEMENT_SPEED), key, on);
+        paralyse(figure.getAttribute(Attribute.JUMP_STRENGTH), key, on);
+    }
+
+    private static void paralyse(AttributeInstance strength, NamespacedKey key, boolean on) {
+        if (strength == null || on == (strength.getModifier(key) != null)) {
             return;
         }
         if (on) {
-            speed.addTransientModifier(new AttributeModifier(key, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+            strength.addTransientModifier(new AttributeModifier(key, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
         } else {
-            speed.removeModifier(key);
+            strength.removeModifier(key);
         }
     }
 }

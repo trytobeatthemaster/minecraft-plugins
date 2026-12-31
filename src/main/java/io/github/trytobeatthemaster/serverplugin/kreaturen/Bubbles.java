@@ -26,10 +26,14 @@ public final class Bubbles {
     /** Abstand zwischen Sprüchen, die ein Spieler nicht selbst ausgelöst hat. */
     private static final int AMBIENT_PAUSE = 20 * 20;
     private static final int ANSWER_PAUSE = 2 * 20;
+    /** So nah steht jemand dabei und hört einer Unterhaltung auf jeden Fall zu, höchstens einer zugleich */
+    private static final double BESIDE = 7;
+    private static final int BESIDE_PAUSE = 5 * 20;
 
     private final Stage stage;
     private final Cooldowns<UUID> ambient = new Cooldowns<>();
     private final Cooldowns<UUID> answers = new Cooldowns<>();
+    private final Cooldowns<UUID> beside = new Cooldowns<>();
     private final Map<Line, String> last = new HashMap<>();
     private final Map<UUID, TextDisplay> shown = new HashMap<>();
 
@@ -47,8 +51,12 @@ public final class Bubbles {
 
     /** Antwort auf etwas, das der Spieler selbst getan hat. */
     void answer(Entity speaker, String name, Line line, Player player) {
+        answer(speaker, name, pick(line), player);
+    }
+
+    void answer(Entity speaker, String name, String text, Player player) {
         if (stage.present(player) && answers.use(player.getUniqueId(), Stage.now(), ANSWER_PAUSE)) {
-            show(speaker, Layer.EVERYDAY, name, pick(line), List.of(player));
+            show(speaker, Layer.EVERYDAY, name, text, List.of(player));
         }
     }
 
@@ -68,6 +76,13 @@ public final class Bubbles {
     public List<Player> audience(Entity speaker) {
         int now = Stage.now();
         return listeners(speaker).stream().filter(player -> ambient.ready(player.getUniqueId(), now)).toList();
+    }
+
+    /** Wer eine Unterhaltung mitbekommt: alle, die offen dafür sind, und wer direkt danebensteht. */
+    public List<Player> overhearing(Entity speaker) {
+        int now = Stage.now();
+        return listeners(speaker).stream().filter(player -> ambient.ready(player.getUniqueId(), now)
+            || beside.ready(player.getUniqueId(), now) && player.getLocation().distance(speaker.getLocation()) <= BESIDE).toList();
     }
 
     /** So lange braucht man zum Lesen, so lange ist eine Blase zu sehen. */
@@ -113,6 +128,7 @@ public final class Bubbles {
         for (Player player : players) {
             player.showEntity(stage.plugin, bubble);
             ambient.block(player.getUniqueId(), now, AMBIENT_PAUSE);
+            beside.block(player.getUniqueId(), now, BESIDE_PAUSE);
         }
         TextDisplay before = shown.put(speaker.getUniqueId(), bubble);
         if (before != null) {
@@ -145,5 +161,6 @@ public final class Bubbles {
         int now = Stage.now();
         ambient.prune(now);
         answers.prune(now);
+        beside.prune(now);
     }
 }

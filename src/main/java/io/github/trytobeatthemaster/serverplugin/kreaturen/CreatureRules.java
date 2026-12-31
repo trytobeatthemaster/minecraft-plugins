@@ -4,6 +4,7 @@ import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.AbstractVillager;
@@ -247,12 +248,24 @@ final class CreatureRules implements Listener {
         }
     }
 
-    /** Beim Tanzen, Fliehen und Kämpfen zertritt niemand Äcker oder Schildkröteneier. */
+    /**
+     * Beim Tanzen, Fliehen und Kämpfen zertritt niemand Äcker oder Schildkröteneier, ein Bewohner auch dann nicht, wenn er
+     * erst nach einem Hüpfer landet.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onTrample(EntityInteractEvent event) {
         Material block = event.getBlock().getType();
         if ((block == Material.FARMLAND || block == Material.TURTLE_EGG)
-            && (ours(event.getEntity()) || director.guided(event.getEntity()))) {
+            && (ours(event.getEntity()) || director.guided(event.getEntity())
+                || event.getEntity() instanceof Villager villager && stage.dwellers.lively(villager))) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Wer auf Anweisung steht, hält nicht die Tür auf, durch die ihn sein eigener Weg führen würde. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDoor(EntityInteractEvent event) {
+        if (director.standing(event.getEntity()) && Tag.MOB_INTERACTABLE_DOORS.isTagged(event.getBlock().getType())) {
             event.setCancelled(true);
         }
     }

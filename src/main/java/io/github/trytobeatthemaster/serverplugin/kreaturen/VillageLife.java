@@ -68,13 +68,19 @@ final class VillageLife implements Listener {
             return;
         }
         Entity hit = event.getHitEntity();
-        if (hit instanceof Villager villager && Stage.real(villager) && stage.settings.villagers()) {
+        if (hit instanceof Villager villager && Stage.real(villager) && stage.settings.villagers()
+            && !stage.dwellers.untouched(villager)) {
             // Abbrechen, sonst zählt der Ball als Angriff und schadet dem Ruf
             catchBall(event);
-            bubbles.answer(villager, null, Line.SNOWBALL, player);
+            String own = stage.dwellers.reply(villager, Dwellers.Occasion.SCHNEEBALL, player);
+            if (own == null) {
+                bubbles.answer(villager, null, Line.SNOWBALL, player);
+            } else {
+                bubbles.answer(villager, null, own, player);
+            }
             Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_YES, 0.6f, 1.2f);
             throwBack(villager, player, 20, false);
-            Stage.villagers(villager.getLocation(), KIDS_RADIUS).stream()
+            villagers(villager.getLocation(), KIDS_RADIUS).stream()
                 .filter(child -> !child.isAdult() && child != villager && !child.isSleeping())
                 .limit(MAX_THROWS - 1).forEach(child -> throwBack(child, player, 25 + Creatures.random(15), false));
         } else if (hit instanceof IronGolem golem && Stage.real(golem) && stage.settings.golems()) {
@@ -165,15 +171,24 @@ final class VillageLife implements Listener {
             director.release(villager);
             return;
         }
-        bubbles.announce(villager, Layer.EVERYDAY, null, Line.THANKS);
+        String own = stage.dwellers.reply(villager, Dwellers.Occasion.DANK, player);
+        if (own == null) {
+            bubbles.announce(villager, Layer.EVERYDAY, null, Line.THANKS);
+        } else {
+            bubbles.announce(villager, Layer.EVERYDAY, null, own);
+        }
         Stage.particles(villager.getLocation().add(0, 2, 0), Particle.HEART, 5, 0.4);
         Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 0.6f, 1.1f);
         Presents.toss(villager.getEyeLocation(), player.getLocation(), Presents.thanks());
         Bukkit.getScheduler().runTaskLater(stage.plugin, () -> director.release(villager), 40);
     }
 
+    private List<Villager> villagers(Location spot, double radius) {
+        return Stage.villagers(spot, radius).stream().filter(villager -> !stage.dwellers.untouched(villager)).toList();
+    }
+
     private Optional<Villager> nearestFree(Location spot, double radius) {
-        return Stage.villagers(spot, radius).stream()
+        return villagers(spot, radius).stream()
             .filter(villager -> villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
                 && !director.busy(villager))
             .min(Comparator.comparingDouble(villager -> villager.getLocation().distanceSquared(spot)));
@@ -201,7 +216,7 @@ final class VillageLife implements Listener {
 
     private void raiseAlarm(Mob foe, int now) {
         Location spot = foe.getLocation();
-        List<Villager> villagers = Stage.villagers(spot, ALARM_RADIUS);
+        List<Villager> villagers = villagers(spot, ALARM_RADIUS);
         if (villagers.isEmpty()) {
             return;
         }
@@ -218,7 +233,12 @@ final class VillageLife implements Listener {
                 continue;
             }
             Stage.particles(villager.getEyeLocation().add(0, 0.4, 0), Particle.SPLASH, 12, 0.2);
-            bubbles.say(villager, Line.ALARM);
+            String own = stage.dwellers.reply(villager, Dwellers.Occasion.ALARM, null);
+            if (own == null) {
+                bubbles.say(villager, Line.ALARM);
+            } else {
+                bubbles.speak(villager, Layer.EVERYDAY, null, own, bubbles.audience(villager));
+            }
             // In einem Ereignis sagt schon die Gruppe, wohin
             if (director.busy(villager)) {
                 continue;
@@ -238,7 +258,7 @@ final class VillageLife implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (stage.present(player) && stage.home(player.getWorld()) && bubbles.quiet(player)
                 && ThreadLocalRandom.current().nextInt(CHAT_CHANCE) == 0) {
-                nearestFree(player.getLocation(), 8).ifPresent(villager -> {
+                nearestFree(player.getLocation(), 8).filter(villager -> !stage.dwellers.lively(villager)).ifPresent(villager -> {
                     bubbles.say(villager, Line.EVERYDAY);
                     Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_AMBIENT, 0.4f, 1);
                 });
