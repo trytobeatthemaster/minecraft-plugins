@@ -260,8 +260,8 @@ public final class SmokeBreak {
             case EXHALE -> Smoke.exhale(villager.getWorld(), head, progress);
             case COUGH -> Smoke.cough(villager.getWorld(), head, ticks);
             case TALK -> {
-                if (ticks <= 20 && beat.saying().text().startsWith("*hust*")) {
-                    Smoke.cough(villager.getWorld(), head, ticks);
+                if (ticks <= 20 && beat.saying().coughs()) {
+                    Smoke.coughSilently(villager.getWorld(), head, ticks);
                 }
             }
             case STAMP -> {

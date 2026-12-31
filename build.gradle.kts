@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.HexFormat
+
 plugins {
     java
     id("xyz.jpenilla.run-paper") version "3.2.0"
@@ -8,6 +11,8 @@ val mcVersion = "26.3"
 
 // Lädt der Server beim ersten Start selbst, siehe libraries in plugin.yml
 val anthropicSdk = "com.anthropic:anthropic-java:3.24.0"
+
+val voicePack = file("ressourcenpaket/Raucherpause.zip")
 
 group = "io.github.trytobeatthemaster"
 version = (findProperty("pluginVersion") as String?) ?: "dev"
@@ -42,24 +47,29 @@ tasks {
         // Fester Dateiname, damit die Download-URL des Releases stabil bleibt
         archiveFileName.set("ServerPlugin.jar")
     }
-    // Gleicher Inhalt ergibt dieselbe Datei und damit denselben SHA-1, sonst lädt jeder Client nach jedem Release neu
+    // Die Zip liegt im Repo, damit Spieler sie dort laden können. Nur nach geänderten Klängen neu packen und einchecken
     val ressourcenpaket by registering(Zip::class) {
         from("ressourcenpaket/paket")
         archiveFileName.set("Raucherpause.zip")
-        destinationDirectory.set(layout.buildDirectory.dir("ressourcenpaket"))
+        destinationDirectory.set(layout.projectDirectory.dir("ressourcenpaket"))
         entryCompression = ZipEntryCompression.STORED
         isPreserveFileTimestamps = false
         isReproducibleFileOrder = true
         filePermissions { unix("644") }
         dirPermissions { unix("755") }
     }
-    assemble {
-        dependsOn(ressourcenpaket)
-    }
     test {
+        mustRunAfter(ressourcenpaket)
+        inputs.files(fileTree("ressourcenpaket/paket"), voicePack)
         useJUnitPlatform()
     }
     processResources {
+        mustRunAfter(ressourcenpaket)
+        inputs.file(voicePack)
+        filesMatching("rauchen/paket.sha1") {
+            val digest = MessageDigest.getInstance("SHA-1").digest(voicePack.readBytes())
+            expand("sha1" to HexFormat.of().formatHex(digest))
+        }
         val props = mapOf("version" to project.version.toString(), "anthropicSdk" to anthropicSdk)
         inputs.properties(props)
         filesMatching("plugin.yml") {

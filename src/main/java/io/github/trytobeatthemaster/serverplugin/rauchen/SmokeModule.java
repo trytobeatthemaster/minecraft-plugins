@@ -58,6 +58,7 @@ public final class SmokeModule implements Listener {
     private final boolean active;
     private final List<SmokeBreak> breaks = new ArrayList<>();
     private PlayerSmoking players;
+    private VoicePack pack;
     private int joinAgain;
 
     /** playing: ist gerade in einem Minispiel */
@@ -92,6 +93,7 @@ public final class SmokeModule implements Listener {
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         cigarettes.addRecipes();
+        pack = new VoicePack(plugin, voice);
         players = new PlayerSmoking(plugin, this, cigarettes, playing);
         plugin.getServer().getPluginManager().registerEvents(players, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -122,6 +124,10 @@ public final class SmokeModule implements Listener {
 
     public Voice voice() {
         return voice;
+    }
+
+    void toggleVoices(Player player) {
+        pack.toggle(player);
     }
 
     /**
@@ -371,6 +377,7 @@ public final class SmokeModule implements Listener {
         stopAll();
         if (players != null) {
             players.disable();
+            pack.disable();
             cigarettes.removeRecipes();
         }
     }

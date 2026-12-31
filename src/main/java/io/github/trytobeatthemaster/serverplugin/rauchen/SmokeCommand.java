@@ -12,11 +12,12 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 
-/** /rauchen für Admins: Schachtel holen und Pausen auslösen. */
+/** /rauchen ton für alle, für Admins auch Schachteln und Pausen. */
 final class SmokeCommand implements TabExecutor {
 
     private static final int RANGE = 20;
-    private static final List<String> OPTIONS = List.of("schachtel", "pause", "allein", "mit", "ende");
+    private static final String ADMIN = "rauchen.admin";
+    private static final List<String> OPTIONS = List.of("ton", "schachtel", "pause", "allein", "mit", "ende");
 
     private final SmokeModule module;
 
@@ -27,6 +28,11 @@ final class SmokeCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String action = args.length == 0 ? "schachtel" : args[0].toLowerCase(Locale.ROOT);
+        if (!action.equals("ton") && !sender.hasPermission(ADMIN)) {
+            say(sender, "Mit /rauchen ton schaltest du die Stimmen der Dorfbewohner ein oder aus. "
+                + "Zigaretten drehst du aus Papier und Laub.");
+            return true;
+        }
         if (action.equals("ende")) {
             int count = module.stopAll();
             say(sender, count == 0 ? "Gerade raucht niemand." : "Schluss, alle zurück an die Arbeit.");
@@ -37,6 +43,7 @@ final class SmokeCommand implements TabExecutor {
             return true;
         }
         switch (action) {
+            case "ton" -> module.toggleVoices(player);
             case "schachtel" -> {
                 player.getInventory().addItem(module.cigarettes().pack()).values()
                     .forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest));
@@ -75,7 +82,8 @@ final class SmokeCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         String typed = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : "";
-        return args.length == 1 ? OPTIONS.stream().filter(option -> option.startsWith(typed)).toList() : List.of();
+        return args.length == 1 ? OPTIONS.stream().filter(option -> option.startsWith(typed)
+            && (option.equals("ton") || sender.hasPermission(ADMIN))).toList() : List.of();
     }
 
     private static void say(CommandSender sender, String text) {

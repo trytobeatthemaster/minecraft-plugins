@@ -11,7 +11,6 @@ public record Saying(String id, int figure, Occasion occasion, String answerTo, 
 
     public static final int FIGURES = 4;
     public static final int MAX_LENGTH = 90;
-    private static final int MIN_TICKS = 50;
     private static final int MAX_TICKS = 124;
 
     /** Name des Klangs im Ressourcenpaket. */
@@ -19,8 +18,13 @@ public record Saying(String id, int figure, Occasion occasion, String answerTo, 
         return "serverplugin:rauchen." + id;
     }
 
-    /** So lange hat die Figur das Wort. */
+    /** Beginnt mit einem Husten, das in der Aufnahme schon steckt. */
+    public boolean coughs() {
+        return text.startsWith("*hust*");
+    }
+
+    /** So lange hat die Figur das Wort. Reicht für jede Stimme im Paket, das prüft VoicePackTest. */
     public int ticks() {
-        return Math.clamp(Math.round(16 + text.length() * 1.2f), MIN_TICKS, MAX_TICKS);
+        return Math.min(Math.round(40 + text.length() * 1.2f), MAX_TICKS);
     }
 }

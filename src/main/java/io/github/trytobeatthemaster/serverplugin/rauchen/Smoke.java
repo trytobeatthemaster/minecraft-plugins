@@ -58,6 +58,14 @@ final class Smoke {
 
     /** Husten: stoßweise, ticks ab Beginn. */
     static void cough(World world, Head head, int ticks) {
+        coughSilently(world, head, ticks);
+        if (ticks % COUGH_EVERY == 0) {
+            sound(world, head, Sound.ENTITY_PANDA_PRE_SNEEZE, 0.5f, 0.75f + 0.1f * (ticks / 10));
+        }
+    }
+
+    /** Nur der Rauch, wenn das Husten schon in der Stimme steckt. */
+    static void coughSilently(World world, Head head, int ticks) {
         if (ticks % COUGH_EVERY != 0) {
             return;
         }
@@ -65,7 +73,6 @@ final class Smoke {
             ThreadLocalRandom random = ThreadLocalRandom.current();
             puff(world, head.mouth(), head.turn((float) random.nextGaussian() * 0.03f, 0, 0.08f));
         }
-        sound(world, head, Sound.ENTITY_PANDA_PRE_SNEEZE, 0.5f, 0.75f + 0.1f * (ticks / 10));
     }
 
     static void strike(World world, Head head) {

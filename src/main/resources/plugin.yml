@@ -102,9 +102,8 @@ commands:
     aliases: [kreaturen]
     permission: kreaturen.admin
   rauchen:
-    description: Zigaretten holen und Dorfbewohner in die Raucherpause schicken
-    usage: /<command> [schachtel|pause|allein|mit|ende]
-    permission: rauchen.admin
+    description: Stimmen der Raucher umschalten, für Admins auch Zigaretten holen und Pausen auslösen
+    usage: /<command> [ton|schachtel|pause|allein|mit|ende]
 
 permissions:
   rauchen.admin:

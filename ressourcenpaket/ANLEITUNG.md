@@ -10,7 +10,9 @@ Die Sprüche stehen in `../src/main/resources/rauchen/sprueche.csv`, vorne die K
 3. In den Ordner `eigene/` legen.
 4. `python3 stimmen.py --eigene` ausführen. Das schneidet Stille ab, gleicht die Lautstärke an und ersetzt die
    künstliche Stimme. Nötig sind nur Python und ffmpeg.
-5. Die neuen Dateien aus `eigene/` und `paket/` einchecken.
+5. `gradle ressourcenpaket build` ausführen. Das packt die Zip neu und prüft sie. Meldet der Test, eine Aufnahme sei zu
+   lang, etwas zügiger sprechen: Je länger der Spruch im Text, desto mehr Zeit hat er.
+6. Die neuen Dateien aus `eigene/` und `paket/` und die `Raucherpause.zip` einchecken.
 
 Alles andere behält die künstliche Stimme. Wer seine Aufnahme wieder loswerden will, löscht sie aus `eigene/` und
 erzeugt den Spruch neu. Nur Stimmen einlegen, deren Besitzer einverstanden ist, das Repo und das Paket kann jeder laden.
@@ -29,5 +31,6 @@ also nach Gehör geschrieben. Klang, Höhe und Tempo der Figuren stehen oben in 
 
 ## Zip
 
-`gradle ressourcenpaket` packt `paket/` nach `build/ressourcenpaket/Raucherpause.zip`. Gleicher Inhalt ergibt immer
-dieselbe Datei, damit ihr SHA-1 nur wechselt, wenn sich wirklich etwas geändert hat. `gradle build` macht das mit.
+`gradle ressourcenpaket` packt `paket/` in die `Raucherpause.zip` hier im Ordner. Sie wird eingecheckt, denn genau dort
+laden die Spieler sie. `gradle build` packt nicht neu, prüft aber Zip und Klänge und schreibt ihren SHA-1 in die Jar. Der
+Server bietet nur eine Zip an, die dazu passt. Nach einem Push gibt es die Stimmen also erst wieder, wenn er die neue Jar hat.

@@ -1,64 +1,129 @@
 package io.github.trytobeatthemaster.serverplugin.rauchen;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 
-/** Prüft, dass jeder Spruch im Ressourcenpaket eine Stimme hat und das Paket klein bleibt. */
+/** Prüft die eingecheckte Zip: So bekommen die Spieler sie. */
 class VoicePackTest {
 
     private static final Path PACK = Path.of("ressourcenpaket/paket");
-    private static final Path ASSETS = PACK.resolve("assets/serverplugin");
+    private static final Path ZIP = Path.of("ressourcenpaket/Raucherpause.zip");
+    private static final String ASSETS = "assets/serverplugin/";
     private static final long MAX_BYTES = 5_000_000;
 
-    @Test
-    void everySayingHasItsSound() throws IOException {
-        Set<String> ids = ids();
-        try (Stream<Path> files = Files.list(ASSETS.resolve("sounds/rauchen"))) {
-            assertEquals(ids, files.map(file -> file.getFileName().toString().replace(".ogg", "")).collect(Collectors.toSet()));
+    private final Map<String, Saying> sayings = Sayings.load().all().stream()
+        .collect(Collectors.toMap(Saying::id, Function.identity()));
+    private final Map<String, byte[]> files = unzip();
+
+    private static Map<String, byte[]> unzip() {
+        Map<String, byte[]> files = new TreeMap<>();
+        try (ZipFile zip = new ZipFile(ZIP.toFile())) {
+            for (ZipEntry entry : zip.stream().filter(entry -> !entry.isDirectory()).toList()) {
+                // Liest ganz und prüft damit auch die CRC
+                assertEquals(null, files.put(entry.getName(), zip.getInputStream(entry).readAllBytes()), entry.getName());
+            }
+            return files;
+        } catch (IOException e) {
+            throw new AssertionError(ZIP + " ist nicht lesbar", e);
         }
-        JsonObject sounds = JsonParser.parseString(Files.readString(ASSETS.resolve("sounds.json"))).getAsJsonObject();
-        assertEquals(ids.stream().map(id -> "rauchen." + id).collect(Collectors.toSet()), sounds.keySet());
-        for (String id : ids) {
+    }
+
+    @Test
+    void zipMatchesFolder() throws IOException {
+        try (Stream<Path> paths = Files.walk(PACK)) {
+            List<Path> sources = paths.filter(Files::isRegularFile).toList();
+            String help = "Klänge geändert? Dann gradle ressourcenpaket ausführen und die Zip mit einchecken";
+            assertEquals(sources.stream().map(path -> PACK.relativize(path).toString().replace('\\', '/')).collect(Collectors.toSet()),
+                files.keySet(), help);
+            for (Path source : sources) {
+                assertArrayEquals(Files.readAllBytes(source),
+                    files.get(PACK.relativize(source).toString().replace('\\', '/')), source + ": " + help);
+            }
+        }
+    }
+
+    /** Minecraft nimmt nur diese Zeichen, und außer den Klängen gehört nichts hinein. */
+    @Test
+    void layoutIsRight() {
+        assertTrue(files.keySet().stream().allMatch(name -> name.matches("[a-z0-9_./-]+")));
+        Set<String> expected = Stream.concat(Stream.of("pack.mcmeta", ASSETS + "sounds.json"),
+            sayings.keySet().stream().map(VoicePackTest::path)).collect(Collectors.toSet());
+        assertEquals(expected, files.keySet());
+        JsonObject pack = json("pack.mcmeta").getAsJsonObject("pack");
+        assertTrue(pack.has("description"));
+        for (String format : List.of("min_format", "max_format")) {
+            assertEquals(List.of(97, 1), pack.getAsJsonArray(format).asList().stream().map(part -> part.getAsInt()).toList());
+        }
+    }
+
+    @Test
+    void everySayingHasItsSound() {
+        JsonObject sounds = json(ASSETS + "sounds.json");
+        assertEquals(sayings.values().stream().map(Saying::sound).collect(Collectors.toSet()),
+            sounds.keySet().stream().map(key -> "serverplugin:" + key).collect(Collectors.toSet()));
+        for (String id : sayings.keySet()) {
             JsonObject sound = sounds.getAsJsonObject("rauchen." + id);
-            assertEquals("serverplugin:rauchen/" + id, sound.getAsJsonArray("sounds").get(0).getAsString());
-            assertTrue(sound.has("subtitle"), id);
+            assertEquals(List.of("serverplugin:rauchen/" + id),
+                sound.getAsJsonArray("sounds").asList().stream().map(entry -> entry.getAsString()).toList());
+            assertTrue(!sound.get("subtitle").getAsString().isBlank(), id);
         }
     }
 
     /** Stereo hätte im Spiel keinen Raumklang. */
     @Test
-    void soundsAreMonoVorbis() throws IOException {
-        for (String id : ids()) {
-            byte[] file = Files.readAllBytes(ASSETS.resolve("sounds/rauchen/" + id + ".ogg"));
-            int head = new String(file, 0, 64, StandardCharsets.ISO_8859_1).indexOf("\u0001vorbis");
-            assertTrue(head > 0, id + " ist kein ogg vorbis");
-            assertEquals(1, file[head + 11], id + " ist nicht mono");
+    void soundsAreMonoVorbisAndShortEnough() {
+        for (Saying saying : sayings.values()) {
+            byte[] file = files.get(path(saying.id()));
+            String text = new String(file, StandardCharsets.ISO_8859_1);
+            ByteBuffer data = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
+            int head = text.indexOf("\u0001vorbis");
+            assertTrue(text.startsWith("OggS") && head > 0 && head < 64, saying.id() + " ist kein ogg vorbis");
+            assertEquals(1, file[head + 11], saying.id() + " ist nicht mono");
+            double seconds = (double) data.getLong(text.lastIndexOf("OggS") + 6) / data.getInt(head + 12);
+            assertTrue(seconds > 0.3 && seconds * 20 <= saying.ticks(), saying.id() + " dauert " + seconds + " s, Zeit ist für "
+                + saying.ticks() / 20.0 + " s. Bitte kürzer aufnehmen, sonst redet der nächste hinein");
         }
     }
 
     @Test
     void packStaysSmall() throws IOException {
-        try (Stream<Path> files = Files.walk(PACK)) {
-            long bytes = files.filter(Files::isRegularFile).mapToLong(file -> file.toFile().length()).sum();
-            assertTrue(bytes < MAX_BYTES, "Paket hat " + bytes + " Bytes");
+        assertTrue(Files.size(ZIP) < MAX_BYTES, "Paket hat " + Files.size(ZIP) + " Bytes");
+    }
+
+    /** Clients vergleichen damit, was sie laden. */
+    @Test
+    void jarKnowsTheHash() throws IOException {
+        try (InputStream in = Saying.class.getResourceAsStream("/rauchen/paket.sha1")) {
+            assertEquals(VoicePack.sha1(Files.readAllBytes(ZIP)), new String(in.readAllBytes(), StandardCharsets.UTF_8).strip());
         }
     }
 
-    private static Set<String> ids() throws IOException {
-        try (Stream<String> lines = Files.lines(Path.of("src/main/resources/rauchen/sprueche.csv"))) {
-            return lines.filter(line -> !line.isBlank() && !line.startsWith("#")).skip(1)
-                .map(line -> line.substring(0, line.indexOf(';'))).collect(Collectors.toSet());
-        }
+    private JsonObject json(String name) {
+        return JsonParser.parseString(new String(files.get(name), StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    private static String path(String id) {
+        return ASSETS + "sounds/rauchen/" + id + ".ogg";
     }
 }

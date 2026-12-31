@@ -16,7 +16,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
-/** Wer das Paket nicht hat, hört statt der Stimme das übliche Brummen der Dorfbewohner. */
+/** Wer das Paket nicht hat, hört statt der Stimme das übliche Brummen der Dorfbewohner oder ein Husten. */
 final class VillagerVoice implements Voice {
 
     private static final int RANGE = 16;
@@ -45,11 +45,12 @@ final class VillagerVoice implements Voice {
         speeches.add(new Speech(speaker.getUniqueId(), spot, saying, now + saying.ticks()));
         bubbles.announce(speaker, Layer.EVERYDAY, null, saying.text());
         float pitch = ThreadLocalRandom.current().nextFloat(0.85f, 1.05f);
+        Sound substitute = saying.coughs() ? Sound.ENTITY_PANDA_PRE_SNEEZE : Sound.ENTITY_VILLAGER_AMBIENT;
         for (Player player : near(spot)) {
             if (packs.contains(player.getUniqueId())) {
                 player.playSound(speaker, saying.sound(), SoundCategory.VOICE, 1, 1);
             } else {
-                player.playSound(speaker, Sound.ENTITY_VILLAGER_AMBIENT, SoundCategory.VOICE, 0.7f, pitch);
+                player.playSound(speaker, substitute, SoundCategory.VOICE, 0.7f, pitch);
             }
         }
         return true;
