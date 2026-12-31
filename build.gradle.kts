@@ -66,6 +66,8 @@ tasks {
         useJUnitPlatform()
         // Dauerlauf für den Hausgenerator: gradle test -Dhaeuser=1000
         providers.systemProperty("haeuser").orNull?.let { systemProperty("haeuser", it) }
+        // Das Regelwerk mit einem echten Stadtplan messen, der nicht ins Repo gehört: gradle test -Dsiedlung.plan=<Ordner>
+        providers.systemProperty("siedlung.plan").orNull?.let { systemProperty("siedlung.plan", it) }
     }
     processResources {
         mustRunAfter(ressourcenpaket)
