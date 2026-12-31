@@ -64,7 +64,7 @@ g_selber;Das Haus haste selber gebaut? |0.5| {langsam} Nuuh. |0.5| Da haftet wen
 g_kurz;Nur mal gurz? |0.45| Das letzte Nur mal gurz steht da drüben, |0.3| und hat drei [[eːtˈɑːʒən]].
 g_dazu;{aus} |0.1| Stell dich ruhig dazu. |0.4| Zu zweet nischt machen geht schneller.
 g_kiste;Warste an meiner Kiste? |0.4| Da war nischt drin. |0.45| Aber nu fehlts mir.
-g_smaragd;Eenen Smaragd? |0.4| Dafür guck isch mir das an. |0.5| Von hier aus.
+g_smaragd;Nur [[ˈeːnən]] |0.05| Smaragt? |0.4| Dafür guck isch mir das an. |0.5| Von hier aus.
 g_hacke;[[dˌiːamˈant]] |0.05| Spitzhacke. |0.35| Aber kehne Zeit für ne Pause. |0.5| Arm dran.
 g_regen;Regen. |0.4| Ausgerechnet. |0.45| Isch hatte den Hammer schon fast gesehn.
 g_nacht;Dunkel. |0.5| Wieder n ganzen Taach, fast angefangen.

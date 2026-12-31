@@ -13,7 +13,7 @@ g_selber;1;SPIELER;;Das Haus haste selber gebaut? Nu ... da haftet wenigstens ke
 g_kurz;1;SPIELER;;Nur mal kurz? Das letzte Nur-mal-kurz steht da drüben und hat drei Etagen.
 g_dazu;1;SPIELER;;Stell dich ruhig dazu. Zu zweet nischt machen geht schneller.
 g_kiste;1;SPIELER;;Warste an meiner Kiste? Da war nischt drin. Aber nu fehlt's mir.
-g_smaragd;1;SPIELER;;Eenen Smaragd? Dafür guck isch mir das an. Von hier aus.
+g_smaragd;1;SPIELER;;Nur eenen Smaragd? Dafür guck isch mir das an. Von hier aus.
 g_hacke;1;SPIELER;;Diamantspitzhacke. Aber keene Zeit für 'ne Pause. Arm dran.
 g_regen;1;REGEN;;Regen. Ausgerechnet. Isch hatte den Hammer schon fast gesehn.
 g_nacht;1;NACHT;;Dunkel. Wieder 'n ganzen Tag fast angefangen.
