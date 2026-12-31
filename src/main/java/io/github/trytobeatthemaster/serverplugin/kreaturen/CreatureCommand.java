@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.GroupPlan;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Plans;
 import java.util.Arrays;
@@ -107,7 +108,7 @@ final class CreatureCommand implements TabExecutor {
             return null;
         }
         World world = args.length > from + 3 ? Bukkit.getWorld(args[from + 3])
-            : here != null ? here.getWorld() : Bukkit.getWorlds().getFirst();
+            : here != null ? here.getWorld() : SurvivalWorld.world();
         try {
             return world == null ? null : new Location(world, Double.parseDouble(args[from]),
                 Double.parseDouble(args[from + 1]), Double.parseDouble(args[from + 2]));

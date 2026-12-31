@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule.Place;
+import io.github.trytobeatthemaster.serverplugin.welten.ClimatePack;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +85,7 @@ final class WildSpawns {
     }
 
     private static boolean snowyForest(Location spot) {
-        String biome = spot.getBlock().getBiome().getKey().getKey();
+        String biome = ClimatePack.familiar(spot.getBlock().getBiome().getKey().toString());
         return spot.getBlock().getTemperature() < 0.15
             && List.of("taiga", "grove", "forest", "wald").stream().anyMatch(biome::contains);
     }

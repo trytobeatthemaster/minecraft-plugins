@@ -67,7 +67,7 @@ public final class SmokeModule implements Listener {
     private final Predicate<Player> playing;
     private final NamespacedKey helperKey;
     private final NamespacedKey calmKey;
-    /** Beides an der Hauptwelt, damit es einen Neustart übersteht */
+    /** Beides an der Survival-Welt, damit es einen Neustart übersteht */
     private final NamespacedKey rhythmKey;
     private final NamespacedKey recentKey;
     private final Cigarettes cigarettes;
@@ -144,7 +144,7 @@ public final class SmokeModule implements Listener {
     }
 
     private static World world() {
-        return Bukkit.getWorlds().getFirst();
+        return SurvivalWorld.world();
     }
 
     private static String saved(NamespacedKey key) {
