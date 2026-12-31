@@ -68,7 +68,7 @@ public final class SmokeModule implements Listener {
         helperKey = new NamespacedKey(plugin, "rauchen_hilfe");
         calmKey = new NamespacedKey(plugin, "raucht");
         cigarettes = new Cigarettes(plugin);
-        sayings = Sayings.load();
+        sayings = loadSayings();
         voice = new VillagerVoice(creatures.bubbles());
         FileConfiguration config = plugin.getConfig();
         rhythm = new Rhythm(config.getInt("rauchen.pause-minuten"), ThreadLocalRandom.current());
@@ -100,6 +100,16 @@ public final class SmokeModule implements Listener {
         }, 1, 1);
         if (config.getBoolean("rauchen.dorfbewohner")) {
             Bukkit.getScheduler().runTaskTimer(plugin, this::check, CHECK_TICKS, CHECK_TICKS);
+        }
+    }
+
+    /** Ohne Sprüche wird eben schweigend geraucht, das darf den Rest nicht mitreißen. */
+    private Sayings loadSayings() {
+        try {
+            return Sayings.load();
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("Sprüche fürs Rauchen nicht lesbar: " + e.getMessage());
+            return new Sayings(List.of());
         }
     }
 

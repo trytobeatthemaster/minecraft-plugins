@@ -1,9 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.rauchen;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -33,9 +31,11 @@ final class Sayings {
     }
 
     static Sayings load() {
-        try (InputStream stream = Sayings.class.getResourceAsStream(FILE);
-             BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            return new Sayings(parse(reader.lines().toList()));
+        try (InputStream stream = Sayings.class.getResourceAsStream(FILE)) {
+            if (stream == null) {
+                throw new IllegalStateException(FILE + " fehlt");
+            }
+            return new Sayings(parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8).lines().toList()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

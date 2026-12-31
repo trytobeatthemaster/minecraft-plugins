@@ -20,6 +20,8 @@ import org.bukkit.util.Vector;
  */
 public final class SmokeBreak {
 
+    /** So lange stehen alle schon still, bevor das Gehirn ruht. Sonst liefe der letzte Schritt immer weiter. */
+    private static final int SETTLE_TICKS = 8;
     private static final int REACH_TICKS = 15 * 20;
     private static final double NEAR = 0.6;
     private static final double WALK_SPEED = 0.55;
@@ -60,6 +62,7 @@ public final class SmokeBreak {
     private final int length;
     private final int began = Bukkit.getCurrentTick();
     private int tick = -1;
+    private int settled;
     private boolean over;
 
     /**
@@ -138,17 +141,35 @@ public final class SmokeBreak {
     }
 
     private void approach() {
-        if (smokers.stream().allMatch(smoker ->
-            Director.flatDistance(smoker.spot, smoker.villager.getLocation()) <= NEAR && smoker.villager.isOnGround())) {
+        boolean there = smokers.stream().allMatch(smoker ->
+            Director.flatDistance(smoker.spot, smoker.villager.getLocation()) <= NEAR && smoker.villager.isOnGround());
+        settled = there ? settled + 1 : 0;
+        if (settled > SETTLE_TICKS) {
             tick = 0;
+            face();
             for (Smoker smoker : smokers) {
                 module.calm(smoker.villager, true);
                 smoker.stood = smoker.villager.getLocation();
                 smoker.yaw = smoker.villager.getEyeLocation().getYaw();
             }
-            module.log(this, "Pause beginnt mit " + smokers.size() + ", geplant " + length / 20.0 + " s");
+            module.log(this, "Pause beginnt mit " + smokers.size() + " nach " + (Bukkit.getCurrentTick() - began) / 20.0 + " s Weg, geplant " + length / 20.0 + " s");
         } else if (Bukkit.getCurrentTick() - began > REACH_TICKS) {
             end(End.UNREACHED);
+        }
+    }
+
+    /** Sie stehen nie genau auf ihrem Platz, deshalb richten sie sich erst hier zueinander oder zum Spieler aus. */
+    private void face() {
+        Location first = smokers.getFirst().spot;
+        if (smokers.size() == 2) {
+            Location second = smokers.getLast().spot;
+            float open = Location.normalizeYaw(first.getYaw() - yawTo(first, second));
+            Location here = smokers.getFirst().villager.getLocation();
+            Location there = smokers.getLast().villager.getLocation();
+            first.setYaw(yawTo(here, there) + open);
+            second.setYaw(yawTo(there, here) - open);
+        } else if (company != null && company.getWorld() == first.getWorld()) {
+            first.setYaw(yawTo(smokers.getFirst().villager.getLocation(), company.getLocation()));
         }
     }
 
@@ -238,6 +259,11 @@ public final class SmokeBreak {
             case DRAW -> cigarette.burn(1 - (smoker.puffs - 1 + progress) / allPuffs);
             case EXHALE -> Smoke.exhale(villager.getWorld(), head, progress);
             case COUGH -> Smoke.cough(villager.getWorld(), head, ticks);
+            case TALK -> {
+                if (ticks <= 20 && beat.saying().text().startsWith("*hust*")) {
+                    Smoke.cough(villager.getWorld(), head, ticks);
+                }
+            }
             case STAMP -> {
                 if (ticks == beat.ticks() / 2) {
                     Smoke.stamp(villager, cigarette.tip(head));

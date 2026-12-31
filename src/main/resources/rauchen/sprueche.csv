@@ -1,7 +1,115 @@
 Kennung;Figur;Anlass;Antwort auf;Text
-# Platzhalter, bis die richtigen Sprüche da sind
-platz_1;1;ALLEIN;;Erst eene, dann gucke isch nach dem Creeper.
-platz_2;2;ZU_ZWEIT;;Mein Bett ist schon wieder weg.
-platz_3;3;ZU_ZWEIT;platz_2;Nu. Dann verschläfst du wenigstens nicht.
-platz_4;4;SPIELER;;Suchst du was, oder räumst du schon aus?
-platz_5;1;REGEN;;Na klasse. Jetzt ist sie nass.
+# Figur 1: Gerold Kratz, Dorfschmied, sächselt. Verschiebt alles auf Dienstag, ist aber stolz auf jeden Nagel.
+g_keller;1;ALLEIN;;Nachbar wollte 'n Keller. Hab'm 'n Creeper empfohlen.
+g_dienstag;1;ALLEIN;;Nu, isch fang ja an. Isch sag bloß nich, an welchem Dienstag.
+g_amboss;1;ALLEIN;;Hab mein' Amboss verliehen. Wer den zurückbringt, den stell isch ein.
+g_tuer;1;ALLEIN;;Die Tür geht von alleene uff. Der Kunde denkt, das is Redstone.
+g_lava;1;ALLEIN;;Lava uffm Holzboden abgestellt. Nu hammer Fußbodenheizung.
+g_mass;1;ALLEIN;;Drei Mal gemessen, drei Zahlen gekriegt. Isch nehm de schönste.
+g_golem;1;ALLEIN;;Der Golem sagt nischt, fragt nischt, weeß nischt. Der wird mal Chef.
+g_blasebalg;1;ALLEIN;;*hust* Das is nich de Lunge. Das is der Blasebalg.
+g_meinung;1;SPIELER;;Du guckst so. Haste Zeit oder haste 'ne Meinung?
+g_selber;1;SPIELER;;Das Haus haste selber gebaut? Nu ... sieht man.
+g_kurz;1;SPIELER;;Nur mal kurz? Nur mal kurz kostet doppelt.
+g_dazu;1;SPIELER;;Stell dich ruhig dazu. Zu zweet nischt machen geht schneller.
+g_regen;1;REGEN;;Regen. Nu kann isch nich mehr arbeiten. Jammerschade.
+g_nacht;1;NACHT;;Dunkel. Wieder 'n ganzen Tag fast angefangen.
+g_schritt;1;BAU;;So. Das hält. Geh trotzdem mal eenen Schritt zurück.
+g_schief;1;BAU;;Schief? Das Dorf is schief. Das Haus is gerade.
+
+# Figur 2: Rosel Pfeifer, Krämerin mit Fensterplatz, berlinert. Schreibt alles auf, mit Seitenzahl.
+r_fenster;2;ALLEIN;;Ick rooche nich jern. Aber hier draußen sieht man eenfach mehr.
+r_hose;2;ALLEIN;;Kommt in Diamanthosen rin und fragt, ob's dit Brot ooch billijer jibt.
+r_deckel;2;ALLEIN;;Kiste leer, aber Deckel zu. Ick sag ja, Erziehung is allet.
+r_lama;2;ALLEIN;;Der Händler hat zwee Lamas dabei. Dit linke macht die Preise.
+r_nebenan;2;ALLEIN;;Hier nebenan wird wat frei. Der Creeper war heute zur Besichtigung.
+r_licht;2;ALLEIN;;Beim Nachbarn brennt noch Licht. Nee, warte. Brennt nur.
+r_wunsch;2;ALLEIN;;Zu Weihnachten nüscht jekriegt. Hab ick uffjeschrieben. Mit Namen.
+r_alphabet;2;ALLEIN;;*hust* Husten, Knie, Rücken. Ick sortier dit nach Alphabet.
+r_akte;2;SPIELER;;Ach, du bist dit! Von dir hab ick schon ville jeschrieben.
+r_bett;2;SPIELER;;Na, jut jeschlafen? Ick frag nur. War ja mein Bett.
+r_feld;2;SPIELER;;Kiek nich so. Icke rooche, du hüpfst uff Feldern. Jeder hat wat.
+r_regen;2;REGEN;;Regen! Hat mir keen Mensch jesagt. Und mir sagt man sonst allet.
+r_nacht;2;NACHT;;Ick jeh jetz rin. Wer nachts noch draußen is, stöhnt oder klappert.
+r_ausblick;2;BAU;;Schönet Haus. Und die Fenster alle zu mir raus. Jut jemacht.
+
+# Figur 3: Hinnerk Priel, Angler von der Küste. Fängt nie etwas und findet das in Ordnung.
+h_treu;3;ALLEIN;;Heute hat nix gebissen. Gestern auch nich. Man bleibt sich treu.
+h_sattel;3;ALLEIN;;Drei Stunden geangelt. Ein Sattel. Nu wart ich auf dat Pferd.
+h_eis;3;ALLEIN;;Der Fluss is zu. Nu kann ich den Fisch sehen, wie er nich beißt.
+h_nix;3;ALLEIN;;Ich sag ja nix. Und dat sag ich seit dreißig Jahren.
+h_stiefel;3;ALLEIN;;Hab die Angel verzaubern lassen. Nu glänzt der Stiefel auch.
+h_karpfen;3;ALLEIN;;Weihnachten gibt's Karpfen. Dat muss nur noch einer dem Karpfen sagen.
+h_schneeball;3;ALLEIN;;Schneeball an'n Kopf gekriegt. Dat war heute dat Gespräch.
+h_husten;3;ALLEIN;;*hust* So. Nu is der Fisch weg.
+h_moin;3;SPIELER;;Moin. ... Dat war's eigentlich schon.
+h_boden;3;SPIELER;;Du rennst, du springst, du gräbst. Wat hat dir der Boden getan?
+h_trubel;3;SPIELER;;Wat 'n Trubel hier. Erst kommst du, und denn auch noch Wetter.
+h_regen;3;REGEN;;Regen. Endlich kommt der Fluss mal zu mir.
+h_nacht;3;NACHT;;Dunkel. Nu seh ich nich mal mehr, dat nix beißt.
+h_hoch;3;BAU;;Ganz schön hoch, dat Haus. Wat wollt ihr da oben? Da is kein Fisch.
+
+# Figur 4: Albrecht Knoll, Nachtwächter, spricht Amtsdeutsch. Meldet, beantragt und genehmigt, meistens sich selbst.
+a_zombie;4;ALLEIN;;Zombie kontrolliert. Kein Ausweis, kein Wohnsitz, kein Unterkiefer.
+a_betten;4;ALLEIN;;Drei Betten gestohlen. Die Täter sind vermutlich ausgeschlafen.
+a_brand;4;ALLEIN;;Ich leite hier den Brandschutz. Darum rauche ich persönlich.
+a_schlitten;4;ALLEIN;;Schlitten ohne Landeerlaubnis. Bestechungsversuch mit Lebkuchen. Erfolgreich.
+a_husten;4;ALLEIN;;Husten ist hier meldepflichtig. *hust* Gemeldet.
+a_hebel;4;ALLEIN;;Am Hebel stand: Nicht ziehen. Der Stall ist jetzt oben.
+a_schwein;4;ALLEIN;;Schwein auf der Straße. Halter unbekannt. Schwein geständig.
+a_hoehle;4;ALLEIN;;Geräusch in der Höhle. Ich habe zurückgegrüßt. Das war ein Fehler.
+a_schlaf;4;SPIELER;;Sie legen sich hin, und zack, Morgen. Wissen Sie, was mich das an Stunden kostet?
+a_umzug;4;SPIELER;;Eine Kiste, zwei Betten, ein Schaf. Umzug oder Einbruch?
+a_weiter;4;SPIELER;;Gehen Sie weiter, hier gibt es nichts zu sehen. Ich schaue seit heute früh.
+a_regen;4;REGEN;;Regen. Die Pause wird nicht beendet. Sie wird verlegt.
+a_nacht;4;NACHT;;Mein Dienst beginnt. Wecken Sie mich, wenn etwas ist.
+a_abnahme;4;BAU;;Bau abgenommen. Mängel: siehe Haus.
+a_genehmigung;4;BAU;;Die Genehmigung liegt vor. Also, sie lag. Das Haus steht jetzt drauf.
+
+# Wortwechsel
+hammer1;1;ZU_ZWEIT;;Rosel, haste mein' Hammer gesehn?
+hammer2;2;ZU_ZWEIT;hammer1;Seite zwölf. Dienstag, halb drei. Da haste jearbeitet und'n verloren.
+hammer3;1;ZU_ZWEIT;hammer2;Da haste's. Das kommt vom Arbeiten.
+dach1;2;ZU_ZWEIT;;Gerold, dit Dach tropft.
+dach2;1;ZU_ZWEIT;dach1;Das tropft bloß, wenn's regnet.
+dach3;2;ZU_ZWEIT;dach2;Et regnet seit Oktober.
+dach4;1;ZU_ZWEIT;dach3;Da siehste mal, wie lange das schon hält.
+feuer1;3;ZU_ZWEIT;;Gerold, hast mal Feuer?
+feuer2;1;ZU_ZWEIT;feuer1;Isch bin Schmied. Isch hab ooch Lava.
+feuer3;3;ZU_ZWEIT;feuer2;Büschen weniger tut's auch.
+beisst1;1;ZU_ZWEIT;;Und, beißt was?
+beisst2;3;ZU_ZWEIT;beisst1;Nö.
+beisst3;1;ZU_ZWEIT;beisst2;Soll isch dir helfen?
+beisst4;3;ZU_ZWEIT;beisst3;Nö. Nix fangen kann ich alleine.
+zaun1;4;ZU_ZWEIT;;Herr Kratz, der Zaun sollte im Mai fertig sein.
+zaun2;1;ZU_ZWEIT;zaun1;Nu. Dienstag.
+zaun3;4;ZU_ZWEIT;zaun2;Das haben Sie im Juni auch gesagt.
+zaun4;1;ZU_ZWEIT;zaun3;Da sehn Sie mal, wie zuverlässig isch bin.
+abriss1;1;ZU_ZWEIT;;Bei mir im Vorgarten steht 'n Creeper.
+abriss2;4;ZU_ZWEIT;abriss1;Hat der eine Baugenehmigung?
+abriss3;1;ZU_ZWEIT;abriss2;Nee. Der macht Abriss.
+schnee1;4;ZU_ZWEIT;;Herr Kratz, vor Ihrer Tür liegt noch der ganze Schnee.
+schnee2;1;ZU_ZWEIT;schnee1;Nu. Und wie ordentlich der liegt.
+erzaehl1;2;ZU_ZWEIT;;Hinnerk, erzähl doch mal wat.
+erzaehl2;3;ZU_ZWEIT;erzaehl1;Moin.
+erzaehl3;2;ZU_ZWEIT;erzaehl2;Langsam! Ick komm ja mit'm Schreiben nich nach.
+buch1;3;ZU_ZWEIT;;Rosel, wat schreibst du da?
+buch2;2;ZU_ZWEIT;buch1;Wer hier wen beklaut.
+buch3;3;ZU_ZWEIT;buch2;Steh ich auch drin?
+buch4;2;ZU_ZWEIT;buch3;Du stehst unter Deko.
+becher1;2;ZU_ZWEIT;;Ick trink noch den Glühwein aus, denn jeh ick.
+becher2;3;ZU_ZWEIT;becher1;Dat is mein Becher.
+becher3;2;ZU_ZWEIT;becher2;Denn bleib ick.
+dieb1;4;ZU_ZWEIT;;Frau Pfeifer, wie sah der Bettendieb aus?
+dieb2;2;ZU_ZWEIT;dieb1;Zwee Meter, Diamanthelm, hüpft beim Loofen.
+dieb3;4;ZU_ZWEIT;dieb2;So sehen die alle aus.
+dieb4;2;ZU_ZWEIT;dieb3;Ick hab ja ooch alle uffjeschrieben.
+sirene1;2;ZU_ZWEIT;;Albrecht, du hast heute Nacht im Dienst jeschnarcht.
+sirene2;4;ZU_ZWEIT;sirene1;Das war die Sirene.
+schein1;4;ZU_ZWEIT;;Ihren Angelschein, bitte.
+schein2;3;ZU_ZWEIT;schein1;Ich fang doch gar nix.
+schein3;4;ZU_ZWEIT;schein2;Dann ist das kein Angeln. Dann ist das Herumstehen.
+schein4;3;ZU_ZWEIT;schein3;Jo. Den Schein hab ich.
+steg1;3;ZU_ZWEIT;;Heute Nacht stand 'n Ertrunkener auf'm Steg.
+steg2;4;ZU_ZWEIT;steg1;Und was haben Sie unternommen?
+steg3;3;ZU_ZWEIT;steg2;Platz gemacht.
