@@ -78,8 +78,7 @@ final class RoadPlan implements BuildPlan {
 
     private void pave(Piece piece, Field field, List<Mix> mix, boolean keepsOld) {
         for (Tile tile : piece.cells()) {
-            boolean old = field.paved(tile.x(), tile.z()) && field.ground(tile.x(), tile.z()) == tile.y();
-            if (old && keepsOld) {
+            if (keepsOld && isThere(tile, field)) {
                 continue;
             }
             Pos pos = at(tile);
@@ -90,6 +89,11 @@ final class RoadPlan implements BuildPlan {
                 wet.add(key(pos.x(), pos.z()));
             }
         }
+    }
+
+    /** Liegt genau hier schon ein Weg? */
+    static boolean isThere(Tile tile, Field field) {
+        return field.paved(tile.x(), tile.z()) && field.ground(tile.x(), tile.z()) == tile.y();
     }
 
     /** Immer derselbe Belag an derselben Stelle, in kleinen Flecken statt als Rauschen. */

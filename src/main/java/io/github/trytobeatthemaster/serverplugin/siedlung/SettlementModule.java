@@ -303,6 +303,8 @@ public final class SettlementModule implements Listener {
         if (settlement != null) {
             settlement.replan(plan.town().plan());
             towns.put(id, new Township(town, settlement, book.page(id)));
+            // Lädt nur, was noch nie vermessen wurde. Ohne ganze Karte ruht der Ort, das Warum steht in survey.problems
+            survey.prepare(town);
         }
     }
 

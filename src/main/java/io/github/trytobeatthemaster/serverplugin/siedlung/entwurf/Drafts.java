@@ -4,6 +4,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Town;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -43,6 +45,11 @@ public final class Drafts {
 
         public String style() {
             return draft.getAsJsonObject("charakter").get("stil").getAsString();
+        }
+
+        /** Der Ort dazu. Glocke und Baustil bestimmt der Plan. */
+        public Town place(String id, String world, Path folder) {
+            return new Town(id, name, world, layout.bellX(), layout.bellZ(), Style.byId(style()).orElse(Style.RAUREIFHAFEN), folder);
         }
 
         /** Zweck für den Hausgenerator, den der Entwurf für ein Vorhaben nennt. */

@@ -9,7 +9,9 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Are
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Point;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Street;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Chart.Survey;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Patch.Column;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Piece.Tile;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class ChartTest {
@@ -129,6 +132,28 @@ class ChartTest {
         Chart third = Chart.draw(new Survey(layout, field, Homes.find(on, new Mask(field.area()), on), laid, List.of()));
         assertFalse(third.drafted().isEmpty(), "Jetzt braucht es einen Umweg");
         assertEquals(List.of(), third.gaps());
+    }
+
+    /** Solange dort eine Fackel stand, führte ein Umweg über den Bauplatz. */
+    @Test
+    void aLotNeverSwallowsARoad() {
+        Fit fit = UNTOUCHED.fits().stream().filter(Fit::works).findFirst().orElseThrow();
+        Area lot = fit.area();
+        List<Tile> across = IntStream.rangeClosed(lot.minX(), lot.maxX())
+            .mapToObj(x -> new Tile(x, fit.floor(), (lot.minZ() + lot.maxZ()) / 2)).toList();
+        Piece piece = new Piece(Allotment.FIRST_PATH, "umweg", 1, 0, across, across);
+        Chart chart = Chart.draw(new Survey(Sample.LAYOUT, Sample.FIELD, Sample.nobody(Sample.FIELD), List.of(piece), List.of()));
+        assertEquals("Hier führt schon ein Weg durch", chart.fit(fit.lot()).orElseThrow().why());
+    }
+
+    /** Steiler als sonst erlaubt, aber es ist nun einmal schon da. */
+    @Test
+    void aRoadFromTheMapStaysAsItIs() {
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> new Column(64 + Math.clamp(x - 80, 0, 6), Patch.DRY, Terrain.Ground.WIESE,
+            Math.abs(z - 48) <= 2 ? Patch.Surface.BELAG : Patch.Surface.GEWACHSEN, false, false));
+        Chart chart = Chart.draw(new Survey(straight(), field, Sample.nobody(field), List.of(), List.of()));
+        chart.drafted().stream().filter(piece -> !piece.line().equals(Chart.SQUARE_ID)).flatMap(piece -> piece.middle().stream())
+            .forEach(cell -> assertEquals(field.ground(cell.x(), cell.z()), cell.y()));
     }
 
     @Test

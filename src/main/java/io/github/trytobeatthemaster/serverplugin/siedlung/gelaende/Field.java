@@ -14,6 +14,8 @@ import java.util.Map;
 final class Field {
 
     private static final int FORMAT = 1;
+    /** So viel Belag im Umkreis von zwei Blöcken macht aus Kies einen Weg */
+    private static final int AMID = 5;
 
     private final int chunkX;
     private final int chunkZ;
@@ -136,8 +138,20 @@ final class Field {
         return known(x, z).built(x, z);
     }
 
+    /** Hier lag schon ein Weg. Kies zählt nur mitten zwischen Belag, sonst ist er gewachsen. */
     boolean paved(int x, int z) {
-        return known(x, z).paved(x, z);
+        Patch patch = known(x, z);
+        if (patch.paved(x, z) || !patch.gravel(x, z)) {
+            return patch.paved(x, z);
+        }
+        int around = 0;
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                Patch beside = patch(x + dx, z + dz);
+                around += beside != null && beside.paved(x + dx, z + dz) ? 1 : 0;
+            }
+        }
+        return around >= AMID;
     }
 
     /** Liegt um diese Stelle im Umkreis von 64 Blöcken auf einem Viertel der Fläche Schnee? */

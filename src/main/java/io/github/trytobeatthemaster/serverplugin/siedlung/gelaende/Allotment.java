@@ -26,6 +26,8 @@ final class Allotment {
     final List<Piece> paths = new ArrayList<>();
     /** Bau, der ein Wegstück gepflastert hat, nach dessen Nummer */
     final Map<Integer, Integer> paved = new LinkedHashMap<>();
+    /** Wegstücke, die schon auf der Karte liegen. Dort gibt es nichts zu bauen, nur zu pflastern */
+    final Set<Integer> there = new LinkedHashSet<>();
     /** Reihe Laternen je Bau */
     final Map<Integer, List<Tile>> lamps = new LinkedHashMap<>();
     /** Straßen, die der Ort inzwischen braucht */
@@ -43,6 +45,21 @@ final class Allotment {
         // Die Nummern sind lückenlos
         int index = number - FIRST_PATH;
         return index < 0 || index >= paths.size() ? null : paths.get(index);
+    }
+
+    /** Für das Schreiben im Hintergrund, während hier schon Neues dazukommt. */
+    Allotment copy() {
+        Allotment copy = new Allotment();
+        copy.nextPath = nextPath;
+        copy.parcels.putAll(parcels);
+        copy.fits.putAll(fits);
+        copy.paths.addAll(paths);
+        copy.paved.putAll(paved);
+        copy.there.addAll(there);
+        copy.lamps.putAll(lamps);
+        copy.opened.addAll(opened);
+        copy.lit.addAll(lit);
+        return copy;
     }
 
     String write() {

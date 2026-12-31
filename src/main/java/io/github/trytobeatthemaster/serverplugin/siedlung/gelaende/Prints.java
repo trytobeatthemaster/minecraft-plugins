@@ -9,9 +9,10 @@ import java.util.BitSet;
  */
 final class Prints {
 
-    /** Tiefer als jede Welt */
-    private static final int LOWEST = -2048;
-    private static final int HIGHEST = 4096;
+    /** Tiefer als die Welt, in der Orte stehen */
+    private static final int LOWEST = -512;
+    /** So viele Wörter hat ein Chunk höchstens, 256 Stellen je Schicht */
+    private static final int MOST = 4096 * 256 / Long.SIZE;
 
     private final BitSet placed;
     /** Betten, Türen und Behälter, eine Auswahl aus placed */
@@ -53,6 +54,24 @@ final class Prints {
         }
     }
 
+    interface Test {
+        boolean holds(int x, int y, int z);
+    }
+
+    /** Behält nur die gesetzten Stellen, für die das stimmt. x und z im Chunk. */
+    void keep(Test test) {
+        for (int at = placed.nextSetBit(0); at >= 0; at = placed.nextSetBit(at + 1)) {
+            if (!test.holds(at & 15, (at >> 8) + LOWEST, at >> 4 & 15)) {
+                placed.clear(at);
+                furniture.clear(at);
+            }
+        }
+    }
+
+    boolean same(Prints other) {
+        return placed.equals(other.placed) && furniture.equals(other.furniture) && dug.equals(other.dug);
+    }
+
     boolean isEmpty() {
         return placed.isEmpty() && dug.isEmpty();
     }
@@ -77,20 +96,27 @@ final class Prints {
         return columns;
     }
 
+    /** Von jeder Sorte nur das Stück, in dem etwas steht. Über einem Haus und unter ihm ist viel Leere. */
     byte[] write() {
-        long[][] parts = {placed.toLongArray(), furniture.toLongArray(), dug.toLongArray()};
+        BitSet[] parts = {placed, furniture, dug};
         int size = 0;
-        for (long[] part : parts) {
-            size += Integer.BYTES + part.length * Long.BYTES;
+        for (BitSet part : parts) {
+            size += 2 * Integer.BYTES + words(part) * Long.BYTES;
         }
         ByteBuffer out = ByteBuffer.allocate(size);
-        for (long[] part : parts) {
-            out.putInt(part.length);
-            for (long bits : part) {
-                out.putLong(bits);
+        for (BitSet part : parts) {
+            long[] all = part.toLongArray();
+            out.putInt(all.length - words(part)).putInt(words(part));
+            for (int i = all.length - words(part); i < all.length; i++) {
+                out.putLong(all[i]);
             }
         }
         return out.array();
+    }
+
+    /** So viele Wörter vom ersten bis zum letzten Eintrag. */
+    private static int words(BitSet part) {
+        return part.isEmpty() ? 0 : (part.length() - 1) / Long.SIZE - part.nextSetBit(0) / Long.SIZE + 1;
     }
 
     /** Wirft IllegalArgumentException, wenn die Bytes nicht von {@link #write} stammen. */
@@ -98,12 +124,13 @@ final class Prints {
         ByteBuffer in = ByteBuffer.wrap(bytes);
         BitSet[] parts = new BitSet[3];
         for (int i = 0; i < parts.length; i++) {
-            int length = in.remaining() < Integer.BYTES ? -1 : in.getInt();
-            if (length < 0 || length > HIGHEST * 256 / Long.SIZE || length > in.remaining() / Long.BYTES) {
+            int from = in.remaining() < 2 * Integer.BYTES ? -1 : in.getInt();
+            int count = from < 0 ? -1 : in.getInt();
+            if (count < 0 || from > MOST || count > MOST || count > in.remaining() / Long.BYTES) {
                 throw new IllegalArgumentException("Spuren nicht lesbar");
             }
-            long[] bits = new long[length];
-            for (int j = 0; j < length; j++) {
+            long[] bits = new long[from + count];
+            for (int j = from; j < bits.length; j++) {
                 bits[j] = in.getLong();
             }
             parts[i] = BitSet.valueOf(bits);

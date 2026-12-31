@@ -22,6 +22,7 @@ import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Unbuilt;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.GroundsModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
@@ -67,6 +68,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private AiModule ai;
     private HouseModule houses;
     private SmokeModule smoking;
+    private GroundsModule grounds;
     private SettlementModule settlements;
 
     @Override
@@ -120,9 +122,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces);
         troupes.register(residents::performers);
         houses = new HouseModule(this, placedLogs);
-        // Gelände und Baustellen kommen beim Zusammenführen dazu, bis dahin entsteht alles nur auf dem Papier
-        Unbuilt unbuilt = new Unbuilt();
-        settlements = new SettlementModule(this, unbuilt, unbuilt, Labour.NONE, Catalog.standard(), residents, geld.purse());
+        // Die Baustellen kommen beim Zusammenführen dazu, bis dahin entsteht alles nur auf dem Papier
+        grounds = new GroundsModule(this, Catalog::standard);
+        settlements = new SettlementModule(this, grounds, new Unbuilt(), Labour.NONE, Catalog.standard(), residents, geld.purse());
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
@@ -139,6 +141,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         // Vor den Bewohnern, die Bürger gehören beiden
         if (settlements != null) {
             settlements.disable();
+        }
+        if (grounds != null) {
+            grounds.disable();
         }
         if (residents != null) {
             residents.disable();

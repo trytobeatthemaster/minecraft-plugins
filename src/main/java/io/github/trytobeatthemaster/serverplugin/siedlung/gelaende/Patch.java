@@ -11,16 +11,21 @@ final class Patch {
 
     static final int DRY = Short.MIN_VALUE;
     private static final int CELLS = 256;
-    /** Darunter ist ein Hohlraum, das ist kein Boden, sondern ein Überhang oder ein Bauwerk aus Eis und Stein */
+    /** Liegt Eis oder Belag so dicht über einem Hohlraum, ist es eine Brücke und kein Boden. Unter Erde und Fels ist es nur eine Höhle */
     private static final int THIN = 4;
     private static final Terrain.Ground[] SOILS = Terrain.Ground.values();
     private static final int PAVED = 16;
     private static final int BUILT = 32;
     private static final int SNOWY = 64;
+    private static final int GRAVEL = 128;
 
     /** Woraus eine Stelle besteht, soweit es fürs Bauen zählt. */
     enum Stuff {
         LUFT, PFLANZE, SCHNEE, BAUM, WASSER, ERDE, SAND, FELS, ERZ,
+        /** Am Berg gewachsen, anderswo die Eisrinne auf ihren Stützen */
+        EIS,
+        /** Kommt am Hang ebenso vor wie auf einer Straße, siehe {@link Field#paved} */
+        KIES,
         /** Weg oder Pflaster */
         BELAG,
         GEBAUT;
@@ -30,7 +35,7 @@ final class Patch {
         }
 
         boolean soil() {
-            return this == ERDE || this == SAND || this == FELS || this == ERZ;
+            return this == ERDE || this == SAND || this == FELS || this == ERZ || this == EIS || this == KIES;
         }
     }
 
@@ -41,8 +46,10 @@ final class Patch {
      * @param water  Wasserspiegel oder {@link #DRY}
      * @param built  darüber steht oder schwebt etwas, das nicht gewachsen ist
      */
-    record Column(int ground, int water, Terrain.Ground soil, boolean paved, boolean built, boolean snowy) {
+    record Column(int ground, int water, Terrain.Ground soil, Surface surface, boolean built, boolean snowy) {
     }
+
+    enum Surface { GEWACHSEN, KIES, BELAG }
 
     private final short[] ground = new short[CELLS];
     private final short[] water = new short[CELLS];
@@ -60,20 +67,20 @@ final class Patch {
             snowy |= stuff == Stuff.SCHNEE;
             if (stuff == Stuff.WASSER) {
                 water = Math.max(water, y);
-            } else if (stuff == Stuff.GEBAUT || !stuff.open() && isThin(y, bottom, blocks)) {
+            } else if (stuff == Stuff.GEBAUT || (stuff == Stuff.EIS || stuff == Stuff.BELAG) && isThin(y, bottom, blocks)) {
                 built = true;
             } else if (!stuff.open()) {
-                boolean paved = stuff == Stuff.BELAG;
+                Surface surface = stuff == Stuff.BELAG ? Surface.BELAG : stuff == Stuff.KIES ? Surface.KIES : Surface.GEWACHSEN;
                 Terrain.Ground soil = water != DRY ? Terrain.Ground.WASSER : tree ? Terrain.Ground.WALD : switch (stuff) {
                     case SAND -> Terrain.Ground.SAND;
-                    case FELS -> Terrain.Ground.FELS;
+                    case FELS, KIES, EIS -> Terrain.Ground.FELS;
                     case ERZ -> Terrain.Ground.ERZ;
                     default -> Terrain.Ground.WIESE;
                 };
-                return new Column(y, water, soil, paved, built, snowy);
+                return new Column(y, water, soil, surface, built, snowy);
             }
         }
-        return new Column(bottom, water, Terrain.Ground.FELS, false, true, snowy);
+        return new Column(bottom, water, Terrain.Ground.FELS, Surface.GEWACHSEN, true, snowy);
     }
 
     private static boolean isThin(int y, int bottom, IntFunction<Stuff> blocks) {
@@ -93,7 +100,8 @@ final class Patch {
         int index = index(x, z);
         ground[index] = (short) column.ground;
         water[index] = (short) column.water;
-        flags[index] = (byte) (column.soil.ordinal() | (column.paved ? PAVED : 0) | (column.built ? BUILT : 0) | (column.snowy ? SNOWY : 0));
+        flags[index] = (byte) (column.soil.ordinal() | (column.surface == Surface.BELAG ? PAVED : 0)
+            | (column.surface == Surface.KIES ? GRAVEL : 0) | (column.built ? BUILT : 0) | (column.snowy ? SNOWY : 0));
     }
 
     int ground(int x, int z) {
@@ -114,6 +122,10 @@ final class Patch {
 
     boolean paved(int x, int z) {
         return (flags[index(x, z)] & PAVED) != 0;
+    }
+
+    boolean gravel(int x, int z) {
+        return (flags[index(x, z)] & GRAVEL) != 0;
     }
 
     boolean snowy(int x, int z) {
