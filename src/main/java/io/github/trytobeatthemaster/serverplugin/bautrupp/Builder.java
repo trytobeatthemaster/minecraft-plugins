@@ -4,10 +4,15 @@ import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Part;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -27,7 +32,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -35,6 +39,9 @@ import org.joml.Vector3f;
 /**
  * Der Bautrupp: räumt den Platz, pflastert ihn und baut dann alle Abschnitte gleichzeitig auf.
  * Was schon steht, wird übersprungen, deshalb geht es nach einem Neustart einfach weiter.
+ *
+ * <p>Drei Arten zu bauen, sie dürfen sich abwechseln: {@link #tick} mit eigenen Figuren, {@link #tend} mit fremden Händen in
+ * deren Tempo und {@link #rush}, wenn niemand hinsieht. Die letzten beiden bauen auf Wunsch nur einen Teil.
  */
 public final class Builder {
 
@@ -53,6 +60,13 @@ public final class Builder {
     private static final int BAR_LENGTH = 12;
     /** Spalten je Schritt beim Untersuchen des Platzes. */
     private static final int COLUMNS_PER_STEP = 64;
+    /** Räumen geht schneller als Bauen. */
+    private static final double CLEAR_WEIGHT = 0.25;
+    /** So weit werfen fremde Hände, sonst gehen sie erst hin. */
+    private static final double REACH = 14;
+    private static final double AT_STAND = 1.8;
+    private static final int LARGEST_ARMFUL = 6;
+    private static final int EVACUATE_EVERY = 20;
 
     private static final BlockData AIR = Material.AIR.createBlockData();
     private static final BlockData FILL = FILLING.createBlockData();
@@ -93,6 +107,24 @@ public final class Builder {
         }
     }
 
+    /** Fremde Hand, die gerade mithilft. */
+    private static final class Helper {
+        final Hand hand;
+        int pause;
+        int throwsLeft;
+
+        Helper(Hand hand) {
+            this.hand = hand;
+        }
+    }
+
+    /** Wo man stehen kann, um an einer Stelle zu arbeiten. */
+    @FunctionalInterface
+    public interface Footing {
+        /** null, wenn es keinen besseren Platz gibt. */
+        Pos near(Pos target, Hand hand);
+    }
+
     /** Ein Block, der gerade vom Villager zur Baustelle fliegt. */
     private static final class Flight {
         final BlockDisplay display;
@@ -100,14 +132,17 @@ public final class Builder {
         final Location to;
         final List<Work> cargo;
         final Job job;
+        /** Hierhin kommt die Ladung zurück, wenn sie nicht landen kann. */
+        final Deque<Work> source;
         int age;
 
-        Flight(BlockDisplay display, Location from, Location to, List<Work> cargo, Job job) {
+        Flight(BlockDisplay display, Location from, Location to, List<Work> cargo, Job job, Deque<Work> source) {
             this.display = display;
             this.from = from;
             this.to = to;
             this.cargo = cargo;
             this.job = job;
+            this.source = source;
         }
     }
 
@@ -120,6 +155,9 @@ public final class Builder {
     private final List<Job> jobs = new ArrayList<>();
     private final List<Worker> crew = new ArrayList<>();
     private final List<Flight> flights = new ArrayList<>();
+    private final Map<Hand, Helper> helpers = new LinkedHashMap<>();
+    /** Kommt beim Umbau erst weg, danach fehlt dort der neue Block. */
+    private final Set<Pos> stripped = new HashSet<>();
     private final Map<String, BlockData> dataCache = new HashMap<>();
     /** Was vor dem ersten Spatenstich noch zu untersuchen ist, in kleinen Schritten. */
     private final Deque<Runnable> preparation = new ArrayDeque<>();
@@ -135,6 +173,11 @@ public final class Builder {
     private boolean evacuated;
     private int tick;
     private double reach;
+    /** Blöcke, die fremde Hände gerade werfen dürfen. */
+    private double credit;
+    private int rushes;
+    /** So viele Blöcke darf {@link #drain} in diesem Durchgang noch setzen. */
+    private int left;
 
     public Builder(Ground site, BuildPlan plan) {
         this(site, plan, Long.MAX_VALUE);
@@ -182,14 +225,33 @@ public final class Builder {
     }
 
     private void addIfMissing(List<Work> target, Pos pos, String state) {
-        BlockData data = dataCache.computeIfAbsent(state, Bukkit::createBlockData);
-        if (site.block(pos).getType() != data.getMaterial()) {
+        BlockData data = data(state);
+        if (stripped.contains(pos) || site.block(pos).getType() != data.getMaterial()) {
             target.add(new Work(pos, data));
+        }
+    }
+
+    private BlockData data(String state) {
+        return dataCache.computeIfAbsent(state, Bukkit::createBlockData);
+    }
+
+    /** Beim Umbau: Steht hier noch das Alte? Am Bild des Blocks erkannt, die Art allein verrät eine gedrehte Treppe nicht. */
+    private void planRemoval(Map.Entry<Pos, String> old) {
+        Block block = site.block(old.getKey());
+        String next = plan.blockAt(old.getKey());
+        if (block.getType() == data(old.getValue()).getMaterial() && (next == null || !block.getBlockData().equals(data(next)))) {
+            stripped.add(old.getKey());
+            clearing.add(new Work(old.getKey(), site.beneath(old.getKey())));
         }
     }
 
     /** Spalte für Spalte von innen nach außen: Bewuchs und Hügel weg, Löcher auffüllen, pflastern. */
     private void planGround() {
+        List<Map.Entry<Pos, String>> removed = plan.removed();
+        for (int from = 0; from < removed.size(); from += COLUMNS_PER_STEP) {
+            var step = removed.subList(from, Math.min(from + COLUMNS_PER_STEP, removed.size()));
+            preparation.add(() -> step.forEach(this::planRemoval));
+        }
         List<Pos> columns = plan.columns();
         for (int from = 0; from < columns.size(); from += COLUMNS_PER_STEP) {
             List<Pos> step = columns.subList(from, Math.min(from + COLUMNS_PER_STEP, columns.size()));
@@ -217,7 +279,7 @@ public final class Builder {
             Material type = site.block(pos).getType();
             String planned = plan.blockAt(pos);
             if (!type.isAir() && (plan.fills(x, z) || !site.block(pos).isLiquid()) && (planned == null
-                || dataCache.computeIfAbsent(planned, Bukkit::createBlockData).getMaterial() != type)) {
+                || data(planned).getMaterial() != type) && !stripped.contains(pos)) {
                 clearing.add(new Work(pos, AIR));
             }
         }
@@ -350,9 +412,9 @@ public final class Builder {
         }
         if (!thrown.isEmpty()) {
             Work first = thrown.getFirst();
-            Worker nearest = crew.stream().min(java.util.Comparator.comparingDouble(worker ->
+            Worker nearest = crew.stream().min(Comparator.comparingDouble(worker ->
                 Math.hypot(worker.figure.x() - first.pos().x(), worker.figure.z() - first.pos().z()))).orElseThrow();
-            launch(nearest, thrown, null);
+            launch(nearest.figure, thrown, null, open);
         }
     }
 
@@ -382,7 +444,7 @@ public final class Builder {
         Pos target = cargo.getFirst().pos();
         figure.hop();
         figure.lookAt(target.x(), target.z());
-        launch(worker, cargo, worker.job);
+        launch(figure, cargo, worker.job, worker.job.open);
         worker.pause = THROW_PAUSE - 1;
     }
 
@@ -440,13 +502,12 @@ public final class Builder {
 
     // ------------------------------------------------------------- Fliegende Blöcke
 
-    private void launch(Worker worker, List<Work> cargo, Job job) {
-        Location from = worker.figure.head();
+    private void launch(Hand hand, List<Work> cargo, Job job, Deque<Work> source) {
+        Location from = hand.head();
         Location to = site.block(cargo.getFirst().pos()).getLocation().add(0.5, 0.5, 0.5);
         BlockData data = cargo.getFirst().data();
-        var equipment = worker.figure.body().getEquipment();
-        if (equipment != null && data.getMaterial().isItem()) {
-            equipment.setItemInMainHand(new ItemStack(data.getMaterial()));
+        if (data.getMaterial().isItem()) {
+            hand.carry(data.getMaterial());
         }
         BlockDisplay display = site.world().spawn(from, BlockDisplay.class, spawned -> {
             spawned.setPersistent(false);
@@ -455,7 +516,7 @@ public final class Builder {
             spawned.setTransformation(new Transformation(new Vector3f(-0.3f, -0.3f, -0.3f), new Quaternionf(),
                 new Vector3f(0.6f, 0.6f, 0.6f), new Quaternionf()));
         });
-        flights.add(new Flight(display, from, to, cargo, job));
+        flights.add(new Flight(display, from, to, cargo, job, source));
     }
 
     private void fly() {
@@ -476,11 +537,17 @@ public final class Builder {
 
     private void land(Flight flight) {
         flight.display.remove();
+        int blocked = 0;
         for (Work work : flight.cargo) {
-            set(work);
+            if (site.isOccupied(work.pos(), work.data())) {
+                flight.source.addLast(work);
+                blocked++;
+            } else {
+                set(work);
+            }
         }
         if (flight.job != null) {
-            flight.job.landed += flight.cargo.size();
+            flight.job.landed += flight.cargo.size() - blocked;
         }
         BlockData data = flight.cargo.getFirst().data();
         site.world().spawnParticle(Particle.BLOCK, flight.to, 6, 0.3, 0.3, 0.3, data);
@@ -506,6 +573,7 @@ public final class Builder {
             return;
         }
         Block block = site.block(work.pos());
+        site.replacing(work.pos(), block, work.data());
         block.setBlockData(work.data(), false);
         site.placed(work.pos(), work.data());
         if (work.data().getMaterial().isSolid()) {
@@ -627,10 +695,32 @@ public final class Builder {
      * Liefert true, sobald alles steht.
      */
     public boolean rush(long nanos) {
+        return hurry(nanos, Integer.MAX_VALUE);
+    }
+
+    /** Dasselbe, aber nur bis zu diesem Anteil. Liefert true, sobald alles steht. */
+    public boolean rush(long nanos, double share) {
+        if (isPreparing() && !prepare(nanos)) {
+            return false;
+        }
+        recall();
+        int allowed = allowed(share);
+        if (allowed > 0 && rushes++ % EVACUATE_EVERY == 0) {
+            // Zwischen zwei Portionen kann wieder jemand hineingelaufen sein
+            evacuate();
+        }
+        return allowed == 0 ? isDone() : hurry(nanos, allowed);
+    }
+
+    private boolean hurry(long nanos, int most) {
         long start = System.nanoTime();
         flights.forEach(this::land);
         flights.clear();
-        if (!prepare(nanos) || !drain(clearing, nanos, start) || !drain(paving, nanos, start)) {
+        if (!prepare(nanos)) {
+            return false;
+        }
+        left = most;
+        if (!drain(clearing, nanos, start) || !drain(paving, nanos, start)) {
             return false;
         }
         phase = Phase.PARTS;
@@ -650,13 +740,188 @@ public final class Builder {
     }
 
     private boolean drain(Deque<Work> open, long nanos, long start) {
-        for (int i = 1; !open.isEmpty(); i++) {
+        for (int i = 1; !open.isEmpty() && left > 0; i++) {
             set(open.poll());
-            if (i % 16 == 0 && System.nanoTime() - start > nanos) {
+            left--;
+            // Ein einziger Block kann viel kosten, wenn Mobs in der Nähe deshalb ihren Weg neu suchen
+            if (i % 2 == 0 && System.nanoTime() - start > nanos) {
                 return open.isEmpty();
             }
         }
-        return true;
+        return open.isEmpty();
+    }
+
+    // ---------------------------------------------------------------- Fremde Hände
+
+    /**
+     * Ein Tick mit Leuten, die nicht dem Bautrupp gehören. Jeder Block kommt aus einer Hand, ohne Hände ruht der Bau.
+     *
+     * @param hands  wer gerade da ist, darf sich jederzeit ändern
+     * @param share  bis zu diesem Anteil wird gebaut
+     * @param pace   höchstens so viele Blöcke je Tick
+     * @return true, sobald alles steht
+     */
+    public boolean tend(Collection<? extends Hand> hands, double share, double pace, Footing footing) {
+        if (!prepare(prepareNanos)) {
+            return false;
+        }
+        tick++;
+        fly();
+        helpers.keySet().retainAll(hands);
+        hands.forEach(hand -> helpers.computeIfAbsent(hand, Helper::new));
+        credit = Math.min(credit + pace, LARGEST_ARMFUL);
+        for (Helper helper : helpers.values()) {
+            help(helper, share, footing);
+        }
+        reportFinished();
+        return isDone();
+    }
+
+    private void help(Helper helper, double share, Footing footing) {
+        Hand hand = helper.hand;
+        if (hand.isWalking()) {
+            hand.stroll();
+            return;
+        }
+        Deque<Work> open = next();
+        if (helper.pause-- > 0) {
+            return;
+        }
+        if (open == null || allowed(share) == 0) {
+            // Für heute ist alles getan oder der Rest ist schon in der Luft
+            helper.pause = ThreadLocalRandom.current().nextInt(60, 140);
+            hand.carry(null);
+            return;
+        }
+        Pos target = open.peek().pos();
+        double away = Math.hypot(target.x() - hand.x(), target.z() - hand.z());
+        if (helper.throwsLeft <= 0 || away > REACH) {
+            helper.throwsLeft = ThreadLocalRandom.current().nextInt(5, 10);
+            Pos stand = footing.near(target, hand);
+            if (stand != null && Math.hypot(stand.x() - hand.x(), stand.z() - hand.z()) > AT_STAND) {
+                hand.walk(List.of(stand));
+                return;
+            }
+            if (away > 2 * REACH) {
+                helper.pause = 40;
+                return;
+            }
+        }
+        hand.lookAt(target.x(), target.z());
+        if (credit < 1) {
+            return;
+        }
+        helper.throwsLeft--;
+        // Wer warten musste, bis er dran war, wirft gleich mehrere
+        helper.pause = ThreadLocalRandom.current().nextInt(THROW_PAUSE, 3 * THROW_PAUSE);
+        hand.hop();
+        Work first = open.peek();
+        if (first.data().getMaterial().isAir()) {
+            credit--;
+            dust(first);
+            set(open.poll());
+            return;
+        }
+        List<Work> cargo = new ArrayList<>();
+        int most = Math.min((int) credit, allowed(share));
+        for (int looked = open.size(); looked > 0 && cargo.size() < most; looked--) {
+            if (open.peek().data().getMaterial().isAir()) {
+                break;
+            }
+            Work work = open.poll();
+            if (site.isOccupied(work.pos(), work.data())) {
+                open.addLast(work);
+            } else {
+                cargo.add(work);
+            }
+        }
+        if (!cargo.isEmpty()) {
+            credit -= cargo.size();
+            launch(hand, cargo, jobOf(open), open);
+        }
+    }
+
+    /** Setzt einen einzelnen Block ohne Figur, für Zuschauer aus der Ferne. Liefert true, sobald alles steht. */
+    public boolean single(double share) {
+        if (!prepare(prepareNanos)) {
+            return false;
+        }
+        recall();
+        Deque<Work> open = next();
+        if (open != null && allowed(share) > 0) {
+            Work work = open.poll();
+            if (site.isOccupied(work.pos(), work.data())) {
+                open.addLast(work);
+            } else {
+                Job job = jobOf(open);
+                set(work);
+                if (job != null) {
+                    job.landed++;
+                }
+            }
+        }
+        reportFinished();
+        return isDone();
+    }
+
+    /** Was noch fliegt, kommt zurück auf den Stapel. Nötig, bevor der Ort entladen wird oder anders weitergebaut wird. */
+    public void recall() {
+        for (Flight flight : flights) {
+            flight.display.remove();
+            flight.cargo.reversed().forEach(flight.source::addFirst);
+        }
+        flights.clear();
+    }
+
+    /** Woran jetzt gearbeitet wird, null wenn nichts offen ist oder erst noch etwas landen muss. */
+    private Deque<Work> next() {
+        if (!clearing.isEmpty()) {
+            return clearing;
+        }
+        boolean landing = flights.stream().anyMatch(flight -> flight.source == clearing);
+        if (landing || !paving.isEmpty()) {
+            return landing ? null : paving;
+        }
+        if (flights.stream().anyMatch(flight -> flight.source == paving)) {
+            return null;
+        }
+        phase = Phase.PARTS;
+        int turn = turn();
+        return jobs.stream().filter(job -> job.part.turn == turn && !job.open.isEmpty()).map(job -> job.open).findFirst().orElse(null);
+    }
+
+    private Job jobOf(Deque<Work> open) {
+        return jobs.stream().filter(job -> job.open == open).findFirst().orElse(null);
+    }
+
+    private boolean isDone() {
+        return !isPreparing() && flights.isEmpty() && clearing.isEmpty() && paving.isEmpty()
+            && jobs.stream().allMatch(job -> job.landed >= job.total);
+    }
+
+    /** So viel steht, 0 bis 1. Zählt anders als {@link #progress} Blöcke statt Zeit. */
+    public double built() {
+        return isPreparing() ? 0 : isDone() ? 1 : Math.min(1, done() / whole());
+    }
+
+    /** Alle Blöcke zusammen, Räumen zählt weniger. */
+    public double whole() {
+        return Math.max(1, CLEAR_WEIGHT * clearTotal + plan.floorOrder().size() + blocks);
+    }
+
+    private double done() {
+        int landed = jobs.stream().mapToInt(job -> job.landed).sum();
+        return CLEAR_WEIGHT * (clearTotal - clearing.size()) + plan.floorOrder().size() - paving.size() + landed;
+    }
+
+    /** So viele Blöcke dürfen bis zu diesem Anteil noch gesetzt werden. */
+    private int allowed(double share) {
+        if (share >= 1) {
+            return Integer.MAX_VALUE;
+        }
+        int flying = flights.stream().filter(flight -> flight.job != null).mapToInt(flight -> flight.cargo.size()).sum();
+        double room = share * whole() - done() - flying;
+        return (int) Math.max(0, Math.ceil(clearing.isEmpty() ? room : room / CLEAR_WEIGHT));
     }
 
     private void reportFinished() {
@@ -672,12 +937,11 @@ public final class Builder {
     public List<Figure> release() {
         List<Figure> figures = new ArrayList<>();
         for (Worker worker : crew) {
-            var equipment = worker.figure.body().getEquipment();
-            if (equipment != null) {
-                equipment.setItemInMainHand(null);
-            }
+            worker.figure.carry(null);
             figures.add(worker.figure);
         }
+        helpers.keySet().forEach(hand -> hand.carry(null));
+        helpers.clear();
         crew.clear();
         flights.forEach(flight -> flight.display.remove());
         flights.clear();

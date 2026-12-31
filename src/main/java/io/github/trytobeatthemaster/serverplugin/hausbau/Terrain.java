@@ -15,18 +15,18 @@ import org.bukkit.World;
  * Macht aus einem Stück Welt ein {@link Site Grundstück}. Arbeitet auf Momentaufnahmen, gehört also in einen eigenen
  * Thread. Das Ergebnis hängt nur an der Aufnahme von vorher, nach einem Neustart kommt also dasselbe heraus.
  */
-final class Terrain {
+public final class Terrain {
 
     /** Auf diesem Platz geht es nicht, die Nachricht ist für den Spieler. */
-    static final class Unfit extends RuntimeException {
+    public static final class Unfit extends RuntimeException {
         Unfit(String message) {
             super(message);
         }
     }
 
-    private static final int BOTTOM = -Site.MAX_SLOPE - 8;
+    public static final int BOTTOM = -Site.MAX_SLOPE - 8;
     /** Höher wird kein Haus. */
-    private static final int TOP = 50;
+    public static final int TOP = 50;
     /** So tief unter der Oberfläche darf nichts Gebautes liegen, mindestens aber so tief, wie der Bautrupp auffüllt. */
     private static final int UNDERGROUND = 6;
     /** Weniger Wasser ist eine Pfütze und wird überbaut. */
@@ -36,10 +36,24 @@ final class Terrain {
     private static final Set<Material> PAVED = EnumSet.of(Material.DIRT_PATH, Material.COBBLESTONE, Material.STONE_BRICKS,
         Material.BRICKS, Material.POLISHED_ANDESITE, Material.MOSSY_COBBLESTONE, Material.MOSSY_STONE_BRICKS);
 
-    private final Backup before;
-    private final Lot.Place place;
+    /** Wem welche Spalte gehört, relativ zur Mitte. */
+    public interface Plot {
 
-    private Terrain(Backup before, Lot.Place place) {
+        int extent();
+
+        /** Dort liegt die Straße. */
+        Side street();
+
+        boolean owns(int dx, int dz);
+
+        /** Die Stelle in Koordinaten der Welt, für Meldungen. */
+        String name(int dx, int dy, int dz);
+    }
+
+    private final Backup before;
+    private final Plot place;
+
+    private Terrain(Backup before, Plot place) {
         this.before = before;
         this.place = place;
     }
@@ -110,7 +124,7 @@ final class Terrain {
     }
 
     /** Wirft {@link Unfit}, wenn dort schon etwas steht. */
-    static void check(Backup before, Lot.Place place) {
+    public static void check(Backup before, Plot place) {
         Terrain terrain = new Terrain(before, place);
         for (int z = -place.extent(); z <= place.extent(); z++) {
             for (int x = -place.extent(); x <= place.extent(); x++) {
@@ -139,7 +153,7 @@ final class Terrain {
     }
 
     private String spot(int x, int y, int z) {
-        return " (" + (place.x() + x) + " " + (place.floor() + y) + " " + (place.z() + z) + ")";
+        return " (" + place.name(x, y, z) + ")";
     }
 
     private static boolean isNatural(Material material) {
@@ -154,7 +168,7 @@ final class Terrain {
             };
     }
 
-    static Site site(Backup before, Lot.Place place) {
+    public static Site site(Backup before, Plot place) {
         Terrain terrain = new Terrain(before, place);
         int water = 0;
         for (int z = -place.extent(); z <= place.extent(); z++) {

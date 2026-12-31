@@ -2,7 +2,6 @@ package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
-import io.github.trytobeatthemaster.serverplugin.bewohner.Labour;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
@@ -21,7 +20,7 @@ import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
-import io.github.trytobeatthemaster.serverplugin.siedlung.Unbuilt;
+import io.github.trytobeatthemaster.serverplugin.siedlung.bau.WorksModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.GroundsModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
@@ -69,6 +68,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private HouseModule houses;
     private SmokeModule smoking;
     private GroundsModule grounds;
+    private WorksModule works;
     private SettlementModule settlements;
 
     @Override
@@ -122,9 +122,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces);
         troupes.register(residents::performers);
         houses = new HouseModule(this, placedLogs);
-        // Die Baustellen kommen beim Zusammenführen dazu, bis dahin entsteht alles nur auf dem Papier
         grounds = new GroundsModule(this, Catalog::standard);
-        settlements = new SettlementModule(this, grounds, new Unbuilt(), Labour.NONE, Catalog.standard(), residents, geld.purse());
+        works = new WorksModule(this, placedLogs, Catalog.standard(), grounds, grounds.land(), grounds::look, List.of(grounds.draftsman()));
+        settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
+            geld.purse());
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
@@ -141,6 +142,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         // Vor den Bewohnern, die Bürger gehören beiden
         if (settlements != null) {
             settlements.disable();
+        }
+        if (works != null) {
+            works.disable();
         }
         if (grounds != null) {
             grounds.disable();

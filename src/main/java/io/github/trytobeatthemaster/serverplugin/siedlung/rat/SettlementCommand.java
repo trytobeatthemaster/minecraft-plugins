@@ -24,6 +24,8 @@ public final class SettlementCommand implements TabExecutor {
 
     private static final String ADMIN = "siedlung.admin";
     private static final List<String> ACTIONS = List.of("stand", "anhalten", "weiter", "tag", "tempo", "zurück", "gründen");
+    /** Ab hier zählen die Wege, die es im Ort einfach gibt */
+    private static final int PATHS = 1_000_000;
     private static final int MOST_DAYS = 12;
     private static final int MOST_TEMPO = 20;
 
@@ -112,7 +114,8 @@ public final class SettlementCommand implements TabExecutor {
         long ruins = settlement.buildings().stream().filter(Building::ruin).count();
         tell(sender, settlement.heads() + " Leute, " + settlement.buildings().size() + " Bauten, davon verfallen " + ruins
             + ". Vorrat für " + Math.round(settlement.foodDays()) + " Tage", NamedTextColor.GRAY);
-        String sites = module.works().sites(town.town()).stream().filter(site -> site.state() != Works.State.WARTET || site.shown() < 1)
+        String sites = module.works().sites(town.town()).stream().filter(site -> site.building() < PATHS)
+            .filter(site -> site.state() != Works.State.WARTET || site.shown() < 1)
             .map(site -> Bulletin.name(pulse.realm(), settlement, site.building()) + " (" + site.building() + ") "
                 + site.state().name().toLowerCase(Locale.ROOT) + " " + Math.round(site.shown() * 100) + " %").collect(Collectors.joining(", "));
         tell(sender, "Baustellen: " + (sites.isEmpty() ? "keine" : sites), NamedTextColor.GRAY);

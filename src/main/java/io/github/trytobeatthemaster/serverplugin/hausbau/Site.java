@@ -78,7 +78,7 @@ public final class Site {
     }
 
     /** Dasselbe Grundstück, so gedreht, dass die Straße im Süden liegt. */
-    Site facingSouth() {
+    public Site facingSouth() {
         int turns = turns();
         return turns == 0 ? this : new Site(extent, Side.SOUTH, new Survey() {
             private int from(int x, int z) {
@@ -115,7 +115,7 @@ public final class Site {
     }
 
     /** Vierteldrehungen von der Südansicht zur wirklichen Lage. */
-    int turns() {
+    public int turns() {
         return Math.floorMod(street.ordinal() - Side.SOUTH.ordinal(), 4);
     }
 

@@ -71,7 +71,12 @@ public final class Blueprint {
     private int turns;
 
     public Part begin(String title, int crew) {
-        current = new Part(title, crew);
+        return begin(title, crew, 0);
+    }
+
+    /** turn wie in {@link Part#turn}. */
+    public Part begin(String title, int crew, int turn) {
+        current = new Part(title, crew, turn);
         parts.add(current);
         at(0, 0, 0);
         return current;

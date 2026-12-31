@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.bautrupp;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.LivingEntity;
 
 import java.util.Collection;
@@ -31,6 +32,9 @@ public interface Hand {
 
     /** Von hier fliegen die Blöcke los. */
     Location head();
+
+    /** Zeigt, was sie als Nächstes verbaut, null für leere Hände. */
+    void carry(Material item);
 
     LivingEntity body();
 

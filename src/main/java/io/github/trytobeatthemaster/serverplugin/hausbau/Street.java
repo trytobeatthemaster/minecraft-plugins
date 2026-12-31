@@ -51,7 +51,8 @@ public final class Street {
         return Optional.ofNullable(best);
     }
 
-    static double score(Front front, List<Front> neighbours) {
+    /** Wie gut sich ein Haus von den Nachbarn abhebt, mehr ist besser. */
+    public static double score(Front front, List<Front> neighbours) {
         double score = 0;
         for (int i = 0; i < neighbours.size(); i++) {
             Front other = neighbours.get(i);

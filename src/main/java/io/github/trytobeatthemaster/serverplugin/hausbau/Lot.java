@@ -41,14 +41,21 @@ record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, lon
     }
 
     /** Lage in der Welt. Das Grundstück ist rechteckig, half reicht von der Mitte bis zum Rand an der Straße entlang, back in die Tiefe. */
-    record Place(UUID world, int x, int floor, int z, Side street, int half, int back) {
+    record Place(UUID world, int x, int floor, int z, Side street, int half, int back) implements Terrain.Plot {
 
-        boolean owns(int dx, int dz) {
+        @Override
+        public boolean owns(int dx, int dz) {
             return Math.abs(dx) <= (street.dx == 0 ? half : back) && Math.abs(dz) <= (street.dx == 0 ? back : half);
         }
 
-        int extent() {
+        @Override
+        public int extent() {
             return Math.max(half, back);
+        }
+
+        @Override
+        public String name(int dx, int dy, int dz) {
+            return (x + dx) + " " + (floor + dy) + " " + (z + dz);
         }
 
         Place at(int newFloor) {
