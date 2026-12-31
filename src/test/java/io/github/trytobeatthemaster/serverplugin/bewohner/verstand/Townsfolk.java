@@ -15,17 +15,13 @@ import java.util.UUID;
 
 /**
  * Bewohner ohne Minecraft. Bedürfnisse, Gedächtnis, Freundschaft und Klatsch rechnen die echten Klassen, nur das Laufen
- * fehlt. Wie oft jemand am Tag plaudert, ist an der ausführlichen {@link Simulation} abgelesen.
+ * fehlt.
  */
 public final class Townsfolk implements Folk {
 
-    private static final double TALKS = 0.8;
-    private static final double LUNCHES = 0.12;
     private static final int CHILDHOOD = 40;
     private static final int[] HOURS = {2500, 5500, 8000, 10_500};
     private static final Point SOMEWHERE = new Point(0, 64, 0);
-    private static final Deed TALK = Deeds.find("plaudern").orElseThrow();
-    private static final Deed LUNCH = Deeds.find("mittagsrunde").orElseThrow();
 
     /** Alles, was gespeichert würde. */
     public static final class Memoir {
@@ -161,7 +157,7 @@ public final class Townsfolk implements Folk {
             }
         }
         for (List<UUID> ids : places) {
-            meet(day, ids);
+            Smalltalk.day(ids.stream().map(this::mind).toList(), day, chronicle);
         }
         memoir.born.forEach((id, born) -> {
             Mind mind = mind(id);
@@ -170,34 +166,5 @@ public final class Townsfolk implements Folk {
             }
         });
         memoir.time = clock.time();
-    }
-
-    private void meet(int day, List<UUID> ids) {
-        if (ids.size() < 3) {
-            return;
-        }
-        for (int i = 0; i < ids.size(); i++) {
-            UUID id = ids.get(i);
-            if (Dice.roll(id, "plausch", day) < TALKS) {
-                talk(id, ids, 1, TALK, day);
-            }
-            if (Dice.roll(id, "mittag", day) < LUNCHES) {
-                talk(id, ids, 3, LUNCH, day);
-            }
-        }
-    }
-
-    private void talk(UUID id, List<UUID> ids, int guests, Deed deed, int day) {
-        Set<UUID> members = new LinkedHashSet<>(List.of(id));
-        for (int i = 0; i < 3 * guests && members.size() <= guests; i++) {
-            UUID other = ids.get((int) (Dice.roll(id, deed.id() + i, day) * ids.size()));
-            // Wer sich nicht mag, plaudert nicht
-            if (mind(id).bonds().value(other) > -15) {
-                members.add(other);
-            }
-        }
-        if (members.size() > 1) {
-            chronicle.together(deed, members.stream().map(this::mind).toList());
-        }
     }
 }

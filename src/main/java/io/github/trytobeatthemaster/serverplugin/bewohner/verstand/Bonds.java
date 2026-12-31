@@ -73,6 +73,11 @@ public final class Bonds {
         return bond != null && bond.metDay == day;
     }
 
+    /** Hat an diesem Tag schon mit einem Bewohner geredet. */
+    boolean metResident(int day) {
+        return map.values().stream().anyMatch(bond -> !bond.player && bond.metDay == day);
+    }
+
     void met(UUID id, int day) {
         Bond bond = bond(id, false);
         bond.metDay = day;

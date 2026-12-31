@@ -217,6 +217,11 @@ public final class Mind {
         }
     }
 
+    /** Ab heute zählt er als Erwachsener. */
+    public void grow() {
+        adult = true;
+    }
+
     /** @param task wie er sich deshalb nennt, leer für keine */
     public void employ(String task) {
         this.task = task;

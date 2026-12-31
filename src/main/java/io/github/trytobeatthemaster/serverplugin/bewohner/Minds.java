@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.bewohner;
 
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Chronicle;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Dice;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.FarLife;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Names;
@@ -19,7 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 
 /**
  * Hier steht jede Person im Speicher genau einmal. Gäbe es zwei {@link Mind} derselben Person, überschriebe der ältere Stand den
@@ -38,6 +39,7 @@ public final class Minds {
     private final Shelf shelf;
     private final Chronicle chronicle;
     private final Executor main;
+    private final Supplier<UUID> ids;
     private final Map<UUID, Mind> here = new LinkedHashMap<>();
     /** Ihr Villager ist geladen und lebt auf */
     private final Set<UUID> awake = new HashSet<>();
@@ -47,10 +49,16 @@ public final class Minds {
 
     /** @param main führt im Haupt-Thread aus */
     Minds(MindStore.World shared, Shelf shelf, Chronicle chronicle, Executor main) {
+        this(shared, shelf, chronicle, main, UUID::randomUUID);
+    }
+
+    /** @param ids Kennungen für neue Leute, im Test immer dieselben */
+    Minds(MindStore.World shared, Shelf shelf, Chronicle chronicle, Executor main, Supplier<UUID> ids) {
         this.shared = shared;
         this.shelf = shelf;
         this.chronicle = chronicle;
         this.main = main;
+        this.ids = ids;
     }
 
     /** null, wenn gerade niemand diese Person braucht. */
@@ -115,7 +123,7 @@ public final class Minds {
 
     /** Ein neuer Mensch, mit Eltern erbt er von beiden. */
     Mind create(UUID id, Mind mother, Mind father) {
-        boolean female = ThreadLocalRandom.current().nextBoolean();
+        boolean female = Dice.roll(id, "frau", 0) < 0.5;
         // Bei hundert und mehr Bewohnern wiederholen sich Namen, dann unterscheidet sie die Kennung
         String name = Names.pick(id, female, new HashSet<>(usedNames()));
         String key = name.toLowerCase(Locale.ROOT);
@@ -188,12 +196,12 @@ public final class Minds {
 
     /** Jemand von auswärts. Seinen Villager bringt die Siedlung mit, sobald ihn jemand sehen kann. */
     public Mind newcomer(boolean adult, String town) {
-        return settle(create(UUID.randomUUID(), null, null), adult, town);
+        return settle(create(ids.get(), null, null), adult, town);
     }
 
     /** Ein Kind zweier Bürger. */
     public Mind child(Mind mother, Mind father, String town) {
-        return settle(create(UUID.randomUUID(), mother, father), false, town);
+        return settle(create(ids.get(), mother, father), false, town);
     }
 
     private Mind settle(Mind mind, boolean adult, String town) {
