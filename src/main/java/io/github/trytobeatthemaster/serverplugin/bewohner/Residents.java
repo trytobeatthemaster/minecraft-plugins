@@ -342,8 +342,16 @@ public final class Residents implements Dwellers, Scene.Company {
 
     private void awaken(Resident resident) {
         UUID mark = mark(resident.villager());
-        // Eine Kopie desselben Villagers bekommt ein eigenes Leben
-        UUID id = mark != null && !byMind.containsKey(mark) ? mark : UUID.randomUUID();
+        // Die Welt speichert die Kennung erst nach Minuten. Mit der des Villagers bleibt er auch nach einem Absturz derselbe
+        UUID id = mark != null ? mark : resident.villager().getUniqueId();
+        if (byMind.containsKey(id)) {
+            // Eine Kopie desselben Villagers bekommt ein eigenes Leben
+            id = UUID.randomUUID();
+        }
+        awaken(resident, id);
+    }
+
+    private void awaken(Resident resident, UUID id) {
         resident.loading = true;
         store.load(id).whenComplete((found, problem) -> {
             if (!closed && plugin.isEnabled()) {
@@ -354,6 +362,11 @@ public final class Residents implements Dwellers, Scene.Company {
                     } else if (!closed && byEntity.get(resident.villager().getUniqueId()) == resident
                         && !byMind.containsKey(id)) {
                         settle(resident, found.orElseGet(() -> create(id, resident.villager())));
+                        if (found.isEmpty()) {
+                            // Name und Kennung gehören zusammen auf die Platte, sonst heißt er nach einem Absturz anders
+                            store.save(resident.mind);
+                            saveShared();
+                        }
                     }
                 });
             }
