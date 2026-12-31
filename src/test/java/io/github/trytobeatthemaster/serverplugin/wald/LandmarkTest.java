@@ -51,7 +51,7 @@ class LandmarkTest {
 
     @Test
     void fiveFitIntoTheHollowOakAndLeaveByBothDoors() {
-        for (long seed = 1; seed <= 3; seed++) {
+        for (long seed : new long[] {1, 2, 3, 7}) {
             TreePlan plan = Landmark.HOHLE_EICHE.plan(seed);
             Set<Pos> solid = solid(plan);
             Set<Pos> inside = walk(new Pos(0, 0, 0), solid, pos -> pos.y() == 0 && Math.abs(pos.x()) <= 5 && Math.abs(pos.z()) <= 5);

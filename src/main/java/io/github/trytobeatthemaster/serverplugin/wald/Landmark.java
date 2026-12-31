@@ -18,7 +18,7 @@ public enum Landmark {
     WINDFAHNE(Wood.SPRUCE, "Die Windfahne", LandmarkTrees::windVane),
     /**
      * Eingang im Süden, zweite Öffnung im Norden, für einen anderen Lauf des Bachs mit {@link TreePlan#turned} drehen.
-     * Die Zufallszahl 3 gibt die breiteste und flachste Krone.
+     * Die Zufallszahl 7 gibt die flachste Krone, genau 88 Blöcke breit.
      */
     HOHLE_EICHE(Wood.OAK, "Die hohle Eiche", LandmarkTrees::hollowOak);
 

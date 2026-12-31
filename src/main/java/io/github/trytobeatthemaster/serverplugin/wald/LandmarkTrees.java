@@ -134,15 +134,23 @@ final class LandmarkTrees {
         weather(s, height);
     }
 
+    /** Ein krummer Stamm, der sich weit oben in zwei ungleiche Arme teilt. Darunter hängen nur noch abgebrochene Äste. */
     static void drownedFork(Sketch s) {
         Vec foot = new Vec(1, -2, 1);
-        List<Vec> trunk = s.trunk(foot, 33, 2.1, 0.75, 200, 1.2, 0.5);
-        s.roots(foot.plus(0, 2, 0), 2.1, 6, 3.4, 4);
-        List<Vec> high = s.limb(trunk.get((int) (trunk.size() * 0.8)), 10, 12, 5, 0.7, 0.5, 3, 3);
-        s.limb(high.getLast(), 10, 78, 4, 0.5, 0.5, 0, 3);
-        List<Vec> low = s.limb(trunk.get((int) (trunk.size() * 0.62)), 185, 6, 4.5, 0.6, 0.5, 2, 3);
-        s.limb(low.getLast(), 185, 84, 3.5, 0.5, 0.5, 0, 2);
-        s.limb(trunk.get((int) (trunk.size() * 0.44)), 95, 20, 2.2, 0.5, 0.5, 0, 3);
+        List<Vec> trunk = s.trunk(foot, 17, 2.2, 1.35, 125, 4.2, 1.5);
+        s.roots(foot.plus(0, 2, 0), 2.1, 7, 4.6, 4.5);
+        Vec split = trunk.getLast();
+        List<Vec> high = s.limb(split, 8, 34, 20.5, 1.2, 0.5, 2.9, 3);
+        List<Vec> low = s.limb(split.plus(0, -1, 0), 196, 26, 13.5, 1.1, 0.5, 4.4, 3);
+        s.limb(high.get(high.size() * 3 / 5), 70, 30, 4.5, 0.5, 0.5, 5, 6);
+        s.limb(low.get(low.size() / 2), 160, 20, 3.5, 0.5, 0.5, 6, 6);
+        int side = 1;
+        for (double at = 0.34; at < 0.95; at += s.between(0.13, 0.2)) {
+            // Erst hinaus, dann hängt der morsche Rest herab
+            s.limb(trunk.get((int) (trunk.size() * at)), 100 + side * s.between(60, 120), s.between(10, 35), s.between(3, 6.5), 0.6, 0.5,
+                s.between(-9, -2), 5);
+            side = -side;
+        }
         weather(s, 31);
     }
 
@@ -209,10 +217,13 @@ final class LandmarkTrees {
             Vec at = foot.plus(StrictMath.sin(y / 11) * 1.4, y, StrictMath.cos(y / 14) - 1);
             s.timber(List.of(at, at.plus(0, 0.4, 0)), thick, thick);
         }
-        for (int i = 0; i < 13; i++) {
-            double yaw = 360.0 * i / 13 + s.between(-6, 6);
+        for (int i = 0; i < 11; i++) {
+            double yaw = 360.0 * i / 11 + s.between(-9, 9);
             if (angle(yaw, SOUTH) > 24 && angle(yaw, NORTH) > 17) {
-                greatRoot(s, foot, yaw, s.between(13, 20), s.between(9, 13));
+                // Wenige tragen den Stamm, die übrigen kriechen nur
+                boolean great = i % 3 == 0 || s.chance(0.2);
+                greatRoot(s, foot.plus(Vec.direction(yaw, 0), 6.5), yaw, great ? s.between(17, 25) : s.between(9, 17),
+                    great ? s.between(8, 12) : s.between(2.5, 6), true);
             }
         }
         for (int i = 0; i < 8; i++) {
@@ -235,20 +246,32 @@ final class LandmarkTrees {
         return Math.min(apart, 360 - apart);
     }
 
-    /** Wurzel, so breit wie ein Mensch hoch, die vom Stamm geschwungen ausläuft. */
-    private static void greatRoot(Sketch s, Vec foot, double yaw, double reach, double height) {
-        double turn = s.between(-3.5, 3.5);
-        Vec at = foot.plus(Vec.direction(yaw, 0), 6.5);
+    /**
+     * Wurzel, die am Stamm steil abfällt und dann in Windungen über den Boden kriecht, stellenweise darunter verschwindet
+     * und sich weiter draußen teilt.
+     */
+    private static void greatRoot(Sketch s, Vec from, double yaw, double reach, double height, boolean forks) {
+        double swing = s.between(16, 34) * (s.chance(0.5) ? 1 : -1);
+        double phase = s.between(0, 6);
+        double fork = forks ? reach * s.between(0.4, 0.6) : reach * 2;
+        Vec at = from;
         for (double done = 0; done < reach; done += 0.5) {
             double part = done / reach;
-            double top = height * StrictMath.pow(1 - part, 2.1) + 1 + 0.9 * s.bump(at.pos());
-            double wide = 1.9 - 1.3 * part;
-            for (double y = 0; y < top; y += 1) {
-                Vec from = at.plus(0, y, 0);
-                s.timber(List.of(from, from.plus(0, 0.4, 0)), Math.max(0.5, wide * (1 - 0.35 * y / top)), 0.5);
+            double back = height * StrictMath.exp(-done / (1.6 + height * 0.28)) + 2.1 * (1 - part)
+                + (0.4 + 0.9 * part) * StrictMath.sin(done * 0.75 + phase);
+            double wide = 0.55 + 1.35 * (1 - part) * (0.75 + 0.5 * s.bump(at.pos()));
+            // Nah am Stamm eine Rippe bis zum Boden, weiter draußen ein runder Strang
+            for (double y = back > 3.2 ? 0 : Math.max(-2, back - 1.4); y < Math.max(back, -1); y += 1) {
+                Vec point = at.plus(0, y, 0);
+                s.timber(List.of(point, point.plus(0, 0.4, 0)), Math.max(0.5, wide * (1 - 0.45 * Math.max(0, y) / Math.max(1, back))), 0.5);
             }
-            yaw += turn * 0.5;
-            at = at.plus(Vec.direction(yaw, 0), 0.5);
+            if (done >= fork) {
+                fork = reach * 2;
+                double turn = Math.signum(swing) * s.between(32, 55);
+                greatRoot(s, at, yaw - turn, (reach - done) * s.between(0.7, 1.1), Math.max(0, back - 2), false);
+            }
+            double heading = yaw + swing * StrictMath.sin(done * 0.34 + phase) * Math.min(1, done / 4);
+            at = at.plus(Vec.direction(heading, 0), 0.5);
         }
     }
 

@@ -355,7 +355,7 @@ final class Sketch {
     void mossOnRoots(double share, int highest) {
         for (Pos pos : timber()) {
             Pos above = pos.plus(0, 1, 0);
-            if (pos.y() < highest && isOpen(above) && bump(pos.plus(80, 0, 80)) < share) {
+            if (pos.y() >= -1 && pos.y() < highest && isOpen(above) && bump(pos.plus(80, 0, 80)) < share) {
                 ornament(above, "moss_carpet");
             }
         }
