@@ -38,7 +38,7 @@ ansehen. Minispiele laufen in der Kreativwelt und bringen deshalb keine Taler.
 
 | Womit | Wie viel | Höchstens am Tag |
 | - | - | - |
-| Verkaufen | Je nach Ware, auf dem Weihnachtsmarkt 10 % mehr | 120 |
+| Verkaufen | Je nach Ware, auf dem Weihnachtsmarkt 10 % mehr, dazu Rohstoffe an ein Dorf | 120 |
 | Entdecken | Je Sorte Bauwerk 15, je Sorte Fundstück 10, für jeden Spieler einmal, nur in der Oberwelt | 90 |
 | Tagesgruß | 20 für jeden Tag, an dem man in Survival spielt | 20 |
 | Gefallen | 4 oder 8 je erfüllter Bitte eines Dorfbewohners | 24 |
@@ -225,6 +225,19 @@ Rechtsklick öffnet ein Gespräch mit Knöpfen und einem Feld für eigene Sätze
 Handel, mit ihnen redet man schleichend. Die ersten Male steht das über der Schnellleiste. Was sie antworten, kommt aus
 ihrem Gedächtnis, ihrer Laune und ihrem Beruf. Ein Sprachmodell braucht es dafür nicht.
 
+Mit einem Schlüssel fürs [Sprachmodell](#sprachmodell) antworten sie auf eigene Sätze auch mit eigenen Worten. **Was man
+ihnen sagt, geht dann an Anthropic**, dazu Stichworte: Wesen, Laune und Erinnerungen des Bewohners, Wetter, Freundschaft, was
+der Spieler in der Hand hält und was es zu handeln gibt. Koordinaten und der übrige Chat bleiben auf dem Server. Alles
+Getippte geht hinaus, so wie es dasteht. Nur die Namen von Spielern, die gerade da sind oder die ein Bewohner kennt, werden
+vorher ersetzt, auch in Abwandlungen wie `xTomx`. Spitznamen, richtige Namen oder Telefonnummern erkennt das Plugin nicht, die
+gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit `/bewohner ki aus` ab und mit
+`/bewohner ki an` wieder ein.
+
+Das Modell liefert nur Worte. Fragt man nach einer Ware, redet der Bewohner über Geschäfte, die es wirklich gibt, und der Knopf
+dazu steht vorn. Gekauft wird erst mit dem Klick. Was etwas kostet, wer mitkommt und wem verziehen wird, entscheiden immer die
+Regeln. Dauert die Antwort länger als sechs Sekunden, ist sie unflätig, verspricht sie Geschenke oder falsche Preise oder fällt sie
+aus der Rolle, kommt der Satz aus dem Antwortbuch. Das ist ein Wortfilter, er fängt viel, aber nicht jede Umschreibung.
+
 - **Freundschaft** wächst durch Helfen, kleine Geschenke, erfüllte Bitten, Handel und Plaudern, an einem Tag aber nur ein
   Stück. Freunde rufen von weitem, bringen manchmal Kekse vorbei und kommen auf Wunsch mit.
 - **Schläge und gebrochene Versprechen** sprechen sich herum. Wer sich entschuldigt, dem wird meistens verziehen.
@@ -234,6 +247,25 @@ ihrem Gedächtnis, ihrer Laune und ihrem Beruf. Ein Sprachmodell braucht es daf�
 - **Dazustellen** reicht, um beim Singen, bei der Mittagsrunde oder bei der Abendwache mitzumachen.
 
 `/bitten` (Recht `bewohner.reden`, haben alle) zeigt, was man versprochen hat, mit Weg dorthin und Knopf zum Zurückgeben.
+
+### Mit dem Dorf handeln
+
+Im Gespräch gibt es bei allen Erwachsenen den Knopf "Handeln". Dort steht, was das Dorf verkauft, was es gerade braucht und wie
+viele Taler man hat. Wer keinen Beruf hat, verkauft nichts, nimmt aber Rohstoffe an. Ein Klick auf ein Angebot schließt das
+Geschäft ab. Der Handel mit Smaragden bleibt daneben, wie er ist.
+
+- **Kaufen:** Fertiges aus dem Beruf, etwa Brote vom Bauern oder Ketten vom Waffenschmied. Ist der Vorrat knapp, kostet es
+  mehr, ist reichlich da, weniger. Ist nichts mehr da, gibt es nichts.
+- **Abgeben:** Baumstämme, Bruchstein, Feldfrüchte, weiße Wolle und Eisenbarren, paketweise für 1 bis 5 Taler. Je
+  dringender das Dorf es braucht, desto mehr. Das zählt in die 120 Taler fürs Verkaufen.
+- **Tauschen:** Ware gegen das, was dem Dorf am meisten fehlt, ganz ohne Taler.
+- **Freunde** zahlen etwas weniger, und wer einmal am Tag fragt, ob es günstiger geht, hat manchmal Glück. Wer sich mit
+  jemandem verfeindet hat, bekommt bei ihm nichts.
+- Je Dorf sind vier Geschäfte am Spieltag möglich, nach höchstens 20 Minuten geht es weiter. Kinder handeln nicht, und im
+  Kreativmodus gibt es keinen Handel.
+
+Was das Dorf auf Lager hat, schätzt das Plugin aus den Berufen der Bewohner. Gekauftes trägt den Vermerk "Aus dem Dorf" und
+lässt sich nicht wieder verkaufen.
 
 Alle Sätze stehen in `src/main/resources/bewohner/antworten.txt`, dort ist auch erklärt, wie man neue schreibt.
 
@@ -386,11 +418,15 @@ Anmeldung „API key“ mit „Authorization: Bearer“ wählen und den Schlüss
 - Jeder ausgeführte Befehl steht mit dem Namen aus `MCP_TOKEN` im Server-Log
 - Befehle wirken sofort. Vor größeren Umbauten die Welt sichern
 
-## Sprachmodell für Dorfbewohner
+## Sprachmodell
 
-Dorfbewohner sollen sich später über ein kleines Sprachmodell (Claude) unterhalten können. Bis dahin können Admins mit
-`/ki frag <Text>` selbst mit dem Modell chatten und so den Schlüssel prüfen. Nur diese Fragen kosten etwas, was genau,
-steht unter jeder Antwort. `/ki neu` beginnt ein neues Gespräch.
+Geht auch ohne: Dann reden Dorfbewohner mit ihrem Antwortbuch. Mit Schlüssel kosten zwei Dinge etwas:
+
+- **Fragen von Admins** mit `/ki frag <Text>`. Was genau, steht unter jeder Antwort. `/ki neu` beginnt ein neues Gespräch.
+- **Freie Antworten von Dorfbewohnern.** Schluss ist am Tag bei 80 je Spieler, 300 insgesamt oder 0,25 US-Dollar, danach
+  antwortet das Antwortbuch. Die Grenzen stehen in `config.yml` unter `ki.gespraeche`. `/ki` zeigt den Verbrauch und wie viele
+  Antworten warum verworfen wurden, aber nie den Text. Abschalten lassen sie sich mit `/ki gespräche aus`. Nach drei Fehlern
+  hintereinander ist fünf Minuten Pause, nach einem abgelehnten Schlüssel, bis ein Admin sie wieder einschaltet.
 
 1. In der [Claude Console](https://platform.claude.com/) einen API-Schlüssel nur für den Server anlegen, am besten in
    einem eigenen Workspace mit niedrigem Ausgabenlimit
