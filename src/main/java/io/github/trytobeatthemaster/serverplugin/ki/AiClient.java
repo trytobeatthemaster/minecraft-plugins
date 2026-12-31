@@ -2,14 +2,25 @@ package io.github.trytobeatthemaster.serverplugin.ki;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.JsonValue;
+import com.anthropic.core.ObjectMappers;
+import com.anthropic.core.RequestOptions;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.models.messages.CacheControlEphemeral;
+import com.anthropic.models.messages.ContentBlockParam;
+import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
+import com.anthropic.models.messages.TextBlockParam;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import java.io.InterruptedIOException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /** Anfragen an Claude. Jede wartet auf die Antwort, also nie im Haupt-Thread benutzen. */
@@ -22,18 +33,49 @@ final class AiClient implements AutoCloseable {
     record Answer(String text, String model, double cost) {
     }
 
+    /**
+     * Antwort nach einem festen Schema.
+     *
+     * @param json     noch ungeprüft
+     * @param complete zu Ende gesprochen. Sonst ist sie abgelehnt, abgeschnitten oder passt nicht zum Schema
+     */
+    record Reply(String json, boolean complete, double cost) {
+    }
+
+    enum Trouble {
+        /** Falscher oder gesperrter Schlüssel, das wird von selbst nicht besser */
+        KEY,
+        /** Es kann sein, dass die Anfrage trotzdem etwas kostet */
+        LOST,
+        OTHER
+    }
+
     /** Die Nachricht ist für Admins gedacht und enthält nie den Schlüssel. */
     static final class Failure extends Exception {
+        private final Trouble trouble;
+
         Failure(String message) {
+            this(message, Trouble.OTHER);
+        }
+
+        Failure(String message, Trouble trouble) {
             super(message, null, false, false);
+            this.trouble = trouble;
+        }
+
+        Trouble trouble() {
+            return trouble;
         }
     }
 
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
     /** Nachdenken zählt mit, deshalb mehr, als eine kurze Antwort braucht. */
     private static final long MAX_TOKENS = 3000;
+    private static final long REPLY_TOKENS = 1024;
 
     private final AnthropicClient client;
+    /** Dieselbe Verbindung, aber jede Anfrage geht nur einmal hinaus */
+    private final AnthropicClient once;
 
     AiClient(String key) {
         this(key, null);
@@ -46,6 +88,7 @@ final class AiClient implements AutoCloseable {
             builder.baseUrl(address);
         }
         client = builder.build();
+        once = client.withOptions(options -> options.maxRetries(0));
     }
 
     Answer ask(AiModel model, String instructions, List<Turn> earlier, String question) throws Failure {
@@ -54,16 +97,7 @@ final class AiClient implements AutoCloseable {
         for (Turn turn : earlier) {
             params.addUserMessage(turn.question()).addAssistantMessage(turn.answer());
         }
-        Message message;
-        try {
-            message = client.messages().create(params.addUserMessage(question).build());
-        } catch (AnthropicServiceException e) {
-            throw new Failure(explain(e.statusCode(), String.valueOf(e.getMessage())));
-        } catch (AnthropicIoException e) {
-            throw new Failure("Anthropic ist gerade nicht erreichbar. Kommt der Server ins Internet?");
-        } catch (RuntimeException e) {
-            throw new Failure("Die Antwort war nicht lesbar (" + e.getClass().getSimpleName() + ").");
-        }
+        Message message = send(TIMEOUT, () -> client.messages().create(params.addUserMessage(question).build()));
         StopReason stop = message.stopReason().orElse(null);
         if (StopReason.REFUSAL.equals(stop)) {
             throw new Failure("Darauf möchte das Modell nicht antworten. Der Schlüssel funktioniert aber.");
@@ -78,6 +112,84 @@ final class AiClient implements AutoCloseable {
         }
         var usage = message.usage();
         return new Answer(text, message.model().toString(), model.cost(usage.inputTokens(), usage.outputTokens()));
+    }
+
+    /**
+     * Eine Anfrage ohne Wiederholung, damit die Zeitgrenze wirklich gilt.
+     *
+     * @param instructions für alle Anfragen gleich, liegt deshalb im Zwischenspeicher
+     * @param schema       JSON-Schema der Antwort
+     * @param blocks       einzelne Textblöcke der Nachricht
+     */
+    Reply reply(AiModel model, String instructions, Map<String, Object> schema, List<String> blocks, Duration limit) throws Failure {
+        var format = JsonOutputFormat.Schema.builder();
+        schema.forEach((key, value) -> format.putAdditionalProperty(key, JsonValue.from(value)));
+        // Kein thinking: Haiku denkt von selbst, und die größeren Modelle lehnen Abschalten ab
+        MessageCreateParams params = MessageCreateParams.builder().model(model.id()).maxTokens(REPLY_TOKENS)
+            .systemOfTextBlockParams(List.of(TextBlockParam.builder().text(instructions)
+                .cacheControl(CacheControlEphemeral.builder().build()).build()))
+            .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW)
+                .format(JsonOutputFormat.builder().schema(format.build()).build()).build())
+            .addUserMessageOfContentBlockParams(blocks.stream()
+                .map(block -> ContentBlockParam.ofText(TextBlockParam.builder().text(block).build())).toList()).build();
+        return send(limit, () -> {
+            Message message = once.messages().create(params, RequestOptions.builder().timeout(limit).build());
+            var usage = message.usage();
+            // Davor kann ein Block mit Nachdenken stehen, die Antwort ist der letzte Text
+            String json = message.content().stream().flatMap(block -> block.text().stream())
+                .map(block -> block.text()).reduce("", (earlier, last) -> last);
+            return new Reply(json, StopReason.END_TURN.equals(message.stopReason().orElse(null)),
+                model.cost(usage.inputTokens(), usage.cacheReadInputTokens().orElse(0L),
+                    usage.cacheCreationInputTokens().orElse(0L), usage.outputTokens()));
+        });
+    }
+
+    /**
+     * Lädt alles, was die erste Anfrage braucht. Auf einem beschäftigten Server dauert das sonst länger, als ein Spieler wartet.
+     * Es geht nichts hinaus: Die Adresse zeigt auf diesen Rechner, und dort nimmt niemand an.
+     */
+    static void warmUp() {
+        try (AiClient trial = new AiClient("probe", "http://127.0.0.1:9")) {
+            trial.reply(AiModel.DEFAULT, "-", Map.of("type", "object"), List.of("-"), Duration.ofSeconds(1));
+        } catch (Failure expected) {
+            // Genau so ist es gedacht
+        }
+        try {
+            ObjectMappers.jsonMapper().readValue("""
+                {"id":"-","type":"message","role":"assistant","model":"-","content":[{"type":"text","text":"-","citations":null}],
+                "stop_reason":"end_turn","stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}""", Message.class).validate();
+        } catch (JsonProcessingException | RuntimeException e) {
+            // Dann lädt es eben die erste echte Antwort
+        }
+    }
+
+    /** Höchstens das kostet eine Anfrage mit so viel Text. Ein Token hat fast immer mehr als zwei Zeichen. */
+    static double worstCost(AiModel model, int characters) {
+        return model.cost(0, 0, characters / 2, REPLY_TOKENS);
+    }
+
+    private static <T> T send(Duration limit, Supplier<T> request) throws Failure {
+        try {
+            return request.get();
+        } catch (AnthropicServiceException e) {
+            throw new Failure(explain(e.statusCode(), String.valueOf(e.getMessage())),
+                e.statusCode() == 401 || e.statusCode() == 403 ? Trouble.KEY : Trouble.OTHER);
+        } catch (AnthropicIoException e) {
+            throw new Failure(tookTooLong(e) ? "Die Antwort dauerte länger als " + limit.toSeconds() + (limit.toSeconds() == 1 ? " Sekunde." : " Sekunden.")
+                : "Anthropic ist gerade nicht erreichbar. Kommt der Server ins Internet?", Trouble.LOST);
+        } catch (RuntimeException e) {
+            throw new Failure("Die Antwort war nicht lesbar (" + e.getClass().getSimpleName() + ").", Trouble.LOST);
+        }
+    }
+
+    /** Auch die Zeitgrenze kommt als Verbindungsfehler an. */
+    private static boolean tookTooLong(Throwable problem) {
+        for (Throwable cause = problem; cause != null; cause = cause.getCause()) {
+            if (cause instanceof InterruptedIOException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static String explain(int status, String details) {

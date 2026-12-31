@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.nick;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import io.github.trytobeatthemaster.serverplugin.Menu;
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -11,10 +12,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -53,6 +56,8 @@ public final class NickModule implements TabExecutor, Listener {
     private final List<FestiveSkin> festiveSkins;
     /** Echte Profile aller Spieler, die online sind. */
     private final Map<UUID, PlayerProfile> originals = new HashMap<>();
+    /** Nicks von Spielern, die nicht da sind. Der Server liest sie sonst jedes Mal von der Platte. */
+    private final Map<UUID, Optional<String>> absentNicks = new HashMap<>();
 
     /** locked: Wer gerade nicht wechseln darf, etwa mitten im Minispiel. */
     public NickModule(JavaPlugin plugin, Predicate<Player> locked) {
@@ -89,8 +94,25 @@ public final class NickModule implements TabExecutor, Listener {
     /** Der Server führt Spieler unter dem echten Namen, deshalb vor dem Abmelden zurücktauschen. */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(PlayerQuitEvent event) {
-        restoreOriginal(event.getPlayer());
-        originals.remove(event.getPlayer().getUniqueId());
+        Player player = event.getPlayer();
+        restoreOriginal(player);
+        originals.remove(player.getUniqueId());
+        absentNicks.put(player.getUniqueId(), nickIn(player.getPersistentDataContainer()));
+    }
+
+    /** Alle Namen, unter denen man ihn kennt: Nick und, wenn er da ist, sein Konto. */
+    public List<String> names(UUID id) {
+        Player player = Bukkit.getPlayer(id);
+        if (player == null) {
+            return absentNicks.computeIfAbsent(id, absent -> nickIn(Bukkit.getOfflinePlayer(absent).getPersistentDataContainer()))
+                .stream().toList();
+        }
+        return Stream.concat(nickIn(player.getPersistentDataContainer()).stream(),
+            Optional.ofNullable(originals.get(id)).map(PlayerProfile::getName).stream()).toList();
+    }
+
+    private Optional<String> nickIn(PersistentDataContainerView data) {
+        return Optional.ofNullable(data.get(nickKey, PersistentDataType.STRING));
     }
 
     private void remember(Player player) {

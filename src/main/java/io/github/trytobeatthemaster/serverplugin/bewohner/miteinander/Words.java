@@ -144,7 +144,7 @@ public final class Words {
             case HANDEL -> "%s hat mit %s gehandelt.";
             case BITTE_ERFUELLT -> "%s hat %s einen Gefallen getan.";
             case VERSPRECHEN_GEBROCHEN -> "%s hat %s etwas versprochen und nicht gehalten.";
-            case GESPRAECH -> "%s hat bei etwas mitgemacht.";
+            case GESPRAECH -> "%s war bei einer Runde im Dorf dabei.";
             default -> null;
         };
         if (sentence == null) {
@@ -152,6 +152,12 @@ public final class Words {
         }
         return who == null || sentence.indexOf("%s", 2) > 0 && whom == null ? Optional.empty()
             : Optional.of(sentence.formatted(who, whom));
+    }
+
+    /** Wie lange etwas her ist und ob er selbst dabei war: "gestern, nur gehört". */
+    public static String when(Memory memory, long now) {
+        int days = (int) memory.days(now);
+        return (days == 0 ? "heute" : days == 1 ? "gestern" : "vor " + days + " Tagen") + (memory.hearsay() > 0 ? ", nur gehört" : "");
     }
 
     /** Marken für Tageszeit und Wetter. */

@@ -19,5 +19,7 @@ class AiModelTest {
     @Test
     void calculatesCost() {
         assertEquals(0.6, AiModel.HAIKU.cost(1_000_000, 1_000_000), 1e-9);
+        // Aus dem Zwischenspeicher ein Zehntel, hineinschreiben ein Viertel mehr
+        assertEquals(0.1 + 0.01 + 0.125 + 0.5, AiModel.HAIKU.cost(1_000_000, 1_000_000, 1_000_000, 1_000_000), 1e-9);
     }
 }

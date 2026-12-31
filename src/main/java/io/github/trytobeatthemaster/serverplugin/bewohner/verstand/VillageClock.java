@@ -8,6 +8,7 @@ package io.github.trytobeatthemaster.serverplugin.bewohner.verstand;
 public final class VillageClock {
 
     public static final int DAY = 24_000;
+    private static final int MINUTE = 60 * 20;
     private static final double TICKS_PER_MILLI = 0.02;
     /** So viel wird nach einem Ruckler nachgeholt */
     private static final double RESERVE = 100;
@@ -26,6 +27,11 @@ public final class VillageClock {
 
     public int day() {
         return (int) (time / DAY);
+    }
+
+    /** Echte Minuten bis zum nächsten Dorftag, wenn die Zeit normal läuft. Aufgerundet, also mindestens eine. */
+    public int minutesLeft() {
+        return Math.ceilDiv(DAY - (int) (time % DAY), MINUTE);
     }
 
     /**
