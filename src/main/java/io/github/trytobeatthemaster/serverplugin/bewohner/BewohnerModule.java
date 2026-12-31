@@ -1,0 +1,159 @@
+package io.github.trytobeatthemaster.serverplugin.bewohner;
+
+import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
+import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Acts;
+import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.FavorCommand;
+import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.Fellowship;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.Dwellers;
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.event.HandlerList;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+
+/** Dorfbewohner mit eigenem Leben. Lässt sich im Betrieb an- und ausschalten. */
+public final class BewohnerModule {
+
+    private static final int ATTENTION_TICKS = 10;
+    private static final int ATTENTION_REACH = 4;
+
+    private final JavaPlugin plugin;
+    private final CreatureModule creatures;
+    private final RealPlay real;
+    private Prompter prompter = Prompter.NONE;
+    private final OrderDesk desk;
+    private final Supplier<List<Location>> festive;
+    private final Purse purse;
+    private Residents residents;
+    private MindStore store;
+    private Happenings happenings;
+    private Fellowship fellowship;
+    private List<BukkitTask> tasks = List.of();
+
+    /**
+     * @param troupes alle Figuren, die Aufträge annehmen
+     * @param purse   zahlt den Lohn für Bitten
+     * @param playing ist gerade in einem Minispiel
+     * @param festive Mitten von Weihnachtsbaum, Krippe, Markt und Ähnlichem zum Bestaunen
+     */
+    public BewohnerModule(JavaPlugin plugin, CreatureModule creatures, Troupes troupes, Purse purse,
+                          Predicate<Player> playing, Supplier<List<Location>> festive) {
+        this.festive = festive;
+        this.plugin = plugin;
+        this.creatures = creatures;
+        this.purse = purse;
+        real = new RealPlay(playing);
+        desk = new OrderDesk(troupes);
+        Acts.check(plugin.getLogger());
+        BewohnerCommand command = new BewohnerCommand(this);
+        plugin.getCommand("bewohner").setExecutor(command);
+        plugin.getCommand("bewohner").setTabCompleter(command);
+        FavorCommand favors = new FavorCommand(() -> fellowship);
+        plugin.getCommand("bitten").setExecutor(favors);
+        plugin.getCommand("bitten").setTabCompleter(favors);
+        if (BewohnerSettings.load(plugin.getConfig()).active()) {
+            start();
+        }
+    }
+
+    /** null, solange alles abgeschaltet ist. */
+    public Residents residents() {
+        return residents;
+    }
+
+    /** Wer Aufträge annimmt, leer solange alles abgeschaltet ist. */
+    public List<Performer> performers() {
+        return residents == null ? List.of() : residents.performers();
+    }
+
+    /** Merkt sich die Einstellung in der config.yml. */
+    void setActive(boolean active) {
+        plugin.getConfig().set(BewohnerSettings.ACTIVE, active);
+        plugin.saveConfig();
+        if (active && residents == null) {
+            start();
+        } else if (!active) {
+            disable();
+        }
+    }
+
+    private void start() {
+        store = new MindStore(plugin.getDataFolder().toPath().resolve("bewohner"), plugin.getLogger());
+        BewohnerSettings settings = BewohnerSettings.load(plugin.getConfig());
+        residents = new Residents(plugin, settings, real, creatures, store, festive);
+        residents.hearing().setPrompter(prompter);
+        happenings = new Happenings(plugin, residents, creatures);
+        plugin.getServer().getPluginManager().registerEvents(happenings, plugin);
+        plugin.getServer().getPluginManager().registerEvents(residents.hearing(), plugin);
+        creatures.setDwellers(residents);
+        fellowship = new Fellowship(plugin, residents, purse, settings.favors(), settings.visits());
+        for (World world : Bukkit.getWorlds()) {
+            world.getEntitiesByClass(Villager.class).forEach(residents::welcome);
+        }
+        tasks = List.of(Bukkit.getScheduler().runTaskTimer(plugin, residents::tick, 1, 1),
+            Bukkit.getScheduler().runTaskTimer(plugin, this::attention, ATTENTION_TICKS, ATTENTION_TICKS));
+    }
+
+    private void attention() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (real.watches(player)) {
+                Entity target = player.getTargetEntity(ATTENTION_REACH);
+                if (target instanceof Villager) {
+                    residents.of(target).filter(Resident::alive).ifPresent(resident -> {
+                        residents.attend(resident, player);
+                        fellowship.lookedAt(resident, player);
+                    });
+                }
+            }
+        }
+    }
+
+    /** Vor den Kreaturen abschalten, deren Regie wird hier noch gebraucht. */
+    public void disable() {
+        if (residents == null) {
+            return;
+        }
+        tasks.forEach(BukkitTask::cancel);
+        HandlerList.unregisterAll(happenings);
+        happenings.close();
+        HandlerList.unregisterAll(residents.hearing());
+        creatures.setDwellers(Dwellers.UNKNOWN);
+        fellowship.close();
+        fellowship = null;
+        residents.close();
+        desk.close();
+        store.close();
+        residents = null;
+    }
+
+    /** Ab jetzt kann er den Bewohnern vorsagen, {@link Prompter#NONE} für niemanden. */
+    public void setPrompter(Prompter prompter) {
+        this.prompter = prompter;
+        desk.setPlaces(prompter::place);
+        if (residents != null) {
+            residents.hearing().setPrompter(prompter);
+        }
+    }
+
+    OrderDesk desk() {
+        return desk;
+    }
+
+    MindStore store() {
+        return store;
+    }
+
+    JavaPlugin plugin() {
+        return plugin;
+    }
+}

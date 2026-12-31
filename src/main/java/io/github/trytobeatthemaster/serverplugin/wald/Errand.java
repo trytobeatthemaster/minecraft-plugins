@@ -60,13 +60,12 @@ abstract class Errand {
     }
 
     private Way walk() {
-        if (director.claimed(this, villager)) {
-            // Ein Schneeball oder ein Fest geht vor, danach macht er weiter
-            assigned = false;
-            return Way.WALKING;
-        }
-        if (!assigned) {
+        if (!assigned || director.claimed(this, villager)) {
             assigned = director.assign(this, villager, new Director.Duty(() -> goal, near, SPEED, () -> look));
+            if (!assigned) {
+                // Ein Schneeball, ein Fest oder ein Gespräch geht vor, danach macht er weiter
+                return Way.WALKING;
+            }
         }
         double distance = Director.flatDistance(goal, villager.getLocation());
         if (distance <= near + 0.3) {

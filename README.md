@@ -41,6 +41,7 @@ ansehen. Minispiele laufen in der Kreativwelt und bringen deshalb keine Taler.
 | Verkaufen | Je nach Ware, auf dem Weihnachtsmarkt 10 % mehr | 120 |
 | Entdecken | Je Sorte Bauwerk 15, je Sorte Fundstück 10, für jeden Spieler einmal, nur in der Oberwelt | 90 |
 | Tagesgruß | 20 für jeden Tag, an dem man in Survival spielt | 20 |
+| Gefallen | 4 oder 8 je erfüllter Bitte eines Dorfbewohners | 24 |
 
 Zum Verkaufen im eigenen Inventar anklicken, was weg soll, der Preis steht sofort da. Wer am selben Tag viel von einer
 Sache verkauft, bekommt weniger. Fundstücke, Gekauftes, Beschriftetes, Verzaubertes und Gefülltes werden nicht angekauft.
@@ -190,6 +191,91 @@ Das **Lichterfest** beginnt abends, wenn jemand schleicht und mit 8 Keksen in de
 | `/kreatur status`, `/kreatur weg` | Übersicht, alle freien Kreaturen entfernen |
 
 Alles lässt sich in der `config.yml` unter `kreaturen` einzeln abschalten.
+
+## Dorfbewohner mit eigenem Leben
+
+In der Survival-Welt haben Dorfbewohner einen Namen, ein Wesen, Bedürfnisse, einen Tagesplan, ein Gedächtnis und
+Freundschaften. Sie fegen vor der Tür, essen, plaudern, treffen sich mittags an der Glocke und erzählen sich, was sie
+erlebt haben. Den größten Teil der Zeit bestimmt weiter Vanilla: Handel, Berufe, Schlaf und Vermehrung bleiben, wie sie sind.
+
+| Wann | Was man sieht |
+|---|---|
+| Morgens | Strecken vor der Tür, grüßen, zur Arbeit gehen |
+| Tagsüber | Je Beruf eigene Arbeit: Felder und Tiere ansehen, angeln, Golem flicken, Medizin bringen, vorlesen, ausliefern |
+| Mittags | Gemeinsames Essen an der Glocke |
+| Abends | Mit der Laterne nach Hause |
+| Kinder | Fangen, Verstecken, jemandem nachlaufen, um einen Keks betteln |
+| Regen | Unterstellen, am Feuer aufwärmen |
+| Gefahr | Bei einem Monster in der Nähe schlägt jemand Alarm und holt die Kinder. Danach sieht einer nach, ob die Luft rein ist |
+| Weihnachten | Haustüren schmücken, geschmückte Orte bestaunen, Plätzchen verteilen. Liegt Schnee, gibt es Schneeballschlachten und Schneemänner. Wer dabei einen Schneeball in der Hand hält, spielt mit |
+
+Es geschieht von selbst und in Ruhe, ein Startbefehl ist nicht nötig. Sie nehmen nichts aus Kisten und verändern keine
+Blöcke, nur Türen gehen auf und wieder zu. Laternen an Haustüren und Schneemänner sind reine Anzeige und verschwinden nach ein bis zwei Tagen.
+
+- **Ganz normale Villager bleiben:** eingesperrte, angebundene, in Boot oder Lore, alle, die nach einer Farm aussehen, und
+  jeder mit "Vanilla" im Namen (Namensschild). Ein neuer Villager lebt nach etwa einer Minute auf.
+- **Nur echtes Spiel zählt:** Was im Kreativmodus, als Zuschauer oder per Befehl passiert, merkt sich niemand, und auch die
+  Preise beim Handel ändern sich davon nicht. Stirbt dabei ein Bewohner, trauert keiner, und Admins bekommen einen Knopf zum
+  Zurückholen.
+- Der Zustand liegt in `plugins/ServerPlugin/bewohner`, eine Datei je Bewohner, und übersteht Neustart und Update.
+
+### Mit ihnen reden
+
+Rechtsklick öffnet ein Gespräch mit Knöpfen und einem Feld für eigene Sätze. Bei Händlern bleibt der normale Rechtsklick der
+Handel, mit ihnen redet man schleichend. Die ersten Male steht das über der Schnellleiste. Was sie antworten, kommt aus
+ihrem Gedächtnis, ihrer Laune und ihrem Beruf. Ein Sprachmodell braucht es dafür nicht.
+
+- **Freundschaft** wächst durch Helfen, kleine Geschenke, erfüllte Bitten, Handel und Plaudern, an einem Tag aber nur ein
+  Stück. Freunde rufen von weitem, bringen manchmal Kekse vorbei und kommen auf Wunsch mit.
+- **Schläge und gebrochene Versprechen** sprechen sich herum. Wer sich entschuldigt, dem wird meistens verziehen.
+- **Bitten:** etwas bringen, etwas ausrichten, ein verstecktes Kind finden, mitgehen, den Golem reparieren, abends in der
+  Nähe bleiben oder Streit schlichten. Drei Spieltage Zeit, die nur laufen, solange man selbst mitspielt. Zurückgeben ist
+  jederzeit erlaubt. Als Dank gibt es Kekse, eine Kleinigkeit aus dem Beruf und Taler, höchstens dreimal je Spieltag.
+- **Dazustellen** reicht, um beim Singen, bei der Mittagsrunde oder bei der Abendwache mitzumachen.
+
+`/bitten` (Recht `bewohner.reden`, haben alle) zeigt, was man versprochen hat, mit Weg dorthin und Knopf zum Zurückgeben.
+
+Alle Sätze stehen in `src/main/resources/bewohner/antworten.txt`, dort ist auch erklärt, wie man neue schreibt.
+
+### Verwalten
+
+| Befehl (Recht `bewohner.admin`) | Wirkung |
+|---|---|
+| `/bewohner info [Name]` | Angesehener Bewohner: Zustand, Ziel und warum. Ohne Ziel eine Übersicht mit Rechenzeit |
+| `/bewohner liste` | Alle Bewohner mit Ort und Tätigkeit |
+| `/bewohner an`, `/bewohner aus` | Schaltet im Betrieb um, die Einstellung bleibt gespeichert |
+| `/bewohner tu <Handlung> [Name]` | Führt eine Handlung vor |
+| `/bewohner holen [Name]` | Bringt alle zurück, die per Befehl oder im Kreativmodus starben. Mit Namen auch jemanden, der im Spiel gestorben ist, 30 Tage lang |
+| `/bewohner zeit` | Dorfzeit folgt `/tick sprint`, nur zum Testen |
+| `/bewohner steckbrief [Name]` | Wesen, Lage, Ziel, Erinnerungen und Beziehungen in kurzen Sätzen |
+| `/bewohner auftrag <Name>: <Schritt> ; <Schritt>` | Gibt einen Auftrag. Ohne alles weitere: alle Schritte, Bedingungen und Ziele |
+| `/bewohner beispiel [Name]` | Fertige Szenen: Besuch, Suchtrupp, Aufführung, Wache, Verstecken |
+| `/bewohner beenden [Auftrag]`, `/bewohner marke <Name>` | Bricht Aufträge ab, setzt eine Marke, auf die jemand wartet |
+| `/bewohner sag <Name> <Text>` | Lässt einen Bewohner etwas sagen, mit "(Probe)" davor |
+
+**Aufträge** gibt es zum Ausprobieren per Befehl. Ein Bewohner sucht sich seinen Weg selbst, öffnet Türen und schließt
+sie wieder, wartet auf Nachzügler und geht danach heim. Handel, Schlaf und Gefahr gehen vor, dann macht er weiter.
+Nachts geht er schlafen, wenn kein Spieler bei ihm ist, halb verletzt hört er auf, und nach 30 Minuten ist Schluss. Was
+ihm gefährlich, zu weit oder mit jemandem zuwider ist, lehnt er mit Begründung ab. Fällt in einer Gruppe jemand aus,
+springt der Nächste auf der Liste ein. In der Sprechblase steht "(Probe)", und niemand merkt sich etwas davon. Ein
+Neustart oder Neuladen beendet laufende Aufträge.
+
+```
+/bewohner auftrag berta: geh spieler ; warte | bis angesprochen | höchstens 60 | sonst ende ; sag Da bist du ja!
+/bewohner auftrag bote=berta,otto: geh zuhause ; melde da // wache?=kuno: warte | bis marke da ; geste nicken
+```
+
+Einstellungen in der `config.yml` unter `bewohner`:
+
+| Einstellung | Bedeutung |
+|---|---|
+| `aktiv` | Alles an oder aus, im Betrieb auch mit `/bewohner an` und `/bewohner aus` |
+| `reichweite` | So nah in Blöcken muss ein Spieler sein, damit sie voll aktiv sind (16 bis 96) |
+| `hoechstens` | So viele sind höchstens zugleich aktiv. Kleiner stellen, falls der Server zu viel zu tun hat |
+| `alltag` | Handlungen von allein. Aufträge, Gespräche und Gedächtnis gehen auch ohne |
+| `bitten` | Kleine Bitten an Spieler mit Lohn |
+| `besuche` | Von sich aus grüßen, Freunden etwas bringen, harmlose Späße |
+| `deko` | Laternen an Türen und Schneemänner, reine Anzeige |
 
 ## Rauchen
 

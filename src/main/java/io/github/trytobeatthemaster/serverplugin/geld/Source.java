@@ -10,7 +10,8 @@ public enum Source {
         + Discoveries.PER_TREASURE + ") finden"),
     DAILY("tagesgruss", "Tagesgruß", 20, "kommt von selbst, sobald du in Survival spielst"),
     STORY("geschichte", "Geschichte", 150, "bei den Kapiteln mitmachen"),
-    EVENTS("ereignisse", "Ereignisse", 80, "mitmachen, wenn etwas los ist");
+    EVENTS("ereignisse", "Ereignisse", 80, "mitmachen, wenn etwas los ist"),
+    FAVORS("gefallen", "Gefallen", 24, "Bitten der Dorfbewohner erfüllen");
 
     private final String id;
     private final String title;

@@ -33,6 +33,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Raucherpausen der Dorfbewohner und Zigaretten für Spieler. */
@@ -57,6 +58,8 @@ public final class SmokeModule implements Listener {
     private static final int BUILD_RANGE = 48;
     /** Danach würde die Schlafenszeit eine neue Pause abbrechen */
     private static final int LATEST_START = 11_000;
+
+    private static final String CALM = "raucht";
 
     private final JavaPlugin plugin;
     private final CreatureModule creatures;
@@ -87,7 +90,7 @@ public final class SmokeModule implements Listener {
         this.creatures = creatures;
         director = creatures.director();
         helperKey = new NamespacedKey(plugin, "rauchen_hilfe");
-        calmKey = new NamespacedKey(plugin, "raucht");
+        calmKey = new NamespacedKey(plugin, CALM);
         rhythmKey = new NamespacedKey(plugin, "rauchen_ruhe");
         recentKey = new NamespacedKey(plugin, "rauchen_gesagt");
         cigarettes = new Cigarettes(plugin);
@@ -155,6 +158,11 @@ public final class SmokeModule implements Listener {
 
     // ----------------------------------------- Für Bewohner und Spielleitung
 
+    /** Kennungen, die Raucher tragen: wer gerade raucht, und für immer, welche Figur er dabei ist. */
+    public static List<NamespacedKey> marks(Plugin plugin) {
+        return List.of(new NamespacedKey(plugin, CALM), new NamespacedKey(plugin, Figures.KEY));
+    }
+
     /** Gegenstände, etwa für Händler und Automaten. */
     public Cigarettes cigarettes() {
         return cigarettes;
@@ -173,8 +181,8 @@ public final class SmokeModule implements Listener {
     }
 
     /**
-     * Schickt einen oder zwei Dorfbewohner in die Raucherpause. Wer sie vorher selbst führt, muss sie in der Regie
-     * erst freigeben. Während der Pause gehören sie uns, danach machen sie weiter wie immer.
+     * Schickt einen oder zwei Dorfbewohner in die Raucherpause. Bewohner unterbrechen dafür ihren Alltag, wer sie sonst
+     * führt, muss sie in der Regie erst freigeben. Während der Pause gehören sie uns, danach machen sie weiter wie immer.
      *
      * @param villagers einer oder zwei, der erste gibt Feuer
      * @param occasion  worum es geht, wenn einer allein ist: ALLEIN, SPIELER oder BAU
@@ -269,7 +277,7 @@ public final class SmokeModule implements Listener {
             && SurvivalWorld.is(villager.getWorld()) && !villager.isSleeping() && !villager.isTrading()
             && !villager.isInsideVehicle() && !villager.isInRain() && !villager.isInWater() && villager.getFireTicks() <= 0
             && !SmokeBreak.bedtime(villager.getWorld().getTime()) && breaks.stream().noneMatch(one -> one.includes(villager))
-            && !director.claimed(this, villager) && !creatures.raidRunning() && !SmokeBreak.danger(spot);
+            && director.available(this, villager) && !creatures.raidRunning() && !SmokeBreak.danger(spot);
     }
 
     List<Villager> candidates(Location spot, double radius) {

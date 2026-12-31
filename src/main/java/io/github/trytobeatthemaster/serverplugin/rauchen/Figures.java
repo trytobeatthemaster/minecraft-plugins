@@ -21,10 +21,12 @@ final class Figures {
     private static final int ANGLER = 3;
     private static final int WATCHMAN = 4;
 
+    static final String KEY = "raucherfigur";
+
     private final NamespacedKey key;
 
     Figures(Plugin plugin) {
-        key = new NamespacedKey(plugin, "raucherfigur");
+        key = new NamespacedKey(plugin, KEY);
     }
 
     int of(Villager villager) {

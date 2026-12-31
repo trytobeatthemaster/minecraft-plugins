@@ -30,6 +30,26 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Umbau eines Hauses: Nur `Extension.removed`, `placed` und die Spalten aus `Extension.plan()` anfassen, alles andere gehört den
   Bewohnern. Was Fremdes ist, entscheidet `Worksite.isForeign`. Ob eine Arbeit auf der Platte ist, zeigt nur die Notiz im Chunk
   (`Worksite.mark`), erst danach Sicherung und alte Zustände in `Lot` wegwerfen
+- Dorfbewohner: `bewohner/`. Neue Handlung: eine Zeile in einer Liste `verstand/*Deeds`. Braucht sie einen Ort oder eine
+  Bedingung (Tier, Gefahr, Keks), wird das ein `Where`, das `Senses` füllt: ohne Ort keine Handlung. Besonderes zusätzlich
+  als kleine Klasse in `koerper/` und Zeile in `Acts`. Für Gruppen in `antworten.txt` `runde.<Handlung>`. `verstand/`
+  kennt kein Bukkit. Bewegt wird nur über `Stagehand`, Gedächtnis und Freundschaft ändern sich nur über `Chronicle` mit
+  einem `Actor` aus `RealPlay`
+- Reden mit Bewohnern: `bewohner/miteinander/`. Sätze nur in `resources/bewohner/antworten.txt`, nie im Code, Marken dazu in
+  `Tags`. Bitten: Art in `Favor.Kind`, Einfall in `FavorIdeas`, Ablauf in `FavorDesk`. Jede Grenze steht im `FavorBook`, nach
+  jeder Änderung `Residents.remember()`. Belohnungen und Geschenke nur aus `Gifts`
+- Aufträge an Figuren: Paket `auftrag/`, ohne Bukkit. Wer Figuren führt, schreibt einen `Body` und meldet eine `Troupe` an,
+  Ablauf und Rückmeldung macht `Agenda`. Neue Handlung: `Action`, `Skill` und `Notation` zusammen ergänzen
+- Aufträge an Bewohner: Schritte führt `bewohner/OrderBody` aus, weite Wege nur über `koerper/Route`, Ablehnungen stehen
+  in `verstand/Objections`, Beispiele zum Ausprobieren in `Sample`. Was Spieler zu Bewohnern sagen, geht nur durch
+  `Hearing`, wer ihnen eine Antwort vorsagen will, setzt einen `Prompter`
+- Zählt eine Tat an Bewohnern oder war es Ausprobieren? Das entscheidet nur `Happenings.encounter`. Den Ruf von Vanilla schützt
+  `Repute`, Tote liegen 30 Tage im Archiv des `MindStore`
+- Eine Figur gehört immer nur einem: Wer Dorfbewohner führt (Raucherpause, Förster, Bewohner), holt sie nur über
+  `Director.assign(owner, ...)` und sucht Kandidaten mit `Director.available`. Der Bautrupp hat eigene Figuren ohne KI,
+  die nie dazugehören. Ob ein Bewohner abkömmlich ist, sagt `Residents.spares`. Dauerhafte neue Kennung an einem Villager:
+  danach `CreatureModule.changed`, dann ist er kein Bewohner mehr. Andere Kennungen, die daran nichts ändern, in
+  `Residents` bei `new Handlings(...)` eintragen
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
   `Sketch`, beides ohne Bukkit. Laub höchstens 6 Schritte vom Stamm, sonst zerfällt es (`TreePlanTest`). In der
   Weltgenerierung nur über `Planting` setzen, stückweise je Chunk. Wo Bäume wachsen dürfen, sagt `Surroundings`

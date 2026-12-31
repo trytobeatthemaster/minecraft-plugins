@@ -18,6 +18,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 /** Hält die Bank auf der Platte. Ein einziger Thread schreibt, so kann kein alter Stand einen neuen überholen. */
 final class BankFile {
@@ -76,7 +77,7 @@ final class BankFile {
 
     private void write() {
         waiting.set(false);
-        String text = String.join("\n", bank.lines()) + "\n";
+        String text = bank.lines().stream().map(line -> line + "\n").collect(Collectors.joining());
         try {
             replace(file, text);
         } catch (IOException e) {

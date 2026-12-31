@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.wald;
 
 import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Bubbles;
+import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Director;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Layer;
 import io.github.trytobeatthemaster.serverplugin.wald.Errand.Result;
@@ -29,7 +30,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -125,7 +125,7 @@ public final class Foresters implements Listener {
     private final JavaPlugin plugin;
     private final Director director;
     private final Bubbles bubbles;
-    private final Predicate<Entity> busy;
+    private final CreatureModule creatures;
     private final World world;
     private final ForestFloor floor;
     private final Path file;
@@ -151,12 +151,11 @@ public final class Foresters implements Listener {
     private boolean dirty;
     private long saveAt;
 
-    /** @param busy macht gerade bei einem Ereignis mit und bleibt in Ruhe */
-    public Foresters(JavaPlugin plugin, PlacedLogs placed, Director director, Bubbles bubbles, Predicate<Entity> busy) {
+    public Foresters(JavaPlugin plugin, PlacedLogs placed, CreatureModule creatures) {
         this.plugin = plugin;
-        this.director = director;
-        this.bubbles = bubbles;
-        this.busy = busy;
+        this.creatures = creatures;
+        director = creatures.director();
+        bubbles = creatures.bubbles();
         world = Bukkit.getWorlds().getFirst();
         floor = new ForestFloor(world, placed);
         file = plugin.getDataFolder().toPath().resolve("wald").resolve("foerster.json");
@@ -454,6 +453,8 @@ public final class Foresters implements Listener {
             data.set(namedKey, PersistentDataType.BOOLEAN, true);
             villager.customName(Component.text(TITLE));
         }
+        // Ab jetzt ist er Förster und hat keinen Tagesplan mehr. Sein Gedächtnis bleibt für später liegen
+        creatures.changed(villager);
         post.forester = villager.getUniqueId();
         post.served = true;
         post.lastWork = world.getGameTime();
@@ -475,6 +476,7 @@ public final class Foresters implements Listener {
         data.remove(postKey);
         data.remove(beforeKey);
         data.remove(namedKey);
+        creatures.changed(villager);
     }
 
     private static String plain(Component text) {
@@ -626,7 +628,7 @@ public final class Foresters implements Listener {
 
     private void step(Post post, Errand errand, long now) {
         Villager villager = errand.villager;
-        boolean over = !villager.isValid() || villager.isSleeping() || busy.test(villager) || !isWork(villager);
+        boolean over = !villager.isValid() || villager.isSleeping() || creatures.inEvent(villager) || !isWork(villager);
         Result result = over ? Result.FAILED : errand.step();
         if (result == Result.GOING) {
             return;
@@ -690,8 +692,8 @@ public final class Foresters implements Listener {
             markDirty();
             return;
         }
-        boolean ready = villager != null && villager.isTicking() && !villager.isSleeping() && !busy.test(villager) && isWork(villager)
-            && !director.claimed(this, villager);
+        boolean ready = villager != null && villager.isTicking() && !villager.isSleeping() && !creatures.inEvent(villager) && isWork(villager)
+            && director.available(this, villager);
         if (villager != null) {
             post.missing = 0;
         } else if (isTicking(post) && (post.missing += (long) REVIEW_EVERY * Errand.INTERVAL) > MISSING) {
@@ -796,7 +798,7 @@ public final class Foresters implements Listener {
         restUntil.put(post.id, now + 200);
         Location at = post.at(world);
         Villager applicant = world.getNearbyEntitiesByType(Villager.class, at, APPLICANTS, 16, villager -> isApplicant(villager)
-                && villager.isTicking() && !refused.containsKey(villager.getUniqueId()) && !director.claimed(this, villager)
+                && villager.isTicking() && !refused.containsKey(villager.getUniqueId()) && director.available(this, villager)
                 && errands.values().stream().noneMatch(errand -> errand.villager.equals(villager)))
             .stream().min(Comparator.comparingDouble(villager -> villager.getLocation().distanceSquared(at))).orElse(null);
         if (applicant != null) {
@@ -817,7 +819,7 @@ public final class Foresters implements Listener {
     /** Erwachsen, ohne Beruf und wirklich lebendig, also keine geführte Figur vom Weihnachtsmarkt. */
     private boolean isApplicant(Villager villager) {
         return villager.isValid() && villager.hasAI() && villager.isAdult() && !villager.isSleeping() && !villager.isTrading()
-            && !villager.isInsideVehicle() && !villager.getPersistentDataContainer().has(postKey) && !busy.test(villager)
+            && !villager.isInsideVehicle() && !villager.getPersistentDataContainer().has(postKey) && !creatures.inEvent(villager)
             && (villager.getProfession() == Villager.Profession.NONE || villager.getProfession() == Villager.Profession.NITWIT);
     }
 

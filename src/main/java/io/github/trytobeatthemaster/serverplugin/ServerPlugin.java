@@ -1,5 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
+import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
@@ -30,6 +32,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -53,6 +57,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private EffectModule effects;
     private WorldModule worlds;
     private CreatureModule creatures;
+    private BewohnerModule residents;
     private WaldModule wald;
     private Foresters foresters;
     private AiModule ai;
@@ -101,10 +106,14 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
-        foresters = new Foresters(this, placedLogs, creatures.director(), creatures.bubbles(), creatures::inEvent);
+        foresters = new Foresters(this, placedLogs, creatures);
         smoking = new SmokeModule(this, creatures, this::isPlaying);
         christmas.setOnBuilt(smoking::built);
         games.addAll(creatures.games());
+        // Alle Figuren, die Aufträge annehmen
+        Troupes troupes = new Troupes();
+        residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces);
+        troupes.register(residents::performers);
         houses = new HouseModule(this, placedLogs);
         new AbortCommand(this, games);
         new StatusCommand(this);
@@ -118,6 +127,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (residents != null) {
+            residents.disable();
         }
         if (foresters != null) {
             foresters.disable();
@@ -185,6 +197,22 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         } catch (IOException | IllegalArgumentException e) {
             getLogger().severe("MCP-Zugang konnte nicht starten: " + e.getMessage());
         }
+    }
+
+    /** Weihnachtsstrukturen und der gebaute Markt, ohne Höhe. */
+    private List<Location> festivePlaces() {
+        List<Location> places = new ArrayList<>();
+        for (ChristmasModule.Place place : christmas.places()) {
+            World world = getServer().getWorld(place.world());
+            if (world != null) {
+                places.add(new Location(world, place.x(), 0, place.z()));
+            }
+        }
+        Location middle = market.middle();
+        if (middle != null) {
+            places.add(middle);
+        }
+        return places;
     }
 
     private boolean isPlaying(Player player) {

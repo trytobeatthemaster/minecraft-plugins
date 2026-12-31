@@ -226,7 +226,7 @@ final class GroupEvent {
 
     private void enlistVillage() {
         List<Villager> villagers = Stage.villagers(center, 48).stream()
-            .filter(villager -> !villager.isTrading())
+            .filter(villager -> !villager.isTrading() && !stage.dwellers.untouched(villager))
             .sorted(Comparator.comparingDouble(villager -> villager.getLocation().distanceSquared(center)))
             .toList();
         boolean host = false;

@@ -55,6 +55,24 @@ weihnachten:
   # Beispiel: gewichte: { eispalast: 2, krippe: 0, mein-haus: 20 }
   gewichte: {}
 
+# Dorfbewohner mit eigenem Leben: Tagesplan, Bedürfnisse, Gedächtnis und Freundschaften. Nur in der Survival-Welt.
+# Eingesperrte, angebundene und alle, die nach einer Farm aussehen, bleiben ganz normale Villager,
+# ebenso jeder mit "Vanilla" im Namen. Im Spiel: /bewohner an und /bewohner aus
+bewohner:
+  aktiv: true
+  # So nah in Blöcken muss jemand sein, damit sie voll aktiv sind
+  reichweite: 48
+  # So viele sind höchstens zugleich aktiv
+  hoechstens: 60
+  # Handlungen von allein: essen, fegen, plaudern und mehr
+  alltag: true
+  # Sie haben kleine Bitten an Spieler und bedanken sich dafür
+  bitten: true
+  # Sie grüßen, bringen Freunden etwas vorbei und machen harmlose Späße
+  besuche: true
+  # Sie hängen Laternen an ihre Türen und bauen bei Schnee Schneemänner. Nur Anzeige, nach ein bis zwei Tagen weg
+  deko: true
+
 # Wald
 wald:
   # Förster pflanzen gefällte Bäume nach. Dafür ein Schild mit "Förster" an einen Baumstamm hängen,

@@ -15,13 +15,16 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Klügere Dorfbewohner, Händler und Illager, eigene Weihnachts-Mobs und Gruppenereignisse. */
 public final class CreatureModule {
 
+    private final Stage stage;
     private final Creatures creatures;
     private final Director director;
     private final Bubbles bubbles;
@@ -36,7 +39,7 @@ public final class CreatureModule {
     public CreatureModule(JavaPlugin plugin, MusicPlayer music, Predicate<Player> playing,
                           Supplier<List<Place>> places) {
         Settings settings = Settings.load(plugin.getConfig());
-        Stage stage = new Stage(plugin, settings, playing);
+        stage = new Stage(plugin, settings, playing);
         director = new Director(stage);
         bubbles = new Bubbles(stage);
         creatures = new Creatures(stage, director);
@@ -100,6 +103,20 @@ public final class CreatureModule {
 
     public Bubbles bubbles() {
         return bubbles;
+    }
+
+    public void setDwellers(Dwellers dwellers) {
+        stage.dwellers = dwellers;
+    }
+
+    /** Nach einer neuen oder verlorenen Kennung an einem Dorfbewohner aufrufen, etwa wenn er Förster wird. */
+    public void changed(Villager villager) {
+        stage.dwellers.recheck(villager);
+    }
+
+    /** Wirft einen harmlosen Schneeball. */
+    public void lob(LivingEntity thrower, Location target) {
+        VillageLife.lob(stage, thrower, target, false);
     }
 
     /** Macht gerade bei einem Fest oder Raub mit. */

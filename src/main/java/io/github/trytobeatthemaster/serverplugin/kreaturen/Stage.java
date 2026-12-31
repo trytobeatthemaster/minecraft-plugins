@@ -22,7 +22,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Was alle Teile dieses Pakets gemeinsam brauchen. */
-final class Stage {
+public final class Stage {
 
     private static final float MAX_VOLUME = 0.6f;
 
@@ -38,6 +38,7 @@ final class Stage {
     /** Schneeball aus Spaß: trifft niemanden wirklich und macht nichts kaputt */
     final NamespacedKey funBallKey;
     private final Predicate<Player> playing;
+    Dwellers dwellers = Dwellers.UNKNOWN;
 
     Stage(JavaPlugin plugin, Settings settings, Predicate<Player> playing) {
         this.plugin = plugin;
@@ -125,7 +126,7 @@ final class Stage {
     }
 
     /** Erste freie Stelle nahe der Höhe des Ausgangspunkts, null wenn dort nichts steht oder nichts geladen ist. */
-    static Location ground(Location near, double x, double z, int maxDifference) {
+    public static Location ground(Location near, double x, double z, int maxDifference) {
         World world = near.getWorld();
         int blockX = (int) Math.floor(x);
         int blockZ = (int) Math.floor(z);
