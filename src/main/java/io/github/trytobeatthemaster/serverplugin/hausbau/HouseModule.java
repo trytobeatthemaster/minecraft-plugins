@@ -55,6 +55,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class HouseModule implements Listener {
 
     private static final double AUDIENCE = 60;
+    private static final double DEN_DISTANCE = 200;
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
@@ -254,8 +255,24 @@ public final class HouseModule implements Listener {
 
     // ------------------------------------------------------------------- Neues Haus
 
-    /** Die Höhe steht in lot noch nicht fest. Alles Weitere erfährt sender über Nachrichten. */
-    void start(CommandSender sender, Lot lot) {
+    /** Steht in der Umgebung schon ein Pokerraum? Mehr als einer im Ort wäre nichts Besonderes mehr. */
+    boolean hasDenNear(Location spot) {
+        return !dens.near(spot, DEN_DISTANCE).isEmpty()
+            || lots.values().stream().anyMatch(lot -> lot.den() && Worksite.distance(lot, spot) < DEN_DISTANCE);
+    }
+
+    private static Terrain.Unfit noDen(House house) {
+        boolean later = House.plan(house.order().at(Commission.STAGES)).flatMap(House::den).isPresent();
+        return new Terrain.Unfit(later ? "Der Pokerraum käme hier erst mit einer höheren Stufe, nimm gleich eine oder einen anderen Seed"
+            : "In dieses Haus passt kein Pokerraum, versuch es mit mehr Breite oder einem anderen Seed");
+    }
+
+    /**
+     * Die Höhe steht in lot noch nicht fest. Alles Weitere erfährt sender über Nachrichten.
+     *
+     * @param needsDen lieber gar nicht bauen als ohne Pokerraum
+     */
+    void start(CommandSender sender, Lot lot, boolean needsDen) {
         if (isBusy(sender)) {
             return;
         }
@@ -273,6 +290,9 @@ public final class HouseModule implements Listener {
             Map<Long, Integer> marks = new HashMap<>();
             chunks.keySet().forEach(chunk -> marks.put(chunk, 0));
             Design design = Worksite.design(placed, survey.getValue(), marks);
+            if (needsDen && design.house().den().isEmpty()) {
+                throw noDen(design.house());
+            }
             try {
                 design.before().write(before(placed));
             } catch (IOException e) {

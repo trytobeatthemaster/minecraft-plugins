@@ -52,7 +52,7 @@ final class Furnisher {
             chapel(room);
         }
         // In der Stube nur, wenn es keinen Flügel dafür gibt
-        boolean sleep = onlyFloor && (room.role != Role.STUBE || !layout.has(Body.Kind.WING));
+        boolean sleep = onlyFloor && (room.role != Role.STUBE || !layout.hasSpareWing());
         Program.of(order.purpose(), room, order.wealth(), sleep).forEach(piece -> place(room, piece, pick));
         // Voll wirkt ein Raum, wenn etwa zwei Fünftel des Bodens belegt sind
         double wanted = 0.5 + 0.03 * order.wealth();
@@ -142,7 +142,9 @@ final class Furnisher {
         for (Spot spot : piece.spots()) {
             Pos at = stand.at(spot, room.floor);
             for (int i = 0; i < spot.blocks().size(); i++) {
-                if (!spot.blocks().get(i).equals("_")) {
+                // Über einen Stapel klettern Bewohner, mit einem Teppich darauf stoßen sie an die Decke. Der Weg zum Pokern muss frei sein
+                boolean trap = i > 0 && layout.backRoom != null && spot.blocks().get(i).endsWith("_carpet");
+                if (!trap && !spot.blocks().get(i).equals("_")) {
                     grid.put(at.x(), at.y() + i, at.z(), Furniture.resolve(spot.blocks().get(i), stand.front(), look));
                 }
             }

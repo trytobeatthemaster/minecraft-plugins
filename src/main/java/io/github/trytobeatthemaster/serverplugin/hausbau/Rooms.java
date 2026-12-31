@@ -8,6 +8,8 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** Das Innere: Böden, Treppen, Trennwände, Durchgänge und genug Licht, damit nichts Böses entsteht. */
 final class Rooms {
@@ -64,6 +66,10 @@ final class Rooms {
                 }
             }
         }
+        BackRoom back = layout.backRoom;
+        if (back != null) {
+            back.raise(grid, look, dice);
+        }
         Body main = layout.main();
         for (int i = 0; i < (layout.wideDoor ? 2 : 1); i++) {
             keep(main.ground().x1() + layout.door + i, main.floor(), main.ground().z2() - 1);
@@ -92,6 +98,9 @@ final class Rooms {
             keep(body.ground().wallX(exit.side(), exit.u()) - exit.side().dx, body.floor(exit.storey()),
                 body.ground().wallZ(exit.side(), exit.u()) - exit.side().dz);
         }
+        if (back != null) {
+            openBackRoom(back);
+        }
         rooms.forEach(this::closeCorners);
         // Erst die Lampen, solange noch überall Platz ist
         lights();
@@ -101,7 +110,7 @@ final class Rooms {
         work.addAll(furnisher.work);
         stores.addAll(furnisher.stores);
         lights();
-        rooms.stream().filter(room -> room.role != Role.TURM && room.role != Role.ANBAU && room.role != Role.KELLER).forEach(this::rug);
+        rooms.stream().filter(room -> room.role != Role.TURM && room.role != Role.ANBAU && room.role != Role.KELLER && room.role != Role.HINTERZIMMER).forEach(this::rug);
     }
 
     // --------------------------------------------------------------------- Rohbau
@@ -126,6 +135,14 @@ final class Rooms {
             case TOWER -> Role.TURM;
             default -> storey == 0 ? Role.FLUEGEL : Role.OBEN;
         };
+        BackRoom back = layout.backRoom;
+        if (back != null && back.isIn(body, storey)) {
+            rooms.add(new Room(grid, body, storey, back.area(), Role.HINTERZIMMER));
+            if (back.split()) {
+                rooms.add(new Room(grid, body, storey, back.rest(), role));
+            }
+            return;
+        }
         int wall = body.kind() == Kind.MAIN && !order.purpose().isHall() && order.purpose() != Purpose.LAGER ? partition(area, storey) : 0;
         if (wall == 0) {
             rooms.add(new Room(grid, body, storey, area, role));
@@ -333,6 +350,21 @@ final class Rooms {
         keep(x + body.side().dx, floor, z + body.side().dz);
     }
 
+    /** Tür, Tisch und Plätze. Die Stirnseiten des Tisches bleiben frei. */
+    private void openBackRoom(BackRoom back) {
+        int floor = back.body().floor();
+        if (back.door() != null) {
+            back.hangDoor(grid, look);
+        }
+        if (back.split()) {
+            keep(back.door().x() - back.inward().dx, floor, back.door().z() - back.inward().dz);
+            keep(back.door().x() + back.inward().dx, floor, back.door().z() + back.inward().dz);
+        }
+        back.furnish(grid, look);
+        back.views().forEach(pos -> keep(pos.x(), floor, pos.z()));
+        den = back.den();
+    }
+
     private void oriel(Body body) {
         Area area = body.ground();
         for (int x = area.x1() + 1; x < area.x2(); x++) {
@@ -365,6 +397,10 @@ final class Rooms {
     private void closeCorners(Room room) {
         BitSet reached = room.reached(List.of());
         room.open = reached.cardinality();
+        if (room.role == Role.HINTERZIMMER) {
+            // Auch vor den Plätzen darf später nichts stehen
+            room.reserve(List.of(), layout.backRoom.seats(), List.of());
+        }
         for (int z = room.area.z1() + 1; z < room.area.z2(); z++) {
             for (int x = room.area.x1() + 1; x < room.area.x2(); x++) {
                 if (room.role != Role.TURM && room.isFloor(x, z) && !room.isReached(reached, x, z)) {
@@ -373,6 +409,23 @@ final class Rooms {
                 }
             }
         }
+    }
+
+    /**
+     * Wer auf einem Teppich steht, ist für einen Bewohner einen Hauch zu hoch: An Türen und neben der Kellertreppe stößt er mit dem
+     * Kopf an und bleibt hängen. In Häusern mit Hinterzimmer muss der Weg dorthin frei sein, alle anderen stehen schon so.
+     */
+    private boolean isWayToBackRoom(Room room, int x, int z) {
+        if (layout.backRoom == null) {
+            return false;
+        }
+        Stream<Pos> spots = room.kept.stream();
+        if (room.floor == layout.main().floor() && layout.has(Kind.CELLAR)) {
+            Layout.Stairs stairs = layout.stairs;
+            spots = Stream.concat(spots, IntStream.range(0, Body.STOREY)
+                .mapToObj(i -> new Pos(stairs.x() + i * stairs.up().dx, 0, stairs.z() + i * stairs.up().dz)));
+        }
+        return spots.anyMatch(pos -> Math.abs(x - pos.x()) + Math.abs(z - pos.z()) <= 1);
     }
 
     /** Teppich in der Mitte, soweit dort noch frei ist. In der Kapelle liegt er als Läufer vom Eingang zum Altar. */
@@ -391,7 +444,7 @@ final class Rooms {
             for (int x = area.x1() + 1; x < area.x2(); x++) {
                 boolean covered = aisle ? x == first || x == first + 1 && layout.wideDoor
                     : Math.abs(x - cx) <= reach && Math.abs(z - cz) <= reach;
-                if (covered && room.isFloor(x, z)) {
+                if (covered && room.isFloor(x, z) && !isWayToBackRoom(room, x, z)) {
                     boolean edge = aisle || Math.abs(x - cx) == reach || Math.abs(z - cz) == reach;
                     grid.put(x, room.floor + 1, z, (edge ? look.cloth : "gray") + "_carpet");
                 }
@@ -460,7 +513,7 @@ final class Rooms {
             }
         }
         for (Pos at : edge) {
-            if (room.role != Role.TURM && room.reserve(List.of(at), List.of(at), List.of())) {
+            if (room.role != Role.TURM && room.role != Role.HINTERZIMMER && room.reserve(List.of(at), List.of(at), List.of())) {
                 grid.put(at.x(), at.y(), at.z(), "barrel[facing=up]");
                 grid.put(at.x(), at.y() + 1, at.z(), "lantern");
                 stores.add(at);

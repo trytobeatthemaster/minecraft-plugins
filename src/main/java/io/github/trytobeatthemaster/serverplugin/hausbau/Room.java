@@ -12,7 +12,7 @@ import java.util.Set;
 final class Room {
 
     /** Wozu ein Raum im Haus da ist, die Einrichtung richtet sich danach. */
-    enum Role { STUBE, KAMMER, OBEN, FLUEGEL, ANBAU, KELLER, TURM }
+    enum Role { STUBE, KAMMER, OBEN, FLUEGEL, ANBAU, KELLER, TURM, HINTERZIMMER }
 
     final Body body;
     final int storey;
