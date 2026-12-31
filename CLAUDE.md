@@ -53,6 +53,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Siedlungen: `siedlung/regeln` rechnet ohne Bukkit einen Dorftag und ist die Wahrheit, die Welt zieht dem Soll aus `Realm.goals`
   nach. Regeln nie woanders nachbauen, Felder in `State` nie umbenennen. Die Teile kennen sich nur über `siedlung/Grounds`,
   `Works`, `Draftsman` und `bewohner/Labour`
+- Bauen in Siedlungen: `siedlung/bau`. Neue Gebäudeart: Zeile in `anleitung/Instructions`, gezeichnet über `Sheet` je Stufe. Jeder
+  Stand wird als `Drawing` abgelegt, jede Änderung ist der Unterschied zweier Zeichnungen (`Rework`). Den Stand je Chunk merkt sich
+  `Marks`, danach wird nach einem Absturz weitergebaut. Wie sichtbar gebaut wird, entscheidet nur `Audience`: unter 48 Blöcken
+  bauen nur Bewohner. Bewegt werden sie über `bautrupp/Hand`, was Spieler gesetzt haben, erkennt `Premises`
 - Stadtpläne echter Orte nie ins Repo, das ist öffentlich und verrät Geheimnisse der Karte. Für Tests gibt es den erfundenen Ort in
   `src/test/resources/siedlung/beispiel`, echte misst man mit `gradle test -Dsiedlung.plan=<Ordner>`
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
