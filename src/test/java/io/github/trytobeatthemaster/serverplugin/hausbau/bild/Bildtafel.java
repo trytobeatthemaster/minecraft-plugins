@@ -26,7 +26,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Hilfsprogramm, zeichnet erzeugte Häuser. Liegt bei den Tests, damit es nie in die Jar kommt. Aufruf:
- * {@code Bildtafel <client.jar> <Ordner> tafel-stile|strasse|ausbau|stil|haus|nah|abend|innen|lagen|schnitt [Zufallszahl] [Zweck] [Stil]}
+ * {@code Bildtafel <client.jar> <Ordner> tafel-stile|strasse|ausbau|stil|haus|nah|abend|innen|lagen|schnitt|pokerraum [Zufallszahl] [Zweck] [Stil]}
  */
 public final class Bildtafel {
 
@@ -55,6 +55,7 @@ public final class Bildtafel {
                 case "strassenabend" -> new Camera(street(seed, style, true), models, 28, 28, 18).shoot(Camera.Hour.ABEND);
                 case "schnitt" -> section(models, seed, style, purpose);
                 case "innen" -> inside(models, seed, purpose);
+                case "pokerraum" -> backRooms(models, seed, purpose);
                 case "nah" -> close(models, seed, purpose);
                 case "abend" -> views(models, seed, purpose, Camera.Hour.ABEND);
                 default -> views(models, seed, purpose, Camera.Hour.TAG);
@@ -128,6 +129,36 @@ public final class Bildtafel {
             }
             tiles.add(new Camera(scene, models, 25, 58, 24).shoot(Camera.Hour.TAG));
             labels.add("Schnitt bei " + cut);
+        }
+        return grid(tiles, labels, 3);
+    }
+
+    /** Sechs Häuser mit Pokerraum, von oben hineingesehen. Auch das Gelände ist über dem Raum weggeschnitten. */
+    private static BufferedImage backRooms(BlockModels models, long seed, Purpose purpose) {
+        List<BufferedImage> tiles = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (long next = seed; tiles.size() < 6; next++) {
+            House house = House.plan(new Commission(Site.flat(25, 25), purpose, style, 4, 5, next).den(true)).orElseThrow();
+            if (house.den().isEmpty()) {
+                continue;
+            }
+            int floor = house.den().get().low().y() - 1;
+            int cut = floor + 3;
+            Scene scene = scene(house);
+            int reach = house.order().site().extent();
+            for (Pos pos : house.blocks().keySet()) {
+                // Die Szene kennt nur das Gelände, den Keller muss sie erst ausheben
+                for (int y = floor + 1; pos.y() == floor && y <= cut; y++) {
+                    if (!house.blocks().containsKey(new Pos(pos.x(), y, pos.z()))) {
+                        scene.cells[scene.cell(pos.x() + reach, y + GROUND, pos.z() + reach)] = 0;
+                    }
+                }
+            }
+            for (int cell = (cut + GROUND) * scene.width * scene.depth; cell < scene.cells.length; cell++) {
+                scene.cells[cell] = 0;
+            }
+            tiles.add(new Camera(scene, models, 25, 62, 30).shoot(Camera.Hour.TAG));
+            labels.add(purpose.title + ", Nr. " + next + (floor < -1 ? ", Keller" : ", Hinterzimmer"));
         }
         return grid(tiles, labels, 3);
     }
