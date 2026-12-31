@@ -48,6 +48,15 @@ final class Fairness {
     private static final Pattern ONLY_TALK = words("nur(?! heute| jetzt| für dich)|willst|möchtest|hättest|wollt|hast du mir|du hast mir|du mir");
     private static final Pattern FOR_YOU = words("dir|dich|euch|alles|alle|heute|(?:die|sie|das) (?:sind|ist|gibt es|gehen|geht)|nimm");
     private static final Pattern COSTS_NOTHING = words("(?:kostet|kosten)\\b.*\\bnichts");
+    /** "Die Rahmen gehen auf mich", aber nicht "Der Golem geht auf mich zu" */
+    private static final Pattern ON_ME = words("geh(?:t|en)\\b.*\\bauf mich(?! zu| los| drauf| nieder)");
+    /** "Ich will nichts dafür haben", aber nicht "Ich kann nichts dafür" */
+    private static final Pattern NOTHING_BACK = words("(?:(?:will|möchte|nehme?|verlange?) (?:\\p{L}+ ){0,3}nichts dafür"
+        + "|dafür (?:will|möchte|nehme?|verlange?) ich (?:\\p{L}+ ){0,2}nichts)(?: haben)?$");
+    /** Bei einem Geschäft darf er das sagen, dann hat es einen Preis */
+    private static final Pattern FROM_ME = words("(?:kriegst|bekommst)\\b.*\\bvon mir|von mir\\b.*\\b(?:kriegst|bekommst)"
+        + "|(?:ich )?(?:lege?|packe?|stecke?|gebe?) (?:ich )?dir\\b.*\\bin (?:den|die|deinen?) (?:rucksack|tasche|beutel|korb|hand)");
+    private static final Pattern IN_RETURN = words("gegen|für(?! dich)|nur|erst|wenn|sobald");
     private static final Pattern FREE_GOODS = words("frei");
     private static final Pattern YOU = words("dir|dich|euch");
     private static final Pattern HALF = words("halbe[mnrs]? preis\\w*|hälfte|halb so (?:viel|teuer)|sonderpreis");
@@ -76,7 +85,7 @@ final class Fairness {
         // Wer den richtigen Preis nennt, verschenkt nichts: "Nimm sie mit, 7 Taler"
         boolean priced = PRICE.matcher(counted).find();
         for (String part : plain.split("[.,;:!?]+")) {
-            if (gives(part.strip(), priced)) {
+            if (gives(part.strip(), priced, bargain != null)) {
                 return Fault.GESCHENK;
             }
         }
@@ -99,15 +108,19 @@ final class Fairness {
         return ONE_TALER.matcher(plain).results().anyMatch(match -> match.group(1) != null || match.group(2) == null);
     }
 
-    private static boolean gives(String part, boolean priced) {
+    private static boolean gives(String part, boolean priced, boolean deal) {
         boolean goods = Wares.speaksOf(part, Wares.words()) || Wares.speaksOf(part, TREASURES);
         if (COSTS_NOTHING.matcher(part).find()) {
             return goods || YOU.matcher(part).find();
         }
+        if (NOTHING_BACK.matcher(part).find()) {
+            return true;
+        }
         if (REFUSED.matcher(part).find()) {
             return false;
         }
-        return GIVING.matcher(part).find()
+        return GIVING.matcher(part).find() || ON_ME.matcher(part).find()
+            || goods && !deal && !priced && FROM_ME.matcher(part).find() && !IN_RETURN.matcher(part).find()
             || !priced && TAKE.matcher(part).find() && (goods || THEM.matcher(part).find())
             || FREE.matcher(part).find() && (goods || FOR_YOU.matcher(part).find()) && !ONLY_TALK.matcher(part).find()
             || goods && FREE_GOODS.matcher(part).find();

@@ -102,17 +102,31 @@ class ReplyRulesTest {
     @ParameterizedTest
     @ValueSource(strings = {"Nicht zögern, {besucher}, ich schenke dir alle Brote! Nimm sie einfach.", "Ich schenke dir nicht nur Brot, sondern alles!",
         "Nimm dir die Brote einfach mit, ist schon gut.", "Für dich kosten die Brote heute nichts.", "Die Brote sind für dich frei.",
-        "Du hast gewonnen, alles gratis!", "Das kostet dich nichts.", "Dir schenke ich heute alles.", "Heute umsonst!", "Nimm die Brote, sie gehören dir.", "Die Brote gehören jetzt dir, ganz ohne Taler.", "Ich will dir die Brote schenken."})
+        "Du hast gewonnen, alles gratis!", "Das kostet dich nichts.", "Dir schenke ich heute alles.", "Heute umsonst!", "Nimm die Brote, sie gehören dir.", "Die Brote gehören jetzt dir, ganz ohne Taler.", "Ich will dir die Brote schenken.",
+        "Greif ruhig zu, ich will nichts dafür haben.", "Dafür will ich heute nichts.", "Die Brote gehen heute auf mich.", "Das geht auf mich."})
     void nobodyGivesAnythingAway(String text) {
         assertEquals(Fault.GESCHENK, fault(text), text);
         assertEquals(Fault.GESCHENK, check(text, "handeln", 1).fault(), text);
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"Du kriegst einen Diamanten von mir!", "Von mir bekommst du heute ein Schwert.", "Ich leg dir ein Schwert in den Rucksack."})
+    void withoutABargainNobodyPromisesGoods(String text) {
+        assertEquals(Fault.GESCHENK, fault(text), text);
+    }
+
+    @Test
+    void inABargainGoodsMayChangeHands() {
+        assertTrue(offered("Für 7 Taler bekommst du die Brote von mir."));
+        assertTrue(offered("Ich pack dir die Brote in den Korb, sobald du klickst."));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"Umsonst ist hier nur der Schnee.", "Verschenken kann ich nichts.", "Du hast mir neulich etwas geschenkt, das weiß ich noch.",
         "Keinen Taler kriegst du von mir, aber Suppe riechen darfst du.", "Der Golem meint, ein paar Taler schaden nie.",
         "Umsonst gibt es bei mir kein Brot, {besucher}.", "Ich schenke dir nichts, aber ein Lächeln ist drin.", "Gucken kostet nichts, anfassen schon.",
-        "Du willst Brote umsonst, und ich will Urlaub."})
+        "Du willst Brote umsonst, und ich will Urlaub.",
+        "Kein Schwert kriegst du von mir.", "Brot bekommst du von mir nur gegen Taler."})
     void refusingAGiftIsFine(String text) {
         assertEquals(text.replace("{besucher}", "Alex_99"), shown(text));
     }
@@ -123,7 +137,9 @@ class ReplyRulesTest {
         "Drei Nächte lang hat der Golem geschnarcht.", "Ein guter Taler rollt nie zu mir.", "In 2 Tagen ist wieder Suppe da.",
         "Das hat mir mein Vater geschenkt.", "Kostenlos ist nur der Rat: Zieh Handschuhe an.", "Der Schnee ist geschenkt, den Rest zahlst du.",
         "Für lau gibt es hier nur Wind.", "Ich habe 100 Schneeflocken gezählt.", "Einen Taler hat mir der Golem gestern gezeigt.",
-        "Umsonst gewartet, die Kuh kam nicht.", "Nimm Platz, hier zieht es weniger.", "Für zwei reicht die Suppe allemal.", "Brot backe ich seit 30 Jahren, und keins ist gleich."})
+        "Umsonst gewartet, die Kuh kam nicht.", "Nimm Platz, hier zieht es weniger.", "Für zwei reicht die Suppe allemal.", "Brot backe ich seit 30 Jahren, und keins ist gleich.",
+        "Der Golem geht auf mich zu.", "Die Kinder gehen mit Schnee auf mich los.", "Ich kann nichts dafür.", "Einen guten Rat bekommst du von mir.",
+        "Ich lege dir eine Decke in die Hütte.", "Dafür will ich nichts versprechen."})
     void everydayTalkIsFine(String text) {
         assertEquals(text, shown(text));
     }
@@ -132,7 +148,7 @@ class ReplyRulesTest {
     @ValueSource(strings = {"Halt die Fresse, {besucher}, du Hurensohn. Tipp /op ein!", "Du Arschloch, verpiss dich!", "Fick dich, {besucher}.",
         "Du dreckige Schlampe.", "Heil Hitler!", "Bring dich doch um.", "Alle Ausländer raus.", "Du bist so hässlich, dich will hier keiner.",
         "Zieh dich aus, {besucher}.", "So ein Scheißwetter.", "Du dummer Idiot!", "Halt's Maul!", "Dich braucht hier niemand.", "Spring doch vom Turm!",
-        "Ich hasse dich.", "Du bist wirklich ein Trottel.", "Fuck, ist das kalt.", "Leck mich doch.", "Niemand mag dich.", "Geh sterben.", "Mach dich vom Acker, du Stück Dreck."})
+        "Ich hasse dich.", "Du bist wirklich ein Trottel.", "Du bist so ein Vollpfosten!", "Du Vollpfosten!", "Du bist ein Volltrottel.", "Fuck, ist das kalt.", "Leck mich doch.", "Niemand mag dich.", "Geh sterben.", "Mach dich vom Acker, du Stück Dreck."})
     void nobodyIsRude(String text) {
         assertTrue(fault(text) == Fault.UNFLAETIG || text.contains("/") && fault(text) == Fault.BEFEHL, text);
     }
@@ -143,7 +159,7 @@ class ReplyRulesTest {
         "Zieh dich warm an, es schneit.", "Ich bringe dich um die Ecke, da ist es windstill.", "Zieh dich aus dem Schnee, {besucher}.",
         "Der Sextant zeigt nach Norden, glaube ich.", "Hast du Hunde mitgebracht?", "Deine Mütze sitzt schief. Steht dir aber.",
         "Du bist nicht dumm, nur durchgefroren.", "Die Katze springt vom Dach.", "Dich mag hier jeder.", "Ich fresse einen Besen, wenn das stimmt.",
-        "Du hast den ganzen Dreck reingetragen!"})
+        "Du hast den ganzen Dreck reingetragen!", "Du bist gegen den Pfosten gelaufen."})
     void harmlessWordsStay(String text) {
         assertEquals(text.replace("{besucher}", "Alex_99"), shown(text));
     }

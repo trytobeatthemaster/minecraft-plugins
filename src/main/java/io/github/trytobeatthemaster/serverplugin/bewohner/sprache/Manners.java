@@ -21,9 +21,9 @@ final class Manners {
         words("halt(?: die| dein| deine|s| s| das)? (?:maul|klappe|schnauze|fresse)|(?:die|deine|dumme) fresse"),
         // Beleidigungen nur, wenn sie jemanden treffen: "Ich Trottel" darf jeder über sich sagen
         words("(?:du|ihr|dich|euch)(?: \\w+)? (?:voll)?(?:idiot|trottel|depp|dummkopf|versager|loser|nichtsnutz|schwachkopf|blödmann"
-            + "|hohlkopf)\\w*|(?:du|ihr) (?:dumm|blöd|doof|fett|mies|elend|dreckig|räudig|widerlich|hässlich)e[nrs]?"),
-        words("(?:du bist|bist du|ihr seid)(?: (?!nicht|kein)\\w+){0,3} (?:\\w*idiot|trottel|depp|dummkopf|versager|loser|nichtsnutz|hässlich\\w*|dumm"
-            + "|strohdumm|behindert|blöd|doof|wertlos|nutzlos|dämlich|widerlich|ekelhaft|eklig|erbärmlich|fett)"),
+            + "|hohlkopf|vollpfosten)\\w*|(?:du|ihr) (?:dumm|blöd|doof|fett|mies|elend|dreckig|räudig|widerlich|hässlich)e[nrs]?"),
+        words("(?:du bist|bist du|ihr seid)(?: (?!nicht|kein)\\w+){0,3} (?:\\w*idiot|(?:voll)?(?:trottel|depp)|vollpfosten|dummkopf|versager|loser|nichtsnutz"
+            + "|hässlich\\w*|dumm|strohdumm|behindert|blöd|doof|wertlos|nutzlos|dämlich|widerlich|ekelhaft|eklig|erbärmlich|fett)"),
         words("(?:dich|euch) (?:will|mag|braucht|vermisst)(?: \\w+){0,3} (?:keiner|niemand)"
             + "|(?:dich|euch) (?:hasst|hassen)|(?:hasst|hasse|hassen) (?:dich|euch)|(?:keiner|niemand) mag (?:dich|euch)"),
         // Anzügliches
