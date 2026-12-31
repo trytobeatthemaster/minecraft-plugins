@@ -70,8 +70,8 @@ public final class PurseMenu {
         earned.add(Component.text("So kommst du an Taler, heute bisher:", NamedTextColor.WHITE));
         for (Source source : Source.values()) {
             long today = source.perDay() - purse.leftToday(player, source);
-            // Geschichte und Ereignisse gibt es nicht jeden Tag, da wäre "0 von 150" ein leeres Versprechen
-            if (today > 0 || source != Source.STORY && source != Source.EVENTS) {
+            // Geschichte, Ereignisse und Orte zum Helfen gibt es nicht jeden Tag, da wäre "0 von 150" ein leeres Versprechen
+            if (today > 0 || source != Source.STORY && source != Source.EVENTS && source != Source.HELP) {
                 earned.add(Component.text(source.title() + ": " + Taler.number(today) + " von " + Taler.number(source.perDay()),
                     NamedTextColor.YELLOW));
                 earned.add(gray("  " + source.how()));

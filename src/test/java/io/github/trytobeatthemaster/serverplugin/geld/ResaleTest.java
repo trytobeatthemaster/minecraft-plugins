@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.geld;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.trytobeatthemaster.serverplugin.siedlung.lager.Donated;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Design;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Designs;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.PlanStore;
@@ -31,6 +32,23 @@ class ResaleTest {
                 double worth = design.plan(new Random(seed)).blocks().values().stream().mapToDouble(Resale::taler).sum();
                 assertTrue(worth < price, design.id() + " bringt " + worth + " und kostet " + price);
             }
+        }
+    }
+
+    /** Auch wer Gekauftes zerlegt und einem Ort schenkt, macht keinen Gewinn. */
+    @Test
+    void gekauftesSchenkenLohntSichNicht() {
+        for (Design design : Designs.ALL) {
+            PlanStore.Offer offer = PlanStore.Offer.of(design);
+            long price = ShopRules.planPrice(offer.blocks(), offer.goldBlocks());
+            for (int seed = 0; seed < 25; seed++) {
+                double worth = design.plan(new Random(seed)).blocks().values().stream().mapToDouble(Donated::taler).sum();
+                assertTrue(worth < price, design.id() + " bringt geschenkt " + worth + " und kostet " + price);
+            }
+        }
+        for (Decoration decoration : Decoration.values()) {
+            double worth = decoration.contents().stream().mapToDouble(part -> part.getValue() * Donated.taler(part.getKey())).sum();
+            assertTrue(worth < decoration.price(), decoration + " bringt geschenkt " + worth);
         }
     }
 
