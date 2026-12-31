@@ -26,6 +26,9 @@ public final class GeldModule implements TabExecutor, Listener {
 
     private static final String ADMIN_PERMISSION = "geld.verwalten";
 
+    private static final int GREETING_TICKS = 60;
+
+    private final Predicate<Player> playing;
     private final BankFile file;
     private final Bank bank;
     private final Purse purse;
@@ -36,6 +39,7 @@ public final class GeldModule implements TabExecutor, Listener {
 
     /** playing: Wer gerade in einem Spiel ist, bekommt kein Menü. */
     public GeldModule(JavaPlugin plugin, Predicate<Player> playing) {
+        this.playing = playing;
         file = new BankFile(plugin.getDataFolder().toPath().resolve("taler.tsv"), Clock.systemDefaultZone(), plugin.getLogger());
         bank = file.bank();
         purse = new Purse(bank);
@@ -48,6 +52,7 @@ public final class GeldModule implements TabExecutor, Listener {
         command.setExecutor(this);
         command.setTabCompleter(this);
         Bukkit.getOnlinePlayers().forEach(this::arrive); // nach einem Plugin-Reload
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers().forEach(this::greet), GREETING_TICKS, GREETING_TICKS);
     }
 
     public Purse purse() {
@@ -94,7 +99,11 @@ public final class GeldModule implements TabExecutor, Listener {
             player.sendMessage(Purse.info("Während du weg warst, kamen " + Taler.format(received) + " an. ")
                 .append(Purse.link("[Verlauf]", "/taler verlauf")));
         }
-        if (purse.leftToday(player, Source.DAILY) > 0) {
+    }
+
+    /** Läuft regelmäßig, damit der Gruß auch kommt, wenn jemand über Mitternacht spielt oder erst später richtig da ist. */
+    private void greet(Player player) {
+        if (!playing.test(player) && !Purse.isResting(player) && purse.leftToday(player, Source.DAILY) > 0) {
             Purse.tell(player, "Schön, dass du da bist! Dein Tagesgruß: " + Taler.format(Source.DAILY.perDay()) + ".");
             purse.earn(player, Source.DAILY, Source.DAILY.perDay(), Source.DAILY.title());
         }

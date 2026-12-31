@@ -7,7 +7,7 @@ import org.bukkit.Material;
 
 /**
  * Was angekauft wird. Nichts aufnehmen, was es für Taler gibt und was seine Kennzeichnung durch Hinstellen
- * oder Verbasteln verlieren kann (Kerzen, Laternen, Raketen), sonst entsteht ein Kreislauf.
+ * oder Verbasteln verlieren kann (Kerzen, Laternen, Raketen), sonst entsteht ein Kreislauf. ResaleTest rechnet nach.
  * Was sich endlos automatisch herstellen lässt, bekommt eine kleine Menge zum vollen Preis.
  * Höchstens 36 Waren, mehr passen nicht in das Menü.
  */

@@ -17,7 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
-/** Das Konto als Kistenmenü: Stand, Verkaufen, Ausgeben, Senden und Verlauf. */
+/** Das Konto als Kistenmenü: Stand, Verkaufen, Laden, Senden und Verlauf. */
 public final class PurseMenu {
 
     private static final int MAX_HEADS = 45;
@@ -39,7 +39,7 @@ public final class PurseMenu {
         sell = open;
     }
 
-    /** Füllt den Platz "Ausgeben". Solange nichts gesetzt ist, fehlt der Knopf. */
+    /** Füllt den Platz "Laden". Solange nichts gesetzt ist, fehlt der Knopf. */
     public void onShop(Consumer<Player> open) {
         shop = open;
     }
@@ -53,8 +53,11 @@ public final class PurseMenu {
         List<Component> earned = new ArrayList<>();
         earned.add(gray("Heute verdient:"));
         for (Source source : Source.values()) {
-            earned.add(gray(source.title() + ": " + Taler.number(source.perDay() - purse.leftToday(player, source))
-                + " von " + Taler.number(source.perDay())));
+            long today = source.perDay() - purse.leftToday(player, source);
+            // Taler aus der Geschichte gibt es nur ab und zu, da wäre "0 von 150" ein leeres Versprechen
+            if (source != Source.STORY || today > 0) {
+                earned.add(gray(source.title() + ": " + Taler.number(today) + " von " + Taler.number(source.perDay())));
+            }
         }
         menu.button(4, new ItemStack(Material.SUNFLOWER), Component.text(Taler.format(purse.balance(player)), NamedTextColor.GOLD),
             earned, true, clicker -> { });
@@ -63,8 +66,8 @@ public final class PurseMenu {
                 List.of(gray("Mach Rohstoffe und Weihnachtliches zu Talern")), false, sell);
         }
         if (shop != null) {
-            menu.button(12, new ItemStack(Material.CAKE), Component.text("Ausgeben", NamedTextColor.LIGHT_PURPLE),
-                List.of(gray("Schönes und Überflüssiges")), false, shop);
+            menu.button(12, new ItemStack(Material.CAKE), Component.text("Laden", NamedTextColor.LIGHT_PURPLE),
+                List.of(gray("Baupläne, Schmuck und anderes Überflüssige")), false, shop);
         }
         menu.button(14, new ItemStack(Material.PAPER), Component.text("Senden", NamedTextColor.AQUA),
             List.of(gray("Schick jemandem Taler, auch wenn er nicht da ist")), false, this::openReceivers);

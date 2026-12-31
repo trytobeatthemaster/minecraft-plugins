@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
+import io.github.trytobeatthemaster.serverplugin.Items;
 import io.github.trytobeatthemaster.serverplugin.Menu;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.PlanStore;
 import io.papermc.paper.connection.PlayerGameConnection;
@@ -30,7 +31,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Der Laden hinter "Ausgeben": Baupläne, Schmuck, Geschenke und Spaß für alle. */
+/** Der Laden: Baupläne, Schmuck, Geschenke und Spaß für alle. */
 public final class Shop implements Listener {
 
     /** Heißt wie der echte Markt mit den Verkäufern, den nur Admins aufstellen. */
@@ -59,7 +60,7 @@ public final class Shop implements Listener {
         crierKey = new NamespacedKey(plugin, "durchsage");
         account.onShop(this::open);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        plugin.getCommand("ausgeben").setExecutor((sender, command, label, args) -> {
+        plugin.getCommand("laden").setExecutor((sender, command, label, args) -> {
             if (sender instanceof Player player) {
                 open(player);
             } else {
@@ -74,7 +75,12 @@ public final class Shop implements Listener {
             Purse.tell(player, "Der Laden wartet, bis dein Spiel vorbei ist.");
             return;
         }
-        Menu menu = menu("Ausgeben", 3);
+        if (Purse.isResting(player)) {
+            player.closeInventory();
+            Purse.tell(player, Purse.RESTING);
+            return;
+        }
+        Menu menu = menu("Laden", 3);
         balance(menu, player);
         menu.button(10, new ItemStack(Material.FILLED_MAP), Component.text("Baupläne", NamedTextColor.GOLD),
             List.of(PurseMenu.gray("Weihnachtsbauten für jeden Platz,"), PurseMenu.gray("Villager bauen sie vor deinen Augen auf")),
@@ -155,6 +161,8 @@ public final class Shop implements Listener {
             Purse.tell(buyer, "Der Verkäufer findet den Plan nicht. Du hast dein Geld zurück.");
             return;
         }
+        // Den Stand aus der Aktionsleiste verdeckt gleich der Hinweis zum Zielen
+        Purse.tell(buyer, "Gekauft! Du hast noch " + Taler.format(purse.balance(buyer)) + ".");
         // Bei vollem Inventar liegt der Plan im Laden bereit
         handOver(buyer, plans.unused(buyer, plan.id()));
     }
@@ -205,8 +213,7 @@ public final class Shop implements Listener {
             offer(menu, slot++, player, decoration.items(player).getFirst(), decoration.title(), decoration.price(),
                 decoration.excuse(), null, null, buyer -> {
                     if (purse.pay(buyer, decoration.price(), decoration.title())) {
-                        decoration.items(buyer).forEach(item -> buyer.getInventory().addItem(item).values()
-                            .forEach(rest -> buyer.getWorld().dropItem(buyer.getLocation(), rest)));
+                        decoration.items(buyer).forEach(item -> Items.give(buyer, item));
                         openDecorations(buyer);
                     }
                 });

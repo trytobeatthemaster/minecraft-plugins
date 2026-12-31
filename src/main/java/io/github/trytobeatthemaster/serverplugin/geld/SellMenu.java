@@ -15,7 +15,6 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -57,7 +56,7 @@ public final class SellMenu {
     /** Verkaufte Bündel je Ware und der Tag, für den sie gelten. Liegt beim Spieler, wie sein Inventar. */
     private final NamespacedKey soldKey;
     private final NamespacedKey dayKey;
-    private Predicate<Player> atMarket;
+    private Predicate<Player> atMarket = player -> false;
 
     SellMenu(JavaPlugin plugin, Purse purse, Predicate<Player> playing, Consumer<Player> back) {
         this.plugin = plugin;
@@ -69,7 +68,7 @@ public final class SellMenu {
         dayKey = new NamespacedKey(plugin, "tag");
     }
 
-    /** Wer steht gerade auf dem Weihnachtsmarkt? Dort gibt es 10 % mehr. */
+    /** Wer steht gerade auf dem Weihnachtsmarkt? Dort gibt es mehr. */
     public void setAtMarket(Predicate<Player> atMarket) {
         this.atMarket = atMarket;
     }
@@ -83,10 +82,9 @@ public final class SellMenu {
         }
         Offer offer = new Offer();
         offer.menu.onOwnItems(event -> toggle(offer, player, event));
-        offer.menu.button(BACK, new ItemStack(Material.ARROW), Component.text("Zurück", NamedTextColor.YELLOW),
-            List.of(), false, back);
+        PurseMenu.back(offer.menu, BACK, back);
         offer.menu.button(PRICES, new ItemStack(Material.WRITABLE_BOOK), Component.text("Preisliste", NamedTextColor.AQUA),
-            List.of(gray("Was angekauft wird")), false, clicker -> openPrices(offer, clicker));
+            List.of(PurseMenu.gray("Was angekauft wird")), false, clicker -> openPrices(offer, clicker));
         show(offer, player, null);
         offer.menu.open(player);
     }
@@ -98,8 +96,7 @@ public final class SellMenu {
         if (!survival.is(player.getWorld())) {
             return "Verkaufen geht nur in der Survival-Welt.";
         }
-        return player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR
-            ? "Verkaufen geht nur im Überlebensmodus." : null;
+        return survival.isRealPlay(player) ? null : Purse.RESTING;
     }
 
     // ------------------------------------------------------------------ Angebot
@@ -160,7 +157,7 @@ public final class SellMenu {
             int slot = slots.get(i);
             ItemStack item = player.getInventory().getItem(slot);
             offer.menu.button(i, item.clone(), name(item.getType()), List.of(price(player, item.getType()),
-                gray("Klick nimmt es zurück")), false, clicker -> {
+                PurseMenu.gray("Klick nimmt es zurück")), false, clicker -> {
                     offer.slots.remove(slot);
                     click(clicker);
                     show(offer, clicker, null);
@@ -168,13 +165,13 @@ public final class SellMenu {
         }
         long left = purse.leftToday(player, Source.SALES);
         List<Component> help = new ArrayList<>(List.of(
-            gray("Klick unten auf etwas, um es anzubieten"),
-            gray("Mit Umschalt: alles davon"),
-            gray("Bis zum Verkauf bleibt alles bei dir"),
-            gray("Heute gibt es noch bis zu " + Taler.format(left))));
-        if (atMarket != null && !atMarket.test(player)) {
-            help.add(gray("Auf dem Weihnachtsmarkt gibt es 10 % mehr"));
-        }
+            PurseMenu.gray("Klick unten auf etwas, um es anzubieten"),
+            PurseMenu.gray("Mit Umschalt: alles davon"),
+            PurseMenu.gray("Bis zum Verkauf bleibt alles bei dir"),
+            PurseMenu.gray("Heute gibt es noch bis zu " + Taler.format(left))));
+        help.add(atMarket.test(player)
+            ? Component.text("Hier am Markt: " + Tariff.BONUS_PERCENT + " % Zuschlag ab 10 Talern", NamedTextColor.GOLD)
+            : PurseMenu.gray("Auf dem Weihnachtsmarkt gibt es " + Tariff.BONUS_PERCENT + " % mehr"));
         offer.menu.button(INFO, new ItemStack(note == null ? Material.OAK_SIGN : Material.BARRIER),
             note == null ? Component.text("So geht es", NamedTextColor.WHITE) : Component.text(note, NamedTextColor.RED),
             help, false, clicker -> { });
@@ -193,30 +190,30 @@ public final class SellMenu {
             amounts.merge(item.getType(), item.getAmount(), Integer::sum);
         }
         return Tariff.quote(amounts, PriceList.TARIFFS::get, ware -> soldToday(player, ware),
-            purse.leftToday(player, Source.SALES), atMarket != null && atMarket.test(player));
+            purse.leftToday(player, Source.SALES), atMarket.test(player));
     }
 
     private List<Component> bill(Offer offer, Player player) {
         List<Component> bill = new ArrayList<>();
         offer.shown.lines().forEach((ware, line) -> {
             if (line.bundles() > 0) {
-                bill.add(gray(line.items() + " x ").append(name(ware)).append(gray(": " + Taler.format(line.taler()))));
+                bill.add(PurseMenu.gray(line.items() + " x ").append(name(ware)).append(PurseMenu.gray(": " + Taler.format(line.taler()))));
                 int size = PriceList.TARIFFS.get(ware).sizeAfter(soldToday(player, ware));
                 if (line.items() > line.bundles() * size) {
-                    bill.add(gray("   So viel auf einmal drückt den Preis"));
+                    bill.add(PurseMenu.gray("   So viel auf einmal drückt den Preis"));
                 }
             } else if (!line.capped()) {
-                bill.add(name(ware).append(gray(": zu wenig, ")).append(price(player, ware)));
+                bill.add(name(ware).append(PurseMenu.gray(": zu wenig, ")).append(price(player, ware)));
             }
         });
         if (offer.shown.lines().values().stream().anyMatch(Tariff.Line::capped)) {
-            bill.add(gray("Mehr bezahlt heute niemand, morgen geht es weiter"));
+            bill.add(PurseMenu.gray("Mehr bezahlt heute niemand, morgen geht es weiter"));
         }
         if (offer.shown.bonus() > 0) {
             bill.add(Component.text("Marktzuschlag: " + Taler.format(offer.shown.bonus()), NamedTextColor.GOLD));
         }
         if (offer.shown.total() > 0) {
-            bill.add(gray("Was übrig bleibt, behältst du"));
+            bill.add(PurseMenu.gray("Was übrig bleibt, behältst du"));
         }
         return bill;
     }
@@ -271,15 +268,14 @@ public final class SellMenu {
             int size = tariff.sizeAfter(soldToday(player, ware));
             List<Component> lore = new ArrayList<>(List.of(price(player, ware)));
             if (size != tariff.size()) {
-                lore.add(gray("Morgen wieder " + tariff.size() + " Stück für " + Taler.format(tariff.price())));
+                lore.add(PurseMenu.gray("Morgen wieder " + tariff.size() + " Stück für " + Taler.format(tariff.price())));
             }
             menu.button(slot++, new ItemStack(ware), name(ware), lore, false, clicker -> { });
         }
-        menu.button(BACK, new ItemStack(Material.ARROW), Component.text("Zurück", NamedTextColor.YELLOW), List.of(), false,
-            clicker -> {
-                show(offer, clicker, null);
-                offer.menu.open(clicker);
-            });
+        PurseMenu.back(menu, BACK, clicker -> {
+            show(offer, clicker, null);
+            offer.menu.open(clicker);
+        });
         menu.open(player);
     }
 
@@ -329,9 +325,5 @@ public final class SellMenu {
     /** Heißt dann so, wie der Gegenstand auch im eigenen Inventar heißt. */
     private static Component name(Material ware) {
         return Component.translatable(ware.translationKey(), NamedTextColor.WHITE);
-    }
-
-    private static Component gray(String text) {
-        return Component.text(text, NamedTextColor.GRAY);
     }
 }

@@ -9,6 +9,7 @@ final class Sayings {
 
     static final String TOO_POOR = "Dafür reicht es nicht. Anschauen kostet noch nichts.";
     static final String PLAYING = "Erst fertig spielen, dann naschen.";
+    static final String CREATIVE = "Im Kreativmodus hast du doch schon alles. Komm wieder, wenn du wieder normal spielst.";
     static final String POCKETS_FULL = "Deine Taschen sind voll. Ich stelle es dir vor die Füße, das kostet nichts. Noch.";
     static final String HAGGLED_TODAY = "Heute haben wir schon gefeilscht. Morgen habe ich neue Ausreden.";
     static final String CHEAPER_THAN_FREE = "Die Stempelkarte ist voll, es ist gratis. Billiger kann ich nicht.";

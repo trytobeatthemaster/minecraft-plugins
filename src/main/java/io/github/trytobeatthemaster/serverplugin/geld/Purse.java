@@ -8,6 +8,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -18,6 +19,7 @@ import org.bukkit.entity.Player;
  */
 public final class Purse {
 
+    static final String RESTING = "Im Kreativmodus ruht dein Konto. Sobald du wieder normal spielst, geht es weiter.";
     private static final long HINT_PAUSE_MILLIS = 20_000;
 
     private final Bank bank;
@@ -32,6 +34,11 @@ public final class Purse {
         return bank;
     }
 
+    /** Wer nur ausprobiert, kauft und verdient nichts. */
+    public static boolean isResting(Player player) {
+        return player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR;
+    }
+
     public long balance(Player player) {
         return bank.balance(player.getUniqueId());
     }
@@ -40,8 +47,12 @@ public final class Purse {
         return bank.leftToday(player.getUniqueId(), source);
     }
 
-    /** Erst bezahlen, dann die Ware geben. false: zu wenig Geld, das weiß der Spieler dann schon. */
+    /** Erst bezahlen, dann die Ware geben. false: Es wurde nichts bezahlt, warum, weiß der Spieler dann schon. */
     public boolean pay(Player player, long price, String what) {
+        if (isResting(player)) {
+            tell(player, RESTING);
+            return false;
+        }
         if (!bank.withdraw(player.getUniqueId(), price, what)) {
             tooLittle(player, price);
             return false;
@@ -53,8 +64,11 @@ public final class Purse {
         return true;
     }
 
-    /** Gibt höchstens so viel, wie die Quelle heute noch hergibt, und sagt, wie viel das war. */
+    /** Gibt höchstens so viel, wie die Quelle heute noch hergibt, und sagt, wie viel das war. Im Kreativmodus nichts. */
     public long earn(Player player, Source source, long amount, String what) {
+        if (isResting(player)) {
+            return 0;
+        }
         long paid = bank.earn(player.getUniqueId(), source, amount, what);
         if (paid > 0) {
             show(player, paid);
@@ -77,6 +91,10 @@ public final class Purse {
 
     /** name: wie der Empfänger gerade heißt. */
     boolean send(Player from, UUID to, String name, long amount) {
+        if (isResting(from)) {
+            tell(from, RESTING);
+            return false;
+        }
         if (!bank.transfer(from.getUniqueId(), to, amount, "An " + name, "Von " + from.getName())) {
             tooLittle(from, amount);
             return false;

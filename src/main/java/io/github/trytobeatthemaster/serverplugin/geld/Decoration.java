@@ -1,9 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
+import io.github.trytobeatthemaster.serverplugin.Items;
 import java.util.List;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import java.util.Map;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.block.banner.Pattern;
@@ -11,25 +10,35 @@ import org.bukkit.block.banner.PatternType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 
 /** Schmuck fürs Zuhause. Alles sind normale Blöcke, die auch ohne das Plugin bleiben, wie sie sind. */
 enum Decoration {
 
-    HEAD("Dein Kopf aus Gips", 90, "Du standest selbst Modell. Berechnet wird es trotzdem."),
-    CANDY("Zwei Zuckerstangen-Banner", 45, "Nicht ablecken. Hat schon jemand."),
-    SNOWFLAKE("Zwei Schneeflocken-Banner", 45, "Jede Flocke ist einmalig. Diese hier gibt es doppelt."),
-    PRESENT("Zwei Geschenk-Banner", 45, "Macht aus jeder Wand ein Geschenk. Umtausch der Wand ausgeschlossen."),
-    LIGHTS("Lichterkette", 60, "Acht Laternen samt Ketten. Entwirren kostet extra, also gar nicht erst fragen."),
-    WREATH("Adventskranz zum Selberlegen", 35, "Vier Kerzen, etwas Tanne. Das Legen ist im Preis nicht enthalten.");
+    HEAD("Dein Kopf aus Gips", 90, "Du standest selbst Modell. Berechnet wird es trotzdem.",
+        Map.entry(Material.PLAYER_HEAD, 1)),
+    CANDY("Zwei Zuckerstangen-Banner", 45, "Nicht ablecken. Hat schon jemand.",
+        Map.entry(Material.WHITE_BANNER, 2)),
+    SNOWFLAKE("Zwei Schneeflocken-Banner", 45, "Jede Flocke ist einmalig. Diese hier gibt es doppelt.",
+        Map.entry(Material.BLUE_BANNER, 2)),
+    PRESENT("Zwei Geschenk-Banner", 45, "Macht aus jeder Wand ein Geschenk. Umtausch der Wand ausgeschlossen.",
+        Map.entry(Material.RED_BANNER, 2)),
+    LIGHTS("Lichterkette", 60, "Acht Laternen samt Ketten. Entwirren kostet extra, also gar nicht erst fragen.",
+        Map.entry(Material.LANTERN, 8), Map.entry(Material.IRON_CHAIN, 8)),
+    WREATH("Adventskranz zum Selberlegen", 35, "Vier Kerzen, etwas Tanne. Das Legen ist im Preis nicht enthalten.",
+        Map.entry(Material.RED_CANDLE, 4), Map.entry(Material.SPRUCE_LEAVES, 8));
 
     private final String title;
     private final long price;
     private final String excuse;
+    private final List<Map.Entry<Material, Integer>> contents;
 
-    Decoration(String title, long price, String excuse) {
+    @SafeVarargs
+    Decoration(String title, long price, String excuse, Map.Entry<Material, Integer>... contents) {
         this.title = title;
         this.price = price;
         this.excuse = excuse;
+        this.contents = List.of(contents);
     }
 
     String title() {
@@ -44,30 +53,32 @@ enum Decoration {
         return excuse;
     }
 
+    /** Zum Vergleich mit den Ankaufspreisen, siehe ResaleTest. */
+    List<Map.Entry<Material, Integer>> contents() {
+        return contents;
+    }
+
     /** Das Erste steht im Menü. */
     List<ItemStack> items(Player buyer) {
-        return switch (this) {
-            case HEAD -> List.of(named(PurseMenu.head(buyer.getUniqueId()), "Kopf von " + buyer.getName()));
-            case CANDY -> List.of(banner(Material.WHITE_BANNER, "Zuckerstangen-Banner",
-                new Pattern(DyeColor.RED, PatternType.SMALL_STRIPES)));
-            case SNOWFLAKE -> List.of(banner(Material.BLUE_BANNER, "Schneeflocken-Banner",
+        List<ItemStack> items = contents.stream().map(part -> new ItemStack(part.getKey(), part.getValue())).toList();
+        ItemStack first = items.getFirst();
+        switch (this) {
+            case HEAD -> {
+                first.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(buyer.getPlayerProfile()));
+                Items.named(first, "Kopf von " + buyer.getName());
+            }
+            case CANDY -> banner(first, "Zuckerstangen-Banner", new Pattern(DyeColor.RED, PatternType.SMALL_STRIPES));
+            case SNOWFLAKE -> banner(first, "Schneeflocken-Banner",
                 new Pattern(DyeColor.WHITE, PatternType.CROSS), new Pattern(DyeColor.WHITE, PatternType.STRAIGHT_CROSS),
-                new Pattern(DyeColor.LIGHT_BLUE, PatternType.CIRCLE), new Pattern(DyeColor.BLUE, PatternType.BORDER)));
-            case PRESENT -> List.of(banner(Material.RED_BANNER, "Geschenk-Banner",
-                new Pattern(DyeColor.YELLOW, PatternType.STRAIGHT_CROSS), new Pattern(DyeColor.YELLOW, PatternType.CIRCLE)));
-            case LIGHTS -> List.of(new ItemStack(Material.LANTERN, 8), new ItemStack(Material.IRON_CHAIN, 8));
-            case WREATH -> List.of(new ItemStack(Material.RED_CANDLE, 4), new ItemStack(Material.SPRUCE_LEAVES, 8));
-        };
+                new Pattern(DyeColor.LIGHT_BLUE, PatternType.CIRCLE), new Pattern(DyeColor.BLUE, PatternType.BORDER));
+            case PRESENT -> banner(first, "Geschenk-Banner",
+                new Pattern(DyeColor.YELLOW, PatternType.STRAIGHT_CROSS), new Pattern(DyeColor.YELLOW, PatternType.CIRCLE));
+            case LIGHTS, WREATH -> { }
+        }
+        return items;
     }
 
-    private static ItemStack banner(Material color, String name, Pattern... patterns) {
-        ItemStack banner = named(new ItemStack(color, 2), name);
-        banner.editMeta(BannerMeta.class, meta -> meta.setPatterns(List.of(patterns)));
-        return banner;
-    }
-
-    private static ItemStack named(ItemStack item, String name) {
-        item.editMeta(meta -> meta.displayName(Component.text(name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false)));
-        return item;
+    private static void banner(ItemStack banner, String name, Pattern... patterns) {
+        Items.named(banner, name).editMeta(BannerMeta.class, meta -> meta.setPatterns(List.of(patterns)));
     }
 }

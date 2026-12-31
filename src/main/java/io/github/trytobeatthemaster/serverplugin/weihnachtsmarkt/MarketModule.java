@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
+import io.github.trytobeatthemaster.serverplugin.Items;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
@@ -125,6 +126,11 @@ public final class MarketModule implements TabExecutor {
 
     private MarketLife newLife() {
         return new MarketLife(site, plan, treats, prices, counter, openAccount);
+    }
+
+    /** Steht jemand auf dem eröffneten Markt? Dort bringt Verkaufen mehr. */
+    public boolean isAtMarket(Player player) {
+        return life != null && site.distance(player.getLocation()) <= MarketPlan.EXTENT + 4;
     }
 
     MarketLife life() {
@@ -324,7 +330,7 @@ public final class MarketModule implements TabExecutor {
     }
 
     private void giveMarker(Player player) {
-        ItemStack marker = Treats.named(new ItemStack(Material.PAPER), "Bauplan: Weihnachtsmarkt",
+        ItemStack marker = Items.named(new ItemStack(Material.PAPER), "Bauplan: Weihnachtsmarkt",
             "Platz anvisieren, dann Rechtsklick");
         marker.editMeta(meta -> {
             meta.setEnchantmentGlintOverride(true);

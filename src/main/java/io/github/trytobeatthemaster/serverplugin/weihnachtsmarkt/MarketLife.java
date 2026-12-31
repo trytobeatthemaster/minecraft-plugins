@@ -290,7 +290,7 @@ final class MarketLife {
             Figure cashier = statue(spot.x(), 1.07, spot.z(), board.turns() * 90, false, 1, Material.GOLD_BLOCK);
             cashiers.add(cashier.body().getUniqueId());
             text(site.at(spot.x(), 3.7, spot.z(), 0), Display.Billboard.CENTER, 0.8f,
-                Component.text("Rechtsklick: Dein Konto", NamedTextColor.YELLOW));
+                Component.text("Rechtsklick: Konto und Verkauf", NamedTextColor.YELLOW));
         }
     }
 

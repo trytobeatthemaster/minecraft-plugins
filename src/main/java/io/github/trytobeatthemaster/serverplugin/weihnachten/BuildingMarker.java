@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
+import io.github.trytobeatthemaster.serverplugin.Items;
 import io.github.trytobeatthemaster.serverplugin.Menu;
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Building.Column;
 import java.util.HashMap;
 import java.util.List;
@@ -11,7 +13,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
@@ -40,6 +41,7 @@ final class BuildingMarker implements Listener {
     private static final int OUTLINE_HEIGHT = 12;
     private static final String LOADING = "Der Platz wird noch geladen";
     static final String BUSY = "Alle Bautrupps sind beschäftigt. Warte kurz.";
+    private static final String ONLY_REAL_PLAY = "Gekaufte Pläne gelten nur in der Survival-Welt und nicht im Kreativmodus";
     static final String USED = "Mit diesem Plan wurde schon gebaut.";
 
     /** Baut die Struktur, sobald alle Chunks geladen sind. */
@@ -57,6 +59,7 @@ final class BuildingMarker implements Listener {
     }
 
     private final ChristmasModule module;
+    private final SurvivalWorld survival;
     private final Order order;
     private final NamespacedKey key;
     private final NamespacedKey permitKey;
@@ -65,6 +68,7 @@ final class BuildingMarker implements Listener {
     BuildingMarker(JavaPlugin plugin, ChristmasModule module, Order order) {
         this.module = module;
         this.order = order;
+        survival = SurvivalWorld.load(plugin.getConfig());
         key = new NamespacedKey(plugin, "weihnacht_bauplan");
         permitKey = new NamespacedKey(plugin, "weihnacht_bauplan_gekauft");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -85,11 +89,8 @@ final class BuildingMarker implements Listener {
     }
 
     private static boolean give(Player player, String title, NamespacedKey key, String value, String... lore) {
-        ItemStack marker = new ItemStack(Material.PAPER);
+        ItemStack marker = Items.named(new ItemStack(Material.PAPER), "Bauplan: " + title, lore);
         marker.editMeta(meta -> {
-            meta.displayName(Component.text("Bauplan: " + title, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
-            meta.lore(Stream.of(lore).<Component>map(line -> Component.text(line, NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false)).toList());
             meta.setEnchantmentGlintOverride(true);
             meta.setMaxStackSize(1);
             meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, value);
@@ -168,7 +169,9 @@ final class BuildingMarker implements Listener {
         int facing = ChristmasCommand.facing(player);
         Preview shown = previews.get(player.getUniqueId());
         boolean same = shown != null && shown.isFor(building, permit, facing);
-        if (same && !sure && shown.mark().equals(mark) && !LOADING.equals(shown.problem())) {
+        boolean trying = permit != null && !survival.isRealPlay(player);
+        if (same && !sure && shown.mark().equals(mark) && !LOADING.equals(shown.problem())
+            && trying == ONLY_REAL_PLAY.equals(shown.problem())) {
             return shown;
         }
         // Beim Zielen dieselbe Ausführung behalten, sonst springt der Umriss
@@ -177,7 +180,8 @@ final class BuildingMarker implements Listener {
         if (load(mark)) {
             Site site = new Site(new Area(mark.getWorld()), shape, mark.getBlockX(), mark.getBlockZ(), true);
             int floor = site.findFloor();
-            String problem = floor == Area.NO_GROUND || permit == null ? site.problem()
+            String problem = trying ? ONLY_REAL_PLAY
+                : floor == Area.NO_GROUND || permit == null ? site.problem()
                 : Consideration.objection(mark.getWorld(), site, shape, mark.getBlockX(), floor, mark.getBlockZ());
             fresh = new Preview(building, permit, facing, mark, shape, floor == Area.NO_GROUND ? mark.getBlockY() : floor, problem);
         } else {

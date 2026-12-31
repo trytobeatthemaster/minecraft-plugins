@@ -3,10 +3,6 @@ package io.github.trytobeatthemaster.serverplugin.geld;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.trytobeatthemaster.serverplugin.weihnachten.Design;
-import io.github.trytobeatthemaster.serverplugin.weihnachten.Designs;
-import io.github.trytobeatthemaster.serverplugin.weihnachten.PlanStore;
-import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class ShopRulesTest {
@@ -18,19 +14,6 @@ class ShopRulesTest {
         for (int blocks = 100; blocks < 10_000; blocks += 100) {
             assertTrue(ShopRules.planPrice(blocks, 0) <= ShopRules.planPrice(blocks + 100, 0));
             assertEquals(0, ShopRules.planPrice(blocks, 7) % 50);
-        }
-    }
-
-    /** Ein Goldbarren bringt beim Verkauf einen Taler. Abbauen und verkaufen darf sich nie lohnen. */
-    @Test
-    void plansCostMoreThanTheGoldInThem() {
-        for (Design design : Designs.ALL) {
-            PlanStore.Offer offer = PlanStore.Offer.of(design);
-            long price = ShopRules.planPrice(offer.blocks(), offer.goldBlocks());
-            for (int seed = 0; seed < 25; seed++) {
-                long bars = 9 * design.plan(new Random(seed)).blocks().values().stream().filter("gold_block"::equals).count();
-                assertTrue(bars < price, design.id() + ": " + bars + " Barren für " + price);
-            }
         }
     }
 

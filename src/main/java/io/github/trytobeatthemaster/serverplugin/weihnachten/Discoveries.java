@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -45,8 +44,7 @@ public final class Discoveries {
     }
 
     private void look(Player player) {
-        if (playing.test(player) || !survival.is(player.getWorld()) || player.isDead()
-            || player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+        if (playing.test(player) || !survival.isRealPlay(player) || player.isDead()) {
             return;
         }
         var data = player.getPersistentDataContainer();

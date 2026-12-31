@@ -16,7 +16,7 @@ import java.util.function.ToIntFunction;
 record Tariff(int size, int price, int quota) {
 
     private static final int STAGES = 3;
-    private static final int BONUS_PERCENT = 10;
+    static final int BONUS_PERCENT = 10;
 
     /** Was von einer Ware genommen wird und was es dafür gibt. capped: mehr ließ die Tagesgrenze nicht zu. */
     record Line(int bundles, int items, long taler, boolean capped) {

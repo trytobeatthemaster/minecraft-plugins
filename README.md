@@ -19,15 +19,34 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
 ## Weihnachtstaler
 
 Jeder hat ein Konto mit Weihnachtstalern, zum Start sind 100 drauf. Es gibt keine Münzen, also geht beim Tod nichts
-verloren. Taler gibt es fürs Spielen, je Quelle mit einer Obergrenze am Tag (`Source`).
+verloren. Taler braucht man nur für Spaß, nie zum Überleben.
 
 | Befehl | Zweck |
 | - | - |
-| `/taler` | Konto öffnen, auch `/geld` und `/konto` |
-| `/taler verkaufen` | Rohstoffe und Weihnachtliches verkaufen, geht auch im Menü |
+| `/taler` | Konto öffnen, auch `/geld` und `/konto`. Alles Weitere geht auch dort im Menü |
+| `/taler verkaufen` | Rohstoffe und Weihnachtliches verkaufen |
+| `/laden` | Baupläne, Schmuck und Geschenke kaufen, auch `/ausgeben` |
 | `/taler senden <Spieler> <Betrag>` | Taler verschicken, auch an Leute, die offline sind |
 | `/taler verlauf` | Die letzten 20 Buchungen |
 | `/taler geben <Spieler> <Betrag>`, `/taler setzen <Spieler> <Betrag>` | Konto ändern (Admins, `geld.verwalten`) |
+
+Im Kreativmodus ruht das Konto: ansehen geht, kaufen, verkaufen, senden und verdienen nicht. Verkaufen, Entdecken,
+Geschenke und gekaufte Baupläne gibt es nur in der Survival-Welt (`survival-welt` in der `config.yml`).
+
+### Taler verdienen
+
+| Womit | Wie viel | Höchstens am Tag |
+| - | - | - |
+| Spiele (`/spiel`) zu Ende spielen | 10, für die ersten drei Plätze 10, 6 oder 3 dazu. Allein 5, bei Abbruch nichts | 150 |
+| Verkaufen | Je nach Ware, auf dem Weihnachtsmarkt 10 % mehr | 120 |
+| Entdecken | Je Sorte Bauwerk 15, je Sorte Fundstück 10, für jeden Spieler einmal | 90 |
+| Tagesgruß | 10 für jeden Tag, an dem man da ist | 10 |
+
+Zum Verkaufen im eigenen Inventar anklicken, was weg soll, der Preis steht sofort da. Wer am selben Tag viel von einer
+Sache verkauft, bekommt weniger. Fundstücke, Gekauftes, Beschriftetes, Verzaubertes und Gefülltes werden nicht angekauft.
+
+Ankaufspreise stehen in `geld/PriceList`, Tagesgrenzen in `geld/Source`. `ResaleTest` und `MarketResaleTest` rechnen
+nach, dass sich Kaufen und wieder Verkaufen nie lohnt, auch nicht nach dem Umwandeln.
 
 ### Am Weihnachtsmarkt
 
@@ -41,8 +60,10 @@ verloren. Taler gibt es fürs Spielen, je Quelle mit einer Obergrenze am Tag (`S
 - Schleichen und Klick: feilschen, einmal je Bude und Tag, gilt für den nächsten Kauf dort
 - Klick auf die Taler-Kasse neben der Tafel öffnet das Konto. Das Geschenk des Weihnachtsmanns bleibt gratis
 
-Grundpreise und Pfand stehen in `Goods`, Aufschläge und Feilschen in `Prices`, alle Sprüche in `Sayings`.
-Unter "Ausgeben" im Konto oder mit `/ausgeben` gibt es Dinge, die niemand zum Überleben braucht:
+Grundpreise und Pfand stehen in `Goods`, die Ware in `Treats`, Aufschläge und Feilschen in `Prices`, alle Sprüche in
+`Sayings`.
+
+### Im Laden
 
 - **Baupläne** für alle Weihnachtsbauten, auch ohne Admin-Recht. Rechtsklick auf den Platz, bestätigen, und Villager
   bauen es auf. Ein bezahlter Plan baut genau einmal. Wer das Papier verliert, bekommt es im Laden noch einmal. Gebaut
@@ -53,21 +74,12 @@ Unter "Ausgeben" im Konto oder mit `/ausgeben` gibt es Dinge, die niemand zum Ü
 - **Feuerwerk**, **Schneefall** (nur Flocken, das Wetter bleibt) und eine **Durchsage** des Marktschreiers
 
 Die Preise der Baupläne rechnet `ShopRules` aus der Größe aus, alle anderen stehen in `Fun`, `GiftPost` und
-`Decoration`. Bezahlte Pläne stehen in `weihnachten/gekaufte-bauplaene.txt`, Geschenke unterwegs in `geschenke/`.
+`Decoration`.
 
-Die Konten stehen in `plugins/ServerPlugin/taler.tsv`. Die Datei nur bearbeiten, wenn der Server aus ist.
+### Dateien
 
-Womit man Taler verdient:
-
-- Spiele: wer mitspielt und die Runde zu Ende bringt, bekommt 10, die ersten drei Plätze 10, 6 oder 3 dazu. Allein gibt
-  es 5, bei Abbruch nichts
-- Entdeckungen: je Sorte Bauwerk 15 und je Sorte Fundstück 10, für jeden Spieler einmal
-- Tagesgruß: 10 beim ersten Betreten am Tag
-- Verkaufen: im eigenen Inventar anklicken, was weg soll, der Preis steht sofort da. Wer am selben Tag viel von einer
-  Sache verkauft, bekommt weniger. Fundstücke, Beschriftetes, Verzaubertes und Gefülltes werden nicht angekauft
-
-Ankaufspreise stehen in `geld/PriceList`, Tagesgrenzen in `geld/Source`. Verkaufen und Entdecken geht nur in der
-Survival-Welt (`survival-welt` in der `config.yml`).
+In `plugins/ServerPlugin/`: Konten in `taler.tsv`, bezahlte Pläne in `weihnachten/gekaufte-bauplaene.txt`, Geschenke
+unterwegs in `geschenke/`. Nur bearbeiten, wenn der Server aus ist.
 
 ## Weihnachtliche Strukturen
 

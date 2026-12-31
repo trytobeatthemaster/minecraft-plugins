@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
+import io.github.trytobeatthemaster.serverplugin.Items;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.geld.Taler;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Prices.Quote;
@@ -69,6 +70,10 @@ final class Counter {
         Offer offer = offers.remove(player.getUniqueId());
         if (playing.test(player)) {
             Treats.say(player, goods.stallName(), Sayings.PLAYING);
+            return;
+        }
+        if (Purse.isResting(player)) {
+            Treats.say(player, goods.stallName(), Sayings.CREATIVE);
             return;
         }
         if (returnMugs(player, goods)) {
@@ -147,7 +152,7 @@ final class Counter {
             save(player, haggling(player).redeem(goods));
         }
         String stamps = goods == Goods.GLUEHWEIN ? stamp(player, offer.free()) : "";
-        boolean fits = Treats.give(player, treats.item(goods));
+        boolean fits = Items.give(player, treats.item(goods));
         Treats.say(player, goods.stallName(), (fits ? Sayings.thanks(goods) : Sayings.POCKETS_FULL) + stamps);
         player.playSound(player, Sound.ENTITY_VILLAGER_YES, SoundCategory.NEUTRAL, 0.8f, 1);
     }
