@@ -43,17 +43,17 @@ public final class Muse implements Tongue {
     private final Residents residents;
     private final AiTalks ai;
     private final OptOut optOut;
-    private final Function<Player, String> accounts;
+    private final Function<UUID, List<String>> aliases;
     private final String instructions = Prompt.instructions();
     /** Namen von Spielern, die nicht da sind. Der Server liest sie sonst jedes Mal von der Platte */
     private final Map<UUID, Optional<String>> absent = new HashMap<>();
 
-    /** @param accounts echter Name, wenn ein Spieler gerade anders heißt */
-    public Muse(Residents residents, AiTalks ai, OptOut optOut, Function<Player, String> accounts) {
+    /** @param aliases wie ein Spieler sonst noch heißt, auch wenn er nicht da ist */
+    public Muse(Residents residents, AiTalks ai, OptOut optOut, Function<UUID, List<String>> aliases) {
         this.residents = residents;
         this.ai = ai;
         this.optOut = optOut;
-        this.accounts = accounts;
+        this.aliases = aliases;
     }
 
     @Override
@@ -84,8 +84,7 @@ public final class Muse implements Tongue {
         Masks masks = new Masks();
         masks.visitor(visitor.getUniqueId(), visitor.getName());
         for (Player player : Bukkit.getOnlinePlayers()) {
-            masks.player(player.getUniqueId(), player.getName());
-            masks.alsoKnownAs(player.getUniqueId(), accounts.apply(player));
+            player(masks, player.getUniqueId(), player.getName());
         }
         if (!Names.ours(self.name())) {
             masks.self(self.id(), self.name());
@@ -93,12 +92,17 @@ public final class Muse implements Tongue {
         for (Resident resident : residents.living()) {
             Mind mind = resident.mind();
             mind.bonds().all().entrySet().stream().filter(entry -> entry.getValue().player()).map(Map.Entry::getKey)
-                .filter(id -> masks.slot(id) == null).forEach(id -> absent(id).ifPresent(name -> masks.player(id, name)));
+                .filter(id -> masks.slot(id) == null).forEach(id -> absent(id).ifPresent(name -> player(masks, id, name)));
             if (!Names.ours(mind.name())) {
                 masks.neighbour(mind.id(), mind.name());
             }
         }
         return masks;
+    }
+
+    private void player(Masks masks, UUID id, String name) {
+        masks.player(id, name);
+        aliases.apply(id).forEach(alias -> masks.alsoKnownAs(id, alias));
     }
 
     private Optional<String> absent(UUID player) {

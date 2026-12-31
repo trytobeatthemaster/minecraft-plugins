@@ -113,7 +113,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         // Alle Figuren, die Aufträge annehmen
         Troupes troupes = new Troupes();
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces,
-            ai.talks(), nick::accountName);
+            ai.talks(), nick::names);
         troupes.register(residents::performers);
         houses = new HouseModule(this, placedLogs);
         new AbortCommand(this, games);
