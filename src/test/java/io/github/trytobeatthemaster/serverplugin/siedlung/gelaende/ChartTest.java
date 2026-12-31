@@ -1,0 +1,166 @@
+package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Point;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Street;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Chart.Survey;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Piece.Tile;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class ChartTest {
+
+    private static final Chart UNTOUCHED = Chart.draw(Sample.untouched());
+
+    @Test
+    void everyLotFitsOrSaysWhyNot() {
+        assertEquals(Sample.LAYOUT.places().size(), UNTOUCHED.fits().size());
+        long works = UNTOUCHED.fits().stream().filter(Fit::works).count();
+        UNTOUCHED.fits().stream().filter(fit -> !fit.works())
+            .forEach(fit -> System.out.println("Bauplatz " + fit.lot() + ": " + fit.why() + " " + fit.area()));
+        assertTrue(works * 10 >= UNTOUCHED.fits().size() * 9, works + " von " + UNTOUCHED.fits().size());
+    }
+
+    @Test
+    void lotsNeverOverlapOrLieOnTheRoad() {
+        List<Fit> fits = UNTOUCHED.fits().stream().filter(Fit::works).toList();
+        for (Fit fit : fits) {
+            assertFalse(UNTOUCHED.crossesWay(fit.area()), "Straße durch Bauplatz " + fit.lot());
+            fits.stream().filter(other -> other != fit)
+                .forEach(other -> assertFalse(fit.area().meets(other.area()), fit.lot() + " und " + other.lot()));
+        }
+    }
+
+    @Test
+    void sameSurveySameChart() {
+        Chart again = Chart.draw(Sample.untouched());
+        assertEquals(UNTOUCHED.fits(), again.fits());
+        assertEquals(UNTOUCHED.drafted(), again.drafted());
+        assertEquals(UNTOUCHED.gaps(), again.gaps());
+    }
+
+    @Test
+    void roadsClimbGently() {
+        assertGentle(UNTOUCHED.drafted());
+        assertTrue(UNTOUCHED.drafted().stream().allMatch(piece -> piece.middle().size() <= Piece.LONGEST));
+        assertEquals(List.of(), UNTOUCHED.gaps());
+    }
+
+    /** Kein Feld doppelt, nie mehr als eine Stufe zum nächsten Feld und in der Mitte höchstens eine Stufe auf zwei Schritte. */
+    static void assertGentle(List<Piece> pieces) {
+        Map<Point, Integer> heights = new HashMap<>();
+        for (Piece piece : pieces) {
+            for (Tile cell : piece.cells()) {
+                assertEquals(null, heights.put(new Point(cell.x(), cell.z()), cell.y()), "Doppelt: " + cell);
+            }
+            for (int i = 2; i < piece.middle().size(); i++) {
+                int climb = Math.abs(piece.middle().get(i).y() - piece.middle().get(i - 2).y());
+                assertTrue(climb <= 1, piece.line() + " zu steil bei " + piece.middle().get(i));
+            }
+        }
+        heights.forEach((at, height) -> {
+            for (int[] step : new int[][] {{1, 0}, {0, 1}}) {
+                Integer beside = heights.get(new Point(at.x() + step[0], at.z() + step[1]));
+                assertTrue(beside == null || Math.abs(beside - height) <= 1, "Kante bei " + at + ": " + height + " neben " + beside);
+            }
+        });
+    }
+
+    @Test
+    void theTownNeverBuildsWhereSomeoneLives() {
+        Area area = Sample.FIELD.area();
+        Random random = new Random(7);
+        for (int round = 0; round < 5; round++) {
+            Mask placed = new Mask(area);
+            Mask furnished = new Mask(area);
+            for (int i = 0; i < 30; i++) {
+                Area house = Area.of(random.nextInt(area.minX(), area.maxX() - 16), random.nextInt(area.minZ(), area.maxZ() - 16),
+                    random.nextInt(4, 16), random.nextInt(4, 16));
+                placed.set(house);
+                furnished.set(house.minX(), house.minZ());
+            }
+            Homes homes = Homes.find(placed, new Mask(area), furnished);
+            Chart chart = Chart.draw(new Survey(Sample.LAYOUT, Sample.FIELD, homes, List.of(), List.of()));
+            assertEquals(Sample.LAYOUT.places().size(), chart.fits().size());
+            chart.fits().stream().filter(Fit::works).forEach(fit -> assertFalse(homes.closed().any(fit.area()), "Bauplatz " + fit.lot()));
+            chart.drafted().forEach(piece -> piece.cells()
+                .forEach(cell -> assertFalse(homes.closed().get(cell.x(), cell.z()), piece.line() + " bei " + cell)));
+            assertGentle(chart.drafted());
+        }
+    }
+
+    @Test
+    void aRoadLeadsAroundAHouse() {
+        TownLayout layout = straight();
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(64));
+        Mask placed = new Mask(field.area());
+        placed.set(Area.of(90, 44, 8, 8));
+        Homes homes = Homes.find(placed, new Mask(field.area()), placed);
+        Chart chart = Chart.draw(new Survey(layout, field, homes, List.of(), List.of()));
+        assertEquals(List.of(), chart.gaps());
+        assertConnected(chart.drafted());
+        assertTrue(chart.isWay(150, 48));
+        assertFalse(chart.isWay(94, 48));
+    }
+
+    @Test
+    void aFinishedRoadStaysUntilSomeoneBuildsOnIt() {
+        TownLayout layout = straight();
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(64));
+        Chart first = Chart.draw(new Survey(layout, field, Sample.nobody(field), List.of(), List.of()));
+        List<Piece> laid = first.drafted();
+        Mask beside = new Mask(field.area());
+        beside.set(Area.of(90, 52, 8, 8));
+        Chart second = Chart.draw(new Survey(layout, field, Homes.find(beside, new Mask(field.area()), beside), laid, List.of()));
+        assertEquals(List.of(), second.drafted(), "Das Haus steht nur daneben");
+        Mask on = new Mask(field.area());
+        on.set(Area.of(90, 44, 8, 8));
+        Chart third = Chart.draw(new Survey(layout, field, Homes.find(on, new Mask(field.area()), on), laid, List.of()));
+        assertFalse(third.drafted().isEmpty(), "Jetzt braucht es einen Umweg");
+        assertEquals(List.of(), third.gaps());
+    }
+
+    @Test
+    void anUnknownPlaceIsClosed() {
+        Field field = Field.around(Area.of(0, 0, 160, 96));
+        Chart chart = Chart.draw(new Survey(straight(), field, Sample.nobody(field), List.of(), List.of()));
+        assertEquals(List.of(), chart.drafted());
+        assertTrue(chart.closed().get(50, 50));
+        assertEquals("Das Gelände ist noch unbekannt", chart.obstacle(Area.of(10, 10, 5, 5), false));
+    }
+
+    private static TownLayout straight() {
+        return new TownLayout(20, 48, List.of(new Street("lang", "Langer Weg", 3, 0, List.of(new Point(20, 48), new Point(150, 48)))),
+            List.of(), List.of(), List.of());
+    }
+
+    private static void assertConnected(List<Piece> pieces) {
+        Set<Point> open = new HashSet<>();
+        pieces.forEach(piece -> piece.cells().forEach(cell -> open.add(new Point(cell.x(), cell.z()))));
+        List<Point> queue = new ArrayList<>(List.of(open.iterator().next()));
+        open.remove(queue.getFirst());
+        for (int i = 0; i < queue.size(); i++) {
+            Point at = queue.get(i);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    Point next = new Point(at.x() + dx, at.z() + dz);
+                    if (open.remove(next)) {
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        assertEquals(Set.of(), open);
+    }
+}

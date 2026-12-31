@@ -1,0 +1,330 @@
+package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
+
+import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Gate;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Piece.Tile;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Craft;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Work;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Vergibt die Plätze eines Orts und merkt sie sich in seinem {@link Allotment}. Einmal vergeben heißt für immer, auch wenn sich Gelände und
+ * Spielerland danach ändern. Kein Zugriff auf die Welt.
+ */
+final class Plots {
+
+    /** Der ausgetretene Weg. Kein Bau des Regelwerks: Er kostet nichts und ist einfach da, wo man geht */
+    static final String PATH = "pfad";
+    static final String ROAD = "weg";
+    static final String LAMPS = "laternen";
+    /** Bis hier gilt ein Bau als Nachbar */
+    private static final int NEAR = 12;
+    /** Alle so viele Schritte steht eine Laterne, abwechselnd links und rechts */
+    private static final int LAMP_EVERY = 8;
+    private static final int ORNAMENT = 5;
+    private static final int GATE = 9;
+
+    private final int bellX;
+    private final int bellZ;
+    private final Catalog catalog;
+    private final TownPlan plan;
+    private final Allotment allotment;
+    /** null, solange das Gelände noch nie vermessen wurde */
+    private Chart chart;
+    /** Warum ein Bau gerade ruht */
+    private final Map<Integer, String> why = new LinkedHashMap<>();
+    /** Wird mitgezählt, damit eine alte Rechnung nichts Neues überschreibt */
+    private int changes;
+
+    Plots(int bellX, int bellZ, Catalog catalog, TownPlan plan, Allotment allotment) {
+        this.bellX = bellX;
+        this.bellZ = bellZ;
+        this.catalog = catalog;
+        this.plan = plan;
+        this.allotment = allotment;
+    }
+
+    int changes() {
+        return changes;
+    }
+
+    Map<Integer, String> why() {
+        return Map.copyOf(why);
+    }
+
+    Allotment allotment() {
+        return allotment;
+    }
+
+    Optional<Chart> chart() {
+        return Optional.ofNullable(chart);
+    }
+
+    /**
+     * Ab jetzt gilt diese Karte. Legt dabei die Wege fest, die der Ort schon braucht.
+     *
+     * @return es sind Wege dazugekommen, die Karte muss also noch einmal gezeichnet werden
+     */
+    boolean use(Chart chart) {
+        this.chart = chart;
+        Set<String> approaches = new HashSet<>();
+        allotment.fits.values().forEach(fit -> approaches.add(Chart.approachId(fit)));
+        int before = changes;
+        for (Piece piece : chart.drafted()) {
+            if (piece.isApproach() ? approaches.contains(piece.line()) : piece.phase() == 0 || allotment.opened.contains(piece.line())) {
+                Piece laid = allotment.lay(piece);
+                allotment.parcels.put(laid.number(), parcel(laid.number(), laid));
+                changes++;
+            }
+        }
+        return changes > before;
+    }
+
+    /** Die Ziele des Regelwerks und dazu die ausgetretenen Wege. Was gepflastert wird, ist keiner mehr. */
+    List<Goal> withPaths(List<Goal> goals) {
+        List<Goal> all = new ArrayList<>(goals);
+        for (Piece piece : allotment.paths) {
+            if (!allotment.paved.containsKey(piece.number())) {
+                Tile middle = piece.middle().get(piece.middle().size() / 2);
+                all.add(new Goal(piece.number(), PATH, 0, middle.x() - bellX, middle.z() - bellZ, 1, false, 0, 0));
+            }
+        }
+        return all;
+    }
+
+    // --------------------------------------------------------------- Bauplätze
+
+    Optional<Parcel> parcel(Goal goal) {
+        Parcel parcel = allotment.parcels.get(goal.number());
+        if (parcel == null) {
+            if (chart == null) {
+                return refuse(goal, "Das Gelände ist noch nicht vermessen");
+            }
+            parcel = assign(goal).orElse(null);
+            if (parcel == null) {
+                return Optional.empty();
+            }
+            allotment.parcels.put(goal.number(), parcel);
+            changes++;
+        }
+        boolean building = goal.underway() || goal.number() >= Allotment.FIRST_PATH;
+        if (building && chart != null && isTaken(goal, parcel)) {
+            return refuse(goal, "Hier wohnt jetzt jemand");
+        }
+        why.remove(goal.number());
+        return Optional.of(parcel);
+    }
+
+    private Optional<Parcel> refuse(Goal goal, String reason) {
+        why.put(goal.number(), reason);
+        return Optional.empty();
+    }
+
+    /** Auf der Karte ist jede Grenze schon eingetragen. Bei einem Weg zählen nur seine eigenen Felder, eine Fackel hält ihn nicht auf. */
+    private boolean isTaken(Goal goal, Parcel parcel) {
+        Homes homes = chart.survey().homes();
+        List<Tile> tiles = tiles(goal.number());
+        return tiles.isEmpty() ? homes.closed().any(area(parcel)) : tiles.stream().anyMatch(tile -> homes.around().get(tile.x(), tile.z()));
+    }
+
+    private List<Tile> tiles(int building) {
+        Piece piece = piece(building).orElse(null);
+        return piece == null ? allotment.lamps.getOrDefault(building, List.of()) : piece.cells();
+    }
+
+    /** Das Wegstück zu einem Bau, egal ob ausgetreten oder gepflastert. */
+    Optional<Piece> piece(int building) {
+        if (building >= Allotment.FIRST_PATH) {
+            return Optional.ofNullable(allotment.path(building));
+        }
+        return allotment.paved.entrySet().stream().filter(entry -> entry.getValue() == building).findFirst()
+            .map(entry -> allotment.path(entry.getKey()));
+    }
+
+    private Optional<Parcel> assign(Goal goal) {
+        Work work = catalog.find(goal.work()).orElse(null);
+        if (work == null) {
+            return refuse(goal, "Diesen Bau kennt hier niemand");
+        }
+        return switch (work.craft()) {
+            case WEG -> pave(goal);
+            case LATERNEN -> light(goal);
+            case SCHMUCK -> ornament(goal);
+            case MAUER -> gate(goal);
+            default -> goal.lot() > 0 ? planned(goal) : found(goal, work);
+        };
+    }
+
+    private Optional<Parcel> planned(Goal goal) {
+        Fit fit = chart.fit(goal.lot()).orElse(null);
+        if (fit == null || !fit.works()) {
+            return refuse(goal, fit == null ? "Diesen Bauplatz kennt der Plan nicht" : fit.why());
+        }
+        return Optional.of(settle(goal, fit));
+    }
+
+    private Optional<Parcel> found(Goal goal, Work work) {
+        Area area = square(bellX + goal.x(), bellZ + goal.z(), Math.max(1, work.size()));
+        String reason = chart.obstacle(area, work.craft() == Craft.STEG);
+        Optional<Fit> fit = reason.isEmpty() ? chart.free(area) : Optional.empty();
+        return fit.isEmpty() ? refuse(goal, reason.isEmpty() ? "Kein Weg zur Tür" : reason) : Optional.of(settle(goal, fit.get()));
+    }
+
+    private Parcel settle(Goal goal, Fit fit) {
+        allotment.opened.addAll(chart.streets(fit));
+        allotment.fits.put(goal.number(), fit);
+        return parcel(goal.number(), fit.area(), fit.side(), fit.floor());
+    }
+
+    private static Area square(int x, int z, int size) {
+        return Area.of(x - size / 2, z - size / 2, size, size);
+    }
+
+    static Area area(Parcel parcel) {
+        return new Area(parcel.minX(), parcel.minZ(), parcel.maxX(), parcel.maxZ());
+    }
+
+    private Parcel parcel(int building, Area area, Side side, int floor) {
+        List<Integer> neighbours = allotment.fits.entrySet().stream()
+            .filter(other -> other.getKey() != building && other.getValue().area().meets(area.grown(NEAR))).map(Map.Entry::getKey).sorted().toList();
+        return new Parcel(building, area.minX() + area.width() / 2, area.minZ() + area.depth() / 2, area.width(), area.depth(), side, floor,
+            neighbours);
+    }
+
+    // -------------------------------------------------------- Wege und Laternen
+
+    private Parcel parcel(int building, Piece piece) {
+        return parcel(building, around(piece.cells()), Side.SOUTH, piece.middle().get(piece.middle().size() / 2).y());
+    }
+
+    private static Area around(Collection<Tile> tiles) {
+        return new Area(tiles.stream().mapToInt(Tile::x).min().orElseThrow(), tiles.stream().mapToInt(Tile::z).min().orElseThrow(),
+            tiles.stream().mapToInt(Tile::x).max().orElseThrow(), tiles.stream().mapToInt(Tile::z).max().orElseThrow());
+    }
+
+    /** Die Wegstücke in der Reihenfolge, in der sie dran sind: was der Entwurf nennt, der Platz, dann was am längsten da ist. */
+    private List<Piece> inOrder(String work) {
+        List<String> named = plan.intents().stream().filter(intent -> intent.work().equals(work)).flatMap(intent -> intent.where().stream())
+            .distinct().toList();
+        return allotment.paths.stream().filter(piece -> piece.cells().stream().noneMatch(cell -> chart.survey().homes().around().get(cell.x(), cell.z())))
+            .sorted(Comparator.comparingInt((Piece piece) -> named.contains(piece.line()) ? named.indexOf(piece.line()) : named.size())
+                .thenComparing(Piece::isApproach).thenComparingInt(Piece::phase).thenComparingInt(Piece::number)).toList();
+    }
+
+    private Optional<Parcel> pave(Goal goal) {
+        Piece next = inOrder(ROAD).stream().filter(piece -> !allotment.paved.containsKey(piece.number())).findFirst().orElse(null);
+        if (next == null) {
+            return refuse(goal, "Alle Wege sind schon gepflastert");
+        }
+        allotment.paved.put(next.number(), goal.number());
+        return Optional.of(parcel(goal.number(), next));
+    }
+
+    private Optional<Parcel> light(Goal goal) {
+        for (Piece piece : inOrder(LAMPS)) {
+            if (allotment.lit.contains(piece.number())) {
+                continue;
+            }
+            List<Tile> posts = posts(piece);
+            if (posts.size() >= 2 || piece.line().equals(Chart.SQUARE_ID) && !posts.isEmpty()) {
+                allotment.lit.add(piece.number());
+                allotment.lamps.put(goal.number(), posts);
+                return Optional.of(parcel(goal.number(), around(posts), Side.SOUTH, posts.getFirst().y()));
+            }
+        }
+        return refuse(goal, "An jedem Weg stehen schon Laternen");
+    }
+
+    /** Stellen neben dem Weg, abwechselnd auf beiden Seiten. */
+    private List<Tile> posts(Piece piece) {
+        List<Tile> posts = new ArrayList<>();
+        List<Tile> middle = piece.middle();
+        if (middle.size() == 1) {
+            int beside = piece.width() / 2 + 1;
+            for (Side side : Side.values()) {
+                post(middle.getFirst(), side.dx * beside + side.dz * 2, side.dz * beside - side.dx * 2).ifPresent(posts::add);
+            }
+            return posts;
+        }
+        for (int i = Math.min(LAMP_EVERY / 2, middle.size() / 2); i < middle.size(); i += LAMP_EVERY) {
+            Tile from = middle.get(Math.max(0, i - 2));
+            Tile to = middle.get(Math.min(middle.size() - 1, i + 2));
+            boolean alongX = Math.abs(to.x() - from.x()) >= Math.abs(to.z() - from.z());
+            int turn = posts.size() % 2 == 0 ? 1 : -1;
+            for (int sign : new int[] {turn, -turn}) {
+                // Bei schrägen Wegen liegt der Rand weiter außen
+                Optional<Tile> post = Optional.empty();
+                for (int beside = piece.width() / 2 + 1; beside <= piece.width() / 2 + 3 && post.isEmpty(); beside++) {
+                    post = post(middle.get(i), alongX ? 0 : sign * beside, alongX ? sign * beside : 0);
+                }
+                if (post.isPresent()) {
+                    posts.add(post.get());
+                    break;
+                }
+            }
+        }
+        return posts;
+    }
+
+    private Optional<Tile> post(Tile way, int dx, int dz) {
+        int x = way.x() + dx;
+        int z = way.z() + dz;
+        Field field = chart.field();
+        boolean free = field.knows(x, z) && !chart.closed().get(x, z) && !chart.lots().get(x, z) && !chart.isWay(x, z) && !field.built(x, z)
+            && !field.wet(x, z) && Math.abs(field.ground(x, z) - way.y()) <= 1 && !isGiven(new Area(x, z, x, z));
+        return free ? Optional.of(new Tile(x, field.ground(x, z), z)) : Optional.empty();
+    }
+
+    // -------------------------------------------------------- Schmuck und Tore
+
+    /** Ein Fleck in der Nähe der Glocke, neben den Wegen. */
+    private Optional<Parcel> ornament(Goal goal) {
+        for (int ring = Chart.SQUARE + ORNAMENT / 2 + 1; ring <= 40; ring++) {
+            for (int turn = 0; turn < 16; turn++) {
+                double angle = Math.PI * turn / 8;
+                Area area = square(bellX + (int) Math.round(Math.cos(angle) * ring), bellZ + (int) Math.round(Math.sin(angle) * ring), ORNAMENT);
+                if (chart.obstacle(area, false).isEmpty() && !chart.lots().any(area) && !chart.crossesWay(area) && !isGiven(area)
+                    && chart.isEven(area)) {
+                    int floor = chart.field().ground((area.minX() + area.maxX()) / 2, (area.minZ() + area.maxZ()) / 2);
+                    return Optional.of(parcel(goal.number(), area, toBell(area), floor));
+                }
+            }
+        }
+        return refuse(goal, "Um die Glocke ist nichts mehr frei");
+    }
+
+    private boolean isGiven(Area area) {
+        return allotment.parcels.entrySet().stream().anyMatch(entry -> entry.getKey() < Allotment.FIRST_PATH
+            && !allotment.paved.containsValue(entry.getKey()) && area(entry.getValue()).meets(area));
+    }
+
+    /** Das Tor steht über der Landstraße, wo sie den Ort verlässt. */
+    private Optional<Parcel> gate(Goal goal) {
+        for (Gate gate : chart.survey().layout().gates()) {
+            Area area = square(gate.x(), gate.z(), GATE);
+            if (!isGiven(area) && chart.obstacle(area, false).isEmpty()) {
+                return Optional.of(parcel(goal.number(), area, toBell(area), chart.field().walk(gate.x(), gate.z())));
+            }
+        }
+        return refuse(goal, "Kein Platz an den Landstraßen");
+    }
+
+    private Side toBell(Area area) {
+        int dx = bellX - (area.minX() + area.maxX()) / 2;
+        int dz = bellZ - (area.minZ() + area.maxZ()) / 2;
+        return Math.abs(dx) > Math.abs(dz) ? dx > 0 ? Side.EAST : Side.WEST : dz > 0 ? Side.SOUTH : Side.NORTH;
+    }
+}
