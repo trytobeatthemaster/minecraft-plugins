@@ -143,8 +143,8 @@ drehen sich Zigaretten aus Papier und Laub oder bauen eine Schachtel (3 Papier, 
 Anzünden geht mit Feuerzeug in der Tasche, Fackel, Lagerfeuer oder bei jemandem, der schon raucht. Rechtsklick halten
 zieht, Schleichen macht Rauchringe. Vorteile gibt es keine, zu viele hintereinander machen schwindlig.
 
-Die Sprüche gibt es auch zum Hören, in einem freiwilligen Ressourcenpaket (2,5 MB). Minecraft fragt jeden beim Beitreten
-einmal danach. Ohne Paket, oder wenn es nicht zu laden ist, bleibt es bei Sprechblase und Dorfbewohner-Laut.
+Die Stimmen zum Anhören werden gerade überarbeitet und sind deshalb aus (`rauchen.paket` ist leer). Bis dahin gibt es
+Sprechblase und Dorfbewohner-Laut. Steht dort eine Adresse, fragt Minecraft jeden beim Beitreten einmal nach dem Paket.
 
 | Befehl | Wirkung |
 |---|---|
@@ -155,8 +155,7 @@ einmal danach. Ohne Paket, oder wenn es nicht zu laden ist, bleibt es bei Sprech
 | `/rauchen ende` | Alle Pausen beenden |
 
 Häufigkeit und Abschalten stehen in der `config.yml` unter `rauchen`. Die Sprüche stehen in
-`src/main/resources/rauchen/sprueche.csv`, die Stimmen mit Anleitung in `ressourcenpaket/`. Angeboten wird die
-`Raucherpause.zip` von `main`, unter `rauchen.paket` geht auch die Adresse eines Tags oder Commits.
+`src/main/resources/rauchen/sprueche.csv`, die Stimmen mit Anleitung in `ressourcenpaket/`.
 
 ## Survival, Kreativ und Punkte
 

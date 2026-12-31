@@ -87,6 +87,6 @@ rauchen:
   dorfbewohner: true
   # So viele Minuten liegen in einem Dorf im Schnitt zwischen zwei Pausen
   pause-minuten: 20
-  # Adresse der Raucherpause.zip mit den Stimmen, "" für ohne. Ihr Inhalt muss zur Jar passen, sonst wird sie nicht
-  # angeboten. Statt main geht auch ein Tag oder Commit, dann ändert sich dort nie etwas
-  paket: https://raw.githubusercontent.com/trytobeatthemaster/minecraft-plugins/main/ressourcenpaket/Raucherpause.zip
+  # Adresse der Raucherpause.zip mit den Stimmen, "" für ohne. Die Stimmen werden gerade überarbeitet, bis dahin gibt es
+  # nur Sprechblasen und Brummeln. Der Inhalt muss zur Jar passen, sonst wird das Paket nicht angeboten
+  paket: ""
