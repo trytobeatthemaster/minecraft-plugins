@@ -137,10 +137,14 @@ final class OrderBody implements Body {
             case Action.Gather(Target around) -> new Circle(around);
             default -> work(action);
         };
+        // Wer arbeitet, trägt sein Material selbst
+        boolean carries = residents.labour().skills().contains(action.skill());
         return new Act() {
             @Override
             public Status tick() {
-                hand.hold(prop);
+                if (!carries) {
+                    hand.hold(prop);
+                }
                 return act.tick();
             }
 
