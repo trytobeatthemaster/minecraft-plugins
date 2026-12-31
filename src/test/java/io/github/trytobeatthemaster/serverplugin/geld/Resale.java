@@ -1,11 +1,19 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Wares;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.bukkit.Material;
 
 /**
- * Was Gekauftes beim Verkaufen höchstens wieder einbringt: am Markt, zum vollen Preis und auch nach dem Umwandeln.
+ * Was Gekauftes höchstens wieder einbringt: am Markt oder beim Dorf, zum vollen Preis, auch nach dem Umwandeln und auch auf
+ * dem Umweg über Smaragde, die ein Villager dafür gibt.
  * Alle übrigen Zutaten gelten als geschenkt. Die Tabelle ist mit allen Rezepten und Block-Drops von 26.3 abgeglichen.
  * Es fehlen nur Wege, bei denen eine andere Zutat den Wert mitbringt, etwa Stöcke für Goldwerkzeug, das man einschmilzt.
  */
@@ -36,6 +44,13 @@ public final class Resale {
         Map.entry(Material.SPRUCE_LEAVES, new Way(Material.SPRUCE_SAPLING, 0.1)),
         Map.entry(Material.POTTED_SPRUCE_SAPLING, new Way(Material.SPRUCE_SAPLING, 1)));
 
+    /** Was man für einen Smaragd bekommt und wieder zu Talern machen kann, jeweils das beste Angebot in 26.3 */
+    private static final Map<Material, Double> PER_EMERALD = Map.of(Material.SPRUCE_LOG, 8.0, Material.APPLE, 4.0,
+        Material.PUMPKIN_PIE, 4.0, Material.COOKIE, 6.0, Material.WHITE_WOOL, 1.0, Material.LAPIS_LAZULI, 1.0, Material.REDSTONE, 2.0,
+        Material.PACKED_ICE, 1.0, Material.PUMPKIN, 1.0);
+    /** Smaragde je Stück */
+    static final Map<String, Double> EMERALDS = emeralds();
+
     private Resale() {
     }
 
@@ -45,11 +60,43 @@ public final class Resale {
     }
 
     public static double taler(Material item) {
+        double emerald = PER_EMERALD.entrySet().stream().mapToDouble(entry -> entry.getValue() * withoutVillagers(entry.getKey()))
+            .max().orElseThrow();
+        Way way = way(item);
+        return Stream.of(withoutVillagers(item), emeralds(item) * emerald, way == null ? 0 : way.amount() * emeralds(way.result()) * emerald)
+            .max(Double::compare).orElseThrow();
+    }
+
+    private static double emeralds(Material item) {
+        return EMERALDS.getOrDefault(item.getKey().getKey(), 0.0);
+    }
+
+    private static Map<String, Double> emeralds() {
+        try (InputStream in = Resale.class.getResourceAsStream("/handel/smaragde.txt")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(line -> !line.startsWith("#"))
+                .map(line -> line.split(" ")).collect(Collectors.toMap(parts -> parts[0],
+                    parts -> Double.parseDouble(parts[2]) / Double.parseDouble(parts[1])));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Was ein Dorf höchstens dafür gibt, wenn ihm genau das fehlt. */
+    static double village(Material item) {
+        return Wares.bought().stream().filter(raw -> raw.fits().test(item.getKey().getKey()))
+            .mapToDouble(raw -> (double) raw.best() / raw.amount()).max().orElse(0);
+    }
+
+    private static double withoutVillagers(Material item) {
         Tariff tariff = PriceList.TARIFFS.get(item);
-        double direct = tariff == null ? 0
-            : (double) tariff.price() / tariff.size() * (100 + Tariff.BONUS_PERCENT) / 100;
+        double direct = Math.max(village(item), tariff == null ? 0
+            : (double) tariff.price() / tariff.size() * (100 + Tariff.BONUS_PERCENT) / 100);
+        Way way = way(item);
+        return way == null ? direct : Math.max(direct, way.amount() * withoutVillagers(way.result()));
+    }
+
+    private static Way way(Material item) {
         // Jede Wolle lässt sich weiß färben
-        Way way = item != Material.WHITE_WOOL && item.name().endsWith("_WOOL") ? new Way(Material.WHITE_WOOL, 1) : WAYS.get(item);
-        return way == null ? direct : Math.max(direct, way.amount() * taler(way.result()));
+        return item != Material.WHITE_WOOL && item.name().endsWith("_WOOL") ? new Way(Material.WHITE_WOOL, 1) : WAYS.get(item);
     }
 }
