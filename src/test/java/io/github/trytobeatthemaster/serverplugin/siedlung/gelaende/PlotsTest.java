@@ -1,0 +1,161 @@
+package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParseException;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Example;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownDraft;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Chart.Survey;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class PlotsTest {
+
+    private static final TownPlan PLAN = TownDraft.read(Example.text("stadtentwurf.json"), Example.text("zielplan.json")).plan();
+
+    private final Plots plots = plots(new Allotment());
+
+    private static Plots plots(Allotment allotment) {
+        return new Plots(Sample.LAYOUT.bellX(), Sample.LAYOUT.bellZ(), Catalog.standard(), PLAN, allotment);
+    }
+
+    /** So wie im Spiel: zeichnen, Wege festlegen, noch einmal zeichnen, bis nichts mehr dazukommt. */
+    private static void survey(Plots plots, Homes homes) {
+        int rounds = 0;
+        while (plots.use(Chart.draw(new Survey(Sample.LAYOUT, Sample.FIELD, homes, plots.allotment().paths, List.copyOf(plots.allotment().fits.values()))))) {
+            assertTrue(++rounds < 4, "Es kommen immer wieder neue Wege dazu");
+        }
+    }
+
+    private static Goal goal(int number, String work, int lot) {
+        return new Goal(number, work, lot, 0, 0, 0, false, 1, 0.5);
+    }
+
+    private static List<Goal> town() {
+        List<Goal> goals = new ArrayList<>();
+        Sample.LAYOUT.places().forEach(place -> goals.add(goal(place.id(), "haus", place.id())));
+        for (int i = 0; i < 8; i++) {
+            goals.add(goal(500 + i, "weg", 0));
+            goals.add(goal(520 + i, "laternen", 0));
+        }
+        goals.add(goal(540, "bank", 0));
+        goals.add(goal(541, "lichterbaum", 0));
+        return goals;
+    }
+
+    @Test
+    void everythingGetsAPlaceOrAReason() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        int paths = plots.allotment().paths.size();
+        assertTrue(paths > 0);
+        List<Goal> town = town();
+        int placed = 0;
+        for (Goal goal : town) {
+            Optional<Parcel> parcel = plots.parcel(goal);
+            assertEquals(parcel.isEmpty(), plots.why().containsKey(goal.number()));
+            placed += parcel.isPresent() ? 1 : 0;
+        }
+        System.out.println("ZAHL " + placed + " von " + town.size() + ", Wege " + paths + " " + plots.why());
+        assertTrue(placed * 10 >= town.size() * 9, plots.why().toString());
+        survey(plots, Sample.nobody(Sample.FIELD));
+        assertTrue(plots.allotment().paths.size() > paths, "Zu späteren Häusern gehören spätere Wege");
+        ChartTest.assertGentle(plots.allotment().paths);
+        // Was vergeben ist, bleibt
+        List<Optional<Parcel>> before = town.stream().map(plots::parcel).toList();
+        Plots read = plots(Allotment.read(plots.allotment().write()));
+        assertEquals(before, town.stream().map(read::parcel).toList());
+        survey(read, Sample.nobody(Sample.FIELD));
+        assertEquals(before, town.stream().map(read::parcel).toList());
+        assertEquals(plots.allotment().write(), read.allotment().write());
+    }
+
+    @Test
+    void everyHouseIsReachedByARoad() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        town().forEach(plots::parcel);
+        survey(plots, Sample.nobody(Sample.FIELD));
+        Mask ways = new Mask(Sample.FIELD.area());
+        plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> ways.set(cell.x(), cell.z())));
+        plots.allotment().fits.forEach((number, fit) -> assertTrue(ways.any(fit.area().grown(2)), "Kein Weg an Bauplatz " + fit.lot()));
+        plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> plots.allotment().fits.values()
+            .forEach(fit -> assertFalse(fit.area().has(cell.x(), cell.z()), "Weg durch Bauplatz " + fit.lot()))));
+    }
+
+    @Test
+    void aPavedRoadIsNoLongerAPath() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        int before = plots.withPaths(List.of()).size();
+        Goal road = goal(9, Plots.ROAD, 0);
+        Parcel parcel = plots.parcel(road).orElseThrow();
+        assertEquals(before - 1, plots.withPaths(List.of()).size());
+        Piece piece = plots.piece(9).orElseThrow();
+        RoadPlan plan = RoadPlan.paved(parcel, piece, Sample.FIELD, Style.RAUREIFHAFEN);
+        assertEquals(piece.cells().size(), plan.floorOrder().size());
+        plan.floorOrder().forEach(entry -> {
+            assertTrue(plan.usesColumn(entry.getKey().x(), entry.getKey().z()));
+            assertEquals(entry.getKey().y(), plan.level(entry.getKey().x(), entry.getKey().z()));
+            assertTrue(parcel.owns(parcel.x() + entry.getKey().x(), parcel.z() + entry.getKey().z()));
+            assertTrue(Math.max(Math.abs(entry.getKey().x()), Math.abs(entry.getKey().z())) <= plan.extent());
+        });
+        assertFalse(plan.routes().spots().isEmpty());
+    }
+
+    @Test
+    void lampsStandBesideTheRoad() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        Parcel parcel = plots.parcel(goal(9, Plots.LAMPS, 0)).orElseThrow();
+        List<Piece.Tile> posts = plots.allotment().lamps.get(9);
+        posts.forEach(post -> assertFalse(plots.chart().orElseThrow().isWay(post.x(), post.z())));
+        RoadPlan plan = RoadPlan.lamps(parcel, posts);
+        assertEquals(posts.size() * 4, plan.parts().getFirst().blocks.size());
+    }
+
+    @Test
+    void aSiteRestsWhileSomeoneLivesThere() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        int lot = Sample.LAYOUT.places().getFirst().id();
+        Goal building = goal(3, "haus", lot);
+        Area area = Plots.area(plots.parcel(building).orElseThrow());
+        Mask placed = new Mask(Sample.FIELD.area());
+        placed.set(area);
+        Homes homes = Homes.find(placed, new Mask(placed.area()), placed);
+        survey(plots, homes);
+        assertTrue(plots.parcel(building).isEmpty());
+        assertEquals("Hier wohnt jetzt jemand", plots.why().get(3));
+        // Was schon steht, bleibt
+        assertTrue(plots.parcel(new Goal(3, "haus", lot, 0, 0, 1, false, 0, 0)).isPresent());
+    }
+
+    @Test
+    void aTownWithoutAPlanFindsItsOwnPlaces() {
+        Field field = Sample.field(Area.of(-100, -100, 200, 200), (x, z) -> Sample.meadow(64 + Math.floorDiv(x, 30)));
+        TownLayout bare = TownLayout.bare(0, 0);
+        Plots own = new Plots(0, 0, Catalog.standard(), TownPlan.NONE, new Allotment());
+        own.use(Chart.draw(new Survey(bare, field, Sample.nobody(field), own.allotment().paths, List.of())));
+        own.use(Chart.draw(new Survey(bare, field, Sample.nobody(field), own.allotment().paths, List.of())));
+        Parcel parcel = own.parcel(new Goal(1, "haus", 0, 18, -4, 0, false, 1, 0.2)).orElseThrow();
+        assertEquals(Side.WEST, parcel.street());
+        assertTrue(own.use(Chart.draw(new Survey(bare, field, Sample.nobody(field), own.allotment().paths, List.copyOf(own.allotment().fits.values())))));
+        ChartTest.assertGentle(own.allotment().paths);
+    }
+
+    @Test
+    void aBrokenFileIsNoticed() {
+        assertThrows(JsonParseException.class, () -> Allotment.read("{}{"));
+        assertThrows(JsonParseException.class, () -> Allotment.read(""));
+        assertThrows(JsonParseException.class, () -> Allotment.read("{\"nextPath\":1000003}"));
+    }
+}

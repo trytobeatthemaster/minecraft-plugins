@@ -202,18 +202,19 @@ public final class Settlement {
         if (next.version() <= plan.version()) {
             return false;
         }
-        Set<String> begun = new LinkedHashSet<>();
         Set<Integer> used = new LinkedHashSet<>();
-        for (Building building : buildings) {
-            begun.addAll(building.intents);
-            used.add(building.lot);
-        }
-        for (Project project : underway()) {
-            begun.add(project.motion().intent());
-            used.add(project.motion().plot() == null ? 0 : project.motion().plot().lot());
-        }
-        plan = plan.replacedBy(next, begun, used);
+        buildings.forEach(building -> used.add(building.lot));
+        underway().forEach(project -> used.add(project.motion().plot() == null ? 0 : project.motion().plot().lot()));
+        plan = plan.replacedBy(next, begun(), used);
         return true;
+    }
+
+    /** Vorhaben, die schon stehen oder an denen gebaut wird. Daran ändert kein Nachtrag mehr etwas. */
+    public Set<String> begun() {
+        Set<String> begun = new LinkedHashSet<>();
+        buildings.forEach(building -> begun.addAll(building.intents));
+        underway().forEach(project -> begun.add(project.motion().intent()));
+        return begun;
     }
 
     /** So weit um die Glocke wird gebaut. Liegt ein Bauplatz des Plans weiter draußen, zählt der Plan. */

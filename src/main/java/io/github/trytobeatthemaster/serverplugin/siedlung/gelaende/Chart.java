@@ -1,0 +1,558 @@
+package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
+
+import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Place;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Point;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Piece.Tile;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * Der Stadtplan auf dem echten Gelände: Straßen mit Höhen, Bauplätze, was gesperrt ist. Entsteht im Hintergrund jedes Mal neu aus denselben
+ * Angaben, gleiche Angaben ergeben immer dasselbe. Was schon gebaut oder vergeben ist, geht als feste Größe ein.
+ */
+final class Chart {
+
+    /**
+     * @param homes  Spielerland
+     * @param laid   Wegstücke, die schon vergeben sind
+     * @param given  Bauplätze, die schon vergeben sind
+     */
+    record Survey(TownLayout layout, Field field, Homes homes, List<Piece> laid, List<Fit> given) {
+
+        Survey {
+            laid = List.copyOf(laid);
+            given = List.copyOf(given);
+        }
+    }
+
+    /** So weit darf ein Bauplatz an der Straße entlang rücken, das Nächste zuerst */
+    private static final int[] SHIFTS = {0, 1, -1, 2, -2, 3, -3};
+    /** So viel Höhenunterschied gleicht ein Haus noch aus */
+    private static final int STEEPEST = 6;
+    /** So weit darf eine Tür von der Straße weg sein */
+    private static final int DOOR = 28;
+    /** So weit holt ein Umweg um ein Spielerhaus aus */
+    private static final int DETOUR = 48;
+    private static final int APPROACH_WIDTH = 2;
+    /** Der Platz um die Glocke */
+    static final int SQUARE = 5;
+    static final String SQUARE_ID = "glockenplatz";
+
+    private final Survey survey;
+    private final Field field;
+    private final Area area;
+    /** Hier baut der Ort nicht: Spielerland mit Abstand und alles Unbekannte */
+    private final Mask closed;
+    /** Bauplätze, in denen kein Weg verlaufen darf */
+    private final Mask lots;
+    /** Alle Felder, die Weg sind oder werden */
+    private final Mask roads;
+    /** Dasselbe für die Zugänge zu den Häusern. Ein neuer Zugang führt nie nur zu einem anderen, den es noch nicht gibt */
+    private final Mask approaches;
+    /** Felder der Wegstücke, die schon vergeben sind */
+    private final Mask laid;
+    private final List<Line> lines = new ArrayList<>();
+    private final List<Piece> drafted = new ArrayList<>();
+    private final Map<Integer, Fit> fits = new LinkedHashMap<>();
+    /** Wo der Plan eine Straße wollte und es keinen Weg gibt */
+    private final List<String> gaps = new ArrayList<>();
+    /** Zu jeder späteren Straße die, über die man von ihr aus zum Anfang des Orts kommt */
+    private Map<String, String> toward;
+
+    static Chart draw(Survey survey) {
+        Chart chart = new Chart(survey);
+        chart.markLots();
+        chart.drawStreets();
+        chart.fitLots();
+        chart.drawApproaches();
+        chart.level();
+        chart.toward = chart.toward();
+        return chart;
+    }
+
+    private Chart(Survey survey) {
+        this.survey = survey;
+        field = survey.field;
+        area = field.area();
+        closed = survey.homes.closed().copy();
+        for (int z = area.minZ(); z <= area.maxZ(); z += 16) {
+            for (int x = area.minX(); x <= area.maxX(); x += 16) {
+                if (!field.knows(x, z)) {
+                    closed.set(Area.of(x, z, 16, 16));
+                }
+            }
+        }
+        lots = new Mask(area);
+        roads = new Mask(area);
+        approaches = new Mask(area);
+        laid = new Mask(area);
+        survey.laid.forEach(piece -> piece.cells().forEach(cell -> {
+            laid.set(cell.x(), cell.z());
+            roads.set(cell.x(), cell.z());
+        }));
+    }
+
+    // ----------------------------------------------------------------- Straßen
+
+    private void markLots() {
+        survey.given.forEach(fit -> lots.set(fit.area()));
+        survey.layout.places().stream().filter(place -> !closed.any(place.area())).forEach(place -> lots.set(place.area()));
+    }
+
+    private void drawStreets() {
+        TownLayout layout = survey.layout;
+        lines.add(new Line(SQUARE_ID, 2 * SQUARE + 1, 0, List.of(new Point(layout.bellX(), layout.bellZ()))));
+        // Was früher dran ist, gibt den Ton an: Spätere Straßen schließen daran an
+        layout.streets().stream().sorted(Comparator.comparingInt(TownLayout.Street::phase)).forEach(street -> {
+            List<Point> nodes = Line.raster(street.points()).stream().filter(node -> area.has(node.x(), node.z())).toList();
+            repair(street, nodes).stream().filter(part -> part.size() > 1)
+                .forEach(part -> lines.add(new Line(street.id(), street.width(), street.phase(), part)));
+        });
+        lines.forEach(line -> line.nodes().forEach(node -> brush(line.width(), node, (cell, away) -> {
+            if (paves(cell.x(), cell.z())) {
+                roads.set(cell.x(), cell.z());
+            }
+        })));
+    }
+
+    /** Wohnt inzwischen jemand auf der Straße, führt sie um ihn herum. Findet sich kein Weg, bleibt eine Lücke. */
+    private List<List<Point>> repair(TownLayout.Street street, List<Point> nodes) {
+        List<List<Point>> parts = new ArrayList<>();
+        List<Point> part = new ArrayList<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            int next = i;
+            while (next < nodes.size() && isNearHome(nodes.get(next))) {
+                next++;
+            }
+            if (nodes.subList(i, next).stream().allMatch(this::isStillOpen)) {
+                part.addAll(nodes.subList(i, Math.min(next + 1, nodes.size())));
+                i = next;
+                continue;
+            }
+            if (part.isEmpty() || next == nodes.size()) {
+                // Das Ende der Straße ist weg, davor hört sie einfach auf
+                if (next < nodes.size()) {
+                    gaps.add(street.name());
+                }
+            } else {
+                List<Point> around = detour(part.getLast(), nodes.get(next));
+                if (around.isEmpty()) {
+                    gaps.add(street.name());
+                    parts.add(part);
+                    part = new ArrayList<>();
+                } else {
+                    part.addAll(around.subList(1, around.size() - 1));
+                }
+            }
+            i = next - 1;
+        }
+        parts.add(part);
+        return parts;
+    }
+
+    private List<Point> detour(Point from, Point to) {
+        Area frame = new Area(Math.min(from.x(), to.x()), Math.min(from.z(), to.z()), Math.max(from.x(), to.x()), Math.max(from.z(), to.z()))
+            .grown(DETOUR);
+        Area inside = new Area(Math.max(frame.minX(), area.minX()), Math.max(frame.minZ(), area.minZ()), Math.min(frame.maxX(), area.maxX()),
+            Math.min(frame.maxZ(), area.maxZ()));
+        return Router.find(field, inside, from, (x, z) -> x == to.x() && z == to.z(), (x, z) -> {
+            Area around = new Area(x, z, x, z).grown(1);
+            return !closed.any(around) && !lots.any(around) && !field.wet(x, z) && !isStanding(x, z);
+        });
+    }
+
+    /** Eine einzelne Fackel versperrt nichts, dort bleibt nur ihr Feld frei. */
+    private boolean isNearHome(Point node) {
+        return survey.homes.around().any(new Area(node.x(), node.z(), node.x(), node.z()).grown(1)) || !field.knows(node.x(), node.z());
+    }
+
+    /** Ein fertiger Weg neben einem Haus bleibt, bis jemand daraufbaut. Ein neuer hält Abstand. */
+    private boolean isStillOpen(Point node) {
+        return laid.get(node.x(), node.z()) && !survey.homes.built().get(node.x(), node.z());
+    }
+
+    /** Hier stand schon etwas, bevor der Ort kam, und es ist kein Weg. */
+    private boolean isStanding(int x, int z) {
+        return field.built(x, z);
+    }
+
+    /** Darf auf diesem Feld ein neuer Weg liegen? */
+    private boolean paves(int x, int z) {
+        return area.has(x, z) && !laid.get(x, z) && !closed.get(x, z) && !lots.get(x, z) && !isStanding(x, z)
+            && (x != survey.layout.bellX() || z != survey.layout.bellZ());
+    }
+
+    private interface Brush {
+        void cell(Point cell, double away);
+    }
+
+    private static void brush(int width, Point node, Brush brush) {
+        int reach = width / 2 + 1;
+        for (int dz = -reach; dz <= reach; dz++) {
+            for (int dx = -reach; dx <= reach; dx++) {
+                if (Line.covers(width, dx, dz)) {
+                    brush.cell(new Point(node.x() + dx, node.z() + dz), Line.away(width, dx, dz));
+                }
+            }
+        }
+    }
+
+    // --------------------------------------------------------------- Bauplätze
+
+    private void fitLots() {
+        Set<Integer> given = new HashSet<>();
+        survey.given.forEach(fit -> given.add(fit.lot()));
+        for (Place place : survey.layout.places()) {
+            if (!given.contains(place.id())) {
+                fits.put(place.id(), fit(place));
+            }
+        }
+    }
+
+    private Fit fit(Place place) {
+        Fit best = null;
+        for (int shift : SHIFTS) {
+            int dx = place.side().dx == 0 ? shift : 0;
+            int dz = place.side().dx == 0 ? 0 : shift;
+            Fit fit = new Fit(place.id(), place.area().moved(dx, dz), place.side(),
+                new Point(place.door().x() + dx, place.door().z() + dz), 0, "");
+            String why = obstacle(fit.area(), place.spot() == Spot.WASSERKANTE);
+            if (why.isEmpty() && shift != 0 && (roads.any(fit.area()) || isPromised(fit))) {
+                why = "Daneben ist kein Platz";
+            }
+            if (why.isEmpty()) {
+                if (shift != 0) {
+                    lots.set(fit.area());
+                }
+                return fit;
+            }
+            best = best == null ? fit.refused(why) : best;
+        }
+        return best;
+    }
+
+    /** Überschneidet er sich mit einem anderen Bauplatz? */
+    private boolean isPromised(Fit fit) {
+        return survey.layout.places().stream().anyMatch(other -> other.id() != fit.lot() && other.area().meets(fit.area()))
+            || fits.values().stream().anyMatch(other -> other.works() && other.area().meets(fit.area()))
+            || survey.given.stream().anyMatch(other -> other.area().meets(fit.area()));
+    }
+
+    /** Warum hier nichts gebaut werden kann, leer wenn es geht. */
+    String obstacle(Area place, boolean shore) {
+        if (place.minX() < area.minX() || place.minZ() < area.minZ() || place.maxX() > area.maxX() || place.maxZ() > area.maxZ()) {
+            return "Der Platz liegt außerhalb des Orts";
+        }
+        if (survey.homes.closed().any(place)) {
+            return survey.homes.built().any(place) ? "Hier hat jemand etwas gebaut" : "Hier wohnt jetzt jemand nebenan";
+        }
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        int wet = 0;
+        for (int z = place.minZ(); z <= place.maxZ(); z++) {
+            for (int x = place.minX(); x <= place.maxX(); x++) {
+                if (!field.knows(x, z)) {
+                    return "Das Gelände ist noch unbekannt";
+                }
+                if (isStanding(x, z)) {
+                    return "Hier steht schon etwas";
+                }
+                if (field.wet(x, z)) {
+                    wet++;
+                } else {
+                    low = Math.min(low, field.ground(x, z));
+                    high = Math.max(high, field.ground(x, z));
+                }
+            }
+        }
+        if (!shore && wet * 5 > place.width() * place.depth()) {
+            return "Zu viel Wasser";
+        }
+        return high - low > STEEPEST ? "Zu steil" : "";
+    }
+
+    /** Von jeder Haustür zur nächsten Straße. */
+    private void drawApproaches() {
+        for (Fit fit : survey.given) {
+            approach(fit);
+        }
+        for (Fit fit : List.copyOf(fits.values())) {
+            if (fit.works() && !approach(fit)) {
+                fits.put(fit.lot(), fit.refused("Kein Weg zur Tür"));
+            }
+        }
+    }
+
+    private boolean approach(Fit fit) {
+        Point door = outside(fit);
+        if (roads.get(door.x(), door.z())) {
+            return true;
+        }
+        List<Point> path = path(fit, door);
+        if (path.isEmpty()) {
+            return false;
+        }
+        lines.add(new Line(approachId(fit), APPROACH_WIDTH, 0, path));
+        path.forEach(node -> brush(APPROACH_WIDTH, node, (cell, away) -> {
+            if (paves(cell.x(), cell.z())) {
+                approaches.set(cell.x(), cell.z());
+            }
+        }));
+        return true;
+    }
+
+    private List<Point> path(Fit fit, Point door) {
+        Area frame = new Area(Math.max(door.x() - DOOR, area.minX()), Math.max(door.z() - DOOR, area.minZ()),
+            Math.min(door.x() + DOOR, area.maxX()), Math.min(door.z() + DOOR, area.maxZ()));
+        if (!frame.has(door.x(), door.z()) || !field.knows(door.x(), door.z())) {
+            return List.of();
+        }
+        return Router.find(field, frame, door, roads::get, (x, z) -> !closed.get(x, z) && !lots.get(x, z) && !field.wet(x, z)
+            && !isStanding(x, z) && !fit.area().has(x, z));
+    }
+
+    /** Manche Plätze nennen als Tür die eigene Kante. Gemeint ist das Feld davor. */
+    private static Point outside(Fit fit) {
+        Point door = fit.door();
+        while (fit.area().has(door.x(), door.z())) {
+            door = new Point(door.x() + fit.side().dx, door.z() + fit.side().dz);
+        }
+        return door;
+    }
+
+    /** Für einen Platz, den der Ort selbst gefunden hat: die Seite, von der es am kürzesten zur Straße ist. */
+    Optional<Fit> free(Area place) {
+        Fit best = null;
+        int least = Integer.MAX_VALUE;
+        for (Side side : Side.values()) {
+            Point door = new Point((place.minX() + place.maxX()) / 2, (place.minZ() + place.maxZ()) / 2);
+            Fit fit = new Fit(0, place, side, door, 0, "");
+            Point front = outside(fit);
+            List<Point> path = path(fit, front);
+            if (!path.isEmpty() && path.size() < least) {
+                least = path.size();
+                // Vom Weg bis zur Tür darf es nur so weit steigen, wie der Zugang lang ist
+                Point end = path.getLast();
+                int street = floor(end).orElse(field.walk(end.x(), end.z()));
+                int climb = (path.size() - 1) / 2;
+                best = new Fit(0, place, side, front, Math.clamp(field.walk(front.x(), front.z()), street - climb, street + climb), "");
+            }
+        }
+        return lots.any(place) || crossesWay(place) ? Optional.empty() : Optional.ofNullable(best);
+    }
+
+    // ------------------------------------------------------------------- Höhen
+
+    /** Ein Feld gehört zu dem Weg, dessen Mitte am nächsten ist. */
+    private record Owner(int line, int node, double away) {
+    }
+
+    private void level() {
+        Set<Point> nodes = new LinkedHashSet<>();
+        lines.forEach(line -> nodes.addAll(line.nodes()));
+        Map<Point, Integer> fixed = new LinkedHashMap<>();
+        survey.laid.forEach(piece -> piece.middle().forEach(spot -> fixed.put(new Point(spot.x(), spot.z()), spot.y())));
+        survey.given.forEach(fit -> fixed.putIfAbsent(outside(fit), fit.floor()));
+        Point bell = new Point(survey.layout.bellX(), survey.layout.bellZ());
+        int square = fixed.getOrDefault(bell, wanted(bell));
+        if (square != Slopes.UNKNOWN) {
+            // Der Platz ist eben, auch wo Straßen einmünden
+            nodes.stream().filter(node -> Math.hypot(node.x() - bell.x(), node.z() - bell.z()) <= SQUARE + 1)
+                .forEach(node -> fixed.putIfAbsent(node, square));
+        }
+        nodes.addAll(fixed.keySet());
+        List<Point> all = List.copyOf(nodes);
+        int[] solved = new Slopes(all).solve(all.stream().mapToInt(this::wanted).toArray(),
+            all.stream().mapToInt(point -> fixed.getOrDefault(point, Slopes.UNKNOWN)).toArray());
+        Map<Point, Integer> heights = new LinkedHashMap<>();
+        for (int i = 0; i < solved.length; i++) {
+            heights.put(all.get(i), solved[i]);
+        }
+        Map<Point, Owner> owners = new LinkedHashMap<>();
+        for (int i = 0; i < lines.size(); i++) {
+            Line line = lines.get(i);
+            for (int j = 0; j < line.nodes().size(); j++) {
+                Owner owner = new Owner(i, j, 0);
+                brush(line.width(), line.nodes().get(j), (cell, away) -> {
+                    if (paves(cell.x(), cell.z()) && heights.get(line.nodes().get(owner.node)) != Slopes.UNKNOWN) {
+                        owners.merge(cell, new Owner(owner.line, owner.node, away), (old, now) -> now.away < old.away ? now : old);
+                    }
+                });
+            }
+        }
+        cut(owners, heights);
+        fits.replaceAll((lot, fit) -> fit.works() ? fit.onFloor(floor(outside(fit), heights, owners)) : fit);
+    }
+
+    /** Der Boden rund um eine Stelle, ohne Ausreißer. */
+    private int wanted(Point node) {
+        int[] ground = new int[25];
+        int count = 0;
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                if (area.has(node.x() + dx, node.z() + dz) && field.knows(node.x() + dx, node.z() + dz)
+                    && !field.built(node.x() + dx, node.z() + dz)) {
+                    ground[count++] = field.walk(node.x() + dx, node.z() + dz);
+                }
+            }
+        }
+        Arrays.sort(ground, 0, count);
+        return count == 0 ? Slopes.UNKNOWN : ground[count / 2];
+    }
+
+    /** Teilt alles Neue in Stücke. */
+    private void cut(Map<Point, Owner> owners, Map<Point, Integer> heights) {
+        Map<Integer, Map<Integer, List<Tile>>> cells = new LinkedHashMap<>();
+        owners.forEach((cell, owner) -> cells.computeIfAbsent(owner.line, any -> new LinkedHashMap<>())
+            .computeIfAbsent(owner.node, any -> new ArrayList<>())
+            .add(new Tile(cell.x(), heights.get(lines.get(owner.line).nodes().get(owner.node)), cell.z())));
+        for (int i = 0; i < lines.size(); i++) {
+            Line line = lines.get(i);
+            Map<Integer, List<Tile>> own = cells.getOrDefault(i, Map.of());
+            List<Tile> middle = new ArrayList<>();
+            List<Tile> all = new ArrayList<>();
+            for (int j = 0; j < line.nodes().size(); j++) {
+                Point node = line.nodes().get(j);
+                List<Tile> here = own.getOrDefault(j, List.of());
+                if (!here.isEmpty()) {
+                    middle.add(new Tile(node.x(), heights.get(node), node.z()));
+                    all.addAll(here);
+                }
+                boolean full = middle.size() >= Piece.LONGEST || here.isEmpty() || j == line.nodes().size() - 1;
+                if (full && !all.isEmpty()) {
+                    drafted.add(new Piece(0, line.id(), line.width(), line.phase(), middle, all));
+                    middle = new ArrayList<>();
+                    all = new ArrayList<>();
+                }
+            }
+        }
+    }
+
+    private int floor(Point door, Map<Point, Integer> heights, Map<Point, Owner> owners) {
+        Owner owner = owners.get(door);
+        if (owner != null) {
+            return heights.get(lines.get(owner.line).nodes().get(owner.node));
+        }
+        return floor(door).orElse(field.walk(door.x(), door.z()));
+    }
+
+    /** Höhe des Wegs an dieser Stelle, leer wenn dort keiner ist. */
+    private Optional<Integer> floor(Point door) {
+        return Stream.concat(survey.laid.stream(), drafted.stream()).flatMap(piece -> piece.cells().stream())
+            .filter(cell -> cell.x() == door.x() && cell.z() == door.z()).map(Tile::y).findFirst();
+    }
+
+    // --------------------------------------------------------------- Ergebnisse
+
+    Survey survey() {
+        return survey;
+    }
+
+    Field field() {
+        return field;
+    }
+
+    Mask closed() {
+        return closed;
+    }
+
+    Mask lots() {
+        return lots;
+    }
+
+    /** Liegt hier ein Weg, oder kommt einer hin? */
+    boolean isWay(int x, int z) {
+        return roads.get(x, z) || approaches.get(x, z);
+    }
+
+    boolean crossesWay(Area place) {
+        return roads.any(place) || approaches.any(place);
+    }
+
+    /** Höchstens eine Stufe. */
+    boolean isEven(Area place) {
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (int z = place.minZ(); z <= place.maxZ(); z++) {
+            for (int x = place.minX(); x <= place.maxX(); x++) {
+                low = Math.min(low, field.walk(x, z));
+                high = Math.max(high, field.walk(x, z));
+            }
+        }
+        return high - low <= 1;
+    }
+
+    /** Noch nicht vergebene Stücke in der Reihenfolge, in der sie entstehen sollen. */
+    List<Piece> drafted() {
+        return List.copyOf(drafted);
+    }
+
+    Optional<Fit> fit(int lot) {
+        return Optional.ofNullable(fits.get(lot));
+    }
+
+    List<Fit> fits() {
+        return List.copyOf(fits.values());
+    }
+
+    List<String> gaps() {
+        return List.copyOf(gaps);
+    }
+
+    /** Die Straße, an der dieser Platz liegt, und alle, die es braucht, um von dort zum Anfang des Orts zu kommen. */
+    Set<String> streets(Fit fit) {
+        Point end = lines.stream().filter(line -> line.id().equals(approachId(fit))).findFirst().map(line -> line.nodes().getLast())
+            .orElseGet(() -> outside(fit));
+        Set<String> found = new LinkedHashSet<>();
+        lines.stream().filter(line -> !line.isApproach()).min(Comparator.comparingDouble(line -> distance(line, List.of(end))))
+            .ifPresent(line -> {
+                String at = line.id();
+                while (at != null && found.add(at)) {
+                    at = toward.get(at);
+                }
+            });
+        return found;
+    }
+
+    private Map<String, String> toward() {
+        List<Line> known = new ArrayList<>(lines.stream().filter(line -> !line.isApproach() && line.phase() == 0).toList());
+        List<Line> open = new ArrayList<>(lines.stream().filter(line -> !line.isApproach() && line.phase() > 0).toList());
+        Map<String, String> toward = new LinkedHashMap<>();
+        for (int i = 0; i < known.size(); i++) {
+            Line from = known.get(i);
+            List<Line> joined = open.stream()
+                .filter(line -> distance(line, from.nodes()) <= (line.width() + from.width()) / 2.0 + 2).toList();
+            open.removeAll(joined);
+            known.addAll(joined);
+            joined.stream().filter(line -> !line.id().equals(from.id())).forEach(line -> toward.putIfAbsent(line.id(), from.id()));
+        }
+        return toward;
+    }
+
+    private static double distance(Line line, List<Point> to) {
+        double best = Double.MAX_VALUE;
+        for (Point node : line.nodes()) {
+            for (Point point : to) {
+                best = Math.min(best, Math.hypot(node.x() - point.x(), node.z() - point.z()));
+            }
+        }
+        return best;
+    }
+
+    static String approachId(Fit fit) {
+        return Line.APPROACH + (fit.lot() == 0 ? fit.area().minX() + "_" + fit.area().minZ() : fit.lot());
+    }
+}
