@@ -8,6 +8,8 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** Das Innere: Böden, Treppen, Trennwände, Durchgänge und genug Licht, damit nichts Böses entsteht. */
 final class Rooms {
@@ -409,6 +411,23 @@ final class Rooms {
         }
     }
 
+    /**
+     * Wer auf einem Teppich steht, ist für einen Bewohner einen Hauch zu hoch: An Türen und neben der Kellertreppe stößt er mit dem
+     * Kopf an und bleibt hängen. In Häusern mit Hinterzimmer muss der Weg dorthin frei sein, alle anderen stehen schon so.
+     */
+    private boolean isWayToBackRoom(Room room, int x, int z) {
+        if (layout.backRoom == null) {
+            return false;
+        }
+        Stream<Pos> spots = room.kept.stream();
+        if (room.floor == layout.main().floor() && layout.has(Kind.CELLAR)) {
+            Layout.Stairs stairs = layout.stairs;
+            spots = Stream.concat(spots, IntStream.range(0, Body.STOREY)
+                .mapToObj(i -> new Pos(stairs.x() + i * stairs.up().dx, 0, stairs.z() + i * stairs.up().dz)));
+        }
+        return spots.anyMatch(pos -> Math.abs(x - pos.x()) + Math.abs(z - pos.z()) <= 1);
+    }
+
     /** Teppich in der Mitte, soweit dort noch frei ist. In der Kapelle liegt er als Läufer vom Eingang zum Altar. */
     private void rug(Room room) {
         if (order.wealth() < 2 || order.purpose() == Purpose.LAGER || order.purpose() == Purpose.SCHMIEDE) {
@@ -425,7 +444,7 @@ final class Rooms {
             for (int x = area.x1() + 1; x < area.x2(); x++) {
                 boolean covered = aisle ? x == first || x == first + 1 && layout.wideDoor
                     : Math.abs(x - cx) <= reach && Math.abs(z - cz) <= reach;
-                if (covered && room.isFloor(x, z)) {
+                if (covered && room.isFloor(x, z) && !isWayToBackRoom(room, x, z)) {
                     boolean edge = aisle || Math.abs(x - cx) == reach || Math.abs(z - cz) == reach;
                     grid.put(x, room.floor + 1, z, (edge ? look.cloth : "gray") + "_carpet");
                 }

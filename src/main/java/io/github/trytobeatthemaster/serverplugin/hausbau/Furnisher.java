@@ -142,7 +142,9 @@ final class Furnisher {
         for (Spot spot : piece.spots()) {
             Pos at = stand.at(spot, room.floor);
             for (int i = 0; i < spot.blocks().size(); i++) {
-                if (!spot.blocks().get(i).equals("_")) {
+                // Über einen Stapel klettern Bewohner, mit einem Teppich darauf stoßen sie an die Decke. Der Weg zum Pokern muss frei sein
+                boolean trap = i > 0 && layout.backRoom != null && spot.blocks().get(i).endsWith("_carpet");
+                if (!trap && !spot.blocks().get(i).equals("_")) {
                     grid.put(at.x(), at.y() + i, at.z(), Furniture.resolve(spot.blocks().get(i), stand.front(), look));
                 }
             }

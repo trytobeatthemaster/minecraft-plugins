@@ -94,6 +94,47 @@ class DenHouseTest {
         assertTrue(door == null || blocks.get(door).contains("_door[") && !blocks.get(door).startsWith("iron"), name);
     }
 
+    /**
+     * Auf dem Testserver blieben Bewohner auf Teppichen neben der Kellertreppe und vor Türen mit dem Kopf hängen, auch auf
+     * Stapeln mit Teppich darauf.
+     */
+    @Test
+    void noCarpetIsInTheWay() {
+        int checked = 0;
+        for (int i = 0; i < 120; i++) {
+            House house = House.plan(commission(i)).orElse(null);
+            if (house == null || house.den().isEmpty()) {
+                continue;
+            }
+            String name = "Nr. " + i;
+            Grid grid = house.grid;
+            Layout.Stairs stairs = house.layout.stairs;
+            int floor = house.layout.main().floor();
+            for (int step = 0; step < Body.STOREY && house.layout.has(Body.Kind.CELLAR); step++) {
+                for (Side side : Side.values()) {
+                    assertFalse(isCarpet(grid.get(stairs.x() + step * stairs.up().dx + side.dx, floor + 1, stairs.z() + step * stairs.up().dz + side.dz)), name);
+                }
+            }
+            for (int cell = 0; cell < grid.length(); cell++) {
+                String block = grid.at(cell);
+                if (block == null || grid.phaseAt(cell) != Phase.EINRICHTUNG && !block.contains("_door[")) {
+                    continue;
+                }
+                for (Side side : Side.values()) {
+                    assertFalse(block.contains("_door[") && isCarpet(grid.get(grid.x(cell) + side.dx, grid.y(cell), grid.z(cell) + side.dz)), name);
+                }
+                assertFalse(isCarpet(block) && !Blocks.isFlatOnTop(grid.get(grid.x(cell), grid.y(cell) - 1, grid.z(cell))), name);
+                assertFalse(isCarpet(block) && Blocks.name(grid.get(grid.x(cell), grid.y(cell) - 1, grid.z(cell))).endsWith("_wool"), name);
+                checked++;
+            }
+        }
+        assertTrue(checked > 1000);
+    }
+
+    private static boolean isCarpet(String block) {
+        return block.endsWith("_carpet");
+    }
+
     /** Sonst suchten die Spieler ihren Tisch nach dem Ausbau vergeblich. */
     @Test
     void theRoomStaysWhereItIsWhenTheHouseGrows() {
