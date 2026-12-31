@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -107,6 +108,15 @@ public final class PurseMenu {
     }
 
     private void openReceivers(Player player) {
+        chooseReceiver(player, "Wer bekommt Taler?", this::open, (clicker, receiver) -> {
+            Menu amounts = new Menu(Component.text("Wie viele Taler?", NamedTextColor.DARK_RED), 3);
+            showAmount(amounts, clicker, receiver.getKey(), receiver.getValue(), head(receiver.getKey()), FIRST_AMOUNT);
+            amounts.open(clicker);
+        });
+    }
+
+    /** Zeigt die Köpfe aller, die ein Konto haben, auch wenn sie offline sind. */
+    void chooseReceiver(Player player, String title, Consumer<Player> back, BiConsumer<Player, Map.Entry<UUID, String>> chosen) {
         Map<UUID, String> receivers = receivers(player);
         if (receivers.isEmpty()) {
             player.closeInventory();
@@ -114,23 +124,18 @@ public final class PurseMenu {
             return;
         }
         int rows = Math.min(MAX_HEADS, receivers.size() + 8) / 9 + 1;
-        Menu menu = new Menu(Component.text("Wer bekommt Taler?", NamedTextColor.DARK_RED), rows);
+        Menu menu = new Menu(Component.text(title, NamedTextColor.DARK_RED), rows);
         int slot = 0;
         for (var receiver : receivers.entrySet()) {
             if (slot == MAX_HEADS) {
                 break;
             }
-            ItemStack head = head(receiver.getKey());
             boolean online = Bukkit.getPlayer(receiver.getKey()) != null;
-            menu.button(slot++, head.clone(), Component.text(receiver.getValue(), NamedTextColor.GOLD),
+            menu.button(slot++, head(receiver.getKey()), Component.text(receiver.getValue(), NamedTextColor.GOLD),
                 List.of(online ? Component.text("Ist gerade da", NamedTextColor.GREEN)
-                    : gray("Nicht da, bekommt sie trotzdem")), false, clicker -> {
-                        Menu amounts = new Menu(Component.text("Wie viele Taler?", NamedTextColor.DARK_RED), 3);
-                        showAmount(amounts, clicker, receiver.getKey(), receiver.getValue(), head, FIRST_AMOUNT);
-                        amounts.open(clicker);
-                    });
+                    : gray("Nicht da, bekommt sie trotzdem")), false, clicker -> chosen.accept(clicker, receiver));
         }
-        back(menu, rows * 9 - 5, this::open);
+        back(menu, rows * 9 - 5, back);
         menu.open(player);
     }
 
@@ -157,17 +162,17 @@ public final class PurseMenu {
         back(menu, 22, this::openReceivers);
     }
 
-    private static void back(Menu menu, int slot, Consumer<Player> action) {
+    static void back(Menu menu, int slot, Consumer<Player> action) {
         menu.button(slot, new ItemStack(Material.ARROW), Component.text("Zurück", NamedTextColor.YELLOW), List.of(), false, action);
     }
 
-    private static ItemStack head(UUID id) {
+    static ItemStack head(UUID id) {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(Bukkit.getOfflinePlayer(id).getPlayerProfile()));
         return head;
     }
 
-    private static Component gray(String text) {
+    static Component gray(String text) {
         return Component.text(text, NamedTextColor.GRAY);
     }
 }

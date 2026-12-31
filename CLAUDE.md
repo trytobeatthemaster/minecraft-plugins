@@ -16,6 +16,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
 - Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht und meldet es dem Spieler), Quellen mit
   Tagesgrenze stehen in `Source`. Nichts verkaufen, was sich teurer zurückgeben lässt
+- Laden: `geld/Shop`, neuer Schmuck ist eine Zeile in `Decoration`. Gekaufte Baupläne zählen nur in `BoughtPlans`, nie
+  dem Gegenstand glauben
 - `MCP_TOKEN` nie ins Repo schreiben oder loggen
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`
 - Jeder Push auf `main` baut die Jar und veröffentlicht sie als Release. Der Server lädt

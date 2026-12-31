@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -34,17 +35,19 @@ final class Worksites implements Listener {
     /** So hoch kann ein Hang über dem Boden liegen, den der Trupp noch abträgt. */
     private static final int MAX_HILL = 26;
 
-    /** Alles, was nötig ist, um denselben Bau noch einmal zu beginnen. */
-    private record Order(String id, UUID world, int x, int floor, int z, long seed, int turns) {
+    /** Alles, was nötig ist, um denselben Bau noch einmal zu beginnen. permit: gekaufter Bauplan oder null. */
+    private record Order(String id, UUID world, int x, int floor, int z, long seed, int turns, UUID permit) {
 
         String line() {
-            return id + ";" + world + ";" + x + ";" + floor + ";" + z + ";" + seed + ";" + turns;
+            return id + ";" + world + ";" + x + ";" + floor + ";" + z + ";" + seed + ";" + turns
+                + (permit == null ? "" : ";" + permit);
         }
 
         static Order parse(String line) {
             String[] part = line.split(";");
             return new Order(part[0], UUID.fromString(part[1]), Integer.parseInt(part[2]), Integer.parseInt(part[3]),
-                Integer.parseInt(part[4]), Long.parseLong(part[5]), Integer.parseInt(part[6]));
+                Integer.parseInt(part[4]), Long.parseLong(part[5]), Integer.parseInt(part[6]),
+                part.length > 7 ? UUID.fromString(part[7]) : null);
         }
     }
 
@@ -95,10 +98,15 @@ final class Worksites implements Listener {
         return sites.size() >= MOST;
     }
 
-    /** Der Platz muss geprüft und sein Unterbau fertig sein. */
-    void start(PlanBuilding.PlanShape shape, World world, int x, int floor, int z) {
-        open(new Order(shape.id(), world.getUID(), x, floor, z, shape.seed(), shape.quarterTurns()), shape, world);
+    /** Der Platz muss geprüft und sein Unterbau fertig sein. permit: gekaufter Bauplan oder null. */
+    void start(PlanBuilding.PlanShape shape, World world, int x, int floor, int z, UUID permit) {
+        open(new Order(shape.id(), world.getUID(), x, floor, z, shape.seed(), shape.quarterTurns(), permit), shape, world);
         write();
+    }
+
+    /** Ob mit diesem gekauften Bauplan gerade gebaut wird. */
+    boolean uses(UUID permit) {
+        return Stream.concat(sites.stream().map(Site::order), waiting.stream()).anyMatch(order -> permit.equals(order.permit()));
     }
 
     boolean overlaps(World world, int x, int z, int reach) {
@@ -123,21 +131,36 @@ final class Worksites implements Listener {
                 sites.remove(site);
                 close(site);
                 write();
+                refund(site.order());
                 continue;
             }
             if (done) {
+                UUID permit = site.order().permit();
+                if (permit != null) {
+                    module.plans().remove(permit);
+                }
                 sites.remove(site);
                 // Erst austragen, damit nach einem Absturz nichts doppelt eingerichtet wird
                 write();
                 close(site);
                 Spot spot = site.spot();
-                site.shape().furnish(new Area(spot.world()), spot.x(), spot.floor(), spot.z());
+                // In gekauften Bauten sind die Kisten leer, sonst könnte man Schätze und Quest-Gegenstände kaufen
+                site.shape().furnish(new Area(spot.world()), spot.x(), spot.floor(), spot.z(), permit == null);
                 for (Player player : spot.world().getPlayers()) {
                     if (player.getLocation().distance(spot.center()) < AUDIENCE) {
                         player.sendMessage(Component.text(site.shape().title() + " ist fertig!", NamedTextColor.GREEN));
                     }
                 }
             }
+        }
+    }
+
+    /** Der Plan ist erst nach dem fertigen Bau verbraucht, hier muss es der Käufer nur erfahren. */
+    private void refund(Order order) {
+        BoughtPlans.Permit permit = order.permit() == null ? null : module.plans().get(order.permit());
+        Player buyer = permit == null ? null : plugin.getServer().getPlayer(permit.buyer());
+        if (buyer != null) {
+            ChristmasCommand.tell(buyer, "Der Bautrupp musste abbrechen. Dein Bauplan liegt wieder im Laden bereit.");
         }
     }
 

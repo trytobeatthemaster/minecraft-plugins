@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
+import io.github.trytobeatthemaster.serverplugin.geld.Shop;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpServer;
@@ -65,6 +66,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         market = new MarketModule(this);
         christmas = new ChristmasModule(this, nick::festiveTexture);
         new StatusCommand(this);
+        new Shop(this, geld, christmas.planStore(), this::isPlaying);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }

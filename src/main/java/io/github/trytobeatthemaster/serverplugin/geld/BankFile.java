@@ -73,22 +73,27 @@ final class BankFile {
         waiting.set(false);
         String text = String.join("\n", bank.lines()) + "\n";
         try {
-            Files.createDirectories(file.getParent());
-            Path temp = file.resolveSibling(file.getFileName() + ".tmp");
-            try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-                ByteBuffer bytes = ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8));
-                while (bytes.hasRemaining()) {
-                    channel.write(bytes);
-                }
-                // Erst auf die Platte, dann umbenennen, sonst wäre die Datei nach einem Stromausfall leer
-                channel.force(true);
-            }
-            Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            replace(file, text);
         } catch (IOException e) {
             logger.log(Level.SEVERE, "Konten nicht gespeichert, neuer Versuch in " + RETRY_SECONDS + " s", e);
             writeIn(RETRY_SECONDS);
         }
+    }
+
+    /** Ersetzt die Datei als Ganzes, auch ein Stromausfall lässt nie eine halbe zurück. */
+    static void replace(Path file, String text) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.CREATE,
+            StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            ByteBuffer bytes = ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8));
+            while (bytes.hasRemaining()) {
+                channel.write(bytes);
+            }
+            // Erst auf die Platte, dann umbenennen, sonst wäre die Datei nach einem Stromausfall leer
+            channel.force(true);
+        }
+        Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
     /** Schreibt den letzten Stand und wartet darauf. */

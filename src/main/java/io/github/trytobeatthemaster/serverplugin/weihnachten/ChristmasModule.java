@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.stream.Stream;
@@ -28,6 +29,8 @@ public final class ChristmasModule {
     private final int spacing;
     private final ChristmasPopulator populator;
     private final Worksites worksites;
+    private final BoughtPlans plans;
+    private final PlanStore planStore;
     /** Wird als Ganzes ersetzt, weil die Weltgenerierung in anderen Threads mitliest. */
     private volatile List<Building> buildings = List.of();
 
@@ -53,7 +56,9 @@ public final class ChristmasModule {
             populator = null;
         }
         var command = plugin.getCommand("weihnacht");
+        plans = new BoughtPlans(folder.resolve("gekaufte-bauplaene.txt"), plugin.getLogger());
         ChristmasCommand executor = new ChristmasCommand(plugin, this);
+        planStore = new PlanStore(this, executor.marker());
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         plugin.getServer().getPluginManager().registerEvents(executor, plugin);
@@ -81,6 +86,20 @@ public final class ChristmasModule {
 
     Building building(String id) {
         return buildings.stream().filter(building -> building.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** Baupläne zum Verkaufen. */
+    public PlanStore planStore() {
+        return planStore;
+    }
+
+    BoughtPlans plans() {
+        return plans;
+    }
+
+    /** Bezahlt, noch nicht verbaut und auch nicht gerade im Bau. */
+    boolean isUnused(UUID permit) {
+        return plans.get(permit) != null && !worksites.uses(permit);
     }
 
     Worksites worksites() {
