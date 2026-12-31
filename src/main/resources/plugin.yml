@@ -113,11 +113,25 @@ commands:
     usage: /<command> [liste|bau|sofort|ausbau|schmuck|weg|pruefen]
     aliases: [haeuser]
     permission: haus.bauen
+  bewohner:
+    description: Zeigt, was Dorfbewohner vorhaben und warum, und schaltet ihr eigenes Leben an und aus
+    usage: /<command> [info|steckbrief|liste|an|aus|tu|holen|zeit|auftrag|beispiel|beenden|marke|sag] [Name]
+    permission: bewohner.admin
+  bitten:
+    description: Zeigt, was du Dorfbewohnern versprochen hast
+    usage: /<command>
+    permission: bewohner.reden
   rauchen:
     description: Stimmen der Raucher umschalten, für Admins auch Zigaretten holen und Pausen auslösen
     usage: /<command> [ton|schachtel|pause|allein|mit|ende]
 
 permissions:
+  bewohner.reden:
+    description: Darf mit Dorfbewohnern reden und ihre Bitten annehmen
+    default: true
+  bewohner.admin:
+    description: Darf in die Köpfe der Dorfbewohner sehen und ihr eigenes Leben an- und ausschalten
+    default: op
   haus.bauen:
     description: Darf mit /haus Häuser bauen, umbauen und zurücknehmen
     default: op

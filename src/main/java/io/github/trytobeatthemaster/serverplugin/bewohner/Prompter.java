@@ -1,0 +1,42 @@
+package io.github.trytobeatthemaster.serverplugin.bewohner;
+
+import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Target;
+import org.bukkit.entity.Player;
+
+/** Kann einem Bewohner die Worte vorsagen. Solange niemand vorsagt, antworten alle selbst. */
+public interface Prompter {
+
+    Prompter NONE = new Prompter() { };
+
+    /**
+     * Ein Spieler hat etwas zu diesem Bewohner gesagt.
+     *
+     * @param text leer, wenn er ihn nur angesprochen hat
+     * @param own  eigene Antwort des Bewohners, falls doch niemand etwas vorsagt
+     * @return false: Er antwortet selbst, own wird nicht gerufen
+     */
+    default boolean heard(Player player, Performer resident, String text, Runnable own) {
+        return false;
+    }
+
+    /** Ob ein gewöhnlicher Klick auf diesen Bewohner gerade ein Gespräch ist. */
+    default boolean expects(Player player, String resident) {
+        return false;
+    }
+
+    /** Bekommt dieser Bewohner gerade seine Worte vorgesagt? Dann führt er kein Alltagsgespräch. */
+    default boolean plays(String resident) {
+        return false;
+    }
+
+    /** Möchte dieser Spieler gerade nicht angesprochen werden? */
+    default boolean resting(Player player) {
+        return false;
+    }
+
+    /** Weitere Orte nach Namen für Aufträge, null wenn unbekannt. */
+    default Target place(String name) {
+        return null;
+    }
+}

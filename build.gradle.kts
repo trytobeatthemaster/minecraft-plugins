@@ -35,6 +35,8 @@ dependencies {
     testImplementation("io.papermc.paper:paper-api:$mcVersion.build.+")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    // Zur Laufzeit bringt der Server Gson mit, die Tests brauchen es selbst
+    testImplementation("com.google.code.gson:gson:2.14.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

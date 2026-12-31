@@ -1,0 +1,845 @@
+# Antwortbuch: alles, was Bewohner sagen, an einer Stelle.
+#
+# Aufbau:  Thema | Marken | Text
+# Eine Zeile kommt nur infrage, wenn alle Marken zutreffen. !marke heißt: darf nicht zutreffen. Je mehr Marken passen,
+# desto eher wird sie genommen. Fehlt für einen Platzhalter in {} der Inhalt, scheidet die Zeile aus.
+# Sprechblasen fassen 60 Zeichen, Antworten im Gesprächsfenster 140. Der Test PhrasebookTest prüft alles.
+#
+# Marken
+#   Wesen      gesellig eigenbrötlerisch mutig ängstlich fleißig gemütlich großzügig sparsam albern ernst
+#   Beruf      bauer fischer schäfer pfeilmacher bibliothekar kartograf heiler plattner waffenschmied werkzeugschmied
+#              metzger gerber maurer tagträumer schmied kind erwachsen
+#   Stufe      feind misstrauisch fremd bekannt befreundet eng, dazu kühl (feind, misstrauisch), freund (befreundet, eng)
+#              und neu (noch nie begegnet)
+#   Laune      strahlt zufrieden brummig bedrückt
+#   Bedürfnis  hungrig friert einsam gelangweilt müde besorgt
+#   Zeit       morgen vormittag mittag nachmittag abend nacht      Wetter  klar regen schnee gewitter
+#   Marotte    zählt fröstelt golemfreund feger suppe abkürzung vergesslich schneemannscheu summt uhr knöpfe wolken
+#              weitgereist flüstert prophet keks
+#   Klatsch    selbst (der Erzähler war einer der beiden), gehoert (nur gehört), übertreibt
+#   Spieler    dankbar (Hilfe oder Geschenk) gerettet gekränkt (Schlag) enttäuscht (gebrochenes Versprechen)
+#
+# Platzhalter  {spieler} {ich} {wer} {wen} {ort} {ware} {tat} {mit} {wunsch} {wann}
+# {tat} ist ein ganzer Satz, nur bei tun.sonst ein halber ("fegt vor der Tür")
+# Bei Erinnerungen und Klatsch: War er selbst dabei, fehlen {wer} oder {wen} für ihn, dafür ist {mit} der andere Bewohner.
+# Eine Zeile mit "mir" oder "mich" braucht die Marke selbst, sonst sagen sie auch Augenzeugen
+
+# ------------------------------------------------------------------ Begrüßen
+
+gruss | | Hallo. Schön, dass du fragst. Du fragst doch, oder?
+gruss | | Na, auch unterwegs?
+gruss | neu fremd | Wir kennen uns noch nicht. Ich bin {ich}.
+gruss | neu fremd | Neu hier? Die Glocke ist das Laute in der Mitte.
+gruss | neu fremd ängstlich | Du bist kein Zombie. Gut. Dann guten Tag.
+gruss | neu fremd gesellig | Ein neues Gesicht! Komm her, erzähl alles!
+gruss | neu fremd eigenbrötlerisch | Tag. Ich bin {ich}. Das reicht fürs Erste.
+gruss | fremd !neu | {spieler}, richtig? Ich übe noch.
+gruss | fremd !neu | Ach, das Gesicht kenne ich. Den Rest noch nicht.
+gruss | fremd !neu gesellig | Schon wieder du! Wir werden ja noch richtig bekannt!
+gruss | fremd !neu eigenbrötlerisch | Du warst schon mal da. Hm. Meinetwegen.
+gruss | bekannt | Ach, {spieler}. Was gibt es?
+gruss | bekannt | {spieler}! Du schon wieder. Das ist nett gemeint.
+gruss | bekannt eigenbrötlerisch | {spieler}. Hm. Setz dich, wenn du leise bist.
+gruss | befreundet | {spieler}! Genau dich wollte ich sehen.
+gruss | befreundet albern | {spieler}! Schnell, tu so, als würdest du arbeiten.
+gruss | befreundet ernst | {spieler}. Auf dich ist Verlass. Das wollte ich mal sagen.
+gruss | eng | {spieler}! Ich hab dir den guten Platz freigehalten.
+gruss | eng | Da bist du ja, {spieler}. Ohne dich war es zu ruhig.
+gruss | morgen | Morgen. Oder das, was davon übrig ist.
+gruss | morgen müde | Nicht so laut. Ich bin noch nicht ganz da.
+gruss | mittag | Mahlzeit. Bring Hunger mit oder Brot.
+gruss | abend | Abend. Gleich mache ich Feierabend vom Feierabend.
+gruss | schnee | Tritt dir den Schnee ab. Ja, auch hier draußen.
+gruss | gewitter | Bei dem Wetter? Du hast Mut. Oder keinen Schirm.
+gruss | gerettet | Meine Rettung! Alle mal herschauen, das ist {spieler}!
+gruss | dankbar | {spieler}! Ich weiß noch, was du für mich getan hast.
+gruss | gekränkt | Hände dahin, wo ich sie sehen kann, {spieler}.
+gruss | gekränkt mutig | Noch einmal hauen, und ich hole den Golem. Sag an.
+gruss | enttäuscht | {spieler}. Du hattest da etwas versprochen.
+gruss | kühl | Ja? Ich hab eigentlich zu tun.
+gruss | misstrauisch | Drei Schritte Abstand, bitte.
+gruss | feind | Lass mich.
+gruss | feind | Mit dir rede ich nur, weil ich höflich bin.
+gruss | kind | Hallo! Hast du was dabei? Zeig mal!
+gruss | kind | Ich darf mit Fremden reden, wenn sie Kekse haben.
+gruss | kind freund | {spieler}! Spielst du mit? Du musst nichts können!
+gruss | zählt bekannt | Du bist heute der dritte Besuch. Ich hab mitgezählt.
+gruss | vergesslich bekannt | Hallo, äh... Moment... gleich hab ich es... {spieler}!
+gruss | fröstelt | Mach die Tür zu. Ach so, wir sind draußen.
+gruss | uhr | Pünktlich auf die Minute. Auf welche, sag ich nicht.
+gruss | flüstert | Psst. Hallo. Man weiß nie, wer zuhört.
+gruss | summt | Hmm hm hmm. Oh. Hallo. Hast du das gehört?
+gruss | keks | Hallo. Nein, das ist mein Keks.
+gruss | bauer | Tag. Nicht aufs Feld treten. Danke.
+gruss | bibliothekar | Hallo. Leise, die Bücher schlafen.
+gruss | schmied | Hallo! Etwas lauter bitte, ich höre nur Amboss.
+gruss | fischer | Hallo. Der Geruch, das ist die Ware. Meistens.
+
+ruf | bekannt | Hallo, {spieler}!
+ruf | bekannt | Morgen, {spieler}! Oder was gerade ist.
+ruf | bekannt albern | {spieler}! Du hast da was im Gesicht. Ein Gesicht.
+ruf | bekannt ernst | {spieler}. Guten Tag.
+ruf | freund | {spieler}! Hier drüben!
+ruf | freund | Hallo, {spieler}! Alles heil?
+ruf | eng | {spieler}! Endlich jemand mit Verstand!
+ruf | freund abend | Komm gut heim, {spieler}!
+ruf | freund morgen | Morgen, {spieler}! Schon was vor?
+ruf | gerettet | Da geht meine Rettung! Hallo, {spieler}!
+ruf | bekannt schnee | {spieler}! Mütze auf, es schneit!
+ruf | kind bekannt | {spieler}! {spieler}! Guck mal, was ich kann!
+ruf | eigenbrötlerisch bekannt | (nickt dir zu)
+ruf | neu fremd gesellig | Hallo da! Neu im Dorf?
+ruf | neu fremd gesellig | Dich kenne ich noch gar nicht! Hallo!
+ruf | neu fremd gesellig | Ein neues Gesicht! Willkommen bei uns!
+ruf | neu fremd gesellig kind | Wer bist du denn? Wohnst du jetzt hier?
+ruf | fremd !neu gesellig | Hallo da! Wieder unterwegs?
+ruf | fremd | Tag auch.
+ruf | fremd | Hallo. Schöne Schuhe.
+ruf | fremd | Na, verlaufen?
+ruf | fremd | Vorsicht, hier wird gewohnt!
+ruf | fremd ernst | Guten Tag. Mehr sage ich erst mal nicht.
+ruf | fremd albern | Ich hab dich zuerst gesehen!
+ruf | fremd gesellig | Hallo! Bleib doch kurz!
+ruf | fremd !neu gesellig | Da bist du ja wieder! Wer bist du noch mal?
+ruf | fremd !neu | Du läufst hier öfter vorbei, oder?
+ruf | fremd eigenbrötlerisch | (hebt kurz eine Augenbraue)
+ruf | fremd kind | Bist du ein Held oder nur groß?
+ruf | fremd kind | Hallo! Hast du Kekse?
+ruf | fremd schnee | Du bist ja ganz weiß. Schnee, hoffe ich.
+ruf | fremd ängstlich | (schaut dich vorsichtig an)
+ruf | fremd ängstlich | Hallo. Du tust nichts, oder?
+
+abweisend | feind | Lass mich.
+abweisend | feind | Ich hab dich gesehen. Leider.
+abweisend | misstrauisch | Abstand, bitte.
+abweisend | misstrauisch | Ich merke mir Gesichter. Auch deins.
+abweisend | gekränkt | Das tut übrigens immer noch weh.
+abweisend | gekränkt albern | Ich hab jetzt eine Beule. Sie heißt {spieler}.
+abweisend | gekränkt ängstlich | Nicht hauen! Ich geh ja schon!
+abweisend | gekränkt mutig | Komm mir nicht zu nah. Ich meine es ernst.
+abweisend | enttäuscht | Versprochen ist versprochen. Dachte ich.
+
+abschied | | Bis später. Oder früher.
+abschied | | Mach es gut. Oder wenigstens ganz.
+abschied | freund | Komm bald wieder, {spieler}.
+abschied | freund abend | Schlaf gut, {spieler}. Abschließen nicht vergessen.
+abschied | kühl | Na endlich.
+abschied | kind | Tschüss! Bring nächstes Mal Kekse mit!
+abschied | eigenbrötlerisch | So. Ruhe.
+abschied | gesellig | Was, schon? Wir haben doch gerade erst angefangen!
+
+schlaf | | Zzz... noch fünf Minuten...
+schlaf | | Zzz... nein, der Golem... hat angefangen...
+schlaf | keks | Zzz... mein Keks...
+schlaf | zählt | Zzz... siebenundvierzig Schafe... achtundvierzig...
+
+kundschaft | | Moment, Kundschaft.
+beschäftigt | | Gleich. Erst muss ich das hier fertig machen.
+beschäftigt | | Jetzt nicht, ich hab gerade alle Hände voll.
+
+# Jemand spricht ihn an, während er etwas für andere erledigt
+auftrag | | Gleich! Ich bin gerade mitten in etwas.
+auftrag | | Moment, sonst verzähle ich mich.
+auftrag | | Darüber reden wir nachher, ja?
+auftrag | | Frag mich das, wenn ich wieder sitze.
+auftrag | gesellig | Gern, aber später! Ich hab noch etwas vor.
+auftrag | eigenbrötlerisch | Später.
+auftrag | ernst | Eins nach dem anderen. Erst das hier.
+auftrag | albern | Psst. Ich bin gerade sehr wichtig.
+auftrag | freund | Für dich sofort, {spieler}. Also fast sofort.
+
+# ------------------------------------------------------------------ Befinden
+
+befinden | | Kann nicht klagen. Leider.
+befinden | | Muss ja. Und selbst?
+befinden | strahlt | Prächtig! Fast schon verdächtig prächtig.
+befinden | strahlt gesellig | Bestens! Frag mich gleich noch mal, das macht Spaß!
+befinden | strahlt ernst | Gut. Sehr gut sogar. Bitte nicht weitersagen.
+befinden | zufrieden | Alles dran, alles warm. Mehr will ich gar nicht.
+befinden | zufrieden gemütlich | Gut. Ich hab heute schon zweimal nichts getan.
+befinden | brummig | Es geht. Es geht bloß in die falsche Richtung.
+befinden | brummig sparsam | Schlecht, aber das kostet wenigstens nichts.
+befinden | bedrückt | Nicht so gut. Aber danke, dass jemand fragt.
+befinden | bedrückt ernst | Es waren schwere Tage. Reden wir über etwas anderes.
+befinden | bedrückt albern | Ich lache nur innerlich nicht. Außen übrigens auch nicht.
+befinden | hungrig | Ich könnte einen ganzen Kuchen essen. Mit Teller.
+befinden | hungrig ernst | Hungrig. Das ist keine Beschwerde, nur ein Hinweis.
+befinden | friert | Meine Zehen sind Eiszapfen. Zehn Stück.
+befinden | friert fröstelt | Kalt. Und da ist noch nicht mal richtig Winter.
+befinden | einsam | Heute hat noch kaum jemand mit mir geredet. Außer mir.
+befinden | einsam gesellig | Es ist so still! Sag was! Irgendwas!
+befinden | gelangweilt | Ich habe heute eine Wand kennengelernt. Nette Wand.
+befinden | gelangweilt kind | Mir ist sooo langweilig. Machst du was Lustiges?
+befinden | müde | Müde. Seit Dienstag.
+befinden | müde fleißig | Müde. Aber der Hof fegt sich nicht von allein.
+befinden | besorgt | Mir ist nicht ganz geheuer. Hörst du auch so ein Knacken?
+befinden | besorgt mutig | Ich bin wachsam. Das ist etwas anderes als Angst.
+befinden | besorgt ängstlich | Ich schlafe jetzt mit Laterne. Und mit offenen Augen.
+befinden | kind | Gut! Ich bin heute schon gewachsen!
+befinden | suppe | Gut. Es gab Suppe. Mehr muss man nicht wissen.
+befinden | knöpfe | Gut. Ich hab einen neuen Knopf. Vier Löcher!
+
+weil.hilfe | | Seit das Monster weg ist, schlafe ich wieder ruhiger.
+weil.rettung | | {wen} wäre fast nicht mehr hier. Das steckt mir noch in den Knochen.
+weil.rettung | selbst | Dass ich noch hier stehe, verdanke ich {wer}.
+weil.schlag | | Dass {wen} gehauen wurde, gefällt mir gar nicht.
+weil.schlag | selbst | Und die Beule von {wer} spüre ich immer noch.
+weil.tod | | {wen} fehlt mir. Der Platz ist so leer.
+weil.toetung | | Das mit {wen} vergisst hier niemand.
+weil.streit | | Der Streit mit {mit} liegt mir im Magen.
+weil.versoehnung | | Ich hab mich mit {mit} vertragen. Seitdem ist mir leichter.
+weil.geschenk | | {wer} hat mir etwas geschenkt. Einfach so!
+weil.bitte_erfuellt | | {wer} hat mir geholfen. Das vergesse ich nicht.
+weil.ereignis | | {tat} Das war was!
+
+# ------------------------------------------------------- Was gibt es Neues?
+
+neues.nichts | | Nichts. Und das ist hier schon eine gute Nachricht.
+neues.nichts | | Der Golem hat genickt. Mehr war nicht.
+neues.nichts | gesellig | Noch nichts, aber der Tag ist jung und ich bin neugierig.
+neues.nichts | eigenbrötlerisch | Weiß nicht. Ich hör da nicht so hin.
+neues.nichts | schnee | Es schneit. Falls du es noch nicht bemerkt hast.
+neues.nichts | gewitter | Es blitzt. Das ist die Neuigkeit, und sie ist laut.
+neues.nichts | bauer | Die Rüben sind gewachsen. Fast sichtbar.
+neues.nichts | bibliothekar | Seite 212. Mehr verrate ich nicht.
+neues.nichts | kartograf | Der Norden ist heute ein Stück weiter links.
+neues.nichts | fischer | Der Fisch von gestern ist jetzt der Fisch von vorgestern.
+neues.nichts | kind | Ich hab einen Zahn verloren! Willst du ihn sehen?
+neues.nichts | tagträumer | Ich habe von einem Huhn geträumt. Es hat genickt.
+neues.nichts | uhr | Es ist jetzt etwas später als vorhin. Ich hab nachgesehen.
+neues.nichts | wolken | Die Wolke da vorn sah heute aus wie ein Amboss. Schlechtes Zeichen.
+neues.nichts | weitgereist | Hier? Nichts. Aber in Übersee, da war was los, sag ich dir.
+neues.nichts | golemfreund | Der Golem sagt, es gibt Regen. Er sagt das mit den Augen.
+neues.gehoert | | {wer} sagt, das stimmt. Also stimmt es halb.
+neues.gehoert | flüstert | Das hast du nicht von mir. Sondern von {wer}.
+neues.gehoert | ernst | Ich gebe nur weiter, was {wer} erzählt hat.
+neues.plan | | Wir haben etwas vor: {wunsch}. Komm doch dazu.
+neues.plan | gesellig | {wunsch}! An der Glocke! Du musst kommen!
+neues.plan | eigenbrötlerisch | {wunsch}. Ich hab zugesagt. Frag nicht, warum.
+
+# Klatsch, so wie er weitererzählt wird. selbst: Es ist dem Erzähler selbst passiert.
+klatsch.hilfe | | {wer} hat bei {wen} ein Monster verjagt.
+klatsch.hilfe | | Bei {wen} war ein Monster. {wer} war schneller.
+klatsch.hilfe | selbst | {wer} hat mir ein Monster vom Hals geschafft.
+klatsch.hilfe | selbst ernst | Ohne {wer} stünde ich jetzt nicht hier.
+klatsch.hilfe | übertreibt | {wer} hat bei {wen} zehn Monster verjagt! Zehn!
+klatsch.rettung | | {wer} hat {wen} das Leben gerettet.
+klatsch.rettung | selbst | {wer} hat mich gerettet. In letzter Sekunde!
+klatsch.rettung | übertreibt | {wer} hat {wen} aus einem ganzen Heer geholt!
+klatsch.schlag | | {wer} hat {wen} gehauen. Einfach so.
+klatsch.schlag | selbst | {wer} hat mich gehauen. Hier, siehst du?
+klatsch.schlag | übertreibt | {wer} hat {wen} quer über den Platz gehauen!
+klatsch.tod | | {wen} ist nicht mehr da.
+klatsch.tod | ernst | Wir haben {wen} verloren. Sei nett zu allen.
+klatsch.toetung | | Das mit {wen}, das war {wer}.
+klatsch.streit | | {tat} Es ging wohl um nichts.
+klatsch.streit | selbst | {mit} und ich haben gestritten. Es ging um nichts.
+klatsch.streit | selbst albern | Ich hab mit {mit} gestritten. Und gewonnen. Glaube ich.
+klatsch.streit | albern | {tat} Ich hab Kekse geholt und zugeschaut.
+klatsch.versoehnung | | {tat} Wurde auch Zeit.
+klatsch.versoehnung | selbst | {mit} und ich haben uns vertragen. Tut gut.
+klatsch.geschenk | | {wer} hat {wen} etwas geschenkt.
+klatsch.geschenk | selbst | {wer} hat mir was geschenkt. Mir!
+klatsch.bitte_erfuellt | | {wer} hat {wen} geholfen. Einfach so.
+klatsch.bitte_erfuellt | selbst | Auf {wer} ist Verlass. Ich hab es erlebt.
+klatsch.bitte_erfuellt | | {wen} hatte eine Bitte. {wer} hat sie erfüllt.
+klatsch.versprechen_gebrochen | | {wer} hat {wen} etwas versprochen. Und dann nichts.
+klatsch.versprechen_gebrochen | selbst | {wer} wollte mir helfen. Ich warte noch.
+klatsch.ereignis | | {tat}
+
+# Dem Täter selbst ins Gesicht. gehoert: Er weiß es nur von anderen.
+dich.hilfe | | Das Monster neulich, das warst du. Danke noch mal.
+dich.hilfe | gehoert | {wer} sagt, du hast ein Monster erledigt. Stimmt das?
+dich.hilfe | gehoert ängstlich | Man erzählt, du haust Monster. Bleib doch noch ein bisschen.
+dich.hilfe | gehoert kind | Stimmt es, dass du zwölf Monster auf einmal kannst?
+dich.rettung | | Du hast {wen} gerettet. Das vergisst hier niemand.
+dich.rettung | selbst | Ohne dich gäbe es mich nur noch als Geschichte.
+dich.rettung | gehoert | Du bist das mit der Rettung! {wer} redet von nichts anderem.
+dich.schlag | | Wer {wen} haut, bekommt bei mir keinen Keks.
+dich.schlag | !gehoert | Ich hab gesehen, wie du {wen} gehauen hast. Das macht man nicht.
+dich.schlag | selbst | Du hast mich gehauen. Ich wollte das nur mal gesagt haben.
+dich.schlag | gehoert | {wer} sagt, du haust Leute. Ich stehe also hier drüben.
+dich.schlag | gehoert mutig | Ich hab gehört, was du getan hast. Das lässt du hier sein.
+dich.toetung | | Ich weiß, was du getan hast. Wir alle wissen es.
+dich.geschenk | | Du hast {wen} etwas geschenkt. Ich mag übrigens Kekse.
+dich.geschenk | selbst | Dein Geschenk hab ich noch. Also, das Gefühl davon.
+dich.geschenk | gehoert | {wer} hat ein Geschenk von dir. Ich frage nur so.
+dich.bitte_erfuellt | | Du hast {wen} geholfen. So etwas spricht sich herum.
+dich.bitte_erfuellt | selbst | Danke noch mal fürs Helfen. Das war nicht selbstverständlich.
+dich.bitte_erfuellt | gehoert | {wer} schwärmt von dir. Du sollst ja richtig hilfsbereit sein.
+dich.versprechen_gebrochen | | {wen} wartet noch auf dich. Ich sag ja nur.
+dich.versprechen_gebrochen | selbst | Du wolltest mir doch helfen. Ich hab gewartet.
+dich.handel | | War die Ware gut? Umtausch ist nämlich schwierig.
+dich.handel | schmied | Hält das gute Stück noch? Bei mir hält alles.
+dich.handel | bauer | Hat es geschmeckt? Das war noch mit Erde dran, also frisch.
+dich.gespraech | | Neulich mit dir an der Glocke, das war schön.
+dich.ereignis | | Davon redet hier noch das ganze Dorf. Du warst dabei!
+dich.ereignis | !gehoert | Was wir da zusammen erlebt haben! Weißt du noch?
+
+# --------------------------------------------------------- Was machst du da?
+
+tun | | Nichts Bestimmtes. Das aber gründlich.
+tun | | Ich stehe hier. Das kann nicht jeder so.
+tun | gemütlich | Pause. Von was, überlege ich noch.
+tun | fleißig | Kurz durchatmen. Gleich geht es weiter.
+tun | tagträumer | Ich schaue. Mehr verrate ich nicht.
+tun | abend | Feierabend. Der schönste Teil der Arbeit.
+tun | kind | Ich bin ein Ritter. Sieht man das nicht?
+tun.werkschau | | Arbeiten. Sieht man das nicht? Schade.
+tun.werkschau | bauer | Ich rede den Rüben gut zu. Sie hören besser als mancher.
+tun.werkschau | fischer | Ich sortiere Fische. Nach Laune.
+tun.werkschau | schäfer | Wolle färben. Blau war aus, also gibt es heute Grau.
+tun.werkschau | pfeilmacher | Pfeile. Gerade. Fast alle.
+tun.werkschau | bibliothekar | Ich lese. Also, bis eben.
+tun.werkschau | kartograf | Ich zeichne ein, wo wir sind. Hoffentlich sind wir da.
+tun.werkschau | heiler | Das muss so blubbern. Glaube ich. Tritt etwas zurück.
+tun.werkschau | plattner | Ich klopfe Beulen raus. Und manchmal rein.
+tun.werkschau | waffenschmied | Schärfen. Nicht anfassen. Autsch, zu spät.
+tun.werkschau | werkzeugschmied | Eine Spitzhacke. Die hält ewig, mindestens bis Montag.
+tun.werkschau | metzger | Räuchern. Geduld ist auch ein Gewürz.
+tun.werkschau | gerber | Leder. Frag nicht, womit man es weich macht.
+tun.werkschau | maurer | Ziegel auf Ziegel. Das Prinzip hat sich bewährt.
+tun.essen | | Ich esse. Mit vollem Mund ftrecht man nicht.
+tun.essen | sparsam | Ich esse. Und nein, es ist genau eine Portion.
+tun.essen | großzügig | Ich esse. Willst du ein Stück? Nimm das größere.
+tun.fegen | | Fegen. Der Schnee fällt, ich fege. Wir haben eine Abmachung.
+tun.fegen | feger | Fegen beruhigt. Du solltest es auch versuchen. Gleich da drüben.
+tun.ausruhen | | Ich denke nach. Mit den Augen zu geht es besser.
+tun.spazieren | | Ich gehe spazieren. Der Platz hier ist mein liebster.
+tun.wetter | | Ich schaue nach oben. Irgendwer muss es ja tun.
+tun.strecken | | Ich werde wach. Das ist ein längerer Vorgang.
+tun.aufwaermen | | Zehen auftauen. Eine nach der anderen.
+tun.mittagsrunde | | Mittagessen! Setz dich, wir rücken zusammen.
+tun.klatschrunde | | Wir besprechen Wichtiges. Also die Nachbarn.
+tun.plaudern | | Wir reden. Worüber? Über dich bestimmt nicht.
+tun.trauern | | Ich denke an jemanden. Bleib ruhig einen Moment.
+tun.singen | | Wir singen. Es soll sogar Töne geben, die stimmen.
+tun.abendwache | | Wache halten. Wenn etwas kommt, rufe ich. Laut.
+tun.schippen | | Den Platz fegen. Eine Bürste wäre noch frei.
+tun.vorlesen | | Vorlesen. Der Drache ist gleich dran, also leise.
+tun.angeln | | Ich angele. Der Fisch und ich, wir warten beide.
+tun.feldgang | | Ich sehe nach den Pflanzen. Die hier ist beleidigt.
+tun.tiere_besuchen | | Tiere zählen. Sie bewegen sich, das ist gemein.
+tun.golem_pflegen | | Den Golem flicken. Er sagt nicht, wo es wehtut.
+tun.gegend_zeichnen | | Eine Karte zeichnen. Du stehst gerade auf Norden.
+tun.schneeballschlacht | | Schneeballschlacht! Duck dich!
+tun.schneemann_bauen | | Schneemann bauen. Hast du zufällig eine Nase dabei?
+tun.schmuecken | | Meine Tür schmücken. Ein bisschen schief ist Absicht.
+tun.baum_bestaunen | | Schauen. Das glitzert, da muss man schauen.
+tun.plaetzchen_verteilen | | Plätzchen verteilen. Die dunklen sind extra knusprig.
+tun.heimweg | | Ich gehe heim. Die Laterne kennt den Weg.
+tun.sonst | | Na, was wohl? {ich} {tat}.
+tun.sonst | ernst | {ich} {tat}. Das ist alles.
+tun.begleiten | | Ich begleite dich. Hast du das schon vergessen?
+
+# ------------------------------------------------------------- Kann ich helfen?
+
+hilfe.nein | | Gerade nicht. Aber ich merke mir, dass du gefragt hast.
+hilfe.nein | | Nein danke. Ich bin wunschlos. Ungewohnt.
+hilfe.nein | großzügig | Mir fehlt nichts. Frag mal die anderen, die sind zu höflich.
+hilfe.nein | sparsam | Wenn es nichts kostet, fällt mir bestimmt bald etwas ein.
+hilfe.nein | fleißig | Danke, ich mach das lieber selbst. Dann ist es richtig.
+hilfe.nein | kind | Du kannst mir helfen, größer zu werden!
+hilfe.später | | Du hast heute schon genug geholfen. Morgen wieder.
+hilfe.voll | | Du hast schon genug offen. Mach erst das andere fertig.
+hilfe.kreativ | | Bitten nimmst du im normalen Spiel an. Ich warte solange.
+hilfe.kühl | | Von dir? Lass mal.
+hilfe.kühl | gekränkt | Erst haust du, dann hilfst du? Such dir eins aus.
+
+bitte.winken | | Entschuldigung, hast du einen Moment?
+bitte.winken | | He, du! Kannst du mal kurz?
+bitte.winken | | Hättest du zwei Minuten? Oder drei?
+bitte.winken | bekannt | Hast du kurz Zeit?
+bitte.winken | bekannt | {spieler}? Ich bräuchte da mal jemanden.
+bitte.winken | freund | {spieler}, du kommst wie gerufen!
+bitte.winken | ängstlich | Entschuldigung? Nur ganz kurz?
+bitte.winken | kind | {spieler}, {spieler}! Du musst helfen!
+bitte.ware | | Mir fehlt etwas: {ware}. Bringst du mir das?
+bitte.ware | fleißig | Ich käme gut voran, hätte ich nur {ware}.
+bitte.ware | sparsam | Ich brauche {ware}. Zahlen kann ich auch. Ein bisschen.
+bitte.ware | ernst | Ich brauche {ware}. Es eilt nicht, aber es ist wichtig.
+bitte.ware | albern | Stell dir vor, du hättest {ware} dabei. Und dann gibst du es mir!
+bitte.ware | kind | Bringst du mir {ware}? Bitte, bitte, bitte?
+bitte.schoenes | | Mein Lieblingsplatz ist so kahl. Bringst du mir {ware}?
+bitte.botschaft | | Sag {wen}, das Brot ist fertig. Ich komm hier nicht weg.
+bitte.botschaft | | Richte {wen} aus: Der Topf gehört mir. Danke.
+bitte.botschaft | flüstert | Sag {wen}: heute Abend, an der Glocke. Mehr nicht.
+bitte.begleiten | | Kommst du mit {ort}? Allein trau ich mich nicht.
+bitte.begleiten | mutig | Gehst du mit mir {ort}? Zu zweit ist es weniger langweilig.
+bitte.kind | | Hast du {wen} gesehen? Das Kind spielt Verstecken und keiner sucht.
+bitte.kind | ängstlich | {wen} ist weg! Bestimmt nur versteckt. Suchst du bitte?
+bitte.golem | | Der Golem knarzt. Hast du einen Eisenbarren für ihn?
+bitte.golem | golemfreund | Mein Golem hat Schmerzen! Er sagt nichts, aber ich seh das. Hast du Eisen?
+bitte.wache | | Bleib heute Abend in der Nähe, ja? Nur bis alle schlafen.
+bitte.wache | mutig | Eine Nachtwache hält man besser zu zweit. Bist du dabei?
+bitte.frieden | | Rede du mal mit {wen}. Ich hab da etwas gesagt. Etwas Dummes.
+bitte.frieden | ernst | {wen} und ich sprechen nicht mehr. Kannst du vermitteln?
+
+bitte.ja | | Du bist ein Schatz. Ein nützlicher.
+bitte.ja | | Danke! Lass dir ruhig Zeit.
+bitte.ja | ernst | Gut. Ich verlasse mich auf dich.
+bitte.ja | gesellig | Wunderbar! Das erzähl ich gleich allen!
+bitte.ja | kind | Juhu! Schwör es! Mit Spucke!
+bitte.nein | | Kein Problem. Ich frag ja nur.
+bitte.nein | sparsam | Auch gut. Dann spare ich mir den Lohn.
+bitte.nein | albern | Dann frage ich eben die Kuh.
+bitte.zurueck | | Danke, dass du es sagst. Dann frage ich jemand anderen.
+bitte.offen.ware | | Es fehlt noch: {ware}. Ich hab extra Platz gemacht.
+bitte.offen.schoenes | | {ware}, weißt du noch? Für meinen Platz.
+bitte.offen.botschaft | | Warst du schon bei {wen}? Der Satz war nicht lang.
+bitte.offen.begleiten | | Von mir aus können wir los. Ich gehe vor.
+bitte.offen.kind | | Hast du {wen} gefunden? Hör mal genau hin, da kichert was.
+bitte.offen.golem | | Der Golem knarzt immer noch. Ein Eisenbarren reicht.
+bitte.offen.wache | | Heute Abend, ja? Wenn es dunkel wird. Ich verlasse mich darauf.
+bitte.offen.frieden | | Hast du mit {wen} geredet? Frag ruhig, ich tu so, als wär nichts.
+bitte.gebrochen | | Du wolltest doch noch etwas für mich tun. Hat sich erledigt.
+
+bitte.dank | | Du hast es wirklich gemacht! Hier, für dich.
+bitte.dank | sparsam | Danke. Das ist dein Lohn. Ich hab ihn zweimal gezählt.
+bitte.dank | großzügig | Danke! Nimm. Nein, nimm mehr. Mehr hab ich nicht.
+bitte.dank | ernst | Ich danke dir. Das werde ich nicht vergessen.
+bitte.dank | albern | Danke! Ich würde einen Handstand machen, wenn ich Arme hätte.
+bitte.dank | kind | Danke, danke, danke! Du darfst in meine Schneeburg!
+bitte.dank.schoenes | | Ist das schön! Das kommt an den besten Platz.
+bitte.dank.kind | | Da bist du ja, {wen}! Und du, {spieler}, nimm das hier.
+bitte.dank.golem | | Hörst du? Kein Knarzen mehr! Er hat sogar genickt.
+bitte.dank.wache | | Danke fürs Aufpassen. Jetzt schlafe ich wie ein Ziegel.
+bitte.dank.begleiten | | Da sind wir. Allein hätte ich mich verlaufen. Und geredet.
+bitte.dank.frieden | | {wen} hat gelächelt? Dann ist ja alles gut. Danke.
+bitte.lohnstill | | Danke. Für heute hab ich keinen Lohn mehr übrig, nur Freude.
+
+botschaft | | {wer} lässt das ausrichten? Danke, darauf hab ich gewartet.
+botschaft | brummig | Das hätte {wer} mir auch selbst sagen können. Trotzdem danke.
+botschaft | eigenbrötlerisch | Aha. Sag {wer}: Gut. Oder sag nichts.
+frieden | | {wer} will sich vertragen? Na gut. Ich fand es auch blöd.
+frieden | großzügig | Vergessen und vergeben. Sag {wer}, ich bringe Kekse mit.
+frieden | ernst | Einverstanden. Aber der Topf bleibt bei mir.
+
+# ------------------------------------------------- Geschenk, Dank, Entschuldigung
+
+geschenk | | Für mich? Das ist ja nett. Verdächtig nett. Danke!
+geschenk | | Oh! Das wäre nicht nötig gewesen. Aber gib her.
+geschenk | großzügig | Danke! Das teile ich mit den anderen.
+geschenk | sparsam | Danke! Und es kostet wirklich nichts? Ganz sicher?
+geschenk | ernst | Danke. Ich weiß das zu schätzen.
+geschenk | kind | Für mich ganz allein? Boah!
+geschenk | hungrig | Kann man das essen? Egal. Danke!
+geschenk.passend | | Genau so etwas hat mir gefehlt! Woher wusstest du das?
+geschenk.passend | fleißig | Das kann ich sofort gebrauchen. Danke, {spieler}!
+geschenk.schon | | Du hast mir heute schon etwas geschenkt. Ich werd sonst rund.
+geschenk.nein | | Das ist zu kostbar. Behalte es lieber selbst.
+dank | | Gern geschehen. Schreib es auf, dann glaubt es auch jemand.
+dank | | Ach was. Nicht der Rede wert. Red ruhig weiter.
+dank | eigenbrötlerisch | Schon gut. Schon gut.
+dank | albern | Bedank dich beim Golem, der macht hier alles.
+entschuldigung.ja | | Na gut. Schwamm drüber. Aber die Beule bleibt gezählt.
+entschuldigung.ja | großzügig | Schon vergessen. Komm, wir reden über etwas Schönes.
+entschuldigung.ja | sparsam | Angenommen. Ein Keks hätte es schneller gemacht.
+entschuldigung.ja | ernst | Entschuldigung angenommen. Ich brauche trotzdem etwas Zeit.
+entschuldigung.ja | kind | Okay! Aber dann musst du auch mitspielen!
+entschuldigung.wofür | | Wofür? Weißt du etwas, das ich noch nicht weiß?
+entschuldigung.wofür | ängstlich | Wofür denn? Was hast du gemacht? Muss ich mir Sorgen machen?
+
+schenkt | freund | Für dich. Nicht alles auf einmal.
+schenkt | freund | Hier, {spieler}. Ist übrig. Also, jetzt ist es übrig.
+schenkt | freund großzügig | Ich hab zu viel gebacken. Absichtlich.
+schenkt | freund sparsam | Hier. Das ist geliehen. Nein, Spaß. Oder?
+schenkt | freund kind | Hab ich gefunden! Schenk ich dir!
+schenkt | freund dankbar | Für neulich. Du weißt schon.
+andenken | | Das sollst du haben. Als Andenken. Verlier es nicht.
+andenken | ernst | Ich verschenke so etwas nur einmal. Pass gut darauf auf.
+
+# ------------------------------------------------------------------ Freier Text
+
+wetter | klar | Schön heute. Das hält bestimmt nicht.
+wetter | klar prophet | Gleich schneit es. Merk dir meine Worte. Oder lieber nicht.
+wetter | regen | Nass. Von oben. Wie immer.
+wetter | regen bauer | Gut für die Rüben, schlecht für meine Schuhe.
+wetter | schnee | Kalt heute. Gestern auch. Morgen wohl auch.
+wetter | schnee schneemannscheu | Schnee! Und wo Schnee ist, sind Schneemänner. Schau mich nicht so an.
+wetter | gewitter | Das ist kein Wetter, das ist eine Meinung.
+wetter | wolken | Siehst du die Wolke? Das ist ein Zeichen. Für Wetter.
+weihnachten | | Von mir aus könnte das ganze Jahr Weihnachten sein. Nur ohne den Abwasch.
+weihnachten | | Hast du auch Socken bekommen? Ich frage nur.
+weihnachten | gesellig | Ich hab schon geschmückt! Letztes Jahr. Es hängt noch.
+weihnachten | sparsam | Ich verschenke dieses Jahr gute Ratschläge. Die gehen nie kaputt.
+weihnachten | kind | Ich war brav! Fast! Zählt fast?
+weihnachten | keks | Plätzchen. Um mehr geht es dabei nicht.
+weihnachten | schneemannscheu | Schön. Nur die Schneemänner. Die schauen so.
+bande | | Von der Bande weiß ich nur, was man sich so erzählt.
+bande | | Für einen Keks tun die fast alles. Ich übrigens auch.
+bande | flüstert | Darüber rede ich nicht. Hier haben die Schneemänner Ohren.
+bande | ängstlich | Über die Bande spricht man nicht laut. Sonst kommt sie Kekse zählen.
+witz | | Treffen sich zwei Creeper. Zisch.
+witz | | Ich habe nur kurz den Teig probiert. Alles.
+witz | | Warum hat der Golem keine Taschen? Keine Ahnung. Er sagt es nicht.
+witz | ernst | Ein Witz? Ich hatte mal einen. Er ist weggelaufen.
+witz | albern | Was ist grün und klopft an die Tür? Mach bloß nicht auf.
+witz | albern | Mein Nachbar singt wieder. Das ist nicht der Witz. Das ist die Lage.
+witz | bauer | Sagt die Rübe zur Kartoffel: Zieh mich nicht runter.
+witz | bibliothekar | Kommt ein Buch zum Heiler. Sagt der: Das ist nur der Rücken.
+witz | schmied | Ich hätte einen Schmiedewitz. Aber der ist noch zu heiß.
+witz | fischer | Ich hab einen Fisch gefangen, so groß! Er hat auch nur kurz gelacht.
+witz | kind | Was macht ein Schaf auf dem Dach? Mäh! Verstehst du? Mäh!
+beleidigt | | Das hab ich gehört. Und ich hab beschlossen, es zu überhören.
+beleidigt | ängstlich | Das war jetzt nicht nett. Ich schaue kurz woanders hin.
+beleidigt | mutig | Sag das noch mal. Aber freundlicher.
+beleidigt | albern | Aua. Mein Stolz. Den hatte ich gerade erst geflickt.
+beleidigt | kind | Das sag ich dem Golem!
+beleidigt | ernst | So reden wir hier nicht miteinander.
+ratlos | | Dazu frage ich erst den Golem.
+ratlos | | Hm. Das klingt nach einer Frage für jemand anderen.
+ratlos | gesellig | Keine Ahnung, aber erzähl weiter, das ist spannend!
+ratlos | eigenbrötlerisch | Mhm.
+ratlos | ernst | Darüber muss ich nachdenken. Länger.
+ratlos | albern | Ja. Nein. Siebzehn. War eins davon richtig?
+ratlos | bibliothekar | Das steht in Buch vier. Das hat gerade jemand ausgeliehen.
+ratlos | kind | Das versteh ich noch nicht. Aber morgen bin ich größer.
+ratlos | weitgereist | Das erinnert mich an damals in Übersee. Aber das führt zu weit.
+ratlos | vergesslich | Das wusste ich mal. Gestern noch.
+ratlos | suppe | Schwierig. Mit einer Suppe im Bauch ginge es leichter.
+weg | | {wen}? {ort}.
+weg | abkürzung | {wen}? {ort}. Ich kenne eine Abkürzung, die ist nur etwas länger.
+weg | kartograf | {wen}? {ort}. Ich könnte es dir aufzeichnen, aber du bist ja schneller.
+weg.unbekannt | | Hab ich heute noch nicht gesehen. Frag mal an der Glocke.
+person.gut | | {wen}? Auf {wen} lasse ich nichts kommen.
+person.gut | albern | {wen}? Lacht über meine Witze. Mehr kann man nicht verlangen.
+person.mittel | | {wen}? Kenne ich. Grüßt. Meistens zurück.
+person.mittel | flüstert | {wen}? Ich sag nichts. Ich sag nur: Knoblauch.
+person.schlecht | | {wen}? Reden wir lieber über das Wetter.
+person.schlecht | sparsam | {wen} schuldet mir noch einen Eimer. Seit dem Sommer.
+person.familie | | {wen} gehört zur Familie. Da darf nur ich meckern.
+marotte | zählt | Neunzehn Schritte bis zur Glocke. Gestern waren es achtzehn.
+marotte | fröstelt | Ich ziehe im Sommer nur eine Jacke weniger an. Die dritte.
+marotte | golemfreund | Der Golem und ich haben eben lange geredet. Er sagt: Rumms.
+marotte | feger | Da liegt ein Blatt. Hast du das gesehen? Ein Blatt!
+marotte | suppe | Hast du schon Suppe gegessen? Dann hast du noch nicht gelebt.
+marotte | abkürzung | Hinter dem dritten Haus links geht es schneller. Zu allem.
+marotte | vergesslich | Wie heißt noch gleich mein Nachbar? Der mit der Nase.
+marotte | schneemannscheu | Der Schneemann stand gestern woanders. Ich schwöre.
+marotte | summt | Hmm hm hm hmmm. Das ist von mir. Der Schluss fehlt noch.
+marotte | uhr | Gleich ist es so weit. Frag nicht, was. Aber gleich.
+marotte | knöpfe | Dreiundvierzig Knöpfe. Und kein einziges passendes Hemd.
+marotte | wolken | Eine Wolke wie ein Huhn. Das heißt, bald gibt es Eier.
+marotte | weitgereist | In Übersee grüßt man mit dem linken Knie. Hier versteht das keiner.
+marotte | flüstert | Psst. Ich hab nichts gesagt. Und du hast nichts gehört.
+marotte | prophet | Morgen scheint die Sonne. Nimm also einen Schirm mit.
+marotte | keks | Ich hab immer einen Keks dabei. Für Notfälle. Jetzt ist einer.
+
+# ----------------------------------------------------------------- Begleiten
+
+begleiten.ja | | Ich komme mit. Aber nicht zu schnell.
+begleiten.ja | mutig | Los geht's! Ich halte dir den Rücken frei. Von weitem.
+begleiten.ja | ängstlich | Gut. Aber du gehst vor, ja?
+begleiten.ja | gemütlich | Meinetwegen. Es gibt unterwegs doch Pausen?
+begleiten.los | | Ich gehe vor. Sag, wenn ich zu schnell bin.
+begleiten.los | ängstlich | Bleib dicht bei mir, ja? Also los.
+begleiten.los | mutig | Mir nach!
+begleiten.nein | | So gut kennen wir uns noch nicht.
+begleiten.spät | | Jetzt noch? Es wird gleich dunkel. Morgen gern.
+begleiten.hier | | Gut, dann gehe ich wieder heim. Schön war's.
+begleiten.warten | | Ich warte hier. Komm nicht zu spät wieder.
+begleiten.weit | | Weiter traue ich mich nicht. Ich kehre lieber um.
+begleiten.heim | | Ich geh dann mal heim. Du findest mich im Dorf.
+begleiten.unterwegs | | Hübsch hier. War ich noch nie. Oder gestern.
+begleiten.unterwegs | weitgereist | Hier sieht es aus wie in Übersee. Nur ohne See.
+begleiten.unterwegs | ängstlich | Hast du das auch gehört? Ich hab nichts gehört. Du?
+begleiten.unterwegs | summt | Hmm hm hmmm hm.
+begleiten.unterwegs | abkürzung | Links wäre es kürzer gewesen. Ich sag ja nur.
+begleiten.unterwegs | zählt | Dreihundertelf Schritte. Dreihundertzwölf.
+begleiten.ziel | | Wir sind da! Das ging ja schnell.
+kind.kichern | | (kichert)
+kind.kichern | | Hihi! Hier bin ich nicht!
+kind.gefunden | | Och Mann! Wie hast du mich gefunden?
+kind.gefunden | albern | Das zählt nicht, ich hab gelacht!
+kind.heim | | Na gut, ich komm mit. Trägst du mich? Nein? Schade.
+
+# ------------------------------------------------- Schneeball, Monster, Schlag
+
+schneeball | | Na warte!
+schneeball | | Das zählt nicht, ich hab geblinzelt!
+schneeball | ernst | Muss das sein? Na gut. Es muss sein.
+schneeball | albern | Treffer! Jetzt ich! Halt still!
+schneeball | mutig | Verstärkung! Alle auf {spieler}!
+schneeball | ängstlich | Nicht ins Gesicht! Na warte!
+schneeball | kind | Schneeballschlacht! Alle gegen die Großen!
+schneeball | fröstelt | Kalt! Das war kalt! Das gibt Rache!
+schneeball | gelangweilt | Endlich ist hier mal was los!
+danken | | Das war knapp! Hier, frisch gebacken.
+danken | | Du bekommst den Keks ohne Delle.
+danken | mutig | Ich hatte alles im Griff. Fast.
+danken | ängstlich | Danke! Ich mach die Augen jetzt wieder auf.
+danken | albern | Danke! Sag es nicht dem Golem.
+danken | ernst | Das hast du gut gemacht. Nimm das hier.
+danken | freund | {spieler}! Ich wusste, dass du kommst. Hier.
+danken | kind | Boah! Noch mal!
+alarm | | Die Bande! Versteckt die Plätzchen!
+alarm | | Nicht schon wieder die Deko!
+alarm | golemfreund | Golem! Go-lem! Fass!
+alarm | ängstlich | Ich bin nicht da!
+alarm | mutig | Hier kommt ihr nicht vorbei! Golem, jetzt du!
+alarm | kind | Mamaaa!
+schlag | | Aua! Wofür war das denn?
+schlag | mutig | He! Such dir jemanden in deiner Größe!
+schlag | ängstlich | Aua, aua, aua!
+schlag | freund | {spieler}? Wir waren doch Freunde!
+schlag | kind | Aua! Das sag ich!
+schlag | albern | Aua! Meine Nase! Die einzige!
+
+# ------------------------------------------------------ Späße, ohne jede Folge
+
+streich.oben | albern | {spieler}, schnell, da oben! Siehst du das?
+streich.oben | albern | Oh! Fliegt da ein Schwein?
+streich.erwischt | | Reingefallen! Da ist nur Himmel!
+streich.erwischt | | Hihi! Klappt jedes Mal.
+streich.nichts | | Hm. Du bist mir zu schlau.
+streich.ball | albern | Oh, der ist mir aus der Hand gerutscht!
+streich.ball | albern | Das war der Golem!
+
+# --------------------------------------------- Unterhaltungen untereinander
+
+plausch.anfang | | Na, {wen}, wie geht's?
+plausch.anfang | gesellig | {wen}! Komm her, erzähl!
+plausch.anfang | eigenbrötlerisch | {wen}. Auch hier. Hm.
+plausch.anfang | kind | {wen}, {wen}! Was machst du?
+plausch.anfang | morgen | Schon wach, {wen}?
+plausch.anfang | abend | Feierabend, {wen}?
+plausch.anfang | schnee | Schneit es bei dir auch, {wen}?
+plausch.trost | | Wird schon wieder.
+plausch.trost | großzügig | Komm nachher vorbei, ich hab Suppe übrig.
+plausch.trost | sparsam | Das vergeht. Kostet ja nichts.
+plausch.trost | albern | Kopf hoch. Aber nicht zu hoch, da ist der Balken.
+plausch.trost | ernst | Das kenne ich. Es geht vorbei.
+plausch.zustimmung | | Dito.
+plausch.zustimmung | | Bei mir auch. Fast unheimlich.
+plausch.zustimmung | brummig | Schön für dich.
+plausch.fach | bauer | Die Rüben sind dieses Jahr klein. Aber zäh.
+plausch.fach | fischer | Der Fisch beißt nicht. Er lacht nur.
+plausch.fach | schäfer | Ein Schaf ist jetzt lila. War ein Versehen.
+plausch.fach | pfeilmacher | Alle wollen gerade Pfeile. Keiner will warten.
+plausch.fach | bibliothekar | Jemand hat Eselsohren gemacht. Ich finde ihn.
+plausch.fach | kartograf | Die Karte stimmt. Nur die Gegend passt nicht dazu.
+plausch.fach | heiler | Der Trank ist grün geworden. Soll er rot sein?
+plausch.fach | plattner | Der Helm passt. Man darf nur nicht nicken.
+plausch.fach | waffenschmied | Das Schwert ist so scharf, ich seh es nicht mehr.
+plausch.fach | werkzeugschmied | Die Hacke hat keine Garantie. Aber Charakter.
+plausch.fach | metzger | Heute gibt es Braten. Morgen den Rest davon.
+plausch.fach | gerber | Riechst du das? Nein? Ich auch nicht mehr.
+plausch.fach | maurer | Die Mauer ist gerade. Der Boden ist schief.
+plausch.fach | tagträumer | Ich hab heute fast etwas gearbeitet.
+plausch.fach | kind | Ich hab einen Stock gefunden. Den besten.
+plausch.fachantwort | | Du verstehst dein Handwerk. Einer muss es ja.
+plausch.fachantwort | | Klingt nach Arbeit. Ich geh lieber weiter.
+plausch.fachantwort | albern | Und das machst du freiwillig?
+plausch.fachantwort | ernst | Ordentlich. Weiter so.
+plausch.erinnern | | Weißt du noch? {tat}
+plausch.erinnern | ernst | Ich muss noch oft daran denken. {tat}
+plausch.erinnert | | Als wäre es gestern gewesen.
+plausch.erinnert | vergesslich | War ich da dabei?
+plausch.erinnert | albern | Ich erzähl es jedes Mal ein bisschen besser.
+plausch.meinung.gut | | {spieler}? Voll in Ordnung.
+plausch.meinung.gut | gesellig | Habt ihr {spieler} gesehen? Den mag ich.
+plausch.meinung.gut | ängstlich | Wenn {spieler} da ist, schlaf ich besser.
+plausch.meinung.schlecht | | Vor {spieler} nimm dich in Acht.
+plausch.meinung.schlecht | sparsam | {spieler}? Da leihe ich nichts mehr her.
+plausch.meinung.ja | | Seh ich genauso.
+plausch.meinung.ja | gesellig | Ganz meine Rede!
+plausch.meinung.nein | | Findest du? Ich seh das anders.
+plausch.meinung.nein | ernst | Das wird {spieler} nicht gerecht.
+plausch.meinung.neutral | | Kenn ich kaum. Aber ich pass jetzt auf.
+plausch.ende | | So. Ich muss dann mal.
+plausch.ende | gesellig | Das müssen wir bald wieder machen!
+plausch.ende | eigenbrötlerisch | Gut. Reicht für heute.
+
+klatsch.anfang | | Hast du schon gehört?
+klatsch.anfang | flüstert | Psst. Das bleibt unter uns.
+klatsch.anfang | gesellig | Das glaubst du nie!
+klatsch.anfang | uhr | Vorhin, ganz genau um kurz nach irgendwas:
+klatsch.gut | | Ach was! Das freut mich.
+klatsch.gut | | Sieh an. Gut zu wissen.
+klatsch.gut | gesellig | Nein! Erzähl das noch mal!
+klatsch.gut | sparsam | Und das ganz umsonst?
+klatsch.gut | kind | Boah! Ich will auch!
+klatsch.schlecht | | Das gibt es doch nicht.
+klatsch.schlecht | mutig | Dazu sag ich noch was. Laut.
+klatsch.schlecht | ängstlich | Ich schließe heute zweimal ab.
+klatsch.schlecht | großzügig | Vielleicht war es ja ein Versehen.
+klatsch.schlecht | ernst | Das ist keine gute Nachricht.
+klatsch.zweifel | | Glaub ich dir. Fast.
+klatsch.zweifel | ernst | Hast du das gesehen oder nur gehört?
+klatsch.zweifel | albern | Bei mir waren es letztes Mal zwölf.
+klatsch.freund | | Das passt zu {spieler}. Sage ich doch immer.
+klatsch.feind | | {spieler}? Ich bleib da lieber vorsichtig.
+klatsch.trauer | | (schweigt lange)
+klatsch.trauer | | Das tut mir leid. Komm, wir gehen ein Stück.
+
+streit | | Das war mein Eimer!
+streit | | Du stehst in meinem Licht. Seit Jahren.
+streit | fleißig | Und wer hat den Platz gefegt? Ich! Allein!
+streit | sparsam | Du schuldest mir noch drei Kartoffeln!
+streit | albern | Mein Schneemann war schöner. Gib es zu!
+streit | kind | Das war meiner! Meiner!
+streit.antwort | | Dein Eimer? Seit wann?
+streit.antwort | mutig | Sag das noch mal!
+streit.antwort | ängstlich | Schrei doch nicht so!
+streit.antwort | großzügig | Dann nimm ihn eben. Bitte sehr.
+streit.antwort | eigenbrötlerisch | Mit dir rede ich nicht mehr.
+streit.antwort | | Das sagst du jedes Mal.
+streit.antwort | ernst | So kommen wir nicht weiter.
+streit.ende | | Pah!
+streit.ende | | Das letzte Wort habe ich! Nämlich dieses.
+streit.ende | albern | Und dein Hut ist auch schief!
+runde.versoehnen | | Du, wegen neulich. Tut mir leid.
+runde.versoehnen | albern | Ich hab dir einen halben Keks aufgehoben. Fast halb.
+runde.versoehnen | ernst | Ich war im Unrecht. Das sage ich nicht oft.
+runde.versoehnen | | Frieden? Ich hab Brot dabei.
+runde.versoehnen | | Mir war langweilig ohne dich. Mir tut es leid.
+runde.versoehnen | kind | Willst du wieder mitspielen?
+runde.versoehnen.antwort | | Schon vergessen. Mir auch.
+runde.versoehnen.antwort | großzügig | Ach, komm her.
+runde.versoehnen.antwort | sparsam | Der Eimer bleibt aber bei mir.
+runde.versoehnen.antwort | | Na endlich. Ich hab dich vermisst. Ein bisschen.
+runde.versoehnen.antwort | | Gut. Aber das Brot nehme ich.
+runde.versoehnen.antwort | kind | Ja! Aber ich bin zuerst dran!
+runde.gabe | | Ich hab zu viel gebacken. Nimm du das.
+runde.gabe | | Hier, iss was. Du siehst dünn aus.
+runde.gabe | suppe | Suppe. Frag nicht, iss.
+runde.gabe | | Das ist noch warm. Schnell, bevor der Golem guckt.
+runde.gabe | bauer | Frische Rüben. Tu so, als wären es Kekse.
+runde.gabe | fischer | Fisch! Riech mal. Oder lieber nicht.
+runde.gabe.antwort | | Du bist die Beste. Oder der Beste.
+runde.gabe.antwort | sparsam | Und was kostet mich das?
+runde.gabe.antwort | gesellig | Setz dich, wir essen zusammen!
+runde.gabe.antwort | | Das kann ich nicht annehmen. Ist noch mehr da?
+runde.gabe.antwort | hungrig | Mmmh! Darauf hab ich den ganzen Tag gewartet!
+runde.gruessen | morgen | Morgen, {wen}!
+runde.gruessen | | Na, {wen}? Alles im Griff?
+runde.gruessen | mittag | {wen}! Schon gegessen?
+runde.gruessen | | {wen}! Alles heil?
+runde.gruessen | eigenbrötlerisch | {wen}.
+runde.gruessen | vergesslich | Hallo, äh... du!
+runde.gruessen | abend | Feierabend, {wen}?
+runde.gruessen | abend | Komm gut heim, {wen}!
+runde.gruessen | nacht | Nacht, {wen}!
+runde.gruessen | | Ach, {wen}! Du auch hier?
+runde.gruessen | | {wen}! Lange nicht gesehen. Seit gestern.
+runde.gruessen | | Tag, {wen}. Neue Mütze?
+runde.gruessen | gesellig | {wen}! Lass dich ansehen!
+runde.gruessen | albern | {wen}! Hände hoch! War nur Spaß.
+runde.gruessen | ernst | Guten Tag, {wen}.
+runde.gruessen | ängstlich | {wen}! Hast du mich erschreckt!
+runde.gruessen | mutig | {wen}! Alles ruhig bei dir?
+runde.gruessen | schnee | {wen}! Du hast Schnee auf der Nase.
+runde.gruessen | kind | {wen}! {wen}! Ich hab dich gesehen!
+runde.gruessen | großzügig | {wen}! Gut siehst du aus!
+runde.gruessen.antwort | morgen | Morgen. Oder so.
+runde.gruessen.antwort | | Selber hallo!
+runde.gruessen.antwort | | Man tut, was man kann. Und du?
+runde.gruessen.antwort | | Alles noch dran, {wen}!
+runde.gruessen.antwort | | {wen}! Dich hört man ja von weitem.
+runde.gruessen.antwort | abend | Bis morgen, {wen}!
+runde.gruessen.antwort | ernst | Guten Tag.
+runde.gruessen.antwort | albern | Wer will das wissen?
+runde.gruessen.antwort | eigenbrötlerisch | Hm.
+runde.gruessen.antwort | kind | Hallo, {wen}! Ich kann jetzt rückwärts laufen!
+runde.gruessen.antwort | gesellig | Hallo! Hallo! Wie schön!
+runde.gruessen.antwort | müde | Mhm.
+singen.vers | | Leise rieselt der Teig...
+singen.vers | | Oh Golem, oh Golem, wie schwer sind deine Schritte...
+singen.vers | | Morgen, Dorfkind, wird es Suppe geben...
+singen.vers | | Schneemann, Schneemann, schau mich nicht so an...
+singen.vers | | Alle Hühner schlafen, nur der Nachbar singt...
+singen.vers | | Kling, Eimer, klingelingeling...
+singen.danach | | Die zweite Strophe kann keiner. Also noch mal die erste.
+singen.danach | ernst | Das war fast ein Lied.
+singen.danach | albern | Zugabe! Von uns! Für uns!
+singen.danach | | Die Hühner sind wach. Unsere Schuld.
+runde.abendwache | | Siehst du was?
+runde.abendwache | ängstlich | War da was? Da war doch was!
+runde.abendwache | mutig | Alles ruhig. Schade eigentlich.
+runde.abendwache | | Halb so wild, solange wir zu zweit sind.
+runde.abendwache | golemfreund | Der Golem hält auch Wache. Der ist der Beste.
+runde.abendwache.antwort | | Nur Dunkelheit. Viel davon.
+runde.abendwache.antwort | albern | Einen Busch. Er bewegt sich verdächtig wenig.
+runde.abendwache.antwort | | Ruhig. Zu ruhig. Nein, genau richtig ruhig.
+runde.abendwache.antwort | ängstlich | Können wir uns Rücken an Rücken stellen?
+runde.schippen | | Links hab ich schon. Rechts schneit es wieder zu.
+runde.schippen | feger | Die Ecken! Denkt an die Ecken!
+runde.schippen | | Gleich sieht man wieder, dass wir einen Platz haben.
+runde.schippen | albern | Wer den größten Haufen hat, darf hineinspringen!
+runde.schippen.antwort | | Wir fegen, es schneit. Ein faires Spiel.
+runde.schippen.antwort | gemütlich | Ich stütze mich nur kurz ab.
+runde.schippen.antwort | | Mein Besen ist schneller als deiner.
+runde.schippen.antwort | fröstelt | Wenigstens wird mir dabei warm.
+
+runde.vorlesen | | Setzt euch! Heute kommt der Drache.
+runde.vorlesen | | Wo waren wir? Beim Schaf mit dem Hut.
+runde.vorlesen | | Es war einmal eine Rübe, die wollte ans Meer.
+runde.vorlesen | ernst | Kapitel vier. Es wird nicht gelacht.
+runde.vorlesen | albern | Ich lese vor und ihr macht die Geräusche!
+runde.vorlesen.antwort | | Und dann? Was hat der Drache gesagt?
+runde.vorlesen.antwort | | Noch mal die Stelle mit dem Hut!
+runde.vorlesen.antwort | ängstlich | Aber das geht gut aus, oder?
+runde.vorlesen.antwort | mutig | Ich hätte den Drachen einfach gefragt.
+runde.lieferung | | Wie bestellt. Fast.
+runde.lieferung | | Vorsicht, frisch. Glaube ich.
+runde.lieferung | sparsam | Bezahlen kannst du später. Also gleich.
+runde.lieferung | ernst | Eine Lieferung. Bitte hier nicken.
+runde.lieferung | vergesslich | Das ist für dich. Oder für wen anders. Nein, dich.
+runde.lieferung.antwort | | Oh, schon da? Ich bin noch gar nicht fertig.
+runde.lieferung.antwort | | Stell es hin, wo Platz ist. Falls Platz ist.
+runde.lieferung.antwort | sparsam | Das kommt auf den Zettel. Auf den langen.
+runde.lieferung.antwort | gesellig | Danke! Bleib noch kurz, erzähl was!
+runde.krankenbesuch | | Trink. Frag nicht, was drin ist.
+runde.krankenbesuch | | Schmeckt furchtbar. Hilft also.
+runde.krankenbesuch | | Zweimal täglich. Und nicht hauen lassen.
+runde.krankenbesuch | ernst | Das wird wieder. Ich habe nachgelesen.
+runde.krankenbesuch.antwort | | Igitt. Mir geht es schon besser, wirklich.
+runde.krankenbesuch.antwort | | Das blubbert ja noch!
+runde.krankenbesuch.antwort | gesellig | Lieb von dir. Setz dich ans Bett, erzähl was.
+runde.fangen | | Fangen! Ich bin nicht dran!
+runde.fangen | | Wer zuletzt losrennt, ist ein Kürbis!
+runde.fangen | | Bis zur Glocke und zurück!
+runde.fangen.antwort | | Unfair, du hast längere Beine!
+runde.fangen.antwort | | Ich krieg dich sowieso!
+runde.fangen.antwort | gemütlich | Ich fange im Sitzen an, ja?
+runde.verstecken | | Verstecken! Und nicht wieder im Ofen!
+runde.verstecken | | Ich zähle. Bis zehn kann ich.
+runde.verstecken | | Wer kichert, verliert!
+runde.verstecken.antwort | | Ich kenne den besten Platz. Verrat ich nicht.
+runde.verstecken.antwort | | Aber richtig zählen, nicht zwei, vier, zehn!
+runde.verstecken.antwort | ängstlich | Aber nicht so lange suchen, ja?
+runde.schneeballschlacht | | Schneeballschlacht! Wer trifft, hat recht!
+runde.schneeballschlacht | | Links gegen rechts! Los!
+runde.schneeballschlacht | | Alle gegen den Wind!
+runde.schneeballschlacht | albern | Schnee ist auch nur Munition!
+runde.schneeballschlacht | ernst | Es gelten die üblichen Regeln. Es gibt keine.
+runde.schneeballschlacht.antwort | | Nicht ins Gesicht! Na gut, doch.
+runde.schneeballschlacht.antwort | | Moment! Ich habe noch gar keinen Ball!
+runde.schneeballschlacht.antwort | mutig | Kommt nur her, ich habe zwei Hände!
+runde.schneeballschlacht.antwort | ängstlich | Ich bin nur zum Zuschauen da!
+runde.schneemann_bauen | | Ich mache den Kopf! Ihr den Rest.
+runde.schneemann_bauen | | Der wird größer als ich. Also normal groß.
+runde.schneemann_bauen | sparsam | Die Karotte will ich danach zurück.
+runde.schneemann_bauen.antwort | | Der Bauch ist schief. Wie bei Onkel Bert.
+runde.schneemann_bauen.antwort | | Er guckt mich an. Hör auf zu gucken!
+runde.schneemann_bauen.antwort | schneemannscheu | Gebt ihm bloß keine Beine.
+mittag | | Wer hat das Brot?
+mittag | hungrig | Reden später. Essen jetzt.
+mittag | suppe | Keine Suppe? Und das nennt ihr Mittag?
+mittag.antwort | | Ich hab die Krümel. Reicht das?
+mittag.antwort | großzügig | Nimm meins. Ich hab schon probiert.
+
+vorschlag.singen | | Wollen wir {wann} an der Glocke singen?
+vorschlag.singen | gesellig | {wann} wird gesungen! Alle! Keine Ausreden!
+vorschlag.abendwache | | Ich halte {wann} Wache. Wer kommt mit?
+vorschlag.abendwache | ängstlich | Können wir {wann} zusammen aufpassen? Bitte?
+vorschlag.ja | | Bin dabei.
+vorschlag.ja | mutig | Klar. Ich gehe vor.
+vorschlag.ja | gemütlich | Wenn man dabei sitzen darf.
+vorschlag.ja | albern | Ich bringe die schiefen Töne mit.
+vorschlag.nein | | Ohne mich.
+vorschlag.nein | müde | Da schlafe ich schon.
+vorschlag.nein | eigenbrötlerisch | Viel Spaß euch. Weit weg von mir.
+mitmachen | | {spieler} macht mit! Rutscht mal!
+mitmachen | gesellig | {spieler}! Hierher, hier ist noch Platz!

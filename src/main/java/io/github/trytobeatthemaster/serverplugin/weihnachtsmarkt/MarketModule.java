@@ -146,6 +146,11 @@ public final class MarketModule implements TabExecutor {
         return (life == null ? "Der Weihnachtsmarkt wird gerade gebaut," : "Der Weihnachtsmarkt steht") + place + way + ".";
     }
 
+    /** Mitte des eröffneten Marktes, sonst null. */
+    public Location middle() {
+        return life == null ? null : site.at(0, 0, 0, 0);
+    }
+
     /** Steht jemand auf dem eröffneten Markt? Dort bringt Verkaufen mehr. */
     public boolean isAtMarket(Player player) {
         return life != null && site.distance(player.getLocation()) <= MarketPlan.EXTENT + 4;
