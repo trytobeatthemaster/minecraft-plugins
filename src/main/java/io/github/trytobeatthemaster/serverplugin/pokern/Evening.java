@@ -16,9 +16,11 @@ import io.github.trytobeatthemaster.serverplugin.pokern.spiel.Match;
 import io.github.trytobeatthemaster.serverplugin.pokern.spiel.Move;
 import io.github.trytobeatthemaster.serverplugin.pokern.spiel.Nature;
 import io.github.trytobeatthemaster.serverplugin.pokern.spiel.Round;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +53,7 @@ final class Evening {
     /** Aus dem vierten Stock eines großen Gasthauses dauert es über eine Minute */
     private static final int GIVE_UP_TICKS = 100 * 20;
     private static final int STAGGER = 60;
+    private static final int DEAL_TICKS = 3;
     private static final double WITNESS = 48;
     private static final int LONELY_TICKS = 20 * 20;
     private static final double HEARING = 12;
@@ -112,9 +115,12 @@ final class Evening {
     private int coveredUntil;
     private int kiebitzAt;
     private Reply reply;
+    /** Karten, die noch auf den Tisch kommen. Eine nach der anderen, alle zugleich wäre für einen Tick zu viel */
+    private final Deque<Runnable> dealing = new ArrayDeque<>();
     /** Der Verlierer des Abends steht fest: wer zuerst pleite war, sonst wer am Ende am wenigsten hat */
     private boolean blamed;
     private int hands;
+    private List<Location> wayIn;
 
     private Evening(PokerModule module, Residents residents, Den den, Table table, Stake stake, World world) {
         this.module = module;
@@ -160,9 +166,17 @@ final class Evening {
         Collections.shuffle(chosen);
         for (Resident one : chosen) {
             int seat = guests.size();
-            guests.add(new Guest(one, nature(one), seat, new PlayAct(one.hand(), table.seat(seat)), begun + seat * STAGGER));
+            guests.add(new Guest(one, nature(one), seat, new PlayAct(one.hand(), table.seat(seat), this::inside, this::wayIn), begun + seat * STAGGER));
         }
         return true;
+    }
+
+    /** Gesucht wird nur, wenn einer es braucht, und dann einmal für alle. */
+    private List<Location> wayIn() {
+        if (wayIn == null) {
+            wayIn = WayIn.to(table.seat(0));
+        }
+        return wayIn;
     }
 
     /** Wie er spielt, folgt aus seinem Wesen. */
@@ -219,6 +233,9 @@ final class Evening {
             greet(now);
         }
         table.cover(now < coveredUntil);
+        if (!dealing.isEmpty() && now % DEAL_TICKS == 0) {
+            dealing.poll().run();
+        }
         if (reply != null && now >= reply.at) {
             Reply due = reply;
             reply = null;
@@ -226,7 +243,7 @@ final class Evening {
                 speak(due.speaker, due.saying);
             }
         }
-        if (now >= waitUntil && now >= coveredUntil) {
+        if (now >= waitUntil && now >= coveredUntil && dealing.isEmpty()) {
             advance(now);
         }
     }
@@ -375,7 +392,14 @@ final class Evening {
     private void show(Event event, int now) {
         switch (event) {
             case Event.Dealt dealt -> {
-                guests.stream().filter(guest -> round.plays(guest.seat)).forEach(guest -> table.deal(guest.seat, round.hand(guest.seat)));
+                for (int i = 0; i < 2; i++) {
+                    int card = i;
+                    guests.stream().filter(guest -> round.plays(guest.seat)).forEach(guest -> dealing.add(() -> {
+                        if (guest.playing) {
+                            table.deal(guest.seat, card, round.hand(guest.seat).get(card));
+                        }
+                    }));
+                }
                 waitUntil = now + 30;
             }
             case Event.Blinds blinds -> {
@@ -385,7 +409,7 @@ final class Evening {
             }
             case Event.Moved moved -> moved(moved, now);
             case Event.Board board -> {
-                board.cards().forEach(table::open);
+                board.cards().forEach(card -> dealing.add(() -> table.open(card)));
                 IntStream.range(0, table.seats()).filter(round::plays).forEach(seat -> note(seat, ""));
                 look(null);
                 waitUntil = now + 25;
@@ -504,17 +528,17 @@ final class Evening {
         hushUntil = now + reading + HUSH;
         waitUntil = Math.max(waitUntil, now + reading / 2);
         List<Player> audience = guest.body().getLocation().getNearbyPlayers(HEARING, residents.real()::watches).stream()
-            .filter(player -> inside(player) || player.hasLineOfSight(guest.body())).toList();
+            .filter(player -> inside(player.getLocation()) || player.hasLineOfSight(guest.body())).toList();
         guest.resident.hand().bubbles().speak(guest.body(), Layer.EVERYDAY, guest.resident.mind().name(), saying.text(), audience);
     }
 
-    private boolean inside(Player player) {
-        Location feet = player.getLocation();
-        return den.contains(feet.getBlockX(), feet.getBlockY(), feet.getBlockZ());
+    /** Auch auf den tieferen Plätzen ist man im Raum. */
+    private boolean inside(Location feet) {
+        return den.contains(feet.getBlockX(), feet.clone().add(0, 0.6, 0).getBlockY(), feet.getBlockZ());
     }
 
     private List<Player> inside() {
-        return table.middle().getNearbyPlayers(WITNESS / 2, residents.real()::watches).stream().filter(this::inside).toList();
+        return table.middle().getNearbyPlayers(WITNESS / 2, residents.real()::watches).stream().filter(player -> inside(player.getLocation())).toList();
     }
 
     /** Kommt jemand zum ersten Mal herein, spielt hier niemand Karten. Steht er länger hinter einem, fällt auch das auf. */

@@ -264,18 +264,16 @@ final class Table {
         });
     }
 
-    /** Zwei Karten in die Hand: Er sieht sie, alle gegenüber nur die Rückseite. */
-    void deal(int number, List<Card> hand) {
+    /** Die erste oder zweite Karte in die Hand: Er sieht sie, alle gegenüber nur die Rückseite. */
+    void deal(int number, int place, Card card) {
         Seat seat = seats.get(number);
-        for (int i = 0; i < hand.size(); i++) {
-            float side = i == 0 ? -1 : 1;
-            Quaternionf turn = new Quaternionf(seat.facing).rotateX(LEAN).rotateZ(-side * FAN);
-            // Breiter als er selbst, damit man schräg von hinten hineinsehen kann
-            Vector3f to = seat.point(side * (CARD_WIDTH * HAND_SIZE / 2 + HAND_GAP), HAND_HEIGHT, HAND_FORWARD + i * 0.01f);
-            Quaternionf around = new Quaternionf(turn).rotateY((float) Math.PI);
-            seat.fronts.add(card(face(hand.get(i)), FRONT, to, turn, HAND_SIZE));
-            seat.backs.add(card(back(), BACK, new Vector3f(to).add(around.transform(new Vector3f(0, 0, 0.004f))), around, HAND_SIZE));
-        }
+        float side = place == 0 ? -1 : 1;
+        Quaternionf turn = new Quaternionf(seat.facing).rotateX(LEAN).rotateZ(-side * FAN);
+        // Breiter als er selbst, damit man schräg von hinten hineinsehen kann
+        Vector3f to = seat.point(side * (CARD_WIDTH * HAND_SIZE / 2 + HAND_GAP), HAND_HEIGHT, HAND_FORWARD + place * 0.01f);
+        Quaternionf around = new Quaternionf(turn).rotateY((float) Math.PI);
+        seat.fronts.add(card(face(card), FRONT, to, turn, HAND_SIZE));
+        seat.backs.add(card(back(), BACK, new Vector3f(to).add(around.transform(new Vector3f(0, 0, 0.004f))), around, HAND_SIZE));
         sound(Sound.ITEM_BOOK_PAGE_TURN, 1.4f);
     }
 

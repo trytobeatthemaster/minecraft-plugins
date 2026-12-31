@@ -4,6 +4,10 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.Body;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Reason;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Route;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Stagehand;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.bukkit.Location;
 import org.bukkit.entity.Villager;
@@ -26,12 +30,17 @@ final class PlayAct implements Body.Act {
     private static final float INTO_CARDS = 40;
     private static final float FASTEST = 12;
     private static final double HOME_REACHED = 3;
+    private static final double LEG_REACHED = 1.5;
 
     private final Stagehand hand;
     private final Villager villager;
     private final Route route;
     private final Location seat;
     private final Location home;
+    private final Predicate<Location> inRoom;
+    private final Supplier<List<Location>> wayIn;
+    /** Zwischenziele, null solange er es auf eigene Faust versucht */
+    private Deque<Location> legs;
     private boolean arrived;
     private boolean settling;
     private boolean leaving;
@@ -40,9 +49,15 @@ final class PlayAct implements Body.Act {
     private float yaw;
     private float pitch;
 
-    PlayAct(Stagehand hand, Location seat) {
+    /**
+     * @param inRoom Ist man dort im Zimmer?
+     * @param wayIn  Weg von draußen, falls er allein nicht hineinfindet, siehe {@link WayIn}
+     */
+    PlayAct(Stagehand hand, Location seat, Predicate<Location> inRoom, Supplier<List<Location>> wayIn) {
         this.hand = hand;
         this.seat = seat;
+        this.inRoom = inRoom;
+        this.wayIn = wayIn;
         villager = hand.villager();
         route = new Route(hand);
         home = villager.getLocation();
@@ -87,15 +102,29 @@ final class PlayAct implements Body.Act {
     @Override
     public Body.Status tick() {
         if (!arrived || leaving) {
-            Stagehand.Walk walk = route.walk(leaving ? home : seat, leaving ? HOME_REACHED : NEAR, Stagehand.STROLL);
+            Location leg = leaving || legs == null ? null : legs.peek();
+            Stagehand.Walk walk = leaving ? route.walk(home, HOME_REACHED, Stagehand.STROLL)
+                : leg != null ? route.walk(leg, LEG_REACHED, Stagehand.STROLL) : route.walk(seat, NEAR, Stagehand.STROLL);
             if (walk == Stagehand.Walk.RUNNING) {
                 return Body.Status.RUNNING;
             }
-            if (walk != Stagehand.Walk.THERE) {
-                return Body.Status.failed(Reason.UNREACHABLE);
-            }
             if (leaving) {
-                return Body.Status.DONE;
+                return walk == Stagehand.Walk.THERE ? Body.Status.DONE : Body.Status.failed(Reason.UNREACHABLE);
+            }
+            // Die Wegsuche ist auch zufrieden, wenn er genau darunter oder hinter der Wand steht
+            boolean there = walk == Stagehand.Walk.THERE;
+            if (leg != null && there) {
+                legs.poll();
+                route.restart();
+                return Body.Status.RUNNING;
+            }
+            if (leg != null || !there || !inRoom.test(villager.getLocation())) {
+                if (legs != null) {
+                    return Body.Status.failed(Reason.UNREACHABLE);
+                }
+                legs = new ArrayDeque<>(wayIn.get());
+                route.restart();
+                return legs.isEmpty() ? Body.Status.failed(Reason.UNREACHABLE) : Body.Status.RUNNING;
             }
             arrived = true;
             settling = true;
