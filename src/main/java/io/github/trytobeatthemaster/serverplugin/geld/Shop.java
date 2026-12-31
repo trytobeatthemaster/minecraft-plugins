@@ -15,9 +15,11 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.nbt.api.BinaryTagHolder;
 import net.kyori.adventure.text.Component;
@@ -31,11 +33,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Der Laden: Baupläne, Schmuck, Geschenke und Spaß für alle. */
+/** Der Laden: Baupläne, Schmuck, Geschenke und Spaß für alle. Vor jedem Kauf wird einmal nachgefragt. */
 public final class Shop implements Listener {
 
-    /** Heißt wie der echte Markt mit den Verkäufern, den nur Admins aufstellen. */
-    private static final String MARKET = "weihnachtsmarkt";
     private static final int MUCH_GOLD = 50;
     private static final String TEXT = "text";
     private static final String RECEIVER = "an";
@@ -75,9 +75,10 @@ public final class Shop implements Listener {
             Purse.tell(player, "Der Laden wartet, bis dein Spiel vorbei ist.");
             return;
         }
-        if (Purse.isResting(player)) {
+        Component refusal = purse.refusal(player);
+        if (refusal != null) {
             player.closeInventory();
-            player.sendMessage(Purse.resting(player));
+            player.sendMessage(refusal);
             return;
         }
         Menu menu = menu("Laden", 3);
@@ -85,25 +86,20 @@ public final class Shop implements Listener {
         menu.button(10, new ItemStack(Material.FILLED_MAP), Component.text("Baupläne", NamedTextColor.GOLD),
             List.of(PurseMenu.gray("Weihnachtsbauten für jeden Platz,"), PurseMenu.gray("Villager bauen sie vor deinen Augen auf")),
             false, this::openPlans);
-        menu.button(11, new ItemStack(Material.RED_BANNER), Component.text("Schmuck fürs Zuhause", NamedTextColor.LIGHT_PURPLE),
+        menu.button(11, new ItemStack(Material.RED_BANNER), Component.text("Schmuck und Raketen", NamedTextColor.LIGHT_PURPLE),
             List.of(PurseMenu.gray("Schön, und schön teuer")), false, this::openDecorations);
         offer(menu, 12, player, new ItemStack(Material.RED_BUNDLE), "Geschenk verschicken", GiftPost.PRICE,
             "Büttenpapier, von Hand geschöpft. Leider mit zwei linken.",
-            "Nimm es in die Hand. Es kommt auch bei Leuten an, die gerade nicht da sind.", null, this::chooseReceiver);
-        offer(menu, 14, player, new ItemStack(Material.FIREWORK_ROCKET), "Feuerwerk", Fun.FIREWORK_PRICE,
-            "Die Raketen sind bio. Fragt nicht.", "Dreißig Raketen über dir, für alle zu sehen", fun.fireworkProblem(player),
-            clicker -> confirm(clicker, new ItemStack(Material.FIREWORK_ROCKET), "Feuerwerk", Fun.FIREWORK_PRICE, this::open,
-                buyer -> {
-                    buyer.closeInventory();
-                    fun.buyFirework(buyer);
-                }));
-        offer(menu, 15, player, new ItemStack(Material.SNOWBALL), "Schneefall", Fun.SNOW_PRICE,
+            "Nimm es in die Hand. Es kommt auch bei Leuten an, die gerade nicht da sind.", GiftPost.handProblem(player),
+            this::chooseReceiver);
+        offer(menu, 14, player, new ItemStack(Material.SNOWBALL), "Schneefall", Fun.SNOW_PRICE,
             "Jede Flocke einzeln gefaltet.", Fun.SNOW_MINUTES + " Minuten für alle in deiner Welt, auch in der Wüste",
-            fun.snowProblem(player), clicker -> {
-                clicker.closeInventory();
-                fun.buySnow(clicker);
-            });
-        offer(menu, 16, player, new ItemStack(Material.BELL), "Durchsage", Fun.CRIER_PRICE,
+            fun.snowProblem(player), clicker -> confirm(clicker, new ItemStack(Material.SNOWBALL), "Schneefall", Fun.SNOW_PRICE,
+                this::open, buyer -> {
+                    buyer.closeInventory();
+                    fun.buySnow(buyer);
+                }));
+        offer(menu, 15, player, new ItemStack(Material.BELL), "Durchsage", Fun.CRIER_PRICE,
             "Seine Stimme ist versichert. Teuer versichert.", "Der Marktschreier ruft deinen Text in den Chat",
             fun.crierProblem(), this::askAnnouncement);
         PurseMenu.back(menu, 22, account::open);
@@ -113,17 +109,23 @@ public final class Shop implements Listener {
     // ------------------------------------------------------------------- Baupläne
 
     private void openPlans(Player player) {
+        List<PlanStore.Offer> offers = plans.offers();
+        if (offers == null) {
+            player.closeInventory();
+            Purse.tell(player, "Die Pläne werden noch gezeichnet. Schau in ein paar Sekunden noch einmal vorbei.");
+            return;
+        }
         Menu menu = menu("Baupläne", 3);
         balance(menu, player);
         int slot = 9;
-        for (PlanStore.Offer plan : plans.offers().stream().sorted(Comparator.comparingLong(Shop::price)).toList()) {
+        for (PlanStore.Offer plan : offers.stream().sorted(Comparator.comparingLong(Shop::price)).toList()) {
             long price = price(plan);
             List<UUID> unused = plans.unused(player, plan.id());
             List<Component> lore = new ArrayList<>(List.of(
                 PurseMenu.gray(plan.width() + " x " + plan.depth() + " Blöcke Platz, " + plan.height() + " hoch"),
                 PurseMenu.gray("rund " + Taler.number(Math.round(plan.blocks() / 50.0) * 50) + " Blöcke, Kisten sind leer"),
                 Component.empty()));
-            if (plan.id().equals(MARKET)) {
+            if (plan.id().equals(PlanStore.MARKET)) {
                 lore.add(2, PurseMenu.gray("Nur Kulisse, ohne Verkäufer"));
             }
             Consumer<Player> action;
@@ -161,8 +163,6 @@ public final class Shop implements Listener {
             Purse.tell(buyer, "Der Verkäufer findet den Plan nicht. Du hast dein Geld zurück.");
             return;
         }
-        // Den Stand aus der Aktionsleiste verdeckt gleich der Hinweis zum Zielen
-        Purse.tell(buyer, "Gekauft! Du hast noch " + Taler.format(purse.balance(buyer)) + ".");
         // Bei vollem Inventar liegt der Plan im Laden bereit
         handOver(buyer, plans.unused(buyer, plan.id()));
     }
@@ -187,7 +187,7 @@ public final class Shop implements Listener {
 
     private static Material icon(String id) {
         return switch (id) {
-            case MARKET -> Material.LANTERN;
+            case PlanStore.MARKET -> Material.LANTERN;
             case "riesenbaum" -> Material.SPRUCE_SAPLING;
             case "werkstatt" -> Material.CRAFTING_TABLE;
             case "lebkuchenhaus" -> Material.COOKIE;
@@ -206,25 +206,39 @@ public final class Shop implements Listener {
     // --------------------------------------------------------------------- Schmuck
 
     private void openDecorations(Player player) {
-        Menu menu = menu("Schmuck fürs Zuhause", 3);
+        Menu menu = menu("Schmuck und Raketen", 3);
         balance(menu, player);
         int slot = 10;
         for (Decoration decoration : Decoration.values()) {
             offer(menu, slot++, player, decoration.items(player).getFirst(), decoration.title(), decoration.price(),
-                decoration.excuse(), null, null, buyer -> {
-                    if (purse.pay(buyer, decoration.price(), decoration.title())) {
-                        decoration.items(buyer).forEach(item -> Items.give(buyer, item));
-                        openDecorations(buyer);
-                    }
-                });
+                decoration.excuse(), null, null, clicker -> confirm(clicker, decoration.items(clicker).getFirst(),
+                    decoration.title(), decoration.price(), this::openDecorations, buyer -> buyDecoration(buyer, decoration)));
         }
         PurseMenu.back(menu, 22, this::open);
         menu.open(player);
     }
 
+    private void buyDecoration(Player buyer, Decoration decoration) {
+        List<ItemStack> items = decoration.items(buyer);
+        if (Stream.of(buyer.getInventory().getStorageContents()).filter(Objects::isNull).count() < items.size()) {
+            buyer.closeInventory();
+            Purse.tell(buyer, "Dein Inventar ist zu voll dafür. Mach erst Platz, du hast nichts bezahlt.");
+            return;
+        }
+        if (purse.pay(buyer, decoration.price(), decoration.title())) {
+            items.forEach(item -> Items.give(buyer, item));
+            // Das Konto ist gleich auf der Platte, die Ware sonst erst Minuten später
+            buyer.saveData();
+            openDecorations(buyer);
+        }
+    }
+
     // ---------------------------------------------------------- Geschenk und Durchsage
 
     private void chooseReceiver(Player player) {
+        if (!purse.canPay(player, GiftPost.PRICE)) {
+            return;
+        }
         account.chooseReceiver(player, "Wer bekommt das Geschenk?", this::open, (clicker, receiver) -> {
             clicker.closeInventory();
             String problem = post.prepare(clicker, receiver.getKey(), receiver.getValue());
@@ -243,6 +257,9 @@ public final class Shop implements Listener {
         String problem = fun.crierProblem();
         if (problem != null) {
             Purse.tell(player, problem);
+            return;
+        }
+        if (!purse.canPay(player, Fun.CRIER_PRICE)) {
             return;
         }
         ask(player, "Durchsage", List.of(DialogBody.plainMessage(Component.text("Der Marktschreier ruft es allen zu und nennt deinen Namen."))),
@@ -307,39 +324,33 @@ public final class Shop implements Listener {
         return lines;
     }
 
-    private static List<Component> lines(String text, NamedTextColor color) {
-        return ShopRules.wrap(text).stream().<Component>map(line -> Component.text(line, color)).toList();
-    }
-
     /** note und problem dürfen fehlen. problem: warum es das gerade nicht gibt. */
     private void offer(Menu menu, int slot, Player player, ItemStack icon, String title, long price, String excuse, String note,
                        String problem, Consumer<Player> action) {
         List<Component> lore = new ArrayList<>();
         if (note != null) {
-            lore.addAll(lines(note, NamedTextColor.GRAY));
+            lore.addAll(PurseMenu.lines(note, NamedTextColor.GRAY));
         }
-        lore.addAll(lines("„" + excuse + "“", NamedTextColor.DARK_AQUA));
+        lore.addAll(PurseMenu.lines("„" + excuse + "“", NamedTextColor.DARK_AQUA));
         lore.add(Component.empty());
         lore.addAll(price(player, price));
         if (problem != null) {
-            lore.addAll(lines(problem, NamedTextColor.RED));
+            lore.addAll(PurseMenu.lines(problem, NamedTextColor.RED));
         }
         // Solange etwas dagegen spricht, sieht der Klick nur nach, ob es inzwischen geht
         menu.button(slot, icon, Component.text(title, NamedTextColor.GOLD), lore, false, problem == null ? action : this::open);
     }
 
-    /** Fragt bei teuren Dingen noch einmal nach. */
+    /** Die Antworten liegen, wo in keinem Menü davor ein Angebot liegt. */
     private void confirm(Player player, ItemStack icon, String title, long price, Consumer<Player> back, Consumer<Player> buy) {
-        if (purse.balance(player) < price) {
-            // Scheitert und sagt dabei, wie viel fehlt
-            purse.pay(player, price, title);
+        if (!purse.canPay(player, price)) {
             return;
         }
         Menu menu = menu("Wirklich kaufen?", 3);
         menu.button(4, icon, Component.text(title, NamedTextColor.GOLD), price(player, price), false, clicker -> { });
-        menu.button(11, new ItemStack(Material.LIME_CONCRETE), Component.text("Kaufen für " + Taler.format(price), NamedTextColor.GREEN),
+        menu.button(21, new ItemStack(Material.LIME_CONCRETE), Component.text("Kaufen für " + Taler.format(price), NamedTextColor.GREEN),
             List.of(PurseMenu.gray("Danach hast du noch " + Taler.format(purse.balance(player) - price))), true, buy);
-        menu.button(15, new ItemStack(Material.RED_CONCRETE), Component.text("Lieber nicht", NamedTextColor.RED), List.of(), false, back);
+        menu.button(23, new ItemStack(Material.RED_CONCRETE), Component.text("Lieber nicht", NamedTextColor.RED), List.of(), false, back);
         menu.open(player);
     }
 }

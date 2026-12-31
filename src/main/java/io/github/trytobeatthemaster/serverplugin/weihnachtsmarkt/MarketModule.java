@@ -1,6 +1,8 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
+import io.github.trytobeatthemaster.serverplugin.Distance;
 import io.github.trytobeatthemaster.serverplugin.Items;
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
@@ -126,6 +128,22 @@ public final class MarketModule implements TabExecutor {
 
     private MarketLife newLife() {
         return new MarketLife(site, plan, treats, prices, counter, openAccount);
+    }
+
+    /** Wo der Markt steht, als Satz. Null, wenn es keinen gibt. */
+    public String way(Player player) {
+        if (site == null || site.stage() == Site.Stage.DISMANTLING) {
+            return null;
+        }
+        if (isAtMarket(player)) {
+            return "Du stehst mitten auf dem Weihnachtsmarkt.";
+        }
+        Location center = site.center();
+        String place = " bei " + center.getBlockX() + " " + center.getBlockY() + " " + center.getBlockZ();
+        String way = site.world().equals(player.getWorld())
+            ? ", " + Distance.text(player.getLocation(), center.getBlockX(), center.getBlockZ())
+            : SurvivalWorld.is(site.world()) ? " in der Oberwelt von Survival" : " in einer anderen Welt";
+        return (life == null ? "Der Weihnachtsmarkt wird gerade gebaut," : "Der Weihnachtsmarkt steht") + place + way + ".";
     }
 
     /** Steht jemand auf dem eröffneten Markt? Dort bringt Verkaufen mehr. */
@@ -445,10 +463,17 @@ public final class MarketModule implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission(PERMISSION)) {
+            String way = sender instanceof Player player ? way(player) : null;
+            tell(sender, way == null ? "Es steht noch kein Weihnachtsmarkt. Admins können hier einen bauen lassen." : way);
+            return true;
+        }
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (action) {
             case "" -> {
-                if (sender instanceof Player player) {
+                if (sender instanceof Player player && way(player) != null) {
+                    tell(sender, way(player));
+                } else if (sender instanceof Player player) {
                     giveMarker(player);
                 } else {
                     tell(sender, "Den Bauplan gibt es nur im Spiel. Sonst: /weihnachtsmarkt hier <x> <y> <z>");
@@ -499,7 +524,7 @@ public final class MarketModule implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return args.length == 1
+        return args.length == 1 && sender.hasPermission(PERMISSION)
             ? List.of("hier", "sofort", "abbauen").stream()
                 .filter(option -> option.startsWith(args[0].toLowerCase(Locale.ROOT))).toList()
             : List.of();

@@ -9,8 +9,9 @@ class ShopRulesTest {
 
     @Test
     void biggerPlansCostMoreButStayPayable() {
-        assertEquals(850, ShopRules.planPrice(469, 0));
-        assertEquals(3150, ShopRules.planPrice(6296, 0));
+        assertEquals(450, ShopRules.planPrice(469, 0));
+        assertEquals(1600, ShopRules.planPrice(6296, 0));
+        assertEquals(1100, ShopRules.planPrice(100, 100));
         for (int blocks = 100; blocks < 10_000; blocks += 100) {
             assertTrue(ShopRules.planPrice(blocks, 0) <= ShopRules.planPrice(blocks + 100, 0));
             assertEquals(0, ShopRules.planPrice(blocks, 7) % 50);

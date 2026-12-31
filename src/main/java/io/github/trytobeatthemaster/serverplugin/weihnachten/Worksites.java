@@ -32,6 +32,8 @@ final class Worksites implements Listener {
 
     static final int MOST = 3;
     private static final int AUDIENCE = 100;
+    /** Minecraft speichert jeden geänderten Chunk nach spätestens 6000 Ticks. */
+    private static final int SAVED_TICKS = 7000;
     /** So hoch kann ein Hang über dem Boden liegen, den der Trupp noch abträgt. */
     private static final int MAX_HILL = 26;
 
@@ -78,12 +80,18 @@ final class Worksites implements Listener {
     private record Site(Order order, Spot spot, PlanBuilding.PlanShape shape, int extent, Builder builder) {
     }
 
+    /** Fertig, aber erst ab until sicher auf der Platte. */
+    private record Finished(Order order, int until) {
+    }
+
     private final JavaPlugin plugin;
     private final ChristmasModule module;
     private final Path file;
     private final List<Site> sites = new ArrayList<>();
     /** Aufträge, die gerade nicht laufen können, etwa weil ihre Welt fehlt. */
     private final List<Order> waiting = new ArrayList<>();
+    /** Bezahlte Bauten, die nach einem Absturz noch einmal ergänzt würden, statt mit dem Plan verloren zu sein. */
+    private final List<Finished> finished = new ArrayList<>();
 
     Worksites(JavaPlugin plugin, ChristmasModule module, Path file) {
         this.plugin = plugin;
@@ -106,7 +114,12 @@ final class Worksites implements Listener {
 
     /** Ob mit diesem gekauften Bauplan gerade gebaut wird. */
     boolean uses(UUID permit) {
-        return Stream.concat(sites.stream().map(Site::order), waiting.stream()).anyMatch(order -> permit.equals(order.permit()));
+        return orders().anyMatch(order -> permit.equals(order.permit()));
+    }
+
+    private Stream<Order> orders() {
+        return Stream.of(waiting.stream(), sites.stream().map(Site::order), finished.stream().map(Finished::order))
+            .flatMap(orders -> orders);
     }
 
     boolean overlaps(World world, int x, int z, int reach) {
@@ -122,7 +135,11 @@ final class Worksites implements Listener {
     }
 
     private void tick() {
+        settle(plugin.getServer().getCurrentTick());
         for (Site site : List.copyOf(sites)) {
+            if (!hasEntities(site)) {
+                continue;
+            }
             boolean done;
             try {
                 done = site.builder().tick();
@@ -136,10 +153,10 @@ final class Worksites implements Listener {
             }
             if (done) {
                 UUID permit = site.order().permit();
-                if (permit != null) {
-                    module.plans().remove(permit);
-                }
                 sites.remove(site);
+                if (permit != null) {
+                    finished.add(new Finished(site.order(), plugin.getServer().getCurrentTick() + SAVED_TICKS));
+                }
                 // Erst austragen, damit nach einem Absturz nichts doppelt eingerichtet wird
                 write();
                 close(site);
@@ -153,6 +170,29 @@ final class Worksites implements Listener {
                 }
             }
         }
+    }
+
+    /** Streicht bezahlte Pläne, deren Bau inzwischen gespeichert ist. */
+    private void settle(int now) {
+        List<Finished> saved = finished.stream().filter(done -> done.until() <= now).toList();
+        if (!saved.isEmpty()) {
+            finished.removeAll(saved);
+            saved.forEach(done -> module.plans().remove(done.order().permit()));
+            write();
+        }
+    }
+
+    /** Figuren kommen erst nach den Blöcken aus der Datei. Vorher wüsste niemand, ob sie schon da sind. */
+    private static boolean hasEntities(Site site) {
+        Spot spot = site.spot();
+        for (int x = spot.x() - site.extent() >> 4; x <= spot.x() + site.extent() >> 4; x++) {
+            for (int z = spot.z() - site.extent() >> 4; z <= spot.z() + site.extent() >> 4; z++) {
+                if (!spot.world().getChunkAt(x, z).isEntitiesLoaded()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Der Plan ist erst nach dem fertigen Bau verbraucht, hier muss es der Käufer nur erfahren. */
@@ -172,6 +212,8 @@ final class Worksites implements Listener {
     /** Villager und Anzeigen wegnehmen, der Rohbau bleibt für das nächste Mal. */
     void disable() {
         sites.forEach(this::close);
+        // Beim normalen Beenden speichert der Server gleich danach die Welt. Vor write() darf sites noch nicht leer sein
+        settle(Integer.MAX_VALUE);
         sites.clear();
     }
 
@@ -219,8 +261,7 @@ final class Worksites implements Listener {
     }
 
     private void write() {
-        List<String> lines = new ArrayList<>(waiting.stream().map(Order::line).toList());
-        sites.forEach(site -> lines.add(site.order().line()));
+        List<String> lines = orders().map(Order::line).toList();
         try {
             Files.createDirectories(file.getParent());
             Path temp = file.resolveSibling(file.getFileName() + ".tmp");

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
@@ -55,6 +56,7 @@ public final class SellMenu {
     private final NamespacedKey soldKey;
     private final NamespacedKey dayKey;
     private Predicate<Player> atMarket = player -> false;
+    private Function<Player, String> wayToMarket = player -> null;
 
     SellMenu(JavaPlugin plugin, Purse purse, Predicate<Player> playing, Consumer<Player> back) {
         this.plugin = plugin;
@@ -65,9 +67,9 @@ public final class SellMenu {
         dayKey = new NamespacedKey(plugin, "tag");
     }
 
-    /** Wer steht gerade auf dem Weihnachtsmarkt? Dort gibt es mehr. */
-    public void setAtMarket(Predicate<Player> atMarket) {
-        this.atMarket = atMarket;
+    void setMarket(Predicate<Player> at, Function<Player, String> way) {
+        atMarket = at;
+        wayToMarket = way;
     }
 
     public void open(Player player) {
@@ -84,11 +86,12 @@ public final class SellMenu {
     }
 
     private boolean isRefused(Player player) {
-        if (!playing.test(player) && !Purse.isResting(player)) {
+        Component refusal = playing.test(player) ? Purse.info("Verkaufen geht wieder nach dem Spiel.") : purse.refusal(player);
+        if (refusal == null) {
             return false;
         }
         player.closeInventory();
-        player.sendMessage(playing.test(player) ? Purse.info("Verkaufen geht wieder nach dem Spiel.") : Purse.resting(player));
+        player.sendMessage(refusal);
         return true;
     }
 
@@ -162,9 +165,13 @@ public final class SellMenu {
             PurseMenu.gray("Mit Umschalt: alles davon"),
             PurseMenu.gray("Bis zum Verkauf bleibt alles bei dir"),
             PurseMenu.gray("Heute gibt es noch bis zu " + Taler.format(left))));
-        help.add(atMarket.test(player)
-            ? Component.text("Hier am Markt: " + Tariff.BONUS_PERCENT + " % Zuschlag ab 10 Talern", NamedTextColor.GOLD)
-            : PurseMenu.gray("Auf dem Weihnachtsmarkt gibt es " + Tariff.BONUS_PERCENT + " % mehr"));
+        String way = wayToMarket.apply(player);
+        if (atMarket.test(player)) {
+            help.add(Component.text("Hier am Markt: " + Tariff.BONUS_PERCENT + " % Zuschlag ab 10 Talern", NamedTextColor.GOLD));
+        } else if (way != null) {
+            help.add(Component.text("Auf dem Weihnachtsmarkt gibt es " + Tariff.BONUS_PERCENT + " % mehr", NamedTextColor.GOLD));
+            help.addAll(PurseMenu.lines(way, NamedTextColor.GRAY));
+        }
         offer.menu.button(INFO, new ItemStack(note == null ? Material.OAK_SIGN : Material.BARRIER),
             note == null ? Component.text("So geht es", NamedTextColor.WHITE) : Component.text(note, NamedTextColor.RED),
             help, false, clicker -> { });

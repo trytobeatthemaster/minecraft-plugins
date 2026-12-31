@@ -3,16 +3,19 @@ package io.github.trytobeatthemaster.serverplugin.geld;
 import io.github.trytobeatthemaster.serverplugin.Items;
 import java.util.List;
 import java.util.Map;
+import org.bukkit.Color;
 import org.bukkit.DyeColor;
+import org.bukkit.FireworkEffect;
 import org.bukkit.Material;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
+import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-/** Schmuck fürs Zuhause. Alles sind normale Blöcke, die auch ohne das Plugin bleiben, wie sie sind. */
+/** Schmuck und Raketen. Alles sind normale Gegenstände, die auch ohne das Plugin bleiben, wie sie sind. */
 enum Decoration {
 
     HEAD("Dein Kopf aus Gips", 90, "Du standest selbst Modell. Berechnet wird es trotzdem.",
@@ -26,7 +29,9 @@ enum Decoration {
     LIGHTS("Lichterkette", 60, "Acht Laternen samt Ketten. Entwirren kostet extra, also gar nicht erst fragen.",
         Map.entry(Material.LANTERN, 8), Map.entry(Material.IRON_CHAIN, 8)),
     WREATH("Adventskranz zum Selberlegen", 35, "Vier Kerzen, etwas Tanne. Das Legen ist im Preis nicht enthalten.",
-        Map.entry(Material.RED_CANDLE, 4), Map.entry(Material.SPRUCE_LEAVES, 8));
+        Map.entry(Material.RED_CANDLE, 4), Map.entry(Material.SPRUCE_LEAVES, 8)),
+    ROCKETS("Zehn Raketen zum Selberzünden", 60, "Die Raketen sind bio. Fragt nicht.",
+        Map.entry(Material.FIREWORK_ROCKET, 10));
 
     private final String title;
     private final long price;
@@ -73,6 +78,13 @@ enum Decoration {
                 new Pattern(DyeColor.LIGHT_BLUE, PatternType.CIRCLE), new Pattern(DyeColor.BLUE, PatternType.BORDER));
             case PRESENT -> banner(first, "Geschenk-Banner",
                 new Pattern(DyeColor.YELLOW, PatternType.STRAIGHT_CROSS), new Pattern(DyeColor.YELLOW, PatternType.CIRCLE));
+            case ROCKETS -> Items.named(first, "Bio-Rakete").editMeta(FireworkMeta.class, meta -> {
+                meta.setPower(2);
+                meta.addEffects(
+                    FireworkEffect.builder().with(FireworkEffect.Type.BALL_LARGE).withColor(Color.RED, Color.GREEN)
+                        .withFade(Color.WHITE).withTrail().build(),
+                    FireworkEffect.builder().with(FireworkEffect.Type.STAR).withColor(Color.YELLOW).withFlicker().build());
+            });
             case LIGHTS, WREATH -> { }
         }
         return items;

@@ -79,8 +79,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         nick = new NickModule(this, this::isPlaying);
         new TeleportModule(this, this::isPlaying);
         market = new MarketModule(this, geld.purse(), geld.menu()::open, this::isPlaying);
-        geld.sales().setAtMarket(market::isAtMarket);
+        geld.setMarket(market::isAtMarket, market::way);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        christmas.setWayToMarket(market::way);
+        christmas.setQuiet(player -> market.isAtMarket(player) || geld.purse().isShowing(player));
         new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         worlds.setOnCreated(christmas::attach);
         effects = new EffectModule(this, this::isPlaying);

@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
+import io.github.trytobeatthemaster.serverplugin.Distance;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -114,6 +115,12 @@ final class ChristmasCommand implements TabExecutor, Listener {
             tellUnknown(sender, id);
             return;
         }
+        String market = PlanStore.MARKET.equals(id) ? module.wayToMarket(player) : null;
+        if (market != null) {
+            // Den echten mit Verkäufern, nicht die gleichnamige Kulisse
+            tell(sender, market);
+            return;
+        }
         Location here = player.getLocation();
         World world = player.getWorld();
         var nearest = module.finds().all().stream()
@@ -123,7 +130,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             FindLog.Find find = nearest.get();
             Building building = module.building(find.id());
             tell(sender, (building == null ? find.id() : building.title()) + " bei " + find.x() + " " + (find.y() + 1) + " "
-                + find.z() + ", " + distance(here, find.x(), find.z()));
+                + find.z() + ", " + Distance.text(here, find.x(), find.z()) + ".");
         }
         if (nearest.isEmpty() || id == null) {
             hintUnexplored(player);
@@ -153,7 +160,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             .filter(center -> center.zone() == zone && !world.isChunkGenerated(center.x() >> 4, center.z() >> 4))
             .min(Comparator.comparingDouble(center -> Math.hypot(center.x() - here.getX(), center.z() - here.getZ())))
             .ifPresentOrElse(center -> tell(player, "Unerforscht: Bei " + center.x() + " " + center.z() + " sollte "
-                    + zone.title() + " liegen, " + distance(here, center.x(), center.z())),
+                    + zone.title() + " liegen, " + Distance.text(here, center.x(), center.z()) + "."),
                 () -> tell(player, "In der Nähe ist alles erforscht."));
     }
 
@@ -181,16 +188,8 @@ final class ChristmasCommand implements TabExecutor, Listener {
             .ifPresentOrElse(spot -> {
                 int x = spot.chunkX() * 16 + 8;
                 int z = spot.chunkZ() * 16 + 8;
-                tell(player, "Unerforscht: Bei " + x + " " + z + " könnte etwas stehen, " + distance(here, x, z));
+                tell(player, "Unerforscht: Bei " + x + " " + z + " könnte etwas stehen, " + Distance.text(here, x, z) + ".");
             }, () -> tell(player, "In der Nähe ist alles erforscht."));
-    }
-
-    private static String distance(Location from, int x, int z) {
-        double dx = x - from.getX();
-        double dz = z - from.getZ();
-        String[] names = {"Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten", "Osten", "Südosten"};
-        int index = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45), 8);
-        return Math.round(Math.hypot(dx, dz)) + " Blöcke Richtung " + names[index] + ".";
     }
 
     // ----------------------------------------------------------------- Bauen

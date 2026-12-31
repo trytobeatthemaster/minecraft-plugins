@@ -20,8 +20,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class Discoveries {
 
     private static final int INTERVAL = 40;
-    private static final long PER_TREASURE = 10;
-    private static final long PER_BUILDING = 15;
+    public static final long PER_TREASURE = 10;
+    public static final long PER_BUILDING = 15;
     private static final int DEPTH = 6;
     private static final int HEIGHT = 50;
 

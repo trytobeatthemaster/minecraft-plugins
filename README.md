@@ -25,7 +25,8 @@ verloren. Taler braucht man nur für Spaß, nie zum Überleben.
 | - | - |
 | `/taler` | Konto öffnen, auch `/geld` und `/konto`. Alles Weitere geht auch dort im Menü |
 | `/taler verkaufen` | Rohstoffe und Weihnachtliches verkaufen |
-| `/laden` | Baupläne, Schmuck und Geschenke kaufen, auch `/ausgeben` |
+| `/laden` | Baupläne, Schmuck, Raketen und Geschenke kaufen, auch `/ausgeben` |
+| `/weihnachtsmarkt` | Wo der Markt steht, für alle, auch `/markt` |
 | `/taler senden <Spieler> <Betrag>` | Taler verschicken, auch an Leute, die offline sind |
 | `/taler verlauf` | Die letzten 20 Buchungen |
 | `/taler geben <Spieler> <Betrag>`, `/taler setzen <Spieler> <Betrag>` | Konto ändern (Admins, `geld.verwalten`) |
@@ -44,15 +45,17 @@ ansehen. Minispiele laufen in der Kreativwelt und bringen deshalb keine Taler.
 Zum Verkaufen im eigenen Inventar anklicken, was weg soll, der Preis steht sofort da. Wer am selben Tag viel von einer
 Sache verkauft, bekommt weniger. Fundstücke, Gekauftes, Beschriftetes, Verzaubertes und Gefülltes werden nicht angekauft.
 
+Im Konto steht bei jeder Quelle, was man dafür tun muss, und wo der Weihnachtsmarkt ist.
+
 Ankaufspreise stehen in `geld/PriceList`, Tagesgrenzen in `geld/Source`. `ResaleTest` und `MarketResaleTest` rechnen
 nach, dass sich Kaufen und wieder Verkaufen nie lohnt, auch nicht nach dem Umwandeln.
 
 ### Am Weihnachtsmarkt
 
-- Rechtsklick auf einen Verkäufer nennt Preis und Ausrede, ein zweiter Klick binnen 5 Sekunden kauft. Der Preis steht
-  auch vorn am Tresen
+- Rechtsklick auf einen Verkäufer nennt Preis und Ausrede, ein zweiter Klick binnen 5 Sekunden kauft, jeder weitere
+  kauft noch eins zum angezeigten Preis. Gedrückthalten kauft nichts. Der Preis steht auch vorn am Tresen
 - Preise schwanken über den Tag, steigen bei Andrang und fallen wieder. Eine Bude nimmt heute Standmiete, welche, steht
-  auf den Tafeln vor dem Baum. Alle Aufschläge zusammen machen höchstens 30 Prozent aus
+  auf den Tafeln vor dem Baum. Alle Aufschläge zusammen machen höchstens 30 Prozent aus, an der Bude mit Standmiete 50
 - Glühwein und Kakao kosten 3 Taler Becherpfand. Leeren Becher in die Hand nehmen und an einer beliebigen Bude klicken,
   dann nimmt der Verkäufer alle zurück
 - Neun Glühwein bezahlt, der zehnte ist gratis. Die Stempel merkt sich der Server
@@ -66,19 +69,23 @@ Grundpreise und Pfand stehen in `Goods`, die Ware in `Treats`, Aufschläge und F
 
 - **Baupläne** für alle Weihnachtsbauten, auch ohne Admin-Recht. Rechtsklick auf den Platz, bestätigen, und Villager
   bauen es auf. Ein bezahlter Plan baut genau einmal. Wer das Papier verliert, bekommt es im Laden noch einmal. Gebaut
-  wird nur, wo auch acht Blöcke ringsum nichts Gebautes steht. Die Kisten sind leer
-- **Schmuck**: Banner, Lichterkette, Adventskranz und der eigene Kopf
+  wird nur, wo auch acht Blöcke ringsum nichts Gebautes steht. Die Kisten sind leer. Kosten: 500 bis 1.650 Taler,
+  Schneekugel wegen des Goldes 2.700
+- **Schmuck und Raketen**: Banner, Lichterkette, Adventskranz, der eigene Kopf und Feuerwerksraketen
 - **Geschenk verschicken**: verpackt den Gegenstand in der Hand, mit Nachricht. Es kommt an, sobald der andere da ist
   und Platz im Inventar hat
-- **Feuerwerk**, **Schneefall** (nur Flocken, das Wetter bleibt) und eine **Durchsage** des Marktschreiers
+- **Schneefall** (zehn Minuten Flocken für die ganze Welt, das Wetter bleibt) und eine **Durchsage** des Marktschreiers
 
-Die Preise der Baupläne rechnet `ShopRules` aus der Größe aus, alle anderen stehen in `Fun`, `GiftPost` und
-`Decoration`.
+Vor jedem Kauf wird einmal nachgefragt. Die Preise der Baupläne rechnet `ShopRules` aus der Größe aus, alle anderen
+stehen in `Fun`, `GiftPost` und `Decoration`.
 
 ### Dateien
 
 In `plugins/ServerPlugin/`: Konten in `taler.tsv`, bezahlte Pläne in `weihnachten/gekaufte-bauplaene.txt`, Geschenke
 unterwegs in `geschenke/`. Nur bearbeiten, wenn der Server aus ist.
+
+Ist `taler.tsv` nicht lesbar, bleibt die Bank geschlossen und die Datei unverändert. Der Grund steht im Server-Log, nach
+dem Beheben neu starten.
 
 ## Weihnachtliche Strukturen
 

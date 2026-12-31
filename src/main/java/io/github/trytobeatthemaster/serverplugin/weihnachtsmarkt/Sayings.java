@@ -8,6 +8,7 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Sayings {
 
     static final String TOO_POOR = "Dafür reicht es nicht. Anschauen kostet noch nichts.";
+    static final String CLOSED = "Meine Kasse klemmt, die Bank hat zu. Sag bitte einem Admin Bescheid.";
     static final String PLAYING = "Erst fertig spielen, dann naschen.";
     static final String CREATIVE = "Im Kreativmodus hast du doch schon alles. Komm wieder, wenn du wieder normal spielst.";
     static final String POCKETS_FULL = "Deine Taschen sind voll. Ich stelle es dir vor die Füße, das kostet nichts. Noch.";
@@ -16,7 +17,7 @@ final class Sayings {
     static final String CARD_FULL = "Stempelkarte voll, der nächste geht aufs Haus. Der Becher nicht.";
 
     private static final List<String> RENTS = List.of(
-        "Der Zimt ist mit dem Flugzeug gekommen.",
+        "Heute kam alles mit dem Flugzeug. Erste Klasse.",
         "Die Standmiete ist über Nacht gestiegen. Von allein.",
         "Heute mit Aussicht auf den Baum.",
         "Die Lichterkette will auch bezahlt werden.",
@@ -29,16 +30,24 @@ final class Sayings {
 
     /** Warum es so viel kostet. */
     static String excuse(Goods goods) {
-        return switch (goods) {
-            case GLUEHWEIN -> "Klirr kauft alles auf, was heiß ist.";
-            case BRATWURST -> "Der Grill steht in bester Lage.";
-            case LEBKUCHEN -> "Die Schrift ist von Hand. Fast alles davon.";
-            case KAKAO -> "Die Sahne kommt aus einem anderen Tal.";
-            case MANDELN -> "Der Duft ist im Preis enthalten.";
-            case CREPES -> "Dünner Teig ist mehr Arbeit.";
-            case KERZEN -> "Die Bienen haben jetzt einen Betriebsrat.";
-            case WUNDERTUETE -> "Man zahlt für die Spannung.";
-        };
+        return any(switch (goods) {
+            case GLUEHWEIN -> List.of("Klirr kauft alles auf, was heiß ist.", "Der Zimt ist mit dem Flugzeug gekommen.",
+                "Die Orange musste geschält werden. Von Hand!", "Jahrgang gestern. Ein sehr guter Jahrgang.");
+            case BRATWURST -> List.of("Der Grill steht in bester Lage.", "Die Wurst wurde auf beiden Seiten gebraten.",
+                "Das Brötchen ist inklusive, das Gefühl auch.", "Der Rauch ist heute gratis dabei.");
+            case LEBKUCHEN -> List.of("Die Schrift ist von Hand. Fast alles davon.", "Das Rezept ist geheim, die Rechnung nicht.",
+                "Es ist ein Herz, da rechnet man nicht nach.", "Oma bekommt Lizenzgebühren.");
+            case KAKAO -> List.of("Die Sahne kommt aus einem anderen Tal.", "Jeder Marshmallow wurde einzeln überredet.",
+                "Heiß ist im Preis drin, lauwarm wäre extra.", "Die Kuh hat jetzt eine Beraterin.");
+            case MANDELN -> List.of("Der Duft ist im Preis enthalten.", "Gebrannt wird nur bei Mondschein. Oder wenn Zeit ist.",
+                "Jede Mandel hat eine Nummer. Fragt nicht, welche.", "Die Tüte ist handgefaltet, das sieht man leider.");
+            case CREPES -> List.of("Dünner Teig ist mehr Arbeit.", "Das Dach auf dem e kostet extra.",
+                "Der Zucker rieselt von ganz oben.", "Gewendet wird in der Luft, das ist Artistik.");
+            case KERZEN -> List.of("Die Bienen haben jetzt einen Betriebsrat.", "Das Licht ist schon eingebaut.",
+                "Der Docht geht durch bis ganz unten!", "Auspusten ist nicht im Preis enthalten.");
+            case WUNDERTUETE -> List.of("Man zahlt für die Spannung.", "Der Inhalt ist geheim, auch vor mir.",
+                "Die Tüte allein ist es wert. Fast.", "Wundern Sie sich ruhig, dafür ist sie da.");
+        });
     }
 
     /** Was der Verkäufer nach dem Kauf sagt. */
@@ -83,7 +92,7 @@ final class Sayings {
         return amount + " Pfand. Nicht alles auf einmal ausgeben.";
     }
 
-    /** Warum heute eine Bude noch mehr verlangt, jeden Tag ein anderer Grund. */
+    /** Warum heute eine Bude noch mehr verlangt, jeden Tag ein anderer Grund, der zu jeder Bude passt. */
     static String rent(long day) {
         return RENTS.get((int) Math.floorMod(day, RENTS.size()));
     }

@@ -4,11 +4,15 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.ToIntFunction;
 import org.bukkit.entity.Player;
 
 /** Baupläne für alle, auch ohne Admin-Recht. Was sie kosten, entscheidet der Laden. */
 public final class PlanStore {
+
+    /** Heißt wie der echte Markt mit den Verkäufern, den nur Admins aufstellen, ist aber nur eine Kulisse. */
+    public static final String MARKET = "weihnachtsmarkt";
 
     /** width und depth sind die Grundfläche, blocks zählt alles über dem Boden. */
     public record Offer(String id, String title, int width, int depth, int height, int blocks, int goldBlocks) {
@@ -31,19 +35,18 @@ public final class PlanStore {
 
     private final ChristmasModule module;
     private final BuildingMarker marker;
-    private List<Offer> offers;
+    /** Alle Pläne zu zeichnen dauert zu lange für den Haupt-Thread. */
+    private final CompletableFuture<List<Offer>> offers =
+        CompletableFuture.supplyAsync(() -> Designs.ALL.stream().map(Offer::of).toList());
 
     PlanStore(ChristmasModule module, BuildingMarker marker) {
         this.module = module;
         this.marker = marker;
     }
 
-    /** Alle eingebauten Strukturen. Eigene fehlen, weil Bautrupps sie nicht bauen können. */
+    /** Alle eingebauten Strukturen, null in den ersten Sekunden nach dem Start. Eigene fehlen, weil Bautrupps sie nicht bauen können. */
     public List<Offer> offers() {
-        if (offers == null) {
-            offers = Designs.ALL.stream().map(Offer::of).toList();
-        }
-        return offers;
+        return offers.getNow(null);
     }
 
     /** Bezahlte Pläne, die noch niemand verbaut hat. */

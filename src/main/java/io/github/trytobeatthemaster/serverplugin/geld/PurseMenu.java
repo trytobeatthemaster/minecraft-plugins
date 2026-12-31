@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
 import io.github.trytobeatthemaster.serverplugin.Menu;
+import io.github.trytobeatthemaster.serverplugin.welten.Mode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,7 +9,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -28,6 +31,7 @@ public final class PurseMenu {
     private final Predicate<Player> playing;
     private Consumer<Player> sell;
     private Consumer<Player> shop;
+    private Function<Player, String> wayToMarket = player -> null;
 
     PurseMenu(Purse purse, Predicate<Player> playing) {
         this.purse = purse;
@@ -44,23 +48,71 @@ public final class PurseMenu {
         shop = open;
     }
 
+    void setWayToMarket(Function<Player, String> way) {
+        wayToMarket = way;
+    }
+
     public void open(Player player) {
+        if (purse.isClosed()) {
+            player.sendMessage(Purse.CLOSED);
+            return;
+        }
         if (playing.test(player)) {
             Purse.tell(player, "Du hast " + Taler.format(purse.balance(player)) + ". Alles Weitere nach dem Spiel.");
             return;
         }
         Menu menu = new Menu(Component.text("Dein Konto", NamedTextColor.DARK_RED), 3);
         List<Component> earned = new ArrayList<>();
-        earned.add(gray("Heute verdient:"));
+        boolean resting = Purse.isResting(player);
+        if (resting) {
+            earned.add(Component.text("Ruht hier, weiter geht es in Survival", NamedTextColor.RED));
+        }
+        earned.add(Component.text("So kommst du an Taler, heute bisher:", NamedTextColor.WHITE));
         for (Source source : Source.values()) {
             long today = source.perDay() - purse.leftToday(player, source);
             // Geschichte und Ereignisse gibt es nicht jeden Tag, da wäre "0 von 150" ein leeres Versprechen
             if (today > 0 || source != Source.STORY && source != Source.EVENTS) {
-                earned.add(gray(source.title() + ": " + Taler.number(today) + " von " + Taler.number(source.perDay())));
+                earned.add(Component.text(source.title() + ": " + Taler.number(today) + " von " + Taler.number(source.perDay()),
+                    NamedTextColor.YELLOW));
+                earned.add(gray("  " + source.how()));
             }
         }
+        earned.add(gray("Minispiele bringen keine, sie laufen in der Kreativwelt"));
         menu.button(4, new ItemStack(Material.SUNFLOWER), Component.text(Taler.format(purse.balance(player)), NamedTextColor.GOLD),
             earned, true, clicker -> { });
+        if (resting) {
+            if (Mode.of(player.getWorld()) != Mode.SURVIVAL) {
+                menu.button(12, new ItemStack(Material.GRASS_BLOCK), Component.text("Nach Survival", NamedTextColor.GREEN),
+                    List.of(gray("Dort kannst du verkaufen, einkaufen und senden")), false, clicker -> {
+                        clicker.closeInventory();
+                        clicker.performCommand("survival");
+                    });
+            }
+        } else {
+            tradeButtons(menu);
+        }
+        List<Component> latest = new ArrayList<>(history(player).stream().limit(PREVIEW).toList());
+        latest.add(Component.text("Klick zeigt alle im Chat", NamedTextColor.DARK_GRAY));
+        menu.button(16, new ItemStack(Material.BOOK), Component.text("Verlauf", NamedTextColor.YELLOW), latest, false,
+            clicker -> {
+                clicker.closeInventory();
+                sendHistory(clicker);
+            });
+        String way = wayToMarket.apply(player);
+        menu.button(22, new ItemStack(Material.LANTERN), Component.text("Weihnachtsmarkt", NamedTextColor.RED),
+            way == null ? List.of(gray("Es steht noch keiner. Admins können ihn bauen lassen"))
+                : Stream.concat(lines(way, NamedTextColor.WHITE).stream(),
+                    Stream.of(gray("Naschen, feilschen und teurer verkaufen"))).toList(),
+            false, clicker -> {
+                if (way != null) {
+                    clicker.closeInventory();
+                    Purse.tell(clicker, way);
+                }
+            });
+        menu.open(player);
+    }
+
+    private void tradeButtons(Menu menu) {
         if (sell != null) {
             menu.button(10, new ItemStack(Material.CHEST), Component.text("Verkaufen", NamedTextColor.GREEN),
                 List.of(gray("Mach Rohstoffe und Weihnachtliches zu Talern")), false, sell);
@@ -71,14 +123,6 @@ public final class PurseMenu {
         }
         menu.button(14, new ItemStack(Material.PAPER), Component.text("Senden", NamedTextColor.AQUA),
             List.of(gray("Schick jemandem Taler, auch wenn er nicht da ist")), false, this::openReceivers);
-        List<Component> latest = new ArrayList<>(history(player).stream().limit(PREVIEW).toList());
-        latest.add(Component.text("Klick zeigt alle im Chat", NamedTextColor.DARK_GRAY));
-        menu.button(16, new ItemStack(Material.BOOK), Component.text("Verlauf", NamedTextColor.YELLOW), latest, false,
-            clicker -> {
-                clicker.closeInventory();
-                sendHistory(clicker);
-            });
-        menu.open(player);
     }
 
     // ------------------------------------------------------------------ Verlauf
@@ -173,6 +217,11 @@ public final class PurseMenu {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(Bukkit.getOfflinePlayer(id).getPlayerProfile()));
         return head;
+    }
+
+    /** Bricht lange Texte um. */
+    static List<Component> lines(String text, NamedTextColor color) {
+        return ShopRules.wrap(text).stream().<Component>map(line -> Component.text(line, color)).toList();
     }
 
     static Component gray(String text) {

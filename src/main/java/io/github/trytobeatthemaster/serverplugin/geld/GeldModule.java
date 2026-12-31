@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
@@ -42,7 +43,7 @@ public final class GeldModule implements TabExecutor, Listener {
         this.playing = playing;
         file = new BankFile(plugin.getDataFolder().toPath().resolve("taler.tsv"), Clock.systemDefaultZone(), plugin.getLogger());
         bank = file.bank();
-        purse = new Purse(bank);
+        purse = new Purse(bank, file::isReadOnly);
         menu = new PurseMenu(purse, playing);
         sales = new SellMenu(plugin, purse, playing, menu::open);
         menu.onSell(sales::open);
@@ -63,8 +64,10 @@ public final class GeldModule implements TabExecutor, Listener {
         return menu;
     }
 
-    public SellMenu sales() {
-        return sales;
+    /** at: Steht jemand auf dem Weihnachtsmarkt? Dort bringt Verkaufen mehr. way: wo er ist, null wenn es keinen gibt. */
+    public void setMarket(Predicate<Player> at, Function<Player, String> way) {
+        sales.setMarket(at, way);
+        menu.setWayToMarket(way);
     }
 
     /** Als letztes Modul aufrufen, damit Auszahlungen beim Abbruch eines Spiels noch ankommen. */
@@ -88,9 +91,13 @@ public final class GeldModule implements TabExecutor, Listener {
     }
 
     private void arrive(Player player) {
+        if (purse.isClosed()) {
+            player.sendMessage(Purse.CLOSED);
+            return;
+        }
         if (bank.register(player.getUniqueId(), player.getName())) {
             player.sendMessage(Purse.info("Hier zahlt man mit Weihnachtstalern. Du hast " + Taler.format(Bank.START)
-                + " zum Start. ").append(Purse.link("[Konto öffnen]", "/taler")));
+                + " zum Start. Mehr bekommst du, wenn du Rohstoffe verkaufst oder Weihnachtsbauten entdeckst. ").append(Purse.link("[Konto öffnen]", "/taler")));
         }
         var data = player.getPersistentDataContainer();
         long received = purse.balance(player) - data.getOrDefault(leftWithKey, PersistentDataType.LONG, Long.MAX_VALUE);
@@ -110,6 +117,9 @@ public final class GeldModule implements TabExecutor, Listener {
     }
 
     private void leave(Player player) {
+        if (purse.isClosed()) {
+            return;
+        }
         player.getPersistentDataContainer().set(leftWithKey, PersistentDataType.LONG, purse.balance(player));
     }
 
@@ -117,6 +127,10 @@ public final class GeldModule implements TabExecutor, Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (purse.isClosed()) {
+            sender.sendMessage(Purse.CLOSED);
+            return true;
+        }
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("geben") || action.equals("setzen")) {
             return manage(sender, action.equals("geben"), args);

@@ -11,8 +11,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Donkey;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Rabbit;
@@ -31,6 +33,11 @@ record Figures(Function<String, ProfileProperty> skins) {
     void spawn(Area area, Plan.Actor actor, int x, int y, int z) {
         Location spot = new Location(area.world(), x + actor.pos().x() + 0.5, y + actor.pos().y(),
             z + actor.pos().z() + 0.5, actor.yaw(), 0);
+        // Nach einem Absturz wird ein Bau noch einmal eingerichtet, dann können die Figuren schon da sein
+        if (area.region() instanceof World world
+            && !world.getNearbyEntities(spot, 0.5, 0.5, 0.5, Figures::isFigure).isEmpty()) {
+            return;
+        }
         switch (actor.figure()) {
             case SANTA -> person(area, spot, "weihnachtsmann", "Weihnachtsmann", "Ho ho ho!", Color.fromRGB(0xB3202A));
             case ELF -> person(area, spot, "wichtel", "Wichtel", "hat viel zu tun", Color.fromRGB(0x2E8B3A));
@@ -39,6 +46,10 @@ record Figures(Function<String, ProfileProperty> skins) {
             case DONKEY -> animal(area, spot, Donkey.class);
             case RABBIT -> animal(area, spot, Rabbit.class);
         }
+    }
+
+    private static boolean isFigure(Entity entity) {
+        return entity instanceof Mannequin || entity instanceof Mob mob && !mob.hasAI();
     }
 
     private void person(Area area, Location spot, String skin, String name, String description, Color color) {

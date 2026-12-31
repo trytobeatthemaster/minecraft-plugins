@@ -8,19 +8,22 @@ final class ShopRules {
 
     static final int MAX_TEXT = 80;
     static final int LINE = 42;
-    private static final int PLAN_FACTOR = 40;
+    private static final int PLAN_FACTOR = 20;
     private static final int PLAN_STEP = 50;
     private static final int GOLD_FACTOR = 5;
+    /** Etwas mehr, als ein Goldblock beim Verkaufen bringt. */
+    private static final int GOLD_WORTH = 11;
 
     private ShopRules() {
     }
 
     /**
      * Wächst mit der Größe, aber immer langsamer, sonst bliebe der Eispalast für immer unbezahlbar.
-     * Goldblöcke kosten extra, sonst könnte man sie abbauen und mit Gewinn verkaufen.
+     * Goldblöcke kosten extra und mindestens ihren Wert, sonst könnte man sie abbauen und mit Gewinn verkaufen.
      */
     static long planPrice(int blocks, int goldBlocks) {
-        return Math.round((PLAN_FACTOR * Math.sqrt(blocks) + GOLD_FACTOR * goldBlocks) / PLAN_STEP) * PLAN_STEP;
+        return Math.max(Math.round((PLAN_FACTOR * Math.sqrt(blocks) + GOLD_FACTOR * goldBlocks) / PLAN_STEP),
+            Math.ceilDiv(GOLD_WORTH * goldBlocks, PLAN_STEP)) * PLAN_STEP;
     }
 
     /** Macht aus einer Eingabe eine einzelne Zeile ohne Farbcodes und unsichtbare Zeichen. Kann leer sein. */

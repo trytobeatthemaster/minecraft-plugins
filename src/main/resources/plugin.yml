@@ -66,16 +66,15 @@ commands:
     usage: /<command> [verkaufen|verlauf|senden <Spieler> <Betrag>]
     aliases: [geld, konto]
   weihnachtsmarkt:
-    description: Villager bauen einen Weihnachtsmarkt auf dem markierten Platz
+    description: Zeigt, wo der Weihnachtsmarkt steht. Admins lassen ihn hier von Villagern bauen
     usage: /<command> [hier|sofort|abbauen]
     aliases: [markt, wm]
-    permission: weihnachtsmarkt.bauen
   weihnacht:
     description: Weihnachtliche Strukturen finden, bauen und eigene speichern
     usage: /<command> [liste|finde|bau|sofort|pos1|pos2|speichern|entfernen]
     aliases: [weihnachten, xmas]
   laden:
-    description: Laden für Baupläne, Schmuck, Geschenke, Feuerwerk, Schneefall und Durchsagen
+    description: Laden für Baupläne, Schmuck, Raketen, Geschenke, Schneefall und Durchsagen
     usage: /<command>
     aliases: [ausgeben, shop]
   survival:

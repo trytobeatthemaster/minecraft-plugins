@@ -7,12 +7,18 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.UUID;
 
-/** Rechnet aus, wie überteuert es gerade ist. Aufschläge machen nie mehr als 30 Prozent aus, Pfand kommt extra dazu. */
+/**
+ * Rechnet aus, wie überteuert es gerade ist. Aufschläge machen nie mehr als 30 Prozent aus, an der
+ * Bude des Tages 50. Pfand kommt extra dazu.
+ */
 final class Prices {
 
     private static final double MAX = 1.3;
+    private static final double MAX_SPECIAL = 1.5;
     private static final double SWING = 0.08;
-    private static final double RENT = 0.15;
+    private static final double RENT = 0.2;
+    /** Sonst fiele die Standmiete an billigen Buden nicht auf. */
+    private static final long LEAST_RENT = 3;
     private static final double CROWD_PER_SALE = 0.05;
     private static final double CROWD_HALF_LIFE_MILLIS = 4 * 60_000;
     private static final double HOUR_MILLIS = 60 * 60_000;
@@ -61,13 +67,18 @@ final class Prices {
         // Jede Bude schwankt in ihrem eigenen Takt von 3 bis 8 Stunden
         double period = (3 + 0.7 * goods.ordinal()) * HOUR_MILLIS;
         long ware = Math.round(base * (1 + SWING * Math.sin(2 * Math.PI * (clock.millis() / period + goods.ordinal() * 0.37))));
-        long rent = goods == special() ? Math.round(base * RENT) : 0;
+        long rent = 0;
+        if (goods == special()) {
+            ware = Math.max(ware, goods.price());
+            rent = Math.max(LEAST_RENT, Math.round(base * RENT));
+        }
         long crowd = Math.clamp(Math.round(base * CROWD_PER_SALE * crowd(goods)), 0L, highest(goods) - ware - rent);
         return new Quote(ware, rent, crowd);
     }
 
-    static long highest(Goods goods) {
-        return (long) (goods.price() * MAX);
+    /** Mehr kostet es heute auf keinen Fall. */
+    long highest(Goods goods) {
+        return (long) (goods.price() * (goods == special() ? MAX_SPECIAL : MAX));
     }
 
     void sold(Goods goods) {

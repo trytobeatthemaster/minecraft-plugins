@@ -62,16 +62,20 @@ final class GiftPost implements Listener {
 
     // --------------------------------------------------------------- Verschicken
 
+    static String handProblem(Player from) {
+        return from.getInventory().getItemInMainHand().isEmpty() ? "Nimm zuerst in die Hand, was du verschenken willst." : null;
+    }
+
     /** Warum das nicht geht, oder null. Merkt sich sonst den Gegenstand für {@link #send}. */
     String prepare(Player from, UUID to, String name) {
-        ItemStack item = from.getInventory().getItemInMainHand();
-        if (item.isEmpty()) {
-            return "Nimm zuerst in die Hand, was du verschenken willst.";
+        String problem = handProblem(from);
+        if (problem != null) {
+            return problem;
         }
         if (store.of(to).size() >= MOST) {
             return name + " hat schon so viele ungeöffnete Geschenke. Warte, bis welche ausgepackt sind.";
         }
-        shown.put(from.getUniqueId(), item.clone());
+        shown.put(from.getUniqueId(), from.getInventory().getItemInMainHand().clone());
         return null;
     }
 

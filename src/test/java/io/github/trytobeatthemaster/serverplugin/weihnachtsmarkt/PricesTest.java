@@ -44,14 +44,14 @@ class PricesTest {
     private final Prices prices = new Prices(clock);
 
     @Test
-    void surchargesStayBelowThirtyPercentEvenInACrowd() {
+    void surchargesHaveALimitEvenInACrowd() {
         for (int step = 0; step < 24 * 8; step++) {
             for (Goods goods : Goods.values()) {
                 for (int sale = 0; sale < 20; sale++) {
                     prices.sold(goods);
                 }
                 Prices.Quote quote = prices.quote(goods);
-                assertTrue(quote.total() <= goods.price() * 1.3, () -> goods + " " + quote);
+                assertTrue(quote.total() <= goods.price() * (goods == prices.special() ? 1.5 : 1.3), () -> goods + " " + quote);
                 assertTrue(quote.ware() >= goods.price() * 0.9 - 0.5, () -> goods + " " + quote);
                 assertTrue(quote.rent() >= 0 && quote.crowd() >= 0, () -> goods + " " + quote);
             }
@@ -94,9 +94,12 @@ class PricesTest {
         Set<Goods> seen = EnumSet.noneOf(Goods.class);
         for (int day = 0; day < 8; day++) {
             Goods special = prices.special();
-            assertTrue(prices.quote(special).rent() > 0);
+            for (int hour = 0; hour < 24; hour++) {
+                Prices.Quote quote = prices.quote(special);
+                assertTrue(quote.total() >= special.price() * 1.2 && quote.rent() >= 3, () -> special + " " + quote);
+                clock.pass(Duration.ofHours(1));
+            }
             seen.add(special);
-            clock.pass(Duration.ofDays(1));
         }
         assertEquals(EnumSet.allOf(Goods.class), seen);
     }
@@ -118,7 +121,7 @@ class PricesTest {
     @Test
     void dealsNeverGiveMoneyAway() {
         for (Goods goods : Goods.values()) {
-            long highest = Prices.highest(goods);
+            long highest = prices.highest(goods);
             for (long price = goods.price() - 2; price <= highest; price++) {
                 for (Deal deal : Deal.values()) {
                     long result = deal.apply(price, highest);

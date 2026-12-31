@@ -25,8 +25,10 @@ class MarketResaleTest {
         for (Goods goods : Goods.values()) {
             // Eine Woche lang alle zehn Minuten, dann noch das beste Ergebnis beim Feilschen
             long cheapest = LongStream.range(0, 7 * 24 * 6)
-                .map(step -> new Prices(Clock.fixed(Instant.EPOCH.plus(Duration.ofMinutes(10 * step)), ZoneOffset.UTC)).quote(goods).total())
-                .map(price -> Prices.Deal.HALF.apply(price, Prices.highest(goods))).min().orElseThrow();
+                .map(step -> {
+                    Prices prices = new Prices(Clock.fixed(Instant.EPOCH.plus(Duration.ofMinutes(10 * step)), ZoneOffset.UTC));
+                    return Prices.Deal.HALF.apply(prices.quote(goods).total(), prices.highest(goods));
+                }).min().orElseThrow();
             for (Treats.Ware ware : Treats.WARES.get(goods)) {
                 double worth = ware.amount() * Resale.taler(ware.material());
                 assertTrue(worth < cheapest, ware + " bringt " + worth + " und kostet mindestens " + cheapest);

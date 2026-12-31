@@ -44,6 +44,11 @@ final class BankFile {
         return bank;
     }
 
+    /** Die Datei war nicht lesbar: Nichts, was jetzt gebucht wird, bliebe erhalten. */
+    boolean isReadOnly() {
+        return readOnly;
+    }
+
     private void load() {
         if (!Files.exists(file)) {
             return;

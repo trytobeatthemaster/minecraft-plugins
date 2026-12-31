@@ -127,7 +127,7 @@ final class BuildingMarker implements Listener {
     }
 
     private void preview(Player player) {
-        Preview preview = aim(player, false);
+        Preview preview = module.isQuiet(player) ? null : aim(player, false);
         if (preview == null) {
             return;
         }

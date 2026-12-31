@@ -18,7 +18,7 @@ public final class Taler {
     }
 
     /** Mit Vorzeichen, für Buchungen. */
-    static String signed(long amount) {
+    public static String signed(long amount) {
         return (amount > 0 ? "+" : "") + format(amount);
     }
 
