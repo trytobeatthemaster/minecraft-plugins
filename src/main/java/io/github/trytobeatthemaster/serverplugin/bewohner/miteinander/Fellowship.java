@@ -4,8 +4,9 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.Actor;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Hearing;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Residents;
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.TradeDesk;
+import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Tongue;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Need;
-import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Topic;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Dwellers;
 import io.papermc.paper.event.player.PlayerTradeEvent;
@@ -30,7 +31,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
- * Bewohner und Spieler: reden, Freundschaft, Bitten, Begleiten und kleine Späße. Alles mit Folgen verlangt einen
+ * Bewohner und Spieler: reden, handeln, Freundschaft, Bitten, Begleiten und kleine Späße. Alles mit Folgen verlangt einen
  * {@link Actor}, im Kreativmodus ist es nur Schauspiel.
  */
 public final class Fellowship implements Listener, Dwellers.Manners {
@@ -49,13 +50,13 @@ public final class Fellowship implements Listener, Dwellers.Manners {
      * @param asks   Bitten mit Lohn
      * @param visits gehen von sich aus auf Spieler zu
      */
-    public Fellowship(JavaPlugin plugin, Residents residents, Purse purse, boolean asks, boolean visits) {
+    public Fellowship(JavaPlugin plugin, Residents residents, Purse purse, boolean asks, boolean visits, Tongue tongue) {
         RandomGenerator random = ThreadLocalRandom.current();
         this.asks = asks;
         kit = new Kit(plugin, residents, residents.replies(), residents.favors(), random);
         company = new Company(kit);
         favors = new FavorDesk(kit, company, purse);
-        talks = new TalkDesk(kit, favors, company, asks);
+        talks = new TalkDesk(kit, favors, company, new TradeDesk(residents, purse), tongue, asks);
         this.visits = visits ? new Visits(kit, talks, favors, asks) : null;
         for (Listener listener : List.of(this, talks)) {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
@@ -113,10 +114,7 @@ public final class Fellowship implements Listener, Dwellers.Manners {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onTrade(PlayerTradeEvent event) {
         if (event.getVillager() instanceof Villager villager) {
-            Actor actor = kit.actor(event.getPlayer()).orElse(null);
-            kit.residents().of(villager).filter(Resident::alive)
-                .filter(resident -> actor != null && !talks.today(resident.mind(), actor.id(), Topic.HANDEL))
-                .ifPresent(resident -> talks.remember(resident, actor, Topic.HANDEL));
+            kit.residents().of(villager).filter(Resident::alive).ifPresent(resident -> talks.traded(event.getPlayer(), resident));
         }
     }
 

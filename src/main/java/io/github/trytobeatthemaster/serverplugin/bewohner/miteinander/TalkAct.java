@@ -18,6 +18,7 @@ final class TalkAct implements Body.Act {
     private final Resident resident;
     private final Map<UUID, Integer> partners = new LinkedHashMap<>();
     private UUID last;
+    private boolean pondering;
 
     TalkAct(Resident resident) {
         this.resident = resident;
@@ -30,6 +31,11 @@ final class TalkAct implements Body.Act {
 
     void leave(Player player) {
         partners.remove(player.getUniqueId());
+    }
+
+    /** Er denkt nach und schaut dabei in die Luft. */
+    void ponder(boolean pondering) {
+        this.pondering = pondering;
     }
 
     boolean includes(Player player) {
@@ -48,7 +54,7 @@ final class TalkAct implements Body.Act {
         }
         Player player = Bukkit.getPlayer(partners.containsKey(last) ? last : partners.keySet().iterator().next());
         resident.hand().stand();
-        resident.hand().pose(Pose.NICKEN);
+        resident.hand().pose(pondering ? Pose.HOCH : Pose.NICKEN);
         resident.hand().lookAt(player);
         return Body.Status.RUNNING;
     }

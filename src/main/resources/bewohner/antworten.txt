@@ -415,6 +415,134 @@ frieden | | {wer} will sich vertragen? Na gut. Ich fand es auch blöd.
 frieden | großzügig | Vergessen und vergeben. Sag {wer}, ich bringe Kekse mit.
 frieden | ernst | Einverstanden. Aber der Topf bleibt bei mir.
 
+# ------------------------------------------------------------------ Handeln
+# {ware} ist beim Abschluss die Ware ("16 Brote"), bei arm und fehlt das, was noch fehlt ("3 Taler", "4 Eisenbarren").
+# Preise und Mengen stehen nur auf den Knöpfen, nie hier.
+
+handel | | Schau dich um. Gucken ist umsonst, alles andere steht dran.
+handel | | Das ist da, das fehlt uns. Such dir etwas aus.
+handel | | Handeln? Gern. Ich habe extra ein ernstes Gesicht geübt.
+handel | gesellig | Kundschaft! Komm näher, ich zeige dir alles, auch das Langweilige.
+handel | eigenbrötlerisch | Gucken kostet nichts. Anfassen schon.
+handel | großzügig | Nimm, was du brauchst. Also, bezahlen musst du es trotzdem.
+handel | sparsam | Die Preise sind knapp gerechnet. Ich habe dreimal nachgezählt.
+handel | albern | Willkommen im größten Laden zwischen hier und der Glocke!
+handel | ernst | Gute Ware, fester Preis. So einfach ist das.
+handel | ängstlich | Du willst wirklich handeln? Nicht überfallen? Gut. Bitte sehr.
+handel | freund | Für dich, {spieler}, habe ich hinten noch einmal nachgesehen.
+handel | misstrauisch | Meinetwegen. Taler auf den Tisch, Hände auch.
+handel | bauer | Alles vom eigenen Feld. Den Rest hat das Huhn.
+handel | schmied | Hält ewig. Und wenn nicht, war es das Wetter.
+handel | bibliothekar | Bücher gebe ich nicht her. Aber dem Dorf fehlt so einiges.
+handel | zählt | Eins, zwei, drei ... ja, es ist noch alles da. Was darf es sein?
+
+handel.nichts | | Gerade habe ich nichts, und mir fehlt auch nichts. Ein seltener Zustand.
+handel.nichts | | Nichts zu holen, nichts zu bringen. Schau später noch einmal vorbei.
+handel.nichts | sparsam | Der Vorrat ist leer, und leer verkaufe ich nicht. Noch nicht.
+handel.nichts | fleißig | Alles weg. Ich mache schon neues, drängel nicht.
+handel.nichts | albern | Ich könnte dir Luft anbieten. Frisch, von heute Morgen.
+
+handel.kind | | Handeln machen die Großen. Ich darf nicht mal an die Taler.
+handel.kind | | Ich hab einen Stein. Den geb ich aber nicht her.
+handel.kind | gesellig | Kaufladen spielen? Ja! Du bist die Kundschaft, und ich bin zu!
+handel.kind | albern | Ich hab drei Schneebälle im Angebot. Einer taut schon.
+
+handel.genug | | Du hast das halbe Dorf leer gehandelt. Komm {wann} wieder.
+handel.genug | | Kurze Pause. Meine Hand ist lahm vom Handgeben. Weiter geht es {wann}.
+handel.genug | gesellig | So viel haben wir lange nicht gehandelt! Weiter geht es {wann}.
+handel.genug | eigenbrötlerisch | Genug gehandelt. Komm {wann} wieder. Oder später.
+handel.genug | großzügig | Lass den anderen auch etwas übrig. Komm {wann} gern wieder.
+handel.genug | albern | Der Laden ist zu. Ja, ich weiß, wir stehen draußen. Ich öffne {wann}.
+
+handel.feind | | Für dich ist heute zu.
+handel.feind | | Mit dir handle ich nicht. Erst müsste sich jemand entschuldigen.
+handel.feind | gekränkt | Erst hauen, dann einkaufen? So herum geht das nicht.
+handel.feind | ernst | Nein. Eine Entschuldigung wäre ein Anfang.
+handel.feind | albern | Wir haben alles. Nur nicht für dich. Ist das nicht verrückt?
+handel.feind | ängstlich | Geschlossen! Ganz geschlossen! Schon immer!
+
+handel.kreativ | | Du kannst doch alles herzaubern. Handeln tun wir im normalen Spiel.
+
+handel.anderes | | Das habe ich gerade nicht. Aber schau, was hier noch steht.
+handel.anderes | | Damit kann ich gerade nicht dienen. Frag die anderen im Dorf, die haben andere Laster.
+handel.anderes | | Davon ist nichts da. Ich führe im Moment nur Selbstgespräche und das hier.
+handel.anderes | sparsam | Habe ich gerade nicht. Hätte ich es, wäre es teuer.
+handel.anderes | großzügig | Das fehlt mir leider selbst. Nimm lieber etwas von hier, ist auch schön.
+handel.anderes | ernst | Nein, das gibt es bei mir gerade nicht. Das hier schon.
+handel.anderes | albern | Ausverkauft. Frag nicht, seit wann. Aber das hier hätte ich.
+handel.anderes | eigenbrötlerisch | Ist nicht da. Das da ist da.
+
+handel.neu | | Moment, der Preis hat sich gerade geändert. Schau noch einmal.
+handel.neu | | Eben war noch jemand schneller. Jetzt sieht die Rechnung anders aus.
+handel.neu | sparsam | Neuer Vorrat, neuer Preis. Ich mache die Regeln nicht. Doch, ich mache sie.
+
+handel.weg | | Zu spät, das ist gerade weg. Schau, was noch da ist.
+handel.weg | | Das gibt es nicht mehr. Jemand hatte die kürzeren Wege.
+handel.weg | albern | Eben lag es noch da. Der Golem guckt auch so unschuldig.
+
+handel.voll | | Wo willst du das denn hinstecken? Mach erst Platz in deinen Taschen.
+handel.voll | | Deine Taschen sind voll. Ich lege nichts in den Schnee.
+handel.voll | albern | Du bist randvoll. Willst du es auf dem Kopf tragen?
+
+handel.arm | | Da fehlen noch {ware}. Ich warte. Die Ware auch.
+handel.arm | | Schön ausgesucht, aber dir fehlen {ware}.
+handel.arm | sparsam | Dir fehlen {ware}. Anschreiben gibt es hier nicht.
+handel.arm | großzügig | Ach je, es fehlen {ware}. Bring uns etwas mit, dann passt es.
+
+handel.fehlt | | Da fehlen noch {ware}. Ich zähle immer alles nach.
+handel.fehlt | | Fast. Bring mir noch {ware}, dann sind wir uns einig.
+handel.fehlt | albern | Es fehlen {ware}. Hast du unter der Mütze nachgesehen?
+handel.fehlt | fleißig | Noch {ware}, dann stimmt es. Halbe Sachen zähle ich nicht.
+
+handel.grenze | | Behalte es. So viele Taler darf ich dir heute nicht mehr geben. Morgen wieder, und ich meine deinen Tag, nicht meinen.
+handel.grenze | | Die Kasse gibt dir heute nichts mehr. Schlaf einmal richtig, in deinem echten Bett, dann klappert sie wieder.
+
+handel.bank | | Die Bank hat gerade zu. Ohne Taler kein Geschäft, leider.
+
+handel.nachgeben | | Na schön, ein bisschen geht. Aber sag es nicht weiter.
+handel.nachgeben | | Du guckst so nett. Also gut, ich rechne noch einmal.
+handel.nachgeben | freund | Weil du es bist, {spieler}. Nur heute.
+handel.nachgeben | sparsam | Das tut mir jetzt weh. Aber gut. Einmal.
+handel.nachgeben | großzügig | Ach, komm. Ich war sowieso schlecht im Rechnen.
+handel.nachgeben | ernst | Einverstanden. Weiter gehe ich nicht herunter.
+handel.nachgeben | albern | Gut! Ich tue aber so, als hättest du hart verhandelt.
+
+handel.hart | | Günstiger? Das ist schon der freundliche Preis.
+handel.hart | | Netter Versuch. Der Preis bleibt, du darfst auch bleiben.
+handel.hart | sparsam | Nein. Und die Frage kostet beim nächsten Mal extra.
+handel.hart | großzügig | Ich würde ja gern, aber das Dorf braucht es auch.
+handel.hart | ernst | Nein. Der Preis stimmt, ich habe ihn selbst gerechnet.
+handel.hart | albern | Ich habe den Preis gefragt. Er möchte so bleiben.
+handel.hart | eigenbrötlerisch | Nein.
+
+handel.ende | | Schon gut, umsehen darf man sich immer.
+handel.ende | | Dann eben nicht. Reden kostet nichts, bleib ruhig.
+handel.ende | sparsam | Nichts gekauft? Sehr vernünftig. Leider.
+
+gehandelt.kauf | | Bitte sehr, {ware}. Umtausch nur bei Vollmond.
+gehandelt.kauf | | {ware}, wie besprochen. Hat mich gefreut.
+gehandelt.kauf | zählt | {ware}. Ich hab zweimal gezählt, beim zweiten Mal war es schöner.
+gehandelt.kauf | großzügig | {ware} für dich. Grüß alle, die es nötig haben.
+gehandelt.kauf | sparsam | {ware}. Geh sorgsam damit um, ich war es auch.
+gehandelt.kauf | albern | Verkauft! {ware} an die Person mit der schönen Nase!
+gehandelt.kauf | eigenbrötlerisch | {ware}. Fertig. Schönen Tag.
+gehandelt.kauf | schmied | {ware}. Wenn es klappert, gehört das so.
+
+gehandelt.abgabe | | {ware}, sehr gut. Das ganze Dorf hat darauf gewartet.
+gehandelt.abgabe | | Danke, {ware} können wir gebrauchen. Hier ist dein Lohn.
+gehandelt.abgabe | fleißig | {ware}! Damit fange ich gleich an.
+gehandelt.abgabe | gemütlich | {ware}, prima. Wegräumen tue ich es später. Vielleicht.
+gehandelt.abgabe | sparsam | {ware}. Gezählt, stimmt. Die Taler auch.
+gehandelt.abgabe | albern | {ware}! Hast du die ganz allein getragen? Angeberei!
+gehandelt.abgabe | freund | Auf dich ist Verlass, {spieler}. {ware}, genau richtig.
+
+gehandelt.tausch | | {ware} für dich, der Rest für uns. So mag ich das.
+gehandelt.tausch | | Getauscht ist getauscht. {ware}, bitte sehr.
+gehandelt.tausch | sparsam | {ware}, und kein Taler ging drauf. Ein schöner Tag.
+gehandelt.tausch | albern | {ware} gegen den ganzen Kram? Ich fühle mich wie ein König!
+gehandelt.tausch | ernst | {ware}. Ein fairer Tausch. Danke.
+gehandelt.tausch | großzügig | {ware}, und ich glaube, wir haben beide gewonnen.
+
 # ------------------------------------------------- Geschenk, Dank, Entschuldigung
 
 geschenk | | Für mich? Das ist ja nett. Verdächtig nett. Danke!
@@ -498,6 +626,146 @@ ratlos | kind | Das versteh ich noch nicht. Aber morgen bin ich größer.
 ratlos | weitgereist | Das erinnert mich an damals in Übersee. Aber das führt zu weit.
 ratlos | vergesslich | Das wusste ich mal. Gestern noch.
 ratlos | suppe | Schwierig. Mit einer Suppe im Bauch ginge es leichter.
+ratlos | | Aha. Und das hat dir niemand ausgeredet?
+ratlos | | Das lasse ich mal so stehen. Es steht ja ganz gut da.
+ratlos | | Da sagst du was. Ich weiß nur noch nicht, was.
+ratlos | | So, so. Das erzähle ich beim Abendessen, dann haben wir endlich ein Thema.
+ratlos | | Ich nicke jetzt einfach. Siehst du? Klappt schon ganz gut.
+ratlos | | Verstehe. Also, die Wörter. Einzeln.
+ratlos | | Das muss sich erst setzen. Wie der Kaffeesatz. Wie wir beide, wenn du magst.
+ratlos | | Interessant. Der Schnee hat heute früh etwas ganz Ähnliches gesagt.
+ratlos | erwachsen | Dazu fällt mir nichts ein. Zu Waren schon, drück einfach auf "Handeln".
+ratlos | erwachsen | Reden kann ich so mittel. Handeln kann ich besser, der Knopf ist gleich da.
+ratlos | großzügig | Klingt, als hättest du einen langen Tag gehabt. Setz dich, der Schnee ist noch frei.
+ratlos | sparsam | Das waren jetzt ganz schön viele Wörter für so wenig Suppe.
+ratlos | ängstlich | Oh. Muss ich mir deswegen Sorgen machen? Ich fange vorsichtshalber schon an.
+ratlos | mutig | Klingt gefährlich. Ich bin dabei. Worum ging es?
+ratlos | golemfreund | Der Golem hat dazu genickt. Oder ihm ist etwas eingerostet.
+ratlos | feger | Moment, da fege ich erst mal drüber. So. Was sagtest du?
+ratlos | knöpfe | Hast du beim Reden zufällig einen Knopf verloren? Nein? Schade.
+ratlos.frage | | Gute Frage. Die hebe ich mir für den Winter auf. Ach, es ist ja Winter.
+ratlos.frage | | Das wüsste ich auch gern. Sag Bescheid, wenn du es herausfindest.
+ratlos.frage | | Da fragst du die falsche Mütze. Mein Kopf ist nur zum Warmhalten drunter.
+ratlos.frage | | Dazu gibt es im Dorf drei Meinungen. Zwei davon sind meine.
+ratlos.frage | | Das weiß nur der Golem. Und der sagt seit Jahren nichts.
+ratlos.frage | | Ich rate mal: Dienstag. Habe ich gewonnen?
+ratlos.frage | | Darüber streiten wir immer sonntags. Komm vorbei, bring einen Stuhl mit.
+ratlos.frage | | Frag mich etwas Leichteres. Zum Beispiel, wie es mir geht.
+ratlos.frage | erwachsen | Keine Ahnung. Was meine Sachen kosten, das weiß ich. Drück mal auf "Handeln".
+ratlos.frage | gesellig | Das besprechen wir am besten zu zweit. Oder mit allen. Oder auf dem Markt!
+ratlos.frage | eigenbrötlerisch | Weiß ich nicht. Will ich auch nicht wissen.
+ratlos.frage | ernst | Das kann ich dir nicht sagen, und raten will ich nicht.
+ratlos.frage | albern | Ja. Nein. Siebzehn. War eins davon richtig?
+ratlos.frage | bibliothekar | Das steht in Buch vier. Das hat gerade jemand ausgeliehen.
+ratlos.frage | kind | Warum fragst du mich das? Ich frage doch hier immer die Fragen!
+ratlos.frage | vergesslich | Das wusste ich mal. Gestern noch.
+ratlos.frage | weitgereist | In Übersee wüsste das jedes Huhn. Ich habe nur keins mitgebracht.
+ratlos.frage | uhr | Das kann ich nicht sagen. Aber wie spät es ist, das wüsste ich.
+
+wer | | Ich bin {ich}. Mein Beruf steht oben im Fenster, mein Talent steht noch nirgends.
+wer | | {ich}. Von hier. Mehr stand auf meinem Zettel nie.
+wer | | Man nennt mich {ich}. Hinter meinem Rücken auch anders, aber das höre ich ja nicht.
+wer | gesellig | {ich}! Und du kennst jetzt schon den nettesten Menschen im Dorf.
+wer | eigenbrötlerisch | {ich}. Das war schon die lange Fassung.
+wer | albern | {ich}, die Legende! Gut, die halbe Legende. Gemessen wurde an der Tür.
+wer | ernst | {ich}. Ich mache meine Arbeit und kehre vor meiner Tür.
+wer | kind | Ich bin {ich}, und ich kann schon fast pfeifen!
+wer | bauer | {ich}. Ich ziehe Rüben groß. Sie schreiben nie.
+wer | fischer | {ich}. Ich fische. Man riecht es, man muss es nicht sagen.
+wer | schmied | {ich}. Das Klopfen, das alle weckt? Bitte, gern geschehen.
+wer | tagträumer | {ich}. Beruf habe ich keinen. Den habe ich erfolgreich vermieden.
+wohnen | | Hier im Dorf. Das Haus mit der Tür. Du findest es sofort.
+wohnen | | Gleich da drüben. Man erkennt es daran, dass ich herauskomme.
+wohnen | | Da, wo mein Bett steht. Meistens ist es warm, manchmal ist es sogar meins.
+wohnen | gesellig | Gleich nebenan! Komm vorbei, wann du willst. Klopfen ist auch nett.
+wohnen | eigenbrötlerisch | In einem Haus. Es hat eine Tür, damit sie zu sein kann.
+wohnen | friert | Neben dem Ofen. Das Haus drum herum ist nur Verpackung.
+wohnen | kind | Bei meinem Bett! Drunter wohnt auch noch jemand, sag ich dir!
+alter | | Alt genug, um Mützen zu tragen. Jung genug, um sie zu verlieren.
+alter | | Ich zähle in Wintern. Bei Schnee fange ich immer wieder von vorn an.
+alter | | Das fragt man nicht. Aber schätz ruhig, ich mag Schmeichelei.
+alter | zählt | Genau so alt wie gestern, plus eins. Ich führe Buch.
+alter | vergesslich | Das stand auf dem Kuchen. Den habe ich gegessen.
+alter | kind | Schon ganz schön! Und nächstes Jahr bin ich noch älter als jetzt!
+liebe | | Mein Herz gehört der Suppe. Mit Einlage.
+liebe | | Darüber redet man nicht im Schnee. Sonst taut noch alles weg.
+liebe | | Es ist kompliziert. Eigentlich nicht. Aber es klingt besser.
+liebe | gesellig | Ich mag alle! Das macht Geburtstage teuer.
+liebe | eigenbrötlerisch | Mit meiner Ruhe. Wir sind sehr glücklich.
+liebe | albern | Ich habe einem Schneemann den Hof gemacht. Er ist dahingeschmolzen.
+liebe | ernst | Das ist eine sehr persönliche Frage. Der Golem dreht sich schon weg.
+liebe | kind | Iiih! Nein! Küssen ist nur für Frösche!
+golem | | Der Golem? Redet wenig, steht viel. Der beste Zuhörer im Dorf.
+golem | | Er passt auf uns auf. Wer auf ihn aufpasst, fragt nie jemand. Rost, sage ich nur.
+golem | | Er schenkt den Kindern Blumen. Mir hat er neulich einen Stein gegeben. Zählt auch.
+golem | golemfreund | Wir sind sehr vertraut. Er sagt nichts, ich sage nichts. Stundenlang.
+golem | ängstlich | Pst, er hört alles. Du bist der Beste, Golem!
+golem | schmied | Ich öle ihm manchmal die Knie. Danach tanzt er fast.
+golem | kind | Der Golem ist mein bester Freund! Er hat nur noch nicht Ja gesagt.
+monster | | Bei Fackellicht sehen die meisten halb so schlimm aus. Und du hinterher auch.
+monster | | Ich sage immer: Wenn es zischt, ist es keine Suppe. Lauf.
+monster | | Hast du noch alle Zehen? Dann war es ein guter Tag.
+monster | mutig | Neulich stand einer vor meiner Tür. Ich habe zurückgeguckt. Er ist gegangen.
+monster | ängstlich | Sag das nicht so laut! Die hören ihren Namen und kommen dann!
+monster | albern | Einen Creeper darf man nicht umarmen. Frag nicht, woher ich das weiß.
+monster | ernst | Bleib nachts bei den Laternen. Das meine ich so.
+monster | kind | Ich hab keine Angst vor Monstern! Nur vor denen, die da sind.
+hunger | | Dann iss etwas. Mehr habe ich aus dem Heilerbuch nicht behalten.
+hunger | | Dein Magen knurrt. Ich dachte schon, das ist ein Wolf.
+hunger | !bauer !fischer | Frag beim Bauern oder beim Fischer, die haben immer etwas übrig. Gegen Taler.
+hunger | hungrig | Ich auch! Lass uns zusammen an Kuchen denken. Das hilft überhaupt nicht.
+hunger | suppe | Suppe. Die Antwort ist immer Suppe. Die Frage ist völlig egal.
+hunger | keks | Ich habe einen Keks. Ich sage das nur, damit du ihn anschauen kannst.
+hunger | kind | Ich auch! Aber vor dem Essen darf ich nichts essen!
+lob | | Oh. Das hat hier schon lange niemand gesagt. Sag es ruhig noch mal, langsamer.
+lob | | Hör auf, ich werde rot. Das steht mir nicht, das beißt sich mit der Mütze.
+lob | | Danke! Ich schreibe es mir auf und lese es vor, wenn wieder jemand meckert.
+lob | gesellig | Du bist aber auch eine Wucht! Komm, wir loben jetzt reihum das ganze Dorf!
+lob | eigenbrötlerisch | Hm. Na ja. Danke. Und jetzt schnell ein anderes Thema.
+lob | sparsam | Danke. Und es kostet nichts? Dann nehme ich zwei davon.
+lob | ernst | Danke. Ich gebe mir auch wirklich Mühe.
+lob | albern | Ich weiß! Aber es ist schön, dass es sich herumspricht.
+lob | kind | Weiß ich! Hat Mama auch gesagt!
+freundschaft | | Lass uns erst einmal Bekannte sein. Mit Aussicht auf Suppe.
+freundschaft | | Freunde wachsen langsam. Wie Bäume, nur mit mehr Gerede.
+freundschaft | bekannt | Wir sind auf einem guten Weg. Er ist nur etwas verschneit.
+freundschaft | freund | Natürlich sind wir Freunde, {spieler}. Wer sonst hört sich meine Witze an?
+freundschaft | eng | Du fragst noch? Du hast bei uns fast schon einen eigenen Löffel.
+freundschaft | kühl | Gerade eher nicht. Aber das lässt sich ändern. Fang mit Keksen an.
+freundschaft | kind | Ja! Wenn du mir hilfst, die größte Schneekugel der Welt zu rollen!
+lachen | | Ha! Endlich jemand mit Geschmack.
+lachen | | Freut mich. Ich übe das heimlich vor dem Regenfass.
+lachen | | Lach ruhig, das wärmt. Und es ist billiger als Holz.
+lachen | ernst | Das war kein Witz. Aber lach ruhig, wenn es hilft.
+lachen | albern | Hihi! Hör auf, sonst muss ich auch, und dann kommen wir hier nie weg!
+lachen | eigenbrötlerisch | Was gibt es da zu lachen? Gut, ein bisschen lustig war es.
+necken | | Dich beleidigen? Na gut: Deine Mütze sitzt schief. So, jetzt ist mir schlecht.
+necken | | Du ... du ... du Butterbrot ohne Butter! Entschuldige, das ging zu weit.
+necken | | So etwas mache ich nicht. Ich denke es mir nur, und auch das nur sonntags.
+necken | ernst | Nein. Wir sind hier nett zueinander, auch auf Bestellung.
+necken | albern | Du Schneemann ohne Karotte! Du Laterne bei Tag! Ha, das hat gesessen.
+necken | kind | Du bist ein Stinkefisch! Ein ganz kleiner! Nicht weitersagen!
+schenken | | Geschenkt gibt es hier nur Schnee. Davon dafür so viel, wie du tragen kannst.
+schenken | | Netter Versuch. Verschenken kann ich nichts, sonst gucken die anderen so.
+schenken | | Umsonst gibt es bei mir nur gute Ratschläge. Der erste: Spar ein paar Taler.
+schenken | erwachsen | Geschenkt? Nein. Aber unter "Handeln" bin ich ganz umgänglich.
+schenken | sparsam | Umsonst? Das Wort kenne ich nicht. Buchstabier mal. Nein, lieber nicht.
+schenken | großzügig | Ich würde ja gern, aber das Dorf zählt nach. Und dann zählt es noch mal.
+schenken | kind | Ich hab nur eine Rotznase. Willst du die?
+schenken | kühl | Dir? Nein.
+ja | | Dann sind wir uns einig. Worüber noch mal?
+ja | | Schön. Ein klares Wort. So etwas ist selten bei dem Wind.
+ja | | Gut. Dann machen wir das so. Was auch immer das war.
+ja | albern | Ja! Ja! Ja! Moment, wozu sagen wir ja?
+ja | ernst | Gut. Dann ist das geklärt.
+ja | kind | Jaaa! Los! Was machen wir?
+nein | | Auch gut. Nein ist ein ganzer Satz.
+nein | | Schade. Oder zum Glück. Ich weiß ja nicht, worum es ging.
+nein | | Nein? Na, dann frag ich morgen noch mal. Dann bist du ausgeschlafen.
+nein | albern | Doch! Nein! Doch! Entschuldige, das macht einfach Spaß.
+nein | eigenbrötlerisch | Kurz und gut. So mag ich Gespräche.
+nein | kind | Doch! Doch, doch, doch!
+
 weg | | {wen}? {ort}.
 weg | abkürzung | {wen}? {ort}. Ich kenne eine Abkürzung, die ist nur etwas länger.
 weg | kartograf | {wen}? {ort}. Ich könnte es dir aufzeichnen, aber du bist ja schneller.

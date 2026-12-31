@@ -89,6 +89,11 @@ public final class Hearing implements Listener {
         return prompter.resting(player);
     }
 
+    /** Was er außer seinem Alltag noch erzählen kann. */
+    public List<String> knows(Resident resident, Player player) {
+        return prompter.knows(player, resident.mind().key());
+    }
+
     // ---------------------------------------------------------------- Zuhören
 
     /**

@@ -37,7 +37,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 
-/** /bewohner für Admins. Nichts davon verändert Gedächtnis oder Freundschaften. */
+/** /bewohner für Admins, nur /bewohner ki ist für alle da. Nichts davon verändert Gedächtnis oder Freundschaften. */
 final class BewohnerCommand implements TabExecutor {
 
     static final String PERMISSION = "bewohner.admin";
@@ -54,6 +54,14 @@ final class BewohnerCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String action = args.length == 0 ? "info" : args[0].toLowerCase(Locale.ROOT);
+        if (action.equals("ki")) {
+            freeSpeech(sender, args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "");
+            return true;
+        }
+        if (!sender.hasPermission(PERMISSION)) {
+            problem(sender, "Für dich gibt es hier /" + label + " ki an und /" + label + " ki aus.");
+            return true;
+        }
         switch (action) {
             case "an" -> {
                 module.setActive(true);
@@ -99,6 +107,22 @@ final class BewohnerCommand implements TabExecutor {
             }
         }
         return true;
+    }
+
+    /** Ob Bewohner diesem Spieler frei antworten oder nur aus dem Buch. */
+    private void freeSpeech(CommandSender sender, String choice) {
+        if (!(sender instanceof Player player)) {
+            problem(sender, "Das entscheidet jeder Spieler für sich. Für alle schaltet es /ki gespräche aus.");
+            return;
+        }
+        if (choice.equals("an") || choice.equals("aus")) {
+            module.optOut().set(player, choice.equals("aus"));
+        }
+        say(player, module.optOut().has(player)
+            ? "Was du Dorfbewohnern sagst, bleibt auf diesem Server. Sie antworten aus ihrem Antwortbuch. Freie Antworten: /bewohner ki an"
+            : (module.freeReplies(player) ? "" : "Gerade antworten Dorfbewohner nur aus ihrem Antwortbuch. Sonst gilt: ")
+                + "Was du Dorfbewohnern sagst, geht an einen KI-Dienst (Anthropic), damit sie frei antworten können, dazu Stichworte, was "
+                + "sie an dir sehen und von dir wissen. Dein Name und der übrige Chat bleiben hier. Abschalten: /bewohner ki aus");
     }
 
     // ------------------------------------------------------------------ Info
@@ -360,9 +384,13 @@ final class BewohnerCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> options = Stream.empty();
-        if (args.length == 1) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("ki")) {
+            options = Stream.of("an", "aus");
+        } else if (!sender.hasPermission(PERMISSION)) {
+            options = args.length == 1 ? Stream.of("ki") : options;
+        } else if (args.length == 1) {
             options = Stream.of("info", "liste", "an", "aus", "tu", "holen", "zeit", "steckbrief", "auftrag", "beispiel", "beenden",
-                "marke", "sag");
+                "marke", "sag", "ki");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("beispiel")) {
             options = Arrays.stream(Sample.values()).map(Sample::word);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("beenden")) {
