@@ -42,6 +42,13 @@ class MarketPlanTest {
         assertTrue(plan.routes().isReachable(new Pos(-17, 1, 0)), "Weihnachtsmann");
         assertTrue(plan.routes().isReachable(new Pos(0, 1, -MarketPlan.EXTENT)), "Nordtor");
         assertTrue(plan.routes().isReachable(new Pos(0, 1, MarketPlan.EXTENT)), "Südtor");
+        assertEquals(2, plan.boards().size());
+        for (MarketPlan.Board board : plan.boards()) {
+            Pos front = Blueprint.turn(0, 0, 2, board.turns());
+            assertTrue(plan.routes().isReachable(new Pos(board.foot().x() + front.x(), 1, board.foot().z() + front.z())), "Preistafel");
+            assertTrue(plan.routes().isReachable(new Pos(board.cashier().x() + front.x(), 1, board.cashier().z() + front.z())),
+                "Taler-Kasse");
+        }
         // Aufs Eis geht es über die offene Ecke
         Pos ice = new Pos(MarketPlan.RINK.x() - 4, 1, MarketPlan.RINK.z() - 4);
         assertEquals(null, plan.blockAt(ice));

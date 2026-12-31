@@ -2,13 +2,17 @@ package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
+import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import java.io.IOException;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -56,6 +60,9 @@ public final class MarketModule implements TabExecutor {
     private final NamespacedKey markerKey;
     private final MarketPlan plan = new MarketPlan();
     private final Treats treats;
+    private final Prices prices = new Prices(Clock.systemDefaultZone());
+    private final Counter counter;
+    private final Consumer<Player> openAccount;
     private final Map<UUID, Preview> previews = new HashMap<>();
     private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.RED, BossBar.Overlay.NOTCHED_20);
 
@@ -70,11 +77,14 @@ public final class MarketModule implements TabExecutor {
     private double startProgress;
     private int fireworksUntil;
 
-    public MarketModule(JavaPlugin plugin) {
+    /** playing: Wer gerade in einem Spiel ist, kann nichts kaufen. openAccount: Klick auf die Taler-Kasse. */
+    public MarketModule(JavaPlugin plugin, Purse purse, Consumer<Player> openAccount, Predicate<Player> playing) {
         this.plugin = plugin;
+        this.openAccount = openAccount;
         markerKey = new NamespacedKey(plugin, "weihnachtsmarkt_bauplan");
         treats = new Treats(plugin);
-        plugin.getServer().getPluginManager().registerEvents(new MarketListener(this, treats), plugin);
+        counter = new Counter(plugin, purse, playing, treats, prices);
+        plugin.getServer().getPluginManager().registerEvents(new MarketListener(this, treats, counter), plugin);
         var command = plugin.getCommand("weihnachtsmarkt");
         command.setExecutor(this);
         command.setTabCompleter(this);
@@ -92,7 +102,7 @@ public final class MarketModule implements TabExecutor {
             case OPEN -> {
                 // Setzt nur, was fehlt, etwa wenn die Welt vor dem Absturz nicht mehr gespeichert wurde
                 new Builder(site, plan).finish();
-                life = new MarketLife(site, plan, treats);
+                life = newLife();
             }
             case DISMANTLING -> startDismantling();
         }
@@ -111,6 +121,10 @@ public final class MarketModule implements TabExecutor {
 
     Site site() {
         return site;
+    }
+
+    private MarketLife newLife() {
+        return new MarketLife(site, plan, treats, prices, counter, openAccount);
     }
 
     MarketLife life() {
@@ -195,7 +209,7 @@ public final class MarketModule implements TabExecutor {
         site.setStage(Site.Stage.OPEN);
         site.keepLoaded(false);
         hideBar();
-        life = new MarketLife(site, plan, treats);
+        life = newLife();
         life.welcome(crew);
         fireworksUntil = tick + FIREWORK_TICKS;
         Location center = site.center();
@@ -259,7 +273,7 @@ public final class MarketModule implements TabExecutor {
                     if (result == null) {
                         site.setStage(Site.Stage.OPEN);
                         site.keepLoaded(false);
-                        life = new MarketLife(site, plan, treats);
+                        life = newLife();
                     } else {
                         layer = result.size() - 1;
                     }

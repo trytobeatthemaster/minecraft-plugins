@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 
+import io.github.trytobeatthemaster.serverplugin.geld.Taler;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,7 +30,6 @@ import org.bukkit.potion.PotionEffectType;
 /** Alles, was man an den Buden und beim Weihnachtsmann bekommt. */
 final class Treats {
 
-    private static final long COOLDOWN_MILLIS = 20_000;
     private static final long TIPSY_WINDOW_MILLIS = 4 * 60_000;
     private static final int TIPSY_FROM = 3;
     private static final int SECOND = 20;
@@ -37,31 +37,33 @@ final class Treats {
 
     private final NamespacedKey drinkKey;
     private final NamespacedKey giftDayKey;
-    private final Map<String, Long> lastServed = new HashMap<>();
+    /** Bezahltes Pfand, am vollen Getränk und danach am leeren Becher. */
+    private final NamespacedKey depositKey;
+    /** Gekauftes darf man nicht wieder verkaufen können. */
+    private final NamespacedKey boughtKey;
     private final Map<UUID, List<Long>> mulledWines = new HashMap<>();
 
     Treats(Plugin plugin) {
         drinkKey = new NamespacedKey(plugin, "markt_getraenk");
         giftDayKey = new NamespacedKey(plugin, "markt_geschenk_tag");
+        depositKey = new NamespacedKey(plugin, "markt_pfand");
+        boughtKey = new NamespacedKey(plugin, "gekauft");
     }
 
     // ------------------------------------------------------------------- Buden
 
-    void serve(Player player, Goods goods) {
-        long now = System.currentTimeMillis();
-        String key = player.getUniqueId() + goods.name();
-        long wait = lastServed.getOrDefault(key, 0L) + COOLDOWN_MILLIS - now;
-        if (wait > 0) {
-            say(player, goods.stallName(), "Einen Moment noch, das Nächste ist in " + (wait / 1000 + 1) + " Sekunden fertig.");
-            return;
-        }
-        lastServed.put(key, now);
-        give(player, item(goods));
-        say(player, goods.stallName(), goods.call());
-        player.playSound(player, Sound.ENTITY_VILLAGER_YES, SoundCategory.NEUTRAL, 0.8f, 1);
+    ItemStack item(Goods goods) {
+        ItemStack item = make(goods);
+        item.editPersistentDataContainer(data -> {
+            data.set(boughtKey, PersistentDataType.BOOLEAN, true);
+            if (goods.deposit() > 0) {
+                data.set(depositKey, PersistentDataType.INTEGER, goods.deposit());
+            }
+        });
+        return item;
     }
 
-    private ItemStack item(Goods goods) {
+    private ItemStack make(Goods goods) {
         return switch (goods) {
             case GLUEHWEIN -> drink(goods.title(), MULLED_WINE, Color.fromRGB(0x7A0C22), "Mit Zimt, Nelken und Orange",
                 new PotionEffect(PotionEffectType.REGENERATION, 8 * SECOND, 0),
@@ -134,7 +136,7 @@ final class Treats {
         ItemStack gift = switch (ThreadLocalRandom.current().nextInt(4)) {
             case 0 -> named(new ItemStack(Material.GOLDEN_APPLE), "Weihnachtsapfel", "Vom Weihnachtsmann persönlich");
             case 1 -> firework(8);
-            case 2 -> named(new ItemStack(Material.GOLDEN_CARROT, 6), "Rentier-Leckerli", "Rudolf teilt gern");
+            case 2 -> named(new ItemStack(Material.GOLDEN_CARROT, 6), "Rentier-Leckerli", "Nummer Acht teilt gern");
             default -> boots();
         };
         give(player, gift);
@@ -152,6 +154,28 @@ final class Treats {
 
     boolean isDrink(ItemStack item) {
         return item.getPersistentDataContainer().has(drinkKey);
+    }
+
+    /** Was nach dem Trinken in der Hand bleibt: der Becher, falls dafür Pfand bezahlt wurde. */
+    ItemStack emptyMug(ItemStack drink) {
+        Integer deposit = drink.getPersistentDataContainer().get(depositKey, PersistentDataType.INTEGER);
+        if (deposit == null) {
+            return ItemStack.empty();
+        }
+        // Die Muschel lässt sich weder füllen noch aufstellen, eine Flasche oder ein Topf wäre schnell verloren
+        ItemStack mug = named(new ItemStack(Material.NAUTILUS_SHELL), "Leerer Becher",
+            Taler.format(deposit) + " Pfand: in die Hand nehmen und an einer Bude klicken");
+        mug.editMeta(meta -> {
+            meta.setItemModel(NamespacedKey.minecraft("flower_pot"));
+            meta.getPersistentDataContainer().set(depositKey, PersistentDataType.INTEGER, deposit);
+        });
+        return mug;
+    }
+
+    /** Pfand für den ganzen Stapel, 0 wenn es keine leeren Becher sind. */
+    long deposit(ItemStack mugs) {
+        return isDrink(mugs) ? 0
+            : (long) mugs.getPersistentDataContainer().getOrDefault(depositKey, PersistentDataType.INTEGER, 0) * mugs.getAmount();
     }
 
     /** Ab dem dritten Glühwein in kurzer Zeit dreht sich alles ein wenig. */
@@ -173,7 +197,6 @@ final class Treats {
 
     void forget(Player player) {
         mulledWines.remove(player.getUniqueId());
-        lastServed.keySet().removeIf(key -> key.startsWith(player.getUniqueId().toString()));
     }
 
     // ------------------------------------------------------------------ Helfer
@@ -186,12 +209,14 @@ final class Treats {
         return item;
     }
 
-    private static void give(Player player, ItemStack item) {
-        player.getInventory().addItem(item).values()
-            .forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest));
+    /** false: Es passte nicht alles ins Inventar, der Rest liegt vor dem Spieler und gehört nur ihm. */
+    static boolean give(Player player, ItemStack item) {
+        var rests = player.getInventory().addItem(item).values();
+        rests.forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest).setOwner(player.getUniqueId()));
+        return rests.isEmpty();
     }
 
-    private static void say(Player player, String who, String text) {
+    static void say(Player player, String who, String text) {
         player.sendMessage(Component.text(who + ": ", NamedTextColor.GOLD).append(Component.text(text, NamedTextColor.WHITE)));
     }
 }

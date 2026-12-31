@@ -28,6 +28,20 @@ verloren. Taler gibt es fürs Spielen, je Quelle mit einer Obergrenze am Tag (`S
 | `/taler verlauf` | Die letzten 20 Buchungen |
 | `/taler geben <Spieler> <Betrag>`, `/taler setzen <Spieler> <Betrag>` | Konto ändern (Admins, `geld.verwalten`) |
 
+### Am Weihnachtsmarkt
+
+- Rechtsklick auf einen Verkäufer nennt Preis und Ausrede, ein zweiter Klick binnen 5 Sekunden kauft. Der Preis steht
+  auch vorn am Tresen
+- Preise schwanken über den Tag, steigen bei Andrang und fallen wieder. Eine Bude nimmt heute Standmiete, welche, steht
+  auf den Tafeln vor dem Baum. Alle Aufschläge zusammen machen höchstens 30 Prozent aus
+- Glühwein und Kakao kosten 3 Taler Becherpfand. Leeren Becher in die Hand nehmen und an einer beliebigen Bude klicken,
+  dann nimmt der Verkäufer alle zurück
+- Neun Glühwein bezahlt, der zehnte ist gratis. Die Stempel merkt sich der Server
+- Schleichen und Klick: feilschen, einmal je Bude und Tag, gilt für den nächsten Kauf dort
+- Klick auf die Taler-Kasse neben der Tafel öffnet das Konto. Das Geschenk des Weihnachtsmanns bleibt gratis
+
+Grundpreise und Pfand stehen in `Goods`, Aufschläge und Feilschen in `Prices`, alle Sprüche in `Sayings`.
+
 Die Konten stehen in `plugins/ServerPlugin/taler.tsv`. Die Datei nur bearbeiten, wenn der Server aus ist.
 
 ## Weihnachtliche Strukturen

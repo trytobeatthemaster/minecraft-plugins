@@ -62,7 +62,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         homeFlight.rescueStranded(this::isPlaying);
         nick = new NickModule(this, this::isPlaying);
         new TeleportModule(this, this::isPlaying);
-        market = new MarketModule(this);
+        market = new MarketModule(this, geld.purse(), geld.menu()::open, this::isPlaying);
         christmas = new ChristmasModule(this, nick::festiveTexture);
         new StatusCommand(this);
         startMcp();

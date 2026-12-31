@@ -42,10 +42,12 @@ final class MarketListener implements Listener {
 
     private final MarketModule market;
     private final Treats treats;
+    private final Counter counter;
 
-    MarketListener(MarketModule market, Treats treats) {
+    MarketListener(MarketModule market, Treats treats, Counter counter) {
         this.market = market;
         this.treats = treats;
+        this.counter = counter;
     }
 
     // ------------------------------------------------------------------ Klicken
@@ -81,7 +83,7 @@ final class MarketListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onDrink(PlayerItemConsumeEvent event) {
         if (treats.isDrink(event.getItem())) {
-            event.setReplacement(org.bukkit.inventory.ItemStack.empty());
+            event.setReplacement(treats.emptyMug(event.getItem()));
             treats.drunk(event.getPlayer(), event.getItem());
         }
     }
@@ -94,6 +96,7 @@ final class MarketListener implements Listener {
             event.getPlayer().leaveVehicle();
         }
         treats.forget(event.getPlayer());
+        counter.forget(event.getPlayer());
     }
 
     // --------------------------------------------------------------- Platzschutz
