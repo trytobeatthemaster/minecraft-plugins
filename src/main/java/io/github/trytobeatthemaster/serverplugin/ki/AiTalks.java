@@ -90,7 +90,8 @@ public final class AiTalks {
                 json = request(player, chosen, instructions, schema, blocks, () -> open.get() != null);
             } finally {
                 String answer = json;
-                if (plugin.isEnabled()) {
+                // Beim Umzug auf eine andere Karte bleibt das Plugin an, nur die Gesprächspartner sind weg
+                if (plugin.isEnabled() && !threads.isShutdown()) {
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         running--;
                         busy.remove(player);

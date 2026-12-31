@@ -87,6 +87,10 @@ commands:
     description: In die Kreativwelt wechseln, mit eigenem Inventar
     usage: /<command>
     aliases: [kreativ, creative]
+  insel:
+    description: Die Insel holen, ansehen und zur Survival-Welt machen, Nether und Ende öffnen
+    usage: /<command> [vorbereiten|abbrechen|ansehen|umziehen|zurueck|nether auf|ende auf]
+    permission: insel.verwalten
   gebiet:
     description: Gebiete der Insel öffnen, sperren oder zur Baustelle machen
     usage: /<command> [liste|oeffnen|sperren|baustelle <Gebiet>|bauen]
@@ -148,6 +152,9 @@ permissions:
     default: op
   geld.verwalten:
     description: Darf mit /taler geben und /taler setzen Konten ändern
+    default: op
+  insel.verwalten:
+    description: Darf die Insel holen und Survival dorthin umziehen
     default: op
   kreaturen.admin:
     description: Darf Weihnachts-Mobs erzeugen und Ereignisse starten und beenden
