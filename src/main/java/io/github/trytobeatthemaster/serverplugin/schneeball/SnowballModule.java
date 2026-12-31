@@ -20,11 +20,11 @@ public final class SnowballModule implements TabExecutor {
 
     private static final String STOP_PERMISSION = "schneeball.stop";
 
+    private final Arena arena;
     private final SnowballGame game;
 
     public SnowballModule(JavaPlugin plugin, SnapshotStore snapshots, MusicPlayer music, HomeFlight homeFlight) {
-        Arena arena = new Arena(plugin);
-        arena.removeLeftovers();
+        arena = new Arena(plugin);
         game = new SnowballGame(plugin, arena, snapshots, music, homeFlight);
         plugin.getServer().getPluginManager().registerEvents(new SnowballListener(game, arena, snapshots), plugin);
         PluginCommand command = plugin.getCommand("schneeball");
@@ -33,6 +33,11 @@ public final class SnowballModule implements TabExecutor {
         }
         command.setExecutor(this);
         command.setTabCompleter(this);
+    }
+
+    /** Erst aufrufen, wenn alle Welten geladen sind: Gespielt wird in der Kreativwelt. */
+    public void removeLeftovers() {
+        arena.removeLeftovers();
     }
 
     public GameMenu.Entry entry() {

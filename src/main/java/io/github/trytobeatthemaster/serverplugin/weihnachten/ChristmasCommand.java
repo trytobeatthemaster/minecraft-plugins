@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
+import io.github.trytobeatthemaster.serverplugin.Distance;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -47,7 +48,12 @@ final class ChristmasCommand implements TabExecutor, Listener {
         this.plugin = plugin;
         this.module = module;
         marker = new BuildingMarker(plugin, module,
-            (player, building, shape, mark) -> raise(player, building, shape, mark.getWorld(), mark.getBlockX(), mark.getBlockZ(), true));
+            (player, building, shape, mark, permit) ->
+                raise(player, building, shape, mark.getWorld(), mark.getBlockX(), mark.getBlockZ(), true, permit));
+    }
+
+    BuildingMarker marker() {
+        return marker;
     }
 
     @EventHandler
@@ -109,6 +115,12 @@ final class ChristmasCommand implements TabExecutor, Listener {
             tellUnknown(sender, id);
             return;
         }
+        String market = PlanStore.MARKET.equals(id) ? module.wayToMarket(player) : null;
+        if (market != null) {
+            // Den echten mit Verkäufern, nicht die gleichnamige Kulisse
+            tell(sender, market);
+            return;
+        }
         Location here = player.getLocation();
         World world = player.getWorld();
         var nearest = module.finds().all().stream()
@@ -118,7 +130,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             FindLog.Find find = nearest.get();
             Building building = module.building(find.id());
             tell(sender, (building == null ? find.id() : building.title()) + " bei " + find.x() + " " + (find.y() + 1) + " "
-                + find.z() + ", " + distance(here, find.x(), find.z()));
+                + find.z() + ", " + Distance.text(here, find.x(), find.z()) + ".");
         }
         if (nearest.isEmpty() || id == null) {
             hintUnexplored(player);
@@ -148,7 +160,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             .filter(center -> center.zone() == zone && !world.isChunkGenerated(center.x() >> 4, center.z() >> 4))
             .min(Comparator.comparingDouble(center -> Math.hypot(center.x() - here.getX(), center.z() - here.getZ())))
             .ifPresentOrElse(center -> tell(player, "Unerforscht: Bei " + center.x() + " " + center.z() + " sollte "
-                    + zone.title() + " liegen, " + distance(here, center.x(), center.z())),
+                    + zone.title() + " liegen, " + Distance.text(here, center.x(), center.z()) + "."),
                 () -> tell(player, "In der Nähe ist alles erforscht."));
     }
 
@@ -176,16 +188,8 @@ final class ChristmasCommand implements TabExecutor, Listener {
             .ifPresentOrElse(spot -> {
                 int x = spot.chunkX() * 16 + 8;
                 int z = spot.chunkZ() * 16 + 8;
-                tell(player, "Unerforscht: Bei " + x + " " + z + " könnte etwas stehen, " + distance(here, x, z));
+                tell(player, "Unerforscht: Bei " + x + " " + z + " könnte etwas stehen, " + Distance.text(here, x, z) + ".");
             }, () -> tell(player, "In der Nähe ist alles erforscht."));
-    }
-
-    private static String distance(Location from, int x, int z) {
-        double dx = x - from.getX();
-        double dz = z - from.getZ();
-        String[] names = {"Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten", "Osten", "Südosten"};
-        int index = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45), 8);
-        return Math.round(Math.hypot(dx, dz)) + " Blöcke Richtung " + names[index] + ".";
     }
 
     // ----------------------------------------------------------------- Bauen
@@ -240,7 +244,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             tell(sender, "Mit Ort: /weihnacht " + args[0] + " <Struktur> <x> <z> [Welt].");
             return;
         }
-        raise(sender, building, shape, world, x, z, crew);
+        raise(sender, building, shape, world, x, z, crew, null);
     }
 
     /** Blickrichtung als Vierteldrehung, 0 ist Süden. */
@@ -248,8 +252,12 @@ final class ChristmasCommand implements TabExecutor, Listener {
         return Math.floorMod(Math.round(player.getYaw() / 90), 4);
     }
 
-    /** crew: Villager bauen es live, sonst steht es sofort. Eigene Strukturen gehen nur sofort. */
-    private void raise(CommandSender sender, Building building, Building.Shape shape, World target, int x, int z, boolean crew) {
+    /**
+     * crew: Villager bauen es live, sonst steht es sofort. Eigene Strukturen gehen nur sofort.
+     * permit: gekaufter Bauplan oder null. Er bleibt beim Käufer, bis der Bau wirklich losgeht.
+     */
+    private void raise(CommandSender sender, Building building, Building.Shape shape, World target, int x, int z, boolean crew,
+                       UUID permit) {
         List<CompletableFuture<Chunk>> chunks = new ArrayList<>();
         for (int chunkX = x - REACH >> 4; chunkX <= x + REACH >> 4; chunkX++) {
             for (int chunkZ = z - REACH >> 4; chunkZ <= z + REACH >> 4; chunkZ++) {
@@ -259,8 +267,14 @@ final class ChristmasCommand implements TabExecutor, Listener {
         CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new)).thenRunAsync(() -> {
             Site site = new Site(module.area(target), shape, x, z, true);
             int floor = site.findFloor();
-            if (floor == Area.NO_GROUND) {
-                tell(sender, site.problem() + ". Such dir einen anderen Platz.");
+            String problem = floor == Area.NO_GROUND || permit == null ? site.problem()
+                : Consideration.objection(target, site, shape, x, floor, z);
+            if (problem != null) {
+                tell(sender, problem + ". Such dir einen anderen Platz." + (permit == null ? "" : " Dein Plan bleibt dir."));
+                return;
+            }
+            if (permit != null && !module.isUnused(permit)) {
+                tell(sender, BuildingMarker.USED);
                 return;
             }
             if (module.worksites().overlaps(target, x, z, REACH)) {
@@ -269,11 +283,20 @@ final class ChristmasCommand implements TabExecutor, Listener {
             }
             if (crew && shape instanceof PlanBuilding.PlanShape plan) {
                 if (module.worksites().isFull()) {
-                    tell(sender, "Alle Bautrupps sind beschäftigt. Warte kurz oder nutze /weihnacht sofort.");
+                    tell(sender, permit != null ? BuildingMarker.BUSY
+                        : "Alle Bautrupps sind beschäftigt. Warte kurz oder nutze /weihnacht sofort.");
                     return;
                 }
                 site.prepare(floor);
-                module.worksites().start(plan, target, x, floor, z);
+                module.worksites().start(plan, target, x, floor, z, permit);
+                if (permit != null) {
+                    // Kein Fundort: Gekauftes soll niemand suchen, und es bringt keine Belohnung
+                    marker.take(permit);
+                    String text = sender.getName() + " lässt " + building.title() + " bauen, bei " + x + " " + (floor + 1) + " " + z + ".";
+                    plugin.getServer().getOnlinePlayers().forEach(player -> tell(player, text));
+                    plugin.getLogger().info(text);
+                    return;
+                }
                 module.finds().add(new FindLog.Find(building.id(), target.getName(), x, floor, z));
                 tell(sender, "Der Bautrupp ist da und baut " + building.title() + " bei " + x + " " + (floor + 1) + " " + z + ".");
                 return;

@@ -8,11 +8,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.structure.Structure;
 
@@ -28,8 +31,12 @@ public final class ChristmasModule {
     private final int spacing;
     private final ChristmasPopulator populator;
     private final Worksites worksites;
+    private final BoughtPlans plans;
+    private final PlanStore planStore;
     /** Wird als Ganzes ersetzt, weil die Weltgenerierung in anderen Threads mitliest. */
     private volatile List<Building> buildings = List.of();
+    private Function<Player, String> wayToMarket = player -> null;
+    private Predicate<Player> quiet = player -> false;
 
     /** skins: Textur zu einem Weihnachtsskin, null wenn es sie nicht gibt. */
     public ChristmasModule(JavaPlugin plugin, Function<String, ProfileProperty> skins) {
@@ -53,7 +60,9 @@ public final class ChristmasModule {
             populator = null;
         }
         var command = plugin.getCommand("weihnacht");
+        plans = new BoughtPlans(folder.resolve("gekaufte-bauplaene.txt"), plugin.getLogger());
         ChristmasCommand executor = new ChristmasCommand(plugin, this);
+        planStore = new PlanStore(this, executor.marker());
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         plugin.getServer().getPluginManager().registerEvents(executor, plugin);
@@ -67,6 +76,24 @@ public final class ChristmasModule {
             populator.stop();
             plugin.getServer().getWorlds().forEach(populator::detach);
         }
+    }
+
+    /** way: wo der echte Weihnachtsmarkt steht, null wenn es keinen gibt. */
+    public void setWayToMarket(Function<Player, String> way) {
+        wayToMarket = way;
+    }
+
+    String wayToMarket(Player player) {
+        return wayToMarket.apply(player);
+    }
+
+    /** Wer gerade etwas Wichtigeres in der Aktionsleiste liest, etwa einen Preis, sieht so lange keine Bauplan-Vorschau. */
+    public void setQuiet(Predicate<Player> quiet) {
+        this.quiet = quiet;
+    }
+
+    boolean isQuiet(Player player) {
+        return quiet.test(player);
     }
 
     /** Für Welten, die erst nach dem Start dazukommen. */
@@ -88,6 +115,31 @@ public final class ChristmasModule {
 
     Building building(String id) {
         return buildings.stream().filter(building -> building.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** Baupläne zum Verkaufen. */
+    public PlanStore planStore() {
+        return planStore;
+    }
+
+    BoughtPlans plans() {
+        return plans;
+    }
+
+    /** Bezahlt, noch nicht verbaut und auch nicht gerade im Bau. */
+    boolean isUnused(UUID permit) {
+        return plans.get(permit) != null && !worksites.uses(permit);
+    }
+
+    /** Bekannter Ort einer Struktur, für andere Pakete. */
+    public record Place(String id, String title, String world, int x, int z) {
+    }
+
+    public List<Place> places() {
+        return finds.all().stream().map(find -> {
+            Building building = building(find.id());
+            return new Place(find.id(), building == null ? find.id() : building.title(), find.world(), find.x(), find.z());
+        }).toList();
     }
 
     Worksites worksites() {

@@ -3,12 +3,17 @@ package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
+import io.github.trytobeatthemaster.serverplugin.geld.Taler;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -62,6 +67,9 @@ final class MarketLife {
     private final Site site;
     private final MarketPlan plan;
     private final Treats treats;
+    private final Prices prices;
+    private final Counter counter;
+    private final Consumer<Player> openAccount;
     private final List<Visitor> visitors = new ArrayList<>();
     private final List<Orbit> orbits = new ArrayList<>();
     private final List<Figure> choir = new ArrayList<>();
@@ -71,14 +79,20 @@ final class MarketLife {
     private final List<Entity> decorations = new ArrayList<>();
     private final Map<UUID, Goods> sellers = new HashMap<>();
     private final Map<UUID, Entity> horses = new HashMap<>();
+    private final Map<Goods, TextDisplay> priceTags = new EnumMap<>(Goods.class);
+    private final List<TextDisplay> boards = new ArrayList<>();
+    private final Set<UUID> cashiers = new HashSet<>();
     private UUID santa;
     private boolean awake;
     private int tick;
 
-    MarketLife(Site site, MarketPlan plan, Treats treats) {
+    MarketLife(Site site, MarketPlan plan, Treats treats, Prices prices, Counter counter, Consumer<Player> openAccount) {
         this.site = site;
         this.plan = plan;
         this.treats = treats;
+        this.prices = prices;
+        this.counter = counter;
+        this.openAccount = openAccount;
     }
 
     /** Der Bautrupp hat Feierabend und bummelt los. */
@@ -106,6 +120,9 @@ final class MarketLife {
             if (tick % 4 == 0) {
                 snow();
             }
+            if (tick % 20 == 0) {
+                showPrices();
+            }
         }
     }
 
@@ -126,6 +143,8 @@ final class MarketLife {
         skaters();
         santa();
         plan.signs().forEach(this::sign);
+        boards();
+        showPrices();
     }
 
     void sleep() {
@@ -146,6 +165,9 @@ final class MarketLife {
         decorations.clear();
         sellers.clear();
         horses.clear();
+        priceTags.clear();
+        boards.clear();
+        cashiers.clear();
         santa = null;
     }
 
@@ -153,6 +175,8 @@ final class MarketLife {
         for (MarketPlan.Stall stall : plan.stalls()) {
             Figure figure = statue(stall.seller().x(), 1, stall.seller().z(), stall.turns() * 90, false, 1, Material.RED_WOOL);
             sellers.put(figure.body().getUniqueId(), stall.goods());
+            // Vorn am Tresen, einen halben Block vor der Mitte seiner Blöcke
+            priceTags.put(stall.goods(), front(stall.seller(), 2.56, 1.3, stall.turns(), 0.9f));
         }
     }
 
@@ -259,13 +283,64 @@ final class MarketLife {
             Component.text("Rechtsklick: Geschenk abholen", NamedTextColor.YELLOW));
     }
 
+    private void boards() {
+        for (MarketPlan.Board board : plan.boards()) {
+            boards.add(front(board.foot(), 0.56, 2.15, board.turns(), 0.65f));
+            Pos spot = board.cashier();
+            Figure cashier = statue(spot.x(), 1.07, spot.z(), board.turns() * 90, false, 1, Material.GOLD_BLOCK);
+            cashiers.add(cashier.body().getUniqueId());
+            text(site.at(spot.x(), 3.7, spot.z(), 0), Display.Billboard.CENTER, 0.8f,
+                Component.text("Rechtsklick: Konto und Verkauf", NamedTextColor.YELLOW));
+        }
+    }
+
+    /** Noch leeres Schild vor einer Fläche, distance Blöcke vor der Stelle in Blickrichtung. */
+    private TextDisplay front(Pos spot, double distance, double y, int turns, float scale) {
+        Pos ahead = Blueprint.turn(0, 0, 1, turns);
+        return text(site.at(spot.x() + ahead.x() * distance, y, spot.z() + ahead.z() * distance, turns * 90),
+            Display.Billboard.FIXED, scale, Component.empty());
+    }
+
+    private void showPrices() {
+        priceTags.forEach((goods, tag) -> {
+            Prices.Quote quote = prices.quote(goods);
+            Component text = Component.text(Taler.format(quote.total()), NamedTextColor.GOLD, TextDecoration.BOLD);
+            if (goods.deposit() > 0) {
+                text = text.append(plain(" + " + goods.deposit() + " Pfand", NamedTextColor.WHITE));
+            }
+            if (quote.rent() > 0) {
+                text = text.appendNewline().append(plain("Heute mit Standmiete", NamedTextColor.RED));
+            } else if (quote.crowd() > 0) {
+                text = text.appendNewline().append(plain("Großer Andrang", NamedTextColor.RED));
+            }
+            show(tag, text);
+        });
+        Component news = Component.text("Heute besonders überteuert", NamedTextColor.RED, TextDecoration.BOLD).appendNewline()
+            .append(plain(prices.special().stallName(), NamedTextColor.GOLD)).appendNewline()
+            .append(plain(Sayings.rent(prices.today()), NamedTextColor.GRAY)).appendNewline()
+            .append(plain("Leere Becher bringen an jeder Bude Pfand.", NamedTextColor.WHITE)).appendNewline()
+            .append(plain("Feilschen: schleichen und klicken.", NamedTextColor.WHITE));
+        boards.forEach(board -> show(board, news));
+    }
+
+    /** Nur Änderungen schicken. */
+    private static void show(TextDisplay display, Component text) {
+        if (!text.equals(display.text())) {
+            display.text(text);
+        }
+    }
+
+    private static Component plain(String text, NamedTextColor color) {
+        return Component.text(text, color).decoration(TextDecoration.BOLD, false);
+    }
+
     private void sign(MarketPlan.Sign sign) {
         text(site.at(sign.x() - 0.5, sign.y(), sign.z() - 0.5, sign.turns() * 90), Display.Billboard.FIXED, sign.scale(),
             Component.text(sign.text(), NamedTextColor.GOLD, TextDecoration.BOLD));
     }
 
-    private void text(org.bukkit.Location spot, Display.Billboard billboard, float scale, Component text) {
-        decorations.add(site.world().spawn(spot, TextDisplay.class, display -> {
+    private TextDisplay text(org.bukkit.Location spot, Display.Billboard billboard, float scale, Component text) {
+        TextDisplay spawned = site.world().spawn(spot, TextDisplay.class, display -> {
             display.setPersistent(false);
             display.setBillboard(billboard);
             display.text(text);
@@ -274,7 +349,9 @@ final class MarketLife {
             display.setBrightness(new Display.Brightness(15, 15));
             display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                 new Vector3f(scale, scale, scale), new Quaternionf()));
-        }));
+        });
+        decorations.add(spawned);
+        return spawned;
     }
 
     // ------------------------------------------------------------------ Bewegung
@@ -364,7 +441,9 @@ final class MarketLife {
     void talk(Player player, Entity entity) {
         Goods goods = sellers.get(entity.getUniqueId());
         if (goods != null) {
-            treats.serve(player, goods);
+            counter.click(player, goods);
+        } else if (cashiers.contains(entity.getUniqueId())) {
+            openAccount.accept(player);
         } else if (entity.getUniqueId().equals(santa)) {
             treats.giveGift(player);
         } else if (isHorse(entity) || entity.getVehicle() != null && isHorse(entity.getVehicle())) {
