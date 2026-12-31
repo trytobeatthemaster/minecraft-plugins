@@ -17,8 +17,13 @@ public interface Draftsman {
      * @param stage 1 bis zur letzten Stufe im Katalog
      * @param ruin  verfallen, also dasselbe Haus mit Schäden
      * @param seed  bleibt über alle Stufen gleich
+     * @param look  gewünschtes Aussehen aus dem Stadtentwurf, etwa "hafenhaus", leer wenn der Katalog entscheidet
      */
-    record Order(Town town, String work, int stage, boolean ruin, Parcel parcel, long seed) {
+    record Order(Town town, String work, int stage, boolean ruin, Parcel parcel, long seed, String look) {
+
+        public Order(Town town, String work, int stage, boolean ruin, Parcel parcel, long seed) {
+            this(town, work, stage, ruin, parcel, seed, "");
+        }
     }
 
     /** Kennung aus dem Katalog. */
