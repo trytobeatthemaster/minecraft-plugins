@@ -22,6 +22,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
 - `rauchen/`: Raucherpausen starten nur über `SmokeModule.start(...)`, der Ablauf steht ohne Bukkit in `Script`. Sprüche in
   `resources/rauchen/sprueche.csv`, Kennungen nie ändern, daran hängen die Klänge
+- Stimmen zu den Sprüchen liegen in `ressourcenpaket/` (Anleitung dort): Zu jeder Zeile in `rauchen/sprueche.csv` gehören eine
+  Zeile in `aussprache.csv` und ein Klang aus `stimmen.py`, sonst schlägt `VoicePackTest` fehl. Keine Sprachmodelle einchecken
 - `MCP_TOKEN` und `ANTHROPIC_API_KEY` nie ins Repo schreiben oder loggen. Den Schlüssel fürs Sprachmodell und das gewählte Modell
   liefert `ki/AiModule`, Modelle stehen in `ki/AiModel`
 - Bauen: `gradle build`, lokaler Testserver: `gradle runServer`

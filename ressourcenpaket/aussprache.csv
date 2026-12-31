@@ -1,0 +1,154 @@
+# So spricht der Computer die Sprüche: Kennung;Aussprache nach Gehör.
+# |0.5| ist eine Pause in Sekunden, {hust} ein Husten, {aus} ein Ausatmen, {langsam} dehnt den nächsten Teil,
+# [[...]] echte Lautschrift (IPA von espeak).
+# Zeilen mit = gelten für ein Wort in allen Sprüchen.
+=is;[[ɪs]]
+=n;[[ən]]
+=m;[[əm]]
+=obs;[[ɔps]]
+=wars;[[vɑːɾs]]
+=tuts;[[tuːts]]
+=hastes;[[hˈastəs]]
+=gibts;[[ɡˈiːpts]]
+=wenns;[[vɛns]]
+=de;[[diː]]
+=ne;[[nə]]
+=rin;[[rˈɪn]]
+=drin;[[drˈɪn]]
+=jibt;[[jɪpt]]
+=ohch;[[oːx]]
+=roohche;[[rˈoːxə]]
+=alleene;[[alˈeːnə]]
+=eenen;[[ˈeːnən]]
+=eenfach;[[ˈeːnfax]]
+=keener;[[kˈeːnɜ]]
+=jekriegt;[[jəkrˈiːkt]]
+=jeschrieben;[[jəʃrˈiːbən]]
+=uffjeschrieben;[[ˈʊfjəʃrˌiːbən]]
+=jeschlafen;[[jəʃlˈɑːfən]]
+=jesagt;[[jəzˈɑːkt]]
+=jemacht;[[jəmˈaxt]]
+=jeschnarcht;[[jəʃnˈaɾxt]]
+=jearbeitet;[[jəˈaɾbaɪtət]]
+=reeschnet;[[rˈeːʃnət]]
+=Nöö;[[nˈøːøːøːøːøː]]
+=Nuuh;[[nˈuːuːuː]]
+=Moin;[[mˈɔøn]]
+=Angel;[[ˈaŋəl]]
+=Angeln;[[ˈaŋəln]]
+=geangelt;[[ɡəˈaŋəlt]]
+=Angelschein;[[ˈaŋəlʃˌaɪn]]
+=Creeper;[[krˈiːpɜ]]
+=Redstone;[[rˈɛt stˈoːn]]
+=Zombie;[[tsˈɔmbiː]]
+=Sirene;[[ziːrˈeːnə]]
+=Lamas;[[lˈɑːmɑːs]]
+=Nachbar;[[nˈaxbɑːɾ]]
+=Blasebalg;[[blˈɑːzəbˌalk]]
+=Gerold;[[ɡˈeːrɔlt]]
+
+g_keller;Nachbar [[vˈɔltə]] n Keller. |0.55| Hab ihm n Creeper empfohlen.
+g_dienstag;Nu, isch fang ja an. |0.5| Isch sag bloß nich, an welchem Dienstaach.
+g_amboss;Hab mein Amboss verliehen. |0.5| Wer den zurückbringt, |0.15| den stell isch ein.
+g_tuer;De Düer geht von alleene uff. |0.5| Der Gunde denkt, das is Redstone.
+g_lava;Laawa uff m Holzbohdn abgestellt. |0.6| Nu hammer Fuhßbohdnheizung.
+g_mass;Dreimal gemessen, |0.15| drei Zahlen gekriegt. |0.5| Isch nehm de schönste.
+g_golem;Der Gohlem sagt nischt, |0.12| fragt nischt, |0.12| weeß nischt. |0.55| Der wird mal Schäff.
+g_blasebalg;{hust} |0.25| Das is nich de Lunge. |0.4| Das is der Blasebalg.
+g_meinung;Du guckst so. |0.45| Haste Zeit, |0.2| oder haste ne Meinung?
+g_selber;Das Haus haste selber gebaut? |0.5| {langsam} Nuuh. |0.6| Sieht man.
+g_kurz;Nur mal gurz? |0.5| Nur mal gurz |0.12| kostet doppelt.
+g_dazu;{aus} |0.1| Stell dich ruhig dazu. |0.4| Zu zweet nischt machen geht schneller.
+g_regen;Regen. |0.45| Nu kann isch nich mehr arbeiten. |0.5| Jammerschade.
+g_nacht;Dunkel. |0.5| Wieder n ganzen Taach, fast angefangen.
+g_schritt;So. |0.35| Das hält. |0.65| Geh trotzdem mal [[ˈeːnən]] Schritt zurück.
+g_schief;Schief? |0.4| Das Dorf is schief. |0.35| Das Haus is gerade.
+r_fenster;Ick roohche nich jern. |0.45| Aber hier draußen sieht man eenfach mehr.
+r_hose;Kommt in Diamant-Hosen rin, |0.4| und will Rabatt, |0.12| uff een Broht.
+r_deckel;Kiste leer, |0.2| aber Deckel zu. |0.5| Ick sag ja, Erziehung is allet.
+r_lama;Der Händler hat zwee Lamas dabei. |0.5| Ditt linke macht die Preise.
+r_nebenan;Hier nebenan wird watt frei. |0.5| Der Creeper war heute zur Besichtigung.
+r_licht;Beim Nachbarn brennt noch Licht. |0.55| Nee, warte. |0.45| Brennt nur.
+r_wunsch;Zu Weihnachten nüscht jekriegt. |0.4| Hab ick uffjeschrieben. |0.5| Mit Namen.
+r_alphabet;{hust} |0.15| Husten, Knie, Rücken. |0.45| Ick sortier ditt nach Alphabeht.
+r_akte;Ach, du bist ditt! |0.4| Von dir hab ick schon ville jeschrieben.
+r_bett;Na, jut jeschlafen? |0.45| Ick frag nur. |0.5| War ja mein Bett.
+r_feld;Kiek nich so. |0.35| [[ˈɪkə]] roohche, |0.15| du hüpfst uff Feldern. |0.4| Jeder hat watt.
+r_regen;Regen! |0.3| Hat mir [[kˈeːn]] Mensch jesagt. |0.45| Und mir sagt man sonst allet.
+r_nacht;Ick jeh jetz rin. |0.4| Wer nachts noch draußen is, |0.2| stöhnt oder klappert.
+r_ausblick;Schönet Haus. |0.4| Und die Fenster alle zu mir raus. |0.5| Jut jemacht.
+h_treu;Heute hat nix gebissen. |0.4| Gestern auch nich. |0.5| Man bleibt sich treu.
+h_sattel;Drei Stunden geangelt. |0.25| Ein Sattel. |0.45| Nu wart ich auf datt Pferd.
+h_eis;Der Fluss is zu. |0.45| Nu kann ich den Fisch sehen, |0.25| wie er nich beißt.
+h_nix;Ich sag ja nix. |0.6| Und datt sag ich |0.1| seit dreißig Jahren.
+h_stiefel;Hab die Angel verzaubern lassen. |0.55| Nu glänzt der Stiefel auch.
+h_karpfen;Weihnachten gibts Karpfen. |0.45| Datt muss nur noch einer dem Karpfen sagen.
+h_schneeball;Schneeball an n Kopf gekriegt. |0.55| Datt war heute datt Gespräch.
+h_husten;{hust} |0.4| So. |0.5| Nu is der Fisch weg.
+h_moin;{langsam} Moin. |1.1| Datt wars eigentlich schon.
+h_boden;Du rennst, |0.15| du springst, |0.15| du gräbst. |0.5| Watt hat dir der Boden getan?
+h_trubel;Watt n Truhbel hier. |0.45| Erst kommst du, |0.3| und denn auch noch Wetter.
+h_regen;Regen. |0.6| Endlich kommt der Fluss mal zu mir.
+h_nacht;Dunkel. |0.5| Nu seh ich nich mal mehr, |0.15| datt nix beißt.
+h_hoch;Ganz schön hoch, datt Haus. |0.3| Watt wollt ihr da oben? |0.3| Da is kein Fisch.
+a_zombie;Zombie kontrolliert. |0.3| Kein Ausweis, |0.2| kein Wohnsitz, |0.35| kein Unterkiefer.
+a_betten;Drei Betten gestohlen. |0.45| Die Täter sind vermutlich |0.2| ausgeschlafen.
+a_brand;Ich leite hier den Brandschutz. |0.5| Darum rauche ich |0.12| persönlich.
+a_schlitten;Schlitten ohne Lande-Erlaubnis. |0.25| Bestechungsversuch mit Lebkuchen. |0.45| Erfolgreich.
+a_husten;Husten ist hier meldepflichtig. |0.2| {hust} |0.35| Gemeldet.
+a_hebel;Am Hebel stand: |0.2| Nicht ziehen. |0.6| Der Stall ist jetzt oben.
+a_schwein;Schwein auf der Straße. |0.25| Halter unbekannt. |0.4| Schwein |0.12| geständig.
+a_hoehle;Geräusch in der Höhle. |0.3| Ich habe zurückgegrüßt. |0.5| Das war ein Fehler.
+a_schlaf;Sie legen sich hin, und zack, Morgen. |0.35| Wissen Sie, was mich das an Stunden kostet?
+a_umzug;Eine Kiste, |0.12| zwei Betten, |0.12| ein Schaf. |0.45| Umzug oder Einbruch?
+a_weiter;Gehen Sie weiter, hier gibt es nichts zu sehen. |0.45| Ich schaue seit heute früh.
+a_regen;Regen. |0.35| Die Pause wird nicht beendet. |0.45| Sie wird verlegt.
+a_nacht;Mein Dienst beginnt. |0.5| Wecken Sie mich, wenn etwas ist.
+a_abnahme;Bau abgenommen. |0.4| Mängel: |0.4| siehe Haus.
+a_genehmigung;Die Genehmigung liegt vor. |0.4| Also, sie lag. |0.4| Das Haus steht jetzt drauf.
+hammer1;Rosel, |0.12| haste mein Hammer gesehn?
+hammer2;Seite zwölf. |0.3| Dienstag, halb drei. |0.3| Da haste jearbeitet, und n verloren.
+hammer3;Da hastes. |0.45| Das kommt vom Arbeiten.
+dach1;Gerold, |0.15| ditt Dach tropft.
+dach2;Das tropft bloß, wenns reeschnet.
+dach3;Ditt regnet, |0.1| seit Oktober.
+dach4;Da siehste mal, |0.25| wie lange das schon hält.
+feuer1;Gerold, |0.15| hast mal Feuer?
+feuer2;Isch bin Schmied. |0.5| Isch hab ohch Laawa.
+feuer3;Büschen weniger |0.15| tuts auch.
+beisst1;Und, |0.2| beißt was?
+beisst2;{langsam} Nöö.
+beisst3;Soll isch dir helfen?
+beisst4;{langsam} Nöö. |0.4| Nix fangen kann ich alleine.
+zaun1;Herr Kratz, |0.12| der Zaun sollte im Mai fertig sein.
+zaun2;{langsam} Nuuh. |0.45| Dienstaach.
+zaun3;Das haben Sie im Juni auch gesagt.
+zaun4;Da sehn Sie mal, |0.25| wie zuverlässig isch bin.
+abriss1;Bei mir im Vorgarten |0.15| steht n Creeper.
+abriss2;Hat der eine Baugenehmigung?
+abriss3;Nee. |0.45| Der macht Abriss.
+schnee1;Herr Kratz, |0.12| vor Ihrer Tür liegt noch der ganze Schnee.
+schnee2;{langsam} Nuuh. |0.45| Und wie ordentlisch der liegt.
+erzaehl1;Hinnerk, |0.12| erzähl doch mal watt.
+erzaehl2;{langsam} Moin.
+erzaehl3;Langsam! |0.3| Ick komm ja mit m Schreiben nich nach.
+buch1;Rosel, |0.12| watt schreibst du da?
+buch2;Wer hier wen beklaut.
+buch3;Steh ich auch drin?
+buch4;Du stehst |0.15| unter Deko.
+becher1;Ick trink noch den Glühwein aus, |0.2| denn jeh ick.
+becher2;Datt is mein Becher.
+becher3;Denn bleib ick.
+dieb1;Frau Pfeifer, |0.12| wie sah der Bettendieb aus?
+dieb2;Zwee Meter, |0.15| [[dˌiːamˈanthˌɛlm]], |0.15| hüpft beim Loofen.
+dieb3;So sehen die alle aus.
+dieb4;Ick hab ja ohch alle uffjeschrieben.
+sirene1;Albrecht, |0.12| du hast heute Nacht im Dienst jeschnarcht.
+sirene2;Das war |0.15| die Sirene.
+schein1;Ihren Angelschein, bitte.
+schein2;Ich fang doch gar nix.
+schein3;Dann ist das kein Angeln. |0.35| Dann ist das Herumstehen.
+schein4;Jo. |0.4| Den Schein hab ich.
+steg1;Heute Nacht stand n Ertrunkener auf m Steg.
+steg2;Und was haben Sie unternommen?
+steg3;Hab Platz gemacht.

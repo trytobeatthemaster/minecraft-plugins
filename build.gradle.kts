@@ -42,6 +42,20 @@ tasks {
         // Fester Dateiname, damit die Download-URL des Releases stabil bleibt
         archiveFileName.set("ServerPlugin.jar")
     }
+    // Gleicher Inhalt ergibt dieselbe Datei und damit denselben SHA-1, sonst lädt jeder Client nach jedem Release neu
+    val ressourcenpaket by registering(Zip::class) {
+        from("ressourcenpaket/paket")
+        archiveFileName.set("Raucherpause.zip")
+        destinationDirectory.set(layout.buildDirectory.dir("ressourcenpaket"))
+        entryCompression = ZipEntryCompression.STORED
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+        filePermissions { unix("644") }
+        dirPermissions { unix("755") }
+    }
+    assemble {
+        dependsOn(ressourcenpaket)
+    }
     test {
         useJUnitPlatform()
     }
