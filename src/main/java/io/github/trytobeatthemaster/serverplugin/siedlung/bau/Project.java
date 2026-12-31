@@ -29,6 +29,8 @@ final class Project {
     boolean torn;
     /** Es fehlt etwas, das ausgebessert wird. */
     boolean mending;
+    /** Die Datei ist kaputt. Dann bleibt alles, wie es ist, sonst entstünde auf dem Haus ein zweites. */
+    boolean broken;
     int restUntil;
     /** Zuletzt gemeldeter Grund, damit das Protokoll nicht vollläuft */
     String trouble;
@@ -51,7 +53,7 @@ final class Project {
         if (deed != null && deed.doing() == Deed.Doing.STEHT && torn) {
             return Optional.of(new Look.Wish(deed.target(), 1));
         }
-        if (goal == null || deed != null && !deed.isOurs()) {
+        if (goal == null || broken || deed != null && !deed.isOurs()) {
             return Optional.empty();
         }
         return (deed == null ? Look.NOTHING : deed.standing()).toward(goal);

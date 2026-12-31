@@ -47,6 +47,8 @@ final class Yard extends Premises {
     private final Footing footing;
     private Builder builder;
     private double share;
+    private int prepared;
+    private boolean built;
     private boolean emptied;
 
     /** @param marks was die Chunks beim Planen zeigten */
@@ -93,12 +95,15 @@ final class Yard extends Premises {
             return restore();
         }
         if (builder == null) {
-            forgetLogs(design.plan().removed().stream().map(Map.Entry::getKey).toList());
-            rememberLogs(design.plan().target().blocks());
-            builder = new Builder(this, design.plan(), TICK_NANOS / 2);
+            prepare();
             return false;
         }
-        boolean done = switch (audience) {
+        if (built) {
+            // Wer beim Bauen einen Stamm wegschlägt, bringt das Gedächtnis durcheinander
+            rememberLogs(design.plan().target().blocks());
+            return true;
+        }
+        built = switch (audience) {
             case HAENDE -> tend();
             case EINZELN -> present().isEmpty() ? Bukkit.getCurrentTick() % SINGLE_EVERY == 0 && builder.single(share) : tend();
             case STILL -> builder.rush(TICK_NANOS, share);
@@ -107,11 +112,16 @@ final class Yard extends Premises {
                 yield false;
             }
         };
-        if (done) {
-            // Wer beim Bauen einen Stamm wegschlägt, bringt das Gedächtnis durcheinander
-            rememberLogs(design.plan().target().blocks());
+        return false;
+    }
+
+    /** Jeder Handgriff in einem eigenen Tick. */
+    private void prepare() {
+        switch (prepared++) {
+            case 0 -> forgetLogs(design.plan().removed().stream().map(Map.Entry::getKey).toList());
+            case 1 -> rememberLogs(design.plan().target().blocks());
+            default -> builder = new Builder(this, design.plan(), TICK_NANOS / 2);
         }
-        return done;
     }
 
     private boolean tend() {
@@ -193,7 +203,7 @@ final class Yard extends Premises {
     @Override
     public void replacing(Pos pos, Block block, BlockData next) {
         if (block.getType() != next.getMaterial()) {
-            rescue(block, stores(design.plan().target().blocks()));
+            rescue(block, () -> stores(design.plan().target().blocks()));
         }
     }
 
@@ -214,6 +224,7 @@ final class Yard extends Premises {
             containers().forEach(this::empty);
             world.getPlayers().stream().filter(player -> parcel.owns(player.getLocation().getBlockX(), player.getLocation().getBlockZ()))
                 .forEach(player -> player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, SOFT_LANDING, 0, true, false)));
+            return false;
         }
         if (!design.before().restore(this, design.plan(), TICK_NANOS)) {
             return false;

@@ -180,7 +180,10 @@ public final class WorksModule implements Works, Listener {
                     project.parcel = deed.parcel();
                     projects.put(deed.building(), project);
                 } catch (IOException e) {
-                    plugin.getLogger().log(Level.WARNING, "Ein Bau von " + town.name() + " ist nicht lesbar und bleibt, wie er ist", e);
+                    int number = Integer.parseInt(file.getFileName().toString().replace(".json", ""));
+                    projects.put(number, new Project(town, number));
+                    projects.get(number).broken = true;
+                    plugin.getLogger().log(Level.WARNING, "Bau " + number + " von " + town.name() + " ist nicht lesbar und bleibt, wie er ist", e);
                 }
             }
         } catch (IOException e) {
@@ -198,7 +201,7 @@ public final class WorksModule implements Works, Listener {
         }
         projects.values().stream().filter(project -> project.goal == null && project.pegs != null).forEach(this::pullPegs);
         // Beschlossen und wieder verworfen, bevor der erste Block lag
-        projects.values().removeIf(project -> project.goal == null && project.deed == null && project.isIdle());
+        projects.values().removeIf(project -> project.goal == null && project.deed == null && project.isIdle() && !project.broken);
     }
 
     @Override
@@ -387,14 +390,12 @@ public final class WorksModule implements Works, Listener {
                 return;
             }
         }
-        if (busy == 0) {
-            inspect(all);
-        }
+        inspect(all);
     }
 
     private boolean isReachable(Project project) {
         World world = Bukkit.getWorld(project.town.world());
-        if (world == null || project.deed == null && project.goal == null || project.parcel == null && !allot(project)) {
+        if (world == null || project.broken || project.deed == null && project.goal == null || project.parcel == null && !allot(project)) {
             return false;
         }
         return Marks.isLoaded(world, project.parcel);
@@ -567,7 +568,7 @@ public final class WorksModule implements Works, Listener {
     // ------------------------------------------------------------------- Pflöcke
 
     private void peg(Project project) {
-        boolean wanted = project.deed == null && project.isIdle() && project.goal != null && project.goal.stage() == 0
+        boolean wanted = project.deed == null && !project.broken && project.isIdle() && project.goal != null && project.goal.stage() == 0
             && project.goal.share() == 0;
         if (!wanted) {
             pullPegs(project);

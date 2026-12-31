@@ -37,7 +37,7 @@ record Archive(Path folder) {
             return List.of();
         }
         try (Stream<Path> files = Files.list(folder)) {
-            return files.filter(file -> file.getFileName().toString().matches("[0-9]+\\.json")).sorted().toList();
+            return files.filter(file -> file.getFileName().toString().matches("[0-9]{1,9}\\.json")).sorted().toList();
         }
     }
 }

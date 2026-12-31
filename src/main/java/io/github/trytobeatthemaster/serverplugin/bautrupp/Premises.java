@@ -10,6 +10,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -142,12 +143,12 @@ public abstract class Premises implements Ground {
     // -------------------------------------------------------------------- Behälter
 
     /** Was in einem Fass liegt, das gleich wegkommt, wandert in die übrigen Behälter, notfalls fällt es heraus. */
-    protected void rescue(Block block, List<Inventory> stores) {
+    protected void rescue(Block block, Supplier<List<Inventory>> stores) {
         if (!(block.getState(false) instanceof BlockInventoryHolder holder) || holder.getInventory().isEmpty()) {
             return;
         }
         List<ItemStack> left = items(holder.getInventory());
-        for (Inventory store : stores) {
+        for (Inventory store : stores.get()) {
             left = List.copyOf(store.addItem(left.toArray(ItemStack[]::new)).values());
         }
         holder.getInventory().clear();

@@ -1,7 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.bau;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Street;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
@@ -120,7 +119,8 @@ record Deed(int building, String work, Parcel parcel, long seed, String look, Li
                 throw new IOException("Unvollständig: " + file);
             }
             return deed;
-        } catch (JsonParseException e) {
+        } catch (RuntimeException e) {
+            // Auch die Prüfungen der Records melden sich so
             throw new IOException("Unlesbar: " + file, e);
         }
     }

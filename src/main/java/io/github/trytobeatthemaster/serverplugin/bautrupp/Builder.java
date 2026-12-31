@@ -743,7 +743,8 @@ public final class Builder {
         for (int i = 1; !open.isEmpty() && left > 0; i++) {
             set(open.poll());
             left--;
-            if (i % 16 == 0 && System.nanoTime() - start > nanos) {
+            // Ein einziger Block kann viel kosten, wenn Mobs in der Nähe deshalb ihren Weg neu suchen
+            if (i % 2 == 0 && System.nanoTime() - start > nanos) {
                 return open.isEmpty();
             }
         }

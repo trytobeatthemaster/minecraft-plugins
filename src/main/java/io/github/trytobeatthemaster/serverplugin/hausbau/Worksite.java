@@ -187,7 +187,7 @@ final class Worksite extends Premises {
             removing.poll();
             Block block = block(step.pos());
             if (block.getType() == material(step)) {
-                rescue(block, stores(design.house.blocks()));
+                rescue(block, () -> stores(design.house.blocks()));
                 block.setBlockData(beneath(step.pos()), false);
                 dropSnow(step.pos());
             }
