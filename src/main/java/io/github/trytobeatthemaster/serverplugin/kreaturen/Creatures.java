@@ -48,13 +48,15 @@ final class Creatures {
     private static final int LONELY_RADIUS = 64;
     private static final int LONELY_SECONDS = 60;
 
-    /** Ein lebender eigener Mob. look und thief gibt es nur bei manchen. */
+    /** Ein lebender eigener Mob. gift, thief und spacing gibt es nur bei manchen. */
     static final class Creature {
         final Kind kind;
         final Mob mob;
         final boolean event;
         BitingGiftGoal gift;
         CookieThiefGoal thief;
+        /** Abstand beim Kämpfen, nur bei Frostling und Saisonkraft */
+        Spacing spacing;
         int lonely;
 
         Creature(Kind kind, Mob mob, boolean event) {
@@ -117,7 +119,8 @@ final class Creatures {
 
     /** null, wenn die Welt voll ist. Für Ereignisse wird die Figur beim nächsten Laden nicht übernommen. */
     Mob spawn(Kind kind, Location spot, boolean event) {
-        if (count(spot.getWorld()) >= stage.settings.limit()) {
+        // Freie Mobs in der Nähe dürfen einem Ereignis keine Plätze wegnehmen
+        if (count(spot.getWorld(), event) >= stage.settings.limit()) {
             return null;
         }
         Mob mob = (Mob) spot.getWorld().spawn(spot, kind.base(), CreatureSpawnEvent.SpawnReason.CUSTOM, entity -> {
@@ -209,7 +212,8 @@ final class Creatures {
             case Stray frostling -> {
                 keepOnly(frostling, List.of(VanillaGoal.WATER_AVOIDING_RANDOM_STROLL, VanillaGoal.RANDOM_LOOK_AROUND,
                     VanillaGoal.LOOK_AT_PLAYER));
-                goals.addGoal(frostling, 1, new FrostlingGoal(stage, frostling, !creature.event,
+                creature.spacing = new Spacing(frostling);
+                goals.addGoal(frostling, 1, new FrostlingGoal(stage, frostling, creature.spacing, !creature.event,
                     () -> director.busy(frostling)));
             }
             case Raider raider -> {
@@ -225,7 +229,10 @@ final class Creatures {
                     VanillaGoal.RAIDER_OPEN_DOOR.getNamespacedKey().getKey());
                 raider.getPathfinder().setCanOpenDoors(false);
                 if (raider instanceof Pillager archer) {
-                    goals.addGoal(archer, 1, new ArcherGoal(stage, archer, () -> !director.busy(archer)));
+                    // Das Spielziel nimmt ihm beim Aufhören das Ziel weg, dann fiele nie ein Schuss
+                    goals.removeGoal(archer, VanillaGoal.RANGED_CROSSBOW_ATTACK);
+                    creature.spacing = new Spacing(archer);
+                    goals.addGoal(archer, 1, new ArcherGoal(stage, archer, creature.spacing, () -> !director.busy(archer)));
                 }
             }
             default -> { }
@@ -273,8 +280,9 @@ final class Creatures {
         return entity == null ? null : alive.get(entity.getUniqueId());
     }
 
-    int count(World world) {
-        return (int) alive.values().stream().filter(creature -> creature.mob.getWorld() == world).count();
+    private int count(World world, boolean eventOnly) {
+        return (int) alive.values().stream()
+            .filter(creature -> creature.mob.getWorld() == world && (creature.event || !eventOnly)).count();
     }
 
     List<Creature> all() {

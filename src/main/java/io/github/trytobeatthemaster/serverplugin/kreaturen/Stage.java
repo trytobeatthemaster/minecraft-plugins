@@ -35,6 +35,8 @@ final class Stage {
     /** Anzeige, Interaktionsfläche oder Ähnliches */
     final NamespacedKey helperKey;
     final NamespacedKey iceBallKey;
+    /** Schneeball aus Spaß: trifft niemanden wirklich und macht nichts kaputt */
+    final NamespacedKey funBallKey;
     private final Predicate<Player> playing;
 
     Stage(JavaPlugin plugin, Settings settings, Predicate<Player> playing) {
@@ -45,6 +47,7 @@ final class Stage {
         eventKey = new NamespacedKey(plugin, "ereignis");
         helperKey = new NamespacedKey(plugin, "kreatur_hilfe");
         iceBallKey = new NamespacedKey(plugin, "eisball");
+        funBallKey = new NamespacedKey(plugin, "spassball");
     }
 
     /** Hier passiert auch ohne Admin-Befehl etwas. */

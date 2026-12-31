@@ -151,7 +151,7 @@ final class Illagers implements Listener {
     /** Schützen halten Abstand, solange die Gruppe groß genug ist. */
     private void arm(Illager illager) {
         if (illager instanceof Pillager archer && !Bukkit.getMobGoals().hasGoal(archer, archerKey)) {
-            Bukkit.getMobGoals().addGoal(archer, 1, new ArcherGoal(stage, archer,
+            Bukkit.getMobGoals().addGoal(archer, 1, new ArcherGoal(stage, archer, new Spacing(archer),
                 () -> inSquad(archer) && !director.busy(archer)));
         }
     }
@@ -270,12 +270,19 @@ final class Illagers implements Listener {
             return;
         }
         double health = illager.getHealth() - event.getFinalDamage();
-        // Wer einen Namen trägt, gehört jemandem und darf nicht verschwinden
-        boolean named = illager.customName() != null && creatures.get(illager) == null;
-        if (!fleeing.containsKey(illager.getUniqueId()) && !named && nearbyPlayer(illager) != null
+        if (!fleeing.containsKey(illager.getUniqueId()) && replaceable(illager) && nearbyPlayer(illager) != null
             && Tactics.givesUp(health, illager.getAttribute(Attribute.MAX_HEALTH).getValue(), comrades(illager))) {
             flee(illager);
         }
+    }
+
+    /**
+     * Nur gewöhnliche Pillager geben auf und verschwinden. Magier, Diener und Anführer nähmen seltene Beute mit, und wer
+     * einen Namen trägt, gehört jemandem.
+     */
+    private boolean replaceable(Illager illager) {
+        return creatures.get(illager) != null
+            || illager instanceof Pillager && !illager.isPatrolLeader() && illager.customName() == null;
     }
 
     private int comrades(Illager illager) {

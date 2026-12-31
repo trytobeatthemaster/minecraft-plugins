@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -166,7 +167,13 @@ public final class Director {
             } else if (now >= task.until) {
                 release(task.owner, task.mob);
             } else {
-                step(task);
+                try {
+                    step(task);
+                } catch (RuntimeException e) {
+                    // Eine kaputte Anweisung darf die übrigen nicht anhalten
+                    release(task.owner, task.mob);
+                    stage.plugin.getLogger().log(Level.WARNING, "Regieanweisung abgebrochen", e);
+                }
             }
         }
     }
@@ -174,8 +181,13 @@ public final class Director {
     private void step(Task task) {
         Mob mob = task.mob;
         Location place = task.duty.place().get();
-        if (place != null && place.getWorld() == mob.getWorld()
-            && flatDistance(place, mob.getLocation()) > task.duty.near()) {
+        Location look = task.duty.look() == null ? null : task.duty.look().get();
+        if (elsewhere(place, mob) || elsewhere(look, mob)) {
+            // Das Gegenüber hat die Welt gewechselt
+            release(task.owner, mob);
+            return;
+        }
+        if (place != null && flatDistance(place, mob.getLocation()) > task.duty.near()) {
             still(mob, stillKey, false);
             if (Stage.now() >= task.renewAt && !heading(mob, place)) {
                 task.renewAt = Stage.now() + RENEW_TICKS;
@@ -186,7 +198,6 @@ public final class Director {
         // Nicht nur den Weg abbrechen: Das Gehirn eines Dorfbewohners würde sofort einen neuen suchen
         mob.getPathfinder().stopPathfinding();
         still(mob, stillKey, true);
-        Location look = task.duty.look() == null ? null : task.duty.look().get();
         if (look != null) {
             mob.lookAt(look, 30, 40);
         }
@@ -201,6 +212,10 @@ public final class Director {
         Pathfinder.PathResult path = mob.getPathfinder().getCurrentPath();
         Location end = path == null ? null : path.getFinalPoint();
         return end != null && end.distanceSquared(place) < SAME_GOAL_SQUARED;
+    }
+
+    private static boolean elsewhere(Location spot, Mob mob) {
+        return spot != null && spot.getWorld() != mob.getWorld();
     }
 
     public static double flatDistance(Location a, Location b) {

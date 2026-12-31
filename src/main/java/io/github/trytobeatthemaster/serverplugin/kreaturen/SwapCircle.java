@@ -22,23 +22,35 @@ import org.bukkit.inventory.ItemStack;
  */
 final class SwapCircle extends EventPart {
 
-    private static final double RADIUS = 8;
+    /** Nur was hier landet, ist ein Einsatz. Was sich Freunde zuwerfen, geht uns nichts an. */
+    private static final double RADIUS = 3;
 
     private final Map<UUID, Item> offers = new HashMap<>();
+    /** Noch in der Luft: Gegenstand und wer ihn geworfen hat */
+    private final Map<Item, Player> thrown = new HashMap<>();
 
     SwapCircle(Stage stage, GroupEvent event) {
         super(stage, event);
     }
 
     void offer(Player player, Item item) {
-        if (player.getLocation().distance(event.center()) > RADIUS || holds(player)) {
+        if (!holds(player)) {
+            thrown.put(item, player);
+            item.setCanMobPickup(false);
+        }
+    }
+
+    private void land(Item item, Player player) {
+        if (!item.isValid() || Director.flatDistance(item.getLocation(), event.center()) > RADIUS || holds(player)
+            || !event.admits(player)) {
+            item.setCanMobPickup(true);
             return;
         }
         item.setOwner(player.getUniqueId());
-        item.setCanMobPickup(false);
         item.setPickupDelay(40);
         offers.put(player.getUniqueId(), item);
-        player.sendActionBar(Layer.EVENT.text("Dein Wichtelgeschenk liegt bereit"));
+        player.sendMessage(Layer.EVENT.line("Dein Wichtelgeschenk liegt bereit und wird am Ende getauscht. "
+            + "Doch nicht? Heb es einfach wieder auf."));
         Stage.sound(player.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 0.5f, 1.2f);
     }
 
@@ -49,11 +61,16 @@ final class SwapCircle extends EventPart {
 
     /** Ein zweiter gleicher Gegenstand daneben darf nicht mit dem Geschenk verschmelzen. */
     boolean contains(Item item) {
-        return offers.containsValue(item);
+        return offers.containsValue(item) || thrown.containsKey(item);
     }
 
     @Override
     void step() {
+        for (Item item : List.copyOf(thrown.keySet())) {
+            if (!item.isValid() || item.isOnGround()) {
+                land(item, thrown.remove(item));
+            }
+        }
         for (Item item : offers.values()) {
             if (item.isValid()) {
                 Stage.particles(item.getLocation().add(0, 0.3, 0), Particle.END_ROD, 1, 0.15);
@@ -63,6 +80,8 @@ final class SwapCircle extends EventPart {
 
     @Override
     void stop(boolean finished) {
+        thrown.keySet().forEach(item -> item.setCanMobPickup(true));
+        thrown.clear();
         List<UUID> players = new ArrayList<>();
         Map<UUID, ItemStack> gifts = new HashMap<>();
         offers.forEach((id, item) -> {
@@ -86,8 +105,12 @@ final class SwapCircle extends EventPart {
         });
         offers.clear();
         if (players.size() == 1) {
+            // Allein gibt es nichts zu tauschen: Das eigene kommt zurück, und das Dorf legt etwas dazu
             Player player = Bukkit.getPlayer(players.getFirst());
-            Presents.give(player, event.probe() ? gifts.get(players.getFirst()) : Presents.gift());
+            Presents.give(player, gifts.get(players.getFirst()));
+            if (!event.probe()) {
+                Presents.give(player, Presents.gift());
+            }
             received(player, "das Dorf");
             return;
         }

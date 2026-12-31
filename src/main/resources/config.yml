@@ -70,7 +70,8 @@ kreaturen:
   # Chance in Prozent, dass er nachts von selbst in einem Dorf beginnt, frühestens alle drei Spieltage.
   # Bei 0 startet ihn nur die Geschichte oder /kreatur raub
   angriffswelle-chance: 0
-  # So viele eigene Mobs gibt es höchstens je Welt
+  # So viele eigene Mobs gibt es höchstens je Welt, bei einem Ereignis bis zu so viele zusätzlich.
+  # Unter 3 ist kein Geschenkeraub möglich
   obergrenze: 25
   # Chance in Prozent, dass alle 20 Sekunden einer in der Nähe eines Spielers auftaucht. 0 ist aus.
   # Beißpaket: Geschenkeberg und Riesenbaum, Keksdieb: Lebkuchenhaus und verschneite Wälder, Frostling: Eispalast
