@@ -73,6 +73,11 @@ final class Stage {
         return present(player) && survival.isRealPlay(player);
     }
 
+    /** Alle sind im echten Spiel, es darf etwas beginnen. */
+    boolean open() {
+        return survival.isOpen();
+    }
+
     boolean gameRunning() {
         return Bukkit.getOnlinePlayers().stream().anyMatch(playing);
     }

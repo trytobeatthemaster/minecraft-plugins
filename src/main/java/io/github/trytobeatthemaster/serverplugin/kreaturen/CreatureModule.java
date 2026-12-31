@@ -93,7 +93,7 @@ public final class CreatureModule {
 
     /** Was gerade gegen einen Geschenkeraub an diesem Ort spricht, null wenn er starten kann. */
     public String raidProblem(Location table) {
-        return events == null ? "Die Kreaturen sind in der config.yml abgeschaltet." : events.problem(Plans.RAID, table);
+        return events == null ? "Die Kreaturen sind in der config.yml abgeschaltet." : events.problem(Plans.RAID, table, false);
     }
 
     /**

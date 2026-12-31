@@ -11,6 +11,7 @@ import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -23,6 +24,7 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.SlimeSplitEvent;
+import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
@@ -94,10 +96,13 @@ final class CreatureRules implements Listener {
                 }
             } else if (event.getEntity() instanceof IronGolem golem) {
                 event.setDamage(Math.clamp(golem.getHealth() - GOLEM_MIN_HEALTH, 0, event.getDamage()));
+            } else if (!(event.getEntity() instanceof Player player)) {
+                // Haustiere, Rahmen und Rüstungsständer gehören jemandem
+                event.setCancelled(true);
             } else if (attacker.gift != null) {
                 if (!attacker.gift.bites()) {
                     event.setCancelled(true);
-                } else if (event.getEntity() instanceof Player player) {
+                } else {
                     attacker.gift.bitten(player);
                 }
             }
@@ -204,12 +209,25 @@ final class CreatureRules implements Listener {
 
     // ------------------------------------------------------------- Leitplanken
 
-    /** Eigene Mobs verändern keine Blöcke. */
+    /** Eigene Mobs verändern keine Blöcke, auch nicht mit einem verirrten Pfeil. */
     @EventHandler(ignoreCancelled = true)
     public void onChangeBlock(EntityChangeBlockEvent event) {
-        if (creatures.get(event.getEntity()) != null) {
+        if (ours(event.getEntity())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHanging(HangingBreakByEntityEvent event) {
+        if (event.getRemover() != null && ours(event.getRemover())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean ours(Entity entity) {
+        return creatures.get(entity) != null
+            || entity instanceof Projectile shot && shot.getShooter() instanceof Entity shooter
+            && creatures.get(shooter) != null;
     }
 
     /** Eigene Mobs steigen nicht in Boote oder Loren. */

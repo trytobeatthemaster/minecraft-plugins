@@ -93,7 +93,7 @@ final class EventManager implements Listener {
 
     /** Startet ein Ereignis im Dorf an diesem Ort, per Befehl immer als Probe. Ergebnis ist eine Fehlermeldung, null wenn es geklappt hat. */
     String start(GroupPlan plan, Location near, boolean probe) {
-        String problem = problem(plan, near);
+        String problem = problem(plan, near, probe);
         if (problem != null) {
             return problem;
         }
@@ -117,7 +117,7 @@ final class EventManager implements Listener {
 
     /** Geschenkeraub an einem beliebigen Ort, auch ohne Dorf. listener bekommt genau einmal das Ergebnis. */
     String startRaid(Location middle, boolean probe, Consumer<RaidReport> listener) {
-        String problem = problem(Plans.RAID, middle);
+        String problem = problem(Plans.RAID, middle, probe);
         if (problem == null && deserted(middle, Plans.RAID, probe)) {
             problem = "Es ist kein Spieler in der Nähe.";
         }
@@ -136,7 +136,7 @@ final class EventManager implements Listener {
     }
 
     /** Was unabhängig vom Dorf gegen den Start spricht, null wenn nichts. */
-    String problem(GroupPlan plan, Location spot) {
+    String problem(GroupPlan plan, Location spot, boolean probe) {
         if (current != null) {
             return "Es läuft schon etwas: " + current.plan().title() + ".";
         }
@@ -145,6 +145,9 @@ final class EventManager implements Listener {
         }
         if (stage.gameRunning()) {
             return "Erst muss das laufende Minispiel vorbei sein.";
+        }
+        if (!probe && !stage.open()) {
+            return "Gerade sind nicht alle in der Survival-Welt. Wartet, bis alle normal spielen.";
         }
         if (!plan.peaceful() && spot.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
             return "Auf Friedlich traut sich die Bande nicht. Stellt die Schwierigkeit um.";
@@ -308,7 +311,7 @@ final class EventManager implements Listener {
         Map<Location, Integer> before = stays;
         Map<Location, Integer> next = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!stage.plays(player)) {
+            if (!stage.plays(player) || !stage.home(player.getWorld())) {
                 continue;
             }
             bells(player.getLocation()).stream().map(Block::getLocation)
