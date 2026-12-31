@@ -19,6 +19,7 @@ final class PriceList {
         Map<Material, Tariff> list = new LinkedHashMap<>();
         // Weihnachtliches
         list.put(Material.SPRUCE_LOG, new Tariff(32, 2, 4));
+        list.put(Material.SPRUCE_SAPLING, new Tariff(16, 1, 4));
         list.put(Material.SNOWBALL, new Tariff(32, 1, 3));
         list.put(Material.COOKIE, new Tariff(16, 1, 4));
         list.put(Material.PUMPKIN_PIE, new Tariff(8, 2, 3));
