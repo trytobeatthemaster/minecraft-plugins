@@ -30,6 +30,8 @@ final class Layout {
     private enum Growth { RAISE, WING, WING_UP, ANNEX, TOWER, PORCH, ORIEL, GABLE, DORMER }
 
     private static final int MAX_SIZE = 15;
+    /** Auf einen Flügel, der erst nach dieser Stufe kommt, wartet kein Pokerraum, wenn auch ein Keller geht */
+    private static final int EARLY = 3;
     private static final List<Growth> LAST_RESORT = List.of(Growth.RAISE, Growth.WING_UP, Growth.TOWER, Growth.ORIEL,
         Growth.GABLE, Growth.DORMER, Growth.PORCH);
 
@@ -45,9 +47,11 @@ final class Layout {
     final boolean stilts;
     /** Alle Baukörper der letzten Stufe, damit heute nichts steht, wo morgen ein Durchgang ist. */
     final List<Body> future;
+    /** Hinterzimmer mit Pokertisch, null solange es keines gibt */
+    final BackRoom backRoom;
 
     private Layout(List<Body> bodies, List<Body> future, int door, boolean wideDoor, Chimney chimney, Stairs stairs,
-                   List<Exit> exits, boolean stilts) {
+                   List<Exit> exits, boolean stilts, BackRoom backRoom) {
         this.bodies = List.copyOf(bodies);
         this.future = List.copyOf(future);
         this.exits = List.copyOf(exits);
@@ -56,6 +60,7 @@ final class Layout {
         this.wideDoor = wideDoor;
         this.chimney = chimney;
         this.stairs = stairs;
+        this.backRoom = backRoom;
     }
 
     /**
@@ -122,7 +127,29 @@ final class Layout {
 
     /** Null, wenn auf dem Grundstück kein Haus Platz hat. */
     static Layout create(Commission order, Site site) {
-        return new Planner(order, site).plan();
+        Layout plain = new Planner(order, site, false).plan();
+        if (plain == null || !order.den()) {
+            return plain;
+        }
+        // Welcher Raum es wird, darf nicht von der Stufe abhängen, sonst zöge er beim Ausbau um
+        BackRoom wing = BackRoom.inWing(plain, new Planner(order.at(EARLY), site, false).plan().bodies, site.corner());
+        if (wing != null && new Dice(order.seed()).of("hinterzimmer").chance(0.6)) {
+            return plain.with(wing);
+        }
+        Layout dug = new Planner(order, site, true).plan();
+        BackRoom cellar = BackRoom.inCellar(dug);
+        return cellar != null ? dug.with(cellar) : plain.with(wing != null ? wing : BackRoom.inWing(plain, plain.future, site.corner()));
+    }
+
+    /** Ein Flügel, der erst später angebaut wird, zählt noch nicht. */
+    private Layout with(BackRoom room) {
+        boolean stands = room != null && bodies.stream().anyMatch(body -> body.id() == room.body().id());
+        return new Layout(bodies, future, door, wideDoor, chimney, stairs, exits, stilts, stands ? room : null);
+    }
+
+    /** Gibt es einen Flügel zum Wohnen? */
+    boolean hasSpareWing() {
+        return bodies.stream().anyMatch(body -> body.kind() == Kind.WING && (backRoom == null || !backRoom.isIn(body, 0)));
     }
 
     static Bays bays(Dice dice, Body body, Side side) {
@@ -152,9 +179,12 @@ final class Layout {
         private boolean veranda;
         /** So viele Blöcke bleiben vor dem Haus frei. */
         private int setback;
+        /** Auch ohne Hang einen Keller graben */
+        private final boolean dig;
 
-        Planner(Commission order, Site site) {
+        Planner(Commission order, Site site, boolean dig) {
             this.order = order;
+            this.dig = dig;
             habit = order.style().habit;
             corner = site.corner();
             this.site = site;
@@ -197,7 +227,7 @@ final class Layout {
             List<Exit> exits = placeExits();
             Body now = wanted.getFirst();
             return new Layout(wanted, bodies, door, wideDoor, placeChimney(exits), stairs,
-                exits.stream().filter(exit -> exit.storey() < now.storeys()).toList(), stilts);
+                exits.stream().filter(exit -> exit.storey() < now.storeys()).toList(), stilts, null);
         }
 
         // -------------------------------------------------------------- Haupthaus
@@ -772,7 +802,7 @@ final class Layout {
 
         // ----------------------------------------------- Keller, Laube und Hintertüren
 
-        /** Fällt der Hang hinter dem Haus weit genug, passt unter die Stube ein Keller mit eigener Tür. */
+        /** Fällt der Hang hinter dem Haus weit genug, passt unter die Stube ein Keller mit eigener Tür. Sonst nur auf Wunsch, ohne Tür. */
         private void addCellar(Body main) {
             if (stilts || stairs == null) {
                 return;
@@ -790,6 +820,9 @@ final class Layout {
                     add(Kind.CELLAR, house, floor, 1, main.floor(), main.alongX(), Form.GABLED, side);
                     return;
                 }
+            }
+            if (dig && !water(house.grow(1))) {
+                add(Kind.CELLAR, house, floor, 1, main.floor(), main.alongX(), Form.GABLED, Side.NORTH);
             }
         }
 

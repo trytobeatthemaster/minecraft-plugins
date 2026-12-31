@@ -52,7 +52,7 @@ final class Furnisher {
             chapel(room);
         }
         // In der Stube nur, wenn es keinen Flügel dafür gibt
-        boolean sleep = onlyFloor && (room.role != Role.STUBE || !layout.has(Body.Kind.WING));
+        boolean sleep = onlyFloor && (room.role != Role.STUBE || !layout.hasSpareWing());
         Program.of(order.purpose(), room, order.wealth(), sleep).forEach(piece -> place(room, piece, pick));
         // Voll wirkt ein Raum, wenn etwa zwei Fünftel des Bodens belegt sind
         double wanted = 0.5 + 0.03 * order.wealth();

@@ -64,6 +64,10 @@ final class Rooms {
                 }
             }
         }
+        BackRoom back = layout.backRoom;
+        if (back != null) {
+            back.raise(grid, look, dice);
+        }
         Body main = layout.main();
         for (int i = 0; i < (layout.wideDoor ? 2 : 1); i++) {
             keep(main.ground().x1() + layout.door + i, main.floor(), main.ground().z2() - 1);
@@ -92,6 +96,9 @@ final class Rooms {
             keep(body.ground().wallX(exit.side(), exit.u()) - exit.side().dx, body.floor(exit.storey()),
                 body.ground().wallZ(exit.side(), exit.u()) - exit.side().dz);
         }
+        if (back != null) {
+            openBackRoom(back);
+        }
         rooms.forEach(this::closeCorners);
         // Erst die Lampen, solange noch überall Platz ist
         lights();
@@ -101,7 +108,7 @@ final class Rooms {
         work.addAll(furnisher.work);
         stores.addAll(furnisher.stores);
         lights();
-        rooms.stream().filter(room -> room.role != Role.TURM && room.role != Role.ANBAU && room.role != Role.KELLER).forEach(this::rug);
+        rooms.stream().filter(room -> room.role != Role.TURM && room.role != Role.ANBAU && room.role != Role.KELLER && room.role != Role.HINTERZIMMER).forEach(this::rug);
     }
 
     // --------------------------------------------------------------------- Rohbau
@@ -126,6 +133,14 @@ final class Rooms {
             case TOWER -> Role.TURM;
             default -> storey == 0 ? Role.FLUEGEL : Role.OBEN;
         };
+        BackRoom back = layout.backRoom;
+        if (back != null && back.isIn(body, storey)) {
+            rooms.add(new Room(grid, body, storey, back.area(), Role.HINTERZIMMER));
+            if (back.split()) {
+                rooms.add(new Room(grid, body, storey, back.rest(), role));
+            }
+            return;
+        }
         int wall = body.kind() == Kind.MAIN && !order.purpose().isHall() && order.purpose() != Purpose.LAGER ? partition(area, storey) : 0;
         if (wall == 0) {
             rooms.add(new Room(grid, body, storey, area, role));
@@ -333,6 +348,21 @@ final class Rooms {
         keep(x + body.side().dx, floor, z + body.side().dz);
     }
 
+    /** Tür, Tisch und Plätze. Die Stirnseiten des Tisches bleiben frei. */
+    private void openBackRoom(BackRoom back) {
+        int floor = back.body().floor();
+        if (back.door() != null) {
+            back.hangDoor(grid, look);
+        }
+        if (back.split()) {
+            keep(back.door().x() - back.inward().dx, floor, back.door().z() - back.inward().dz);
+            keep(back.door().x() + back.inward().dx, floor, back.door().z() + back.inward().dz);
+        }
+        back.furnish(grid, look);
+        back.views().forEach(pos -> keep(pos.x(), floor, pos.z()));
+        den = back.den();
+    }
+
     private void oriel(Body body) {
         Area area = body.ground();
         for (int x = area.x1() + 1; x < area.x2(); x++) {
@@ -365,6 +395,10 @@ final class Rooms {
     private void closeCorners(Room room) {
         BitSet reached = room.reached(List.of());
         room.open = reached.cardinality();
+        if (room.role == Role.HINTERZIMMER) {
+            // Auch vor den Plätzen darf später nichts stehen
+            room.reserve(List.of(), layout.backRoom.seats(), List.of());
+        }
         for (int z = room.area.z1() + 1; z < room.area.z2(); z++) {
             for (int x = room.area.x1() + 1; x < room.area.x2(); x++) {
                 if (room.role != Role.TURM && room.isFloor(x, z) && !room.isReached(reached, x, z)) {
@@ -460,7 +494,7 @@ final class Rooms {
             }
         }
         for (Pos at : edge) {
-            if (room.role != Role.TURM && room.reserve(List.of(at), List.of(at), List.of())) {
+            if (room.role != Role.TURM && room.role != Role.HINTERZIMMER && room.reserve(List.of(at), List.of(at), List.of())) {
                 grid.put(at.x(), at.y(), at.z(), "barrel[facing=up]");
                 grid.put(at.x(), at.y() + 1, at.z(), "lantern");
                 stores.add(at);
