@@ -64,6 +64,11 @@ final class EventManager implements Listener {
     /** Abstand der Prüfung, ob nachts ein Raub beginnt */
     static final int NIGHT_CHECK_SECONDS = 20;
     private static final int STAY_SECONDS = 120;
+    /** Wer später wieder einsteigt, landet wie sonst auch an seinem Bett */
+    private static final int RETURN_TICKS = 5 * 60 * 20;
+
+    private record Fallen(Location center, int tick) {
+    }
 
     private final Stage stage;
     private final Bubbles bubbles;
@@ -75,7 +80,7 @@ final class EventManager implements Listener {
     private Map<Location, Integer> stays = new HashMap<>();
     private final Map<Location, Long> rolled = new HashMap<>();
     /** Wer im Raub gestorben ist und wohin er zurückkommt */
-    private final Map<UUID, Location> returning = new HashMap<>();
+    private final Map<UUID, Fallen> returning = new HashMap<>();
     private GroupEvent current;
 
     EventManager(Stage stage, Bubbles bubbles, Director director, Creatures creatures, SnowedIn snowedIn, MusicPlayer music) {
@@ -102,17 +107,18 @@ final class EventManager implements Listener {
         if (bell == null) {
             return "Hier ist keine Glocke in " + VILLAGE_RADIUS + " Blöcken.";
         }
-        if (villagers(bell.getLocation()) < MIN_VILLAGERS) {
+        problem = villageProblem(plan, bell.getLocation(), probe);
+        if (problem == null) {
+            begin(plan, bell.getLocation(), probe, null);
+        }
+        return problem;
+    }
+
+    private String villageProblem(GroupPlan plan, Location bell, boolean probe) {
+        if (villagers(bell) < MIN_VILLAGERS) {
             return "Dafür braucht es mindestens " + MIN_VILLAGERS + " Dorfbewohner an der Glocke.";
         }
-        if (deserted(bell.getLocation(), plan, probe)) {
-            return "Es ist kein Spieler in der Nähe der Glocke.";
-        }
-        if (!probe) {
-            mark(bell, plan);
-        }
-        begin(plan, bell.getLocation(), probe, null);
-        return null;
+        return deserted(bell, plan, probe) ? "Es ist kein Spieler in der Nähe der Glocke." : null;
     }
 
     /** Geschenkeraub an einem beliebigen Ort, auch ohne Dorf. listener bekommt genau einmal das Ergebnis. */
@@ -137,6 +143,9 @@ final class EventManager implements Listener {
 
     /** Was unabhängig vom Dorf gegen den Start spricht, null wenn nichts. */
     String problem(GroupPlan plan, Location spot, boolean probe) {
+        if (!stage.plugin.isEnabled()) {
+            return "Der Server lädt gerade neu.";
+        }
         if (current != null) {
             return "Es läuft schon etwas: " + current.plan().title() + ".";
         }
@@ -149,6 +158,9 @@ final class EventManager implements Listener {
         if (!probe && !stage.open()) {
             return "Gerade sind nicht alle in der Survival-Welt. Wartet, bis alle normal spielen.";
         }
+        if (!plan.peaceful() && stage.settings.limit() < Plans.MIN_FOES) {
+            return "In der config.yml sind zu wenige Kreaturen erlaubt (obergrenze).";
+        }
         if (!plan.peaceful() && spot.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
             return "Auf Friedlich traut sich die Bande nicht. Stellt die Schwierigkeit um.";
         }
@@ -157,12 +169,15 @@ final class EventManager implements Listener {
 
     boolean stop() {
         GroupEvent event = current;
-        // Erst freigeben: Wer das Ergebnis bekommt, darf gleich etwas Neues starten
-        current = null;
-        if (event != null) {
-            event.abandon();
+        if (event == null) {
+            return false;
         }
-        return event != null;
+        try {
+            event.abandon();
+        } finally {
+            clear(event);
+        }
+        return true;
     }
 
     /** Jede Sekunde. */
@@ -188,7 +203,12 @@ final class EventManager implements Listener {
 
     private void clear(GroupEvent event) {
         if (event.over() && current == event) {
+            // Erst freigeben: Wer das Ergebnis bekommt, darf gleich etwas Neues starten
             current = null;
+            if (event.counts()) {
+                mark(event.bell().getBlock(), event.plan());
+            }
+            event.deliver();
         }
     }
 
@@ -325,12 +345,14 @@ final class EventManager implements Listener {
             long time = bell.getWorld().getTime();
             long today = day(bell.getWorld());
             if (current != null || stay.getValue() < STAY_SECONDS || time < NIGHT_START || time > NIGHT_END
-                || rolled.getOrDefault(bell, -1L) == today || rest(bell, Plans.RAID, RAID_PAUSE) > 0) {
+                || rolled.getOrDefault(bell, -1L) == today || rest(bell, Plans.RAID, RAID_PAUSE) > 0
+                // Erst prüfen, dann würfeln: Sonst wäre der Versuch dieser Nacht umsonst verbraucht
+                || problem(Plans.RAID, bell, false) != null || villageProblem(Plans.RAID, bell, false) != null) {
                 continue;
             }
             rolled.put(bell, today);
             if (Creatures.random(100) < stage.settings.raidChance()) {
-                start(Plans.RAID, bell, false);
+                begin(Plans.RAID, bell, false, null);
             }
         }
     }
@@ -407,6 +429,15 @@ final class EventManager implements Listener {
         }
     }
 
+    /** Eine Probe bringt auch keine Beute. */
+    @EventHandler(ignoreCancelled = true)
+    public void onProbeLoot(EntityDeathEvent event) {
+        if (current != null && current.probe() && current.isFoe(event.getEntity())) {
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(EntityDeathEvent event) {
         if (current != null) {
@@ -425,16 +456,19 @@ final class EventManager implements Listener {
         event.getDrops().clear();
         event.setKeepLevel(true);
         event.setDroppedExp(0);
-        returning.put(player.getUniqueId(), current.center());
+        returning.put(player.getUniqueId(), new Fallen(current.center(), Stage.now()));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onRespawn(PlayerRespawnEvent event) {
-        Location center = event.getRespawnReason() == PlayerRespawnEvent.RespawnReason.END_PORTAL
-            ? null : returning.remove(event.getPlayer().getUniqueId());
-        if (center == null) {
+        if (event.getRespawnReason() == PlayerRespawnEvent.RespawnReason.END_PORTAL) {
             return;
         }
+        Fallen fallen = returning.remove(event.getPlayer().getUniqueId());
+        if (fallen == null || Stage.now() - fallen.tick() > RETURN_TICKS) {
+            return;
+        }
+        Location center = fallen.center();
         Formation.Offset offset = Formation.circle(Creatures.random(8), 8, 4, 0);
         Location spot = Stage.ground(center, center.getX() + offset.x(), center.getZ() + offset.z(), 4);
         event.setRespawnLocation(spot != null ? spot : center.clone());

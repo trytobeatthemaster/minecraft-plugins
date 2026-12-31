@@ -23,6 +23,17 @@ class TacticsTest {
     }
 
     @Test
+    void archersCanBeCaught() {
+        int standing = 0;
+        for (int since = 0; since < 110; since++) {
+            standing += Tactics.keep(6, 10, 14, since) == Move.HOLD ? 1 : 0;
+        }
+        assertEquals(80, standing);
+        assertEquals(Move.BACK_OFF, Tactics.keep(6, 10, 14, 110));
+        assertEquals(Move.APPROACH, Tactics.keep(20, 10, 14, 50));
+    }
+
+    @Test
     void onlyTheLonelyAndHurtGiveUp() {
         assertTrue(Tactics.givesUp(5, 24, 0));
         assertFalse(Tactics.givesUp(5, 24, 1));

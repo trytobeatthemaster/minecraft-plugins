@@ -31,7 +31,8 @@ public final class Plans {
             .hint("Läutet die Glocke, wenn ihr euch traut.")
             .goal(Goal.ANSWER).onTimeout("deko")
             .spawn("frostling", MESSENGER, 1, 0, 1)
-            .order(Order.DELIVER, MESSENGER)
+            // Ohne Befehl erschlüge der Golem den Boten, bevor der Brief da ist
+            .order(Order.DELIVER, MESSENGER).order(Order.WATCH, GUARD)
             .with(Feature.LETTER, Feature.DECORATION).build(),
         Phase.of("vorbereitung", "Gleich kommt die Bande", 30).hint("Sie kommen von %richtung%!")
             .order(Order.HIDE, HOST, GUEST, CHILD).order(Order.DEFEND, GUARD).order(Order.LEAVE, MESSENGER)
@@ -77,6 +78,9 @@ public final class Plans {
     public static int gifts(int players) {
         return Math.clamp(players + 1, 3, 6);
     }
+
+    /** Weniger Gegner auf einmal wären kein Raub mehr. */
+    public static final int MIN_FOES = 3;
 
     public static double captainHealth(int players) {
         return Math.clamp(30 + 10L * players, 40, 80);

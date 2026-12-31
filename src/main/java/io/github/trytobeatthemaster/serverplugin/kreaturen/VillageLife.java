@@ -29,6 +29,7 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 
 /** Dorfbewohner und Golems: Schneebälle, Dank, Alarm und ein paar Worte zwischendurch. */
@@ -96,33 +97,40 @@ final class VillageLife implements Listener {
         Bukkit.getScheduler().runTaskLater(stage.plugin, () -> {
             if (thrower.isValid() && player.isValid() && stage.present(player) && player.getWorld() == thrower.getWorld()
                 && player.getLocation().distance(thrower.getLocation()) < 24) {
-                lob(thrower, player.getEyeLocation(), big);
+                lob(stage, thrower, player.getEyeLocation(), big);
             }
         }, delay);
     }
 
     /** Wirft einen harmlosen Schneeball im Bogen. */
-    static Snowball lob(LivingEntity thrower, Location target, boolean big) {
+    static void lob(Stage stage, LivingEntity thrower, Location target, boolean big) {
         Vector way = target.toVector().subtract(thrower.getEyeLocation().toVector());
         double distance = way.length();
         way.normalize().multiply(big ? 1.2 : 0.9).setY(way.getY() + distance * (big ? 0.015 : 0.025));
         Snowball ball = thrower.launchProjectile(Snowball.class, way);
         ball.setPersistent(false);
+        ball.getPersistentDataContainer().set(stage.funBallKey, PersistentDataType.BOOLEAN, big);
         if (big) {
             ball.setItem(new ItemStack(Material.SNOW_BLOCK));
         }
         thrower.swingMainHand();
         Stage.sound(thrower.getLocation(), big ? Sound.ENTITY_IRON_GOLEM_ATTACK : Sound.ENTITY_SNOWBALL_THROW, 0.6f,
             big ? 0.6f : 1);
-        return ball;
     }
 
-    /** Der große Ball vom Golem schubst nur. */
+    /**
+     * Unsere Bälle sind kein Angriff, sonst ginge ein getroffener Hund auf den Werfer los. Der große vom Golem schubst
+     * Spieler ein wenig.
+     */
     @EventHandler(ignoreCancelled = true)
-    public void onBigBall(ProjectileHitEvent event) {
-        if (event.getEntity() instanceof Snowball ball && ball.getShooter() instanceof IronGolem golem
-            && event.getHitEntity() instanceof Player player) {
-            catchBall(event);
+    public void onFunBall(ProjectileHitEvent event) {
+        Boolean big = event.getEntity().getPersistentDataContainer().get(stage.funBallKey, PersistentDataType.BOOLEAN);
+        if (big == null || event.getHitEntity() == null) {
+            return;
+        }
+        catchBall(event);
+        if (big && event.getHitEntity() instanceof Player player
+            && event.getEntity().getShooter() instanceof IronGolem golem) {
             Stage.particles(player.getLocation().add(0, 1, 0), Particle.ITEM_SNOWBALL, 60, 0.5);
             Stage.sound(player.getLocation(), Sound.BLOCK_SNOW_BREAK, 0.6f, 0.5f);
             Vector push = player.getLocation().toVector().subtract(golem.getLocation().toVector()).setY(0);

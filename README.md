@@ -48,7 +48,8 @@ Eine neue eingebaute Struktur braucht eine Klasse in `weihnachten/strukturen/` u
 
 In der Survival-Welt werfen Dorfbewohner Schneebälle zurück, bedanken sich und schlagen Alarm. Der fahrende Händler lässt
 mit sich feilschen (schleichen und Rechtsklick) und kennt Gerüchte über Weihnachtsstrukturen. Illager rufen mit dem Horn
-Verstärkung und kämpfen als Gruppe. Dazu kommen Beißpaket, Keksdieb und Frostling.
+Verstärkung und kämpfen als Gruppe, ein einzelner, schwer verletzter Pillager gibt auf und flieht. Dazu kommen Beißpaket,
+Keksdieb und Frostling. Beim Wichteln zählt als Geschenk nur, was dicht an der Glocke landet.
 
 Das **Lichterfest** beginnt abends, wenn jemand schleicht und mit 8 Keksen in der Hand auf eine Dorfglocke klickt. Der
 **Geschenkeraub** beginnt nur, wenn ihn die Geschichte startet. Beide zählen nur Spieler im Überlebensmodus.

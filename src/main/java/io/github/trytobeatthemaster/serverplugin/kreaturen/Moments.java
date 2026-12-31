@@ -14,6 +14,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.inventory.ItemStack;
@@ -119,6 +120,9 @@ final class Moments {
     }
 
     static final class Bread extends EventPart {
+        /** Gegenstände verschwinden bei 6000 Ticks */
+        private static final int FADING = 5900;
+
         Bread(Stage stage, GroupEvent event) {
             super(stage, event);
         }
@@ -132,7 +136,13 @@ final class Moments {
                 Stage.villagers(player.getLocation(), 32).stream().filter(Villager::isAdult).min(Comparator.comparingDouble(
                         villager -> villager.getLocation().distanceSquared(player.getLocation())))
                     .ifPresent(villager -> {
-                        Presents.toss(hand(villager, player), player.getLocation(), new ItemStack(Material.BREAD, 2));
+                        Item bread = Presents.toss(hand(villager, player), player.getLocation(),
+                            new ItemStack(Material.BREAD, 2));
+                        if (event.probe()) {
+                            // Nur zum Ansehen, nach fünf Sekunden ist es weg
+                            bread.setCanPlayerPickup(false);
+                            bread.setTicksLived(FADING);
+                        }
                         Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_YES, 0.6f, 1.1f);
                     });
             }

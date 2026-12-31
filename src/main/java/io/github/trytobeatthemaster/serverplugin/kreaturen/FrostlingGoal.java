@@ -1,6 +1,5 @@
 package io.github.trytobeatthemaster.serverplugin.kreaturen;
 
-import io.github.trytobeatthemaster.serverplugin.kreaturen.gruppe.Tactics;
 import java.util.Comparator;
 import java.util.function.BooleanSupplier;
 import org.bukkit.Location;
@@ -23,15 +22,17 @@ final class FrostlingGoal extends CreatureGoal<Stray> {
     private static final int THROW_PAUSE = 45;
 
     private final Stage stage;
+    private final Spacing spacing;
     private final boolean hunts;
     private final BooleanSupplier directed;
     private int nextThrow;
     private int nextThought;
 
     /** hunts: sucht sich selbst Ziele. directed: folgt gerade der Regie, dann hält er sich zurück. */
-    FrostlingGoal(Stage stage, Stray frostling, boolean hunts, BooleanSupplier directed) {
+    FrostlingGoal(Stage stage, Stray frostling, Spacing spacing, boolean hunts, BooleanSupplier directed) {
         super(stage.plugin, frostling, Stray.class, "frostling");
         this.stage = stage;
+        this.spacing = spacing;
         this.hunts = hunts;
         this.directed = directed;
     }
@@ -74,17 +75,10 @@ final class FrostlingGoal extends CreatureGoal<Stray> {
         mob.lookAt(target);
         if (now >= nextThought) {
             nextThought = now + 8;
-            Tactics.Move move = !sees && !torch ? Tactics.Move.APPROACH
-                : Tactics.keep(distance, torch ? TORCH_DISTANCE + 2 : 6, torch ? TORCH_DISTANCE + 7 : 10);
-            switch (move) {
-                case APPROACH -> mob.getPathfinder().moveTo(target, 1.1);
-                case HOLD -> mob.getPathfinder().stopPathfinding();
-                case BACK_OFF -> {
-                    Location away = CookieThiefGoal.away(mob.getLocation(), target.getLocation(), 7);
-                    if (away != null) {
-                        mob.getPathfinder().moveTo(away, torch ? 1.5 : 1.25);
-                    }
-                }
+            if (torch) {
+                spacing.keep(target, sees, TORCH_DISTANCE + 2, TORCH_DISTANCE + 7, 1.1, 1.5, true);
+            } else {
+                spacing.keep(target, sees, 6, 10, 1.1, 1.1, false);
             }
         }
         if (sees && now >= nextThrow && distance <= SIGHT) {
