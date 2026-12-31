@@ -168,6 +168,10 @@ public final class SmokeModule implements Listener {
         pack.toggle(player);
     }
 
+    boolean offersVoices() {
+        return pack.isOffered();
+    }
+
     /**
      * Schickt einen oder zwei Dorfbewohner in die Raucherpause. Wer sie vorher selbst führt, muss sie in der Regie
      * erst freigeben. Während der Pause gehören sie uns, danach machen sie weiter wie immer.
