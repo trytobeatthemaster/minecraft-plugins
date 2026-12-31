@@ -93,6 +93,12 @@ public final class NickModule implements TabExecutor, Listener {
         originals.remove(event.getPlayer().getUniqueId());
     }
 
+    /** Echter Name, auch wenn gerade ein Nick gilt. */
+    public String accountName(Player player) {
+        PlayerProfile original = originals.get(player.getUniqueId());
+        return original == null || original.getName() == null ? player.getName() : original.getName();
+    }
+
     private void remember(Player player) {
         originals.put(player.getUniqueId(), player.getPlayerProfile());
         if (isDisguised(player)) {

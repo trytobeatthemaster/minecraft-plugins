@@ -40,6 +40,16 @@ class MasksTest {
     }
 
     @Test
+    void hidesTheAccountBehindANickToo() {
+        Masks masks = new Masks();
+        UUID visitor = UUID.randomUUID();
+        masks.visitor(visitor, "Schneehase");
+        masks.alsoKnownAs(visitor, "Tom_07");
+        assertEquals("{besucher}, also {besucher} und {besucher}", masks.hideTyped("Schneehase, also tom und Tom_07"));
+        assertEquals(Optional.of("Na, Schneehase?"), masks.reveal("Na, {besucher}?"));
+    }
+
+    @Test
     void leavesOtherWordsAlone() {
         assertEquals("Annanas, Alexander, hannah", masks.hide("Annanas, Alexander, hannah"));
     }

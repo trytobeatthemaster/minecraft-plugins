@@ -12,6 +12,7 @@ import io.github.trytobeatthemaster.serverplugin.ki.AiTalks;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Dwellers;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.bukkit.Bukkit;
@@ -38,6 +39,7 @@ public final class BewohnerModule {
     private final Supplier<List<Location>> festive;
     private final Purse purse;
     private final AiTalks ai;
+    private final Function<Player, String> accounts;
     private final OptOut optOut;
     private Residents residents;
     private MindStore store;
@@ -46,19 +48,22 @@ public final class BewohnerModule {
     private List<BukkitTask> tasks = List.of();
 
     /**
-     * @param troupes alle Figuren, die Aufträge annehmen
-     * @param purse   zahlt den Lohn für Bitten
-     * @param playing ist gerade in einem Minispiel
-     * @param festive Mitten von Weihnachtsbaum, Krippe, Markt und Ähnlichem zum Bestaunen
-     * @param ai      für freie Antworten im Gespräch
+     * @param troupes  alle Figuren, die Aufträge annehmen
+     * @param purse    zahlt den Lohn für Bitten
+     * @param playing  ist gerade in einem Minispiel
+     * @param festive  Mitten von Weihnachtsbaum, Krippe, Markt und Ähnlichem zum Bestaunen
+     * @param ai       für freie Antworten im Gespräch
+     * @param accounts echter Name eines Spielers, auch wenn er gerade einen Nick trägt
      */
     public BewohnerModule(JavaPlugin plugin, CreatureModule creatures, Troupes troupes, Purse purse,
-                          Predicate<Player> playing, Supplier<List<Location>> festive, AiTalks ai) {
+                          Predicate<Player> playing, Supplier<List<Location>> festive, AiTalks ai,
+                          Function<Player, String> accounts) {
         this.festive = festive;
         this.plugin = plugin;
         this.creatures = creatures;
         this.purse = purse;
         this.ai = ai;
+        this.accounts = accounts;
         optOut = new OptOut(plugin);
         real = new RealPlay(playing);
         desk = new OrderDesk(troupes);
@@ -105,7 +110,7 @@ public final class BewohnerModule {
         plugin.getServer().getPluginManager().registerEvents(residents.hearing(), plugin);
         creatures.setDwellers(residents);
         fellowship = new Fellowship(plugin, residents, purse, settings.favors(), settings.visits(),
-            new Muse(residents, ai, optOut));
+            new Muse(residents, ai, optOut, accounts));
         for (World world : Bukkit.getWorlds()) {
             world.getEntitiesByClass(Villager.class).forEach(residents::welcome);
         }

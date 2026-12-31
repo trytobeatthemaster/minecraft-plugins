@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.bukkit.Bukkit;
@@ -42,14 +43,17 @@ public final class Muse implements Tongue {
     private final Residents residents;
     private final AiTalks ai;
     private final OptOut optOut;
+    private final Function<Player, String> accounts;
     private final String instructions = Prompt.instructions();
     /** Namen von Spielern, die nicht da sind. Der Server liest sie sonst jedes Mal von der Platte */
     private final Map<UUID, Optional<String>> absent = new HashMap<>();
 
-    public Muse(Residents residents, AiTalks ai, OptOut optOut) {
+    /** @param accounts echter Name, wenn ein Spieler gerade anders heißt */
+    public Muse(Residents residents, AiTalks ai, OptOut optOut, Function<Player, String> accounts) {
         this.residents = residents;
         this.ai = ai;
         this.optOut = optOut;
+        this.accounts = accounts;
     }
 
     @Override
@@ -81,6 +85,7 @@ public final class Muse implements Tongue {
         masks.visitor(visitor.getUniqueId(), visitor.getName());
         for (Player player : Bukkit.getOnlinePlayers()) {
             masks.player(player.getUniqueId(), player.getName());
+            masks.alsoKnownAs(player.getUniqueId(), accounts.apply(player));
         }
         if (!Names.ours(self.name())) {
             masks.self(self.id(), self.name());
@@ -88,7 +93,7 @@ public final class Muse implements Tongue {
         for (Resident resident : residents.living()) {
             Mind mind = resident.mind();
             mind.bonds().all().entrySet().stream().filter(entry -> entry.getValue().player()).map(Map.Entry::getKey)
-                .forEach(id -> absent(id).ifPresent(name -> masks.player(id, name)));
+                .filter(id -> masks.slot(id) == null).forEach(id -> absent(id).ifPresent(name -> masks.player(id, name)));
             if (!Names.ours(mind.name())) {
                 masks.neighbour(mind.id(), mind.name());
             }

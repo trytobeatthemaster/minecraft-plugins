@@ -51,6 +51,11 @@ final class Masks {
         }
     }
 
+    /** So heißt ein schon genannter Spieler außerdem, etwa sein Konto, wenn er einen Nick trägt. Angezeigt wird er wie bisher. */
+    void alsoKnownAs(UUID id, String name) {
+        recognizePlayer(name, slots.get(id));
+    }
+
     /** Der Bewohner selbst, wenn ihn ein Spieler benannt hat. */
     void self(UUID id, String name) {
         add(id, name, "{ich}");
@@ -66,6 +71,10 @@ final class Masks {
     private void add(UUID id, String name, String slot) {
         slots.put(id, slot);
         names.put(slot, name);
+        recognize(name, slot);
+    }
+
+    private void recognize(String name, String slot) {
         alias(name, slot);
         // Aus "Alex_99" wird im Gespräch oft nur "Alex"
         String stem = name.replaceAll("^[^\\p{L}]+|[^\\p{L}]+$", "");
@@ -77,7 +86,13 @@ final class Masks {
     }
 
     private void addPlayer(UUID id, String name, String slot) {
-        add(id, name, slot);
+        slots.put(id, slot);
+        names.put(slot, name);
+        recognizePlayer(name, slot);
+    }
+
+    private void recognizePlayer(String name, String slot) {
+        recognize(name, slot);
         PART.matcher(name).results().map(MatchResult::group).filter(part -> part.length() >= SHORTEST_STEM
             && !COMMON.contains(part.toLowerCase(Locale.ROOT))).forEach(part -> loose(part, slot));
         sort();
