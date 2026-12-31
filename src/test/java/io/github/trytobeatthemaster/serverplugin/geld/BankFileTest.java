@@ -69,6 +69,19 @@ class BankFileTest {
     }
 
     @Test
+    void noAccountsYetIsNotDamage() throws IOException {
+        open().close();
+        assertEquals(0, Files.size(file));
+        open().close();
+        // Bis hierher schrieb der Server ohne Konten eine leere Zeile
+        Files.writeString(file, "\n");
+        open().close();
+        try (var files = Files.list(file.getParent())) {
+            assertEquals(List.of(file), files.toList());
+        }
+    }
+
+    @Test
     void unreadableFileIsNeverReplaced() throws IOException {
         Files.createDirectories(file);
         BankFile store = open();

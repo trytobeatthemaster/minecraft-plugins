@@ -208,6 +208,10 @@ public final class Bank {
     synchronized List<String> load(List<String> lines) {
         List<String> broken = new ArrayList<>();
         for (String line : lines) {
+            // So sah die Datei früher aus, solange niemand ein Konto hatte
+            if (line.isEmpty()) {
+                continue;
+            }
             try {
                 load(line.split("\t", 5));
             } catch (RuntimeException e) {
