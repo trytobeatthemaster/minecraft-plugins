@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import io.github.trytobeatthemaster.serverplugin.Distance;
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -206,7 +207,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
             return;
         }
         long seed = ThreadLocalRandom.current().nextLong();
-        World world = sender instanceof Player player ? player.getWorld() : plugin.getServer().getWorlds().getFirst();
+        World world = sender instanceof Player player ? player.getWorld() : SurvivalWorld.world();
         int turns = ThreadLocalRandom.current().nextInt(4);
         int x;
         int z;
@@ -265,9 +266,13 @@ final class ChristmasCommand implements TabExecutor, Listener {
             }
         }
         CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new)).thenRunAsync(() -> {
+            if (module.isClosed()) {
+                return;
+            }
             Site site = new Site(module.area(target), shape, x, z, true);
             int floor = site.findFloor();
-            String problem = floor == Area.NO_GROUND || permit == null ? site.problem()
+            String land = module.landProblem(sender, target, shape, x, z);
+            String problem = land != null ? land : floor == Area.NO_GROUND || permit == null ? site.problem()
                 : Consideration.objection(target, site, shape, x, floor, z);
             if (problem != null) {
                 tell(sender, problem + ". Such dir einen anderen Platz." + (permit == null ? "" : " Dein Plan bleibt dir."));
@@ -289,6 +294,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 }
                 site.prepare(floor);
                 module.worksites().start(plan, target, x, floor, z, permit);
+                module.built(sender, target, shape, x, z);
                 if (permit != null) {
                     // Kein Fundort: Gekauftes soll niemand suchen, und es bringt keine Belohnung
                     marker.take(permit);
@@ -302,6 +308,7 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 return;
             }
             site.build(floor);
+            module.built(sender, target, shape, x, z);
             liftPlayers(target, shape, x, floor, z);
             module.finds().add(new FindLog.Find(building.id(), target.getName(), x, floor, z));
             tell(sender, building.title() + " steht bei " + x + " " + (floor + 1) + " " + z + ".");

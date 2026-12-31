@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import java.io.File;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.util.logging.Level;
 import java.util.stream.Stream;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -40,6 +42,8 @@ public final class ChristmasModule {
     private volatile List<Building> buildings = List.of();
     private Function<Player, String> wayToMarket = player -> null;
     private Predicate<Player> quiet = player -> false;
+    private RegionModule regions;
+    private boolean closed;
     private Consumer<Location> onBuilt = middle -> { };
 
     /** skins: Textur zu einem Weihnachtsskin, null wenn es sie nicht gibt. */
@@ -87,6 +91,7 @@ public final class ChristmasModule {
     }
 
     public void disable() {
+        closed = true;
         worksites.disable();
         if (populator != null) {
             populator.stop();
@@ -110,6 +115,28 @@ public final class ChristmasModule {
 
     boolean isQuiet(Player player) {
         return quiet.test(player);
+    }
+
+    public void setRegions(RegionModule regions) {
+        this.regions = regions;
+    }
+
+    /** Warum jemand diesen Platz noch nicht bebauen darf, null wenn doch. */
+    String landProblem(CommandSender sender, World world, Building.Shape shape, int x, int z) {
+        var alongX = shape.columns().stream().mapToInt(Building.Column::x).summaryStatistics();
+        var alongZ = shape.columns().stream().mapToInt(Building.Column::z).summaryStatistics();
+        int margin = Site.WIDE_APRON;
+        return regions.objection(sender, world, x + alongX.getMin() - margin, z + alongZ.getMin() - margin, x + alongX.getMax() + margin,
+            z + alongZ.getMax() + margin);
+    }
+
+    /** Abgeschaltet, etwa mitten im Umzug auf eine andere Karte. Was noch lädt, darf dann nichts mehr bauen. */
+    boolean isClosed() {
+        return closed;
+    }
+
+    void built(CommandSender sender, World world, Building.Shape shape, int x, int z) {
+        regions.built(sender, world, x, z, shape.columns().size());
     }
 
     /** Bekommt die Mitte jedes Baus, mit dem ein Bautrupp fertig ist. */

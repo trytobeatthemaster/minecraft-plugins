@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
 import io.github.trytobeatthemaster.serverplugin.hausbau.HouseModule;
@@ -56,6 +57,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private ChristmasModule christmas;
     private EffectModule effects;
     private WorldModule worlds;
+    private RegionModule regions;
     private CreatureModule creatures;
     private BewohnerModule residents;
     private WaldModule wald;
@@ -97,12 +99,15 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         market = new MarketModule(this, geld.purse(), geld.menu()::open, this::isPlaying);
         geld.setMarket(market::isAtMarket, market::way);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        regions = new RegionModule(this, this::isPlaying);
+        christmas.setRegions(regions);
+        market.setRegions(regions);
         christmas.setWayToMarket(market::way);
         christmas.setQuiet(player -> market.isAtMarket(player) || geld.purse().isShowing(player));
         new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         worlds.setOnCreated(christmas::attach);
         PlacedLogs placedLogs = new PlacedLogs(this);
-        wald = new WaldModule(this, placedLogs);
+        wald = new WaldModule(this, placedLogs, regions);
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
@@ -115,7 +120,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces,
             ai.talks(), nick::names);
         troupes.register(residents::performers);
-        houses = new HouseModule(this, placedLogs);
+        houses = new HouseModule(this, placedLogs, regions);
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
@@ -160,6 +165,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (christmas != null) {
             christmas.disable();
         }
+        if (regions != null) {
+            regions.disable();
+        }
         if (wald != null) {
             wald.disable();
         }
@@ -190,7 +198,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events, foresters).all(), getLogger());
+                new ServerTools(this, config, events, regions, foresters).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())
