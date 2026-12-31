@@ -5,7 +5,7 @@ import org.bukkit.GameMode;
 import org.bukkit.World;
 
 /** Survival und Kreativ: eigene Welt, eigenes Inventar, eigener Spielmodus. */
-enum Mode {
+public enum Mode {
     SURVIVAL("Survival", GameMode.SURVIVAL),
     KREATIV("Kreativ", GameMode.CREATIVE);
 
@@ -20,7 +20,7 @@ enum Mode {
     }
 
     /** Nether und Ende gehören zu Survival. Die Spielwelt gehört zu keinem Modus, dort kommt null. */
-    static Mode of(World world) {
+    public static Mode of(World world) {
         return switch (world.getName()) {
             case CREATIVE_WORLD -> KREATIV;
             case SnapshotStore.GAME_WORLD -> null;

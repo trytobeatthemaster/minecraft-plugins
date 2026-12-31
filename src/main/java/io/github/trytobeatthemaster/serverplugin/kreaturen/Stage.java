@@ -35,14 +35,12 @@ final class Stage {
     /** Anzeige, Interaktionsfläche oder Ähnliches */
     final NamespacedKey helperKey;
     final NamespacedKey iceBallKey;
-    private final SurvivalWorld survival;
     private final Predicate<Player> playing;
 
     Stage(JavaPlugin plugin, Settings settings, Predicate<Player> playing) {
         this.plugin = plugin;
         this.settings = settings;
         this.playing = playing;
-        survival = SurvivalWorld.load(plugin.getConfig());
         kindKey = new NamespacedKey(plugin, "kreatur");
         eventKey = new NamespacedKey(plugin, "ereignis");
         helperKey = new NamespacedKey(plugin, "kreatur_hilfe");
@@ -51,7 +49,7 @@ final class Stage {
 
     /** Hier passiert auch ohne Admin-Befehl etwas. */
     boolean home(World world) {
-        return survival.is(world);
+        return SurvivalWorld.is(world);
     }
 
     static int now() {
@@ -70,12 +68,12 @@ final class Stage {
 
     /** Anwesend und im echten Spiel, also weder im Kreativmodus noch in einer Welt zum Ausprobieren. */
     boolean plays(Player player) {
-        return present(player) && survival.isRealPlay(player);
+        return present(player) && SurvivalWorld.isRealPlay(player);
     }
 
     /** Alle sind im echten Spiel, es darf etwas beginnen. */
     boolean open() {
-        return survival.isOpen();
+        return SurvivalWorld.isOpen();
     }
 
     boolean gameRunning() {

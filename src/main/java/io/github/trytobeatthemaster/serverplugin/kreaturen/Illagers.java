@@ -166,7 +166,8 @@ final class Illagers implements Listener {
         int now = Stage.now();
         for (Squad squad : List.copyOf(new HashSet<>(squads.values()))) {
             if (squad.hornUntil > 0 && now >= squad.hornUntil && squad.members.getFirst().isValid()) {
-                if (squad.target.isValid() && stage.vulnerable(squad.target)) {
+                if (stage.vulnerable(squad.target)
+                    && squad.target.getWorld() == squad.members.getFirst().getWorld()) {
                     muster(squad);
                 } else {
                     dissolve(squad);
@@ -262,7 +263,7 @@ final class Illagers implements Listener {
             director.release(illager);
             Player target = squad.target;
             Bukkit.getScheduler().runTask(stage.plugin, () -> {
-                if (illager.isValid() && stage.vulnerable(target)) {
+                if (illager.isValid() && stage.vulnerable(target) && target.getWorld() == illager.getWorld()) {
                     illager.setTarget(target);
                 }
             });

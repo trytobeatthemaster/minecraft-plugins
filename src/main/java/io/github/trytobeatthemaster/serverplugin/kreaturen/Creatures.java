@@ -5,6 +5,7 @@ import com.destroystokyo.paper.entity.ai.GoalKey;
 import com.destroystokyo.paper.entity.ai.GoalType;
 import com.destroystokyo.paper.entity.ai.MobGoals;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
+import io.github.trytobeatthemaster.serverplugin.welten.Mode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -85,7 +86,8 @@ final class Creatures {
                 continue;
             }
             Kind kind = Kind.of(entity.getPersistentDataContainer().getOrDefault(stage.kindKey, PersistentDataType.STRING, ""));
-            if (kind != null && entity instanceof Mob mob && kind.base().isInstance(mob)
+            // In der Kreativwelt sind es nur Kopien
+            if (kind != null && Mode.of(entity.getWorld()) == Mode.SURVIVAL && entity instanceof Mob mob && kind.base().isInstance(mob)
                 && !entity.getPersistentDataContainer().has(stage.eventKey)) {
                 prepare(new Creature(kind, mob, false));
             } else if (kind != null) {

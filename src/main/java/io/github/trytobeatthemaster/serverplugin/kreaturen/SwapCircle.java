@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Wichteln: Was Spieler in die Mitte werfen, bleibt bis zum Tausch liegen, und nur der Werfer kann es zurücknehmen.
+ * Getauscht wird nur im Inventar dieser Welt, wer gerade woanders ist, dessen Gegenstand bleibt liegen.
  * Die Gegenstände sind ganz normale, gespeicherte Entitäten. Selbst nach einem Absturz liegen sie noch da.
  */
 final class SwapCircle extends EventPart {
@@ -69,21 +70,24 @@ final class SwapCircle extends EventPart {
                 return;
             }
             Player player = Bukkit.getPlayer(id);
-            if (finished && player != null && stage.present(player)) {
+            boolean here = player != null && player.getWorld() == item.getWorld() && !player.isDead();
+            if (finished && here && event.admits(player)) {
                 players.add(id);
                 gifts.put(id, item.getItemStack());
                 item.remove();
-            } else if (player != null) {
+            } else if (here) {
                 // Abgebrochen: zurück an den Besitzer
                 item.remove();
                 Presents.give(player, item.getItemStack());
+            } else {
+                // Nur er kann ihn aufheben, und er findet ihn auch später noch
+                item.setWillAge(false);
             }
-            // Wer offline ist, findet seinen Gegenstand hier wieder, nur er kann ihn aufheben
         });
         offers.clear();
         if (players.size() == 1) {
             Player player = Bukkit.getPlayer(players.getFirst());
-            Presents.give(player, Presents.gift());
+            Presents.give(player, event.probe() ? gifts.get(players.getFirst()) : Presents.gift());
             received(player, "das Dorf");
             return;
         }

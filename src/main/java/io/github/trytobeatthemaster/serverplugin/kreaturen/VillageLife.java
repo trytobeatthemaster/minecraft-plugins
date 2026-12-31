@@ -153,6 +153,10 @@ final class VillageLife implements Listener {
     }
 
     private void thank(Villager villager, Player player) {
+        if (!stage.plays(player) || player.getWorld() != villager.getWorld()) {
+            director.release(villager);
+            return;
+        }
         bubbles.announce(villager, Layer.EVERYDAY, null, Line.THANKS);
         Stage.particles(villager.getLocation().add(0, 2, 0), Particle.HEART, 5, 0.4);
         Stage.sound(villager.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 0.6f, 1.1f);

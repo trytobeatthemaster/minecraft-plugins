@@ -115,7 +115,7 @@ final class TraderTalk implements Listener {
         Stage.sound(trader.getLocation(), Sound.ENTITY_WANDERING_TRADER_AMBIENT, 0.6f, 0.8f);
         Bukkit.getScheduler().runTaskLater(stage.plugin, () -> {
             thinking.remove(trader.getUniqueId());
-            if (trader.isValid() && player.isOnline()) {
+            if (trader.isValid() && stage.plays(player) && player.getWorld() == trader.getWorld()) {
                 settle(trader, player, Haggle.outcome(ThreadLocalRandom.current().nextDouble()));
             }
         }, 40);
