@@ -106,6 +106,11 @@ public final class Bulletin {
             .filter(begun -> begun.number() == number).map(Building::what).findFirst().orElse("Bau " + number));
     }
 
+    /** Es ist so viel ungesehen fertig geworden, dass der Rat erst nach dem nächsten Besuch wieder etwas beschließt. */
+    public static boolean waitsForVisit(Settlement place) {
+        return place.unseen >= Numbers.MOST_UNSEEN;
+    }
+
     /** null, wenn er keinen festen Arbeitsplatz hat. */
     public static Integer workplace(Citizen citizen) {
         return citizen.workplace == 0 ? null : citizen.workplace;

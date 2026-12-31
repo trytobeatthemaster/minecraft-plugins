@@ -120,6 +120,9 @@ public final class SettlementCommand implements TabExecutor {
         if (!away.isEmpty()) {
             tell(sender, "Noch unterwegs: " + String.join(", ", away), NamedTextColor.GRAY);
         }
+        if (Bulletin.waitsForVisit(settlement) && !town.page().visited) {
+            tell(sender, "Der Rat wartet, bis wieder ein Spieler vorbeikommt", NamedTextColor.GRAY);
+        }
         module.problems(town).forEach(problem -> tell(sender, problem, NamedTextColor.YELLOW));
     }
 

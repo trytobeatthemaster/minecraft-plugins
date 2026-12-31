@@ -9,6 +9,7 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.Target;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Residents;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Spots;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Dice;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Point;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Stage;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Logger;
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -57,6 +59,10 @@ final class Arrivals {
     private static final int MISSING = 30;
     private static final int TOWN_CHUNKS = 4;
     private static final int BOAT_SECONDS = 240;
+    /** So viele Sekunden warten Neue darauf, dass niemand hinsieht, danach kommen sie zu Fuß */
+    private static final int PATIENCE = 60;
+    private static final int EDGE = 32;
+    private static final int WAYS_IN = 12;
     private static final double BOAT_WIDTH = 3;
     private static final double MOVED = 8;
     private static final int GREET_SECONDS = 180;
@@ -74,6 +80,8 @@ final class Arrivals {
     private final NamespacedKey boatKey;
     private final Logger logger;
     private final Map<UUID, Integer> missing = new HashMap<>();
+    /** Je Ort, wie lange schon jemand auf seine Ankunft wartet */
+    private final Map<String, Integer> waited = new HashMap<>();
     private final List<Fresh> fresh = new ArrayList<>();
     private final Map<Entity, Integer> boats = new HashMap<>();
     private int lastId;
@@ -179,8 +187,10 @@ final class Arrivals {
         Jetty jetty = boat && !settlers ? jetty(town) : null;
         if (jetty != null) {
             if (Township.watched(jetty.water()) || Township.watched(jetty.land())) {
-                return false;
+                // Wer den ganzen Tag am Steg angelt, soll niemanden aufhalten
+                return waited.merge(town.id(), 1, Integer::sum) > PATIENCE && walkIn(town, people, bell);
             }
+            waited.remove(town.id());
             sail(jetty);
             for (int i = 0; i < people.size(); i++) {
                 spawn(town, people.get(i).id(), beside(jetty.land(), i));
@@ -196,7 +206,29 @@ final class Arrivals {
                 any = true;
             }
         }
-        return any;
+        if (any) {
+            waited.remove(town.id());
+            return true;
+        }
+        return waited.merge(town.id(), 1, Integer::sum) > PATIENCE && walkIn(town, people, bell);
+    }
+
+    /** Zu Fuß vom Ortsrand her, dort, wo gerade niemand hinsieht. */
+    private boolean walkIn(Township town, List<Citizen> people, Location bell) {
+        for (int i = 0; i < WAYS_IN; i++) {
+            double angle = 2 * Math.PI * Dice.roll(people.getFirst().id(), "weg", Bukkit.getCurrentTick() + i);
+            double far = EDGE + i * 2;
+            Location place = town.ground(bell.getX() + far * Math.cos(angle), bell.getZ() + far * Math.sin(angle));
+            if (place == null || Math.abs(place.getY() - bell.getY()) > 12 || Township.watched(place)) {
+                continue;
+            }
+            for (int one = 0; one < people.size(); one++) {
+                spawn(town, people.get(one).id(), beside(place, one));
+            }
+            waited.remove(town.id());
+            return true;
+        }
+        return false;
     }
 
     private static Location beside(Location land, int number) {
