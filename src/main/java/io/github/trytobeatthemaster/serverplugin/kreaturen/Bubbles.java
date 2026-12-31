@@ -19,7 +19,7 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 /** Sprechblasen über Figuren. Jeder Spieler sieht nur wenige, damit es nicht nervt. */
-final class Bubbles {
+public final class Bubbles {
 
     private static final int RANGE = 12;
     private static final int VISIBLE_TICKS = 60;
@@ -39,9 +39,7 @@ final class Bubbles {
 
     /** Beiläufiger Spruch für alle in der Nähe, die länger keinen gehört haben. */
     void say(Entity speaker, Line line) {
-        int now = Stage.now();
-        List<Player> listeners = listeners(speaker).stream()
-            .filter(player -> ambient.ready(player.getUniqueId(), now)).toList();
+        List<Player> listeners = audience(speaker);
         if (!listeners.isEmpty()) {
             show(speaker, Layer.EVERYDAY, null, pick(line), listeners);
         }
@@ -64,6 +62,21 @@ final class Bubbles {
 
     void announce(Entity speaker, Layer layer, String name, Line line) {
         announce(speaker, layer, name, pick(line));
+    }
+
+    /** Wer in der Nähe gerade offen für etwas Beiläufiges ist. */
+    public List<Player> audience(Entity speaker) {
+        int now = Stage.now();
+        return listeners(speaker).stream().filter(player -> ambient.ready(player.getUniqueId(), now)).toList();
+    }
+
+    /** Eigener Text, nur für diese Zuhörer. */
+    public void speak(Entity speaker, Layer layer, String name, String text, Collection<Player> audience) {
+        List<Player> present = audience.stream().filter(player -> player.isValid() && player.getWorld() == speaker.getWorld())
+            .toList();
+        if (!present.isEmpty()) {
+            show(speaker, layer, name, text, present);
+        }
     }
 
     boolean quiet(Player player) {

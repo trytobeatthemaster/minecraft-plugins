@@ -14,6 +14,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -23,6 +24,7 @@ public final class CreatureModule {
 
     private final Creatures creatures;
     private final Director director;
+    private final Bubbles bubbles;
     private SnowedIn snowedIn;
     private EventManager events;
     private Illagers illagers;
@@ -36,8 +38,12 @@ public final class CreatureModule {
         Settings settings = Settings.load(plugin.getConfig());
         Stage stage = new Stage(plugin, settings, playing);
         director = new Director(stage);
+        bubbles = new Bubbles(stage);
         creatures = new Creatures(stage, director);
         creatures.removeHelpers();
+        // Der Förster nutzt Regie und Sprechblasen auch, wenn die Kreaturen aus sind
+        Bukkit.getScheduler().runTaskTimer(plugin, director::tick, Director.INTERVAL, Director.INTERVAL);
+        Bukkit.getScheduler().runTaskTimer(plugin, bubbles::prune, 20, 20);
         PluginCommand command = plugin.getCommand("kreatur");
         if (!settings.active()) {
             creatures.removeStrays();
@@ -48,7 +54,6 @@ public final class CreatureModule {
             return;
         }
         creatures.adopt();
-        Bubbles bubbles = new Bubbles(stage);
         snowedIn = new SnowedIn(stage);
         VillageLife village = new VillageLife(stage, bubbles, director, creatures);
         events = new EventManager(stage, bubbles, director, creatures, snowedIn, music);
@@ -66,7 +71,6 @@ public final class CreatureModule {
         command.setTabCompleter(executor);
 
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            director.tick();
             events.step();
             if (illagers != null) {
                 illagers.fastTick();
@@ -83,10 +87,24 @@ public final class CreatureModule {
             if (illagers != null) {
                 illagers.tick();
             }
-            bubbles.prune();
         }, 20, 20);
         Bukkit.getScheduler().runTaskTimer(plugin, wild::tick, 100, WildSpawns.INTERVAL_SECONDS * 20L);
         Bukkit.getScheduler().runTaskTimer(plugin, events::checkNight, 60, EventManager.NIGHT_CHECK_SECONDS * 20L);
+    }
+
+    // ------------------------------------------------- Für andere Pakete
+
+    public Director director() {
+        return director;
+    }
+
+    public Bubbles bubbles() {
+        return bubbles;
+    }
+
+    /** Macht gerade bei einem Fest oder Raub mit. */
+    public boolean inEvent(Entity entity) {
+        return events != null && events.current() != null && events.current().includes(entity);
     }
 
     // ------------------------------------------------- Für die Geschichte
