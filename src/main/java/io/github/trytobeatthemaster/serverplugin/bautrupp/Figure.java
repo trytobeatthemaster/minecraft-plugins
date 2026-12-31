@@ -23,7 +23,7 @@ import org.joml.Vector3f;
  * Eine Figur ohne eigene KI, meist ein Villager mit Weihnachtsmütze. Wird Tick für Tick geführt,
  * damit sie nirgends hängen bleibt. Positionen sind relativ zur Mitte der Baustelle.
  */
-public final class Figure {
+public final class Figure implements Hand {
 
     private static final double WALK_SPEED = 0.17;
     private static final double CLIMB_SPEED = 0.3;
@@ -123,16 +123,19 @@ public final class Figure {
     // ------------------------------------------------------------------- Bewegen
 
     /** Schickt die Figur über das fertige Wegenetz. */
+    @Override
     public void walk(Collection<Pos> route) {
         path.clear();
         path.addAll(route);
     }
 
+    @Override
     public boolean isWalking() {
         return !path.isEmpty();
     }
 
     /** Ein Schritt auf dem Wegenetz. */
+    @Override
     public void stroll() {
         Pos next = path.peek();
         if (next != null && glide(next.x(), next.z(), WALK_SPEED, 1)) {
@@ -143,6 +146,7 @@ public final class Figure {
     }
 
     /** Geht geradewegs auf einen Punkt zu, auch über noch unebenes Gelände. Liefert true bei Ankunft. */
+    @Override
     public boolean glide(double toX, double toZ, double speed, double ground) {
         double dx = toX - x;
         double dz = toZ - z;
@@ -166,6 +170,7 @@ public final class Figure {
         move();
     }
 
+    @Override
     public void lookAt(double toX, double toZ) {
         if (Math.hypot(toX - x, toZ - z) > 0.1) {
             yaw = yaw(toX - x, toZ - z);
@@ -174,6 +179,7 @@ public final class Figure {
     }
 
     /** Kleiner Hüpfer, etwa beim Anpacken. */
+    @Override
     public void hop() {
         hop = HOP_TICKS;
     }
@@ -192,6 +198,7 @@ public final class Figure {
 
     // ------------------------------------------------------------------ Abfragen
 
+    @Override
     public double x() {
         return x;
     }
@@ -200,18 +207,22 @@ public final class Figure {
         return y;
     }
 
+    @Override
     public double z() {
         return z;
     }
 
+    @Override
     public LivingEntity body() {
         return body;
     }
 
+    @Override
     public Location head() {
         return site.at(x, y + 1.6, z, yaw);
     }
 
+    @Override
     public boolean isGone() {
         return !body.isValid();
     }

@@ -6,6 +6,7 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.Body;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Reason;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Report;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Skill;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Acts;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.AttendAct;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Doors;
@@ -53,6 +54,7 @@ import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -135,6 +137,7 @@ public final class Residents implements Dwellers, Scene.Company {
     private final Landmarks landmarks;
     private final Lookout lookout;
     private Dwellers.Manners manners = Dwellers.Manners.NONE;
+    private Labour labour = Labour.NONE;
     private final Map<UUID, Resident> byEntity = new LinkedHashMap<>();
     private final Map<UUID, Resident> byMind = new HashMap<>();
     private final Map<String, Village> villages = new HashMap<>();
@@ -944,6 +947,21 @@ public final class Residents implements Dwellers, Scene.Company {
     /** Wie sich Bewohner Spielern gegenüber verhalten. */
     public void setManners(Dwellers.Manners manners) {
         this.manners = manners;
+    }
+
+    void setLabour(Labour labour) {
+        this.labour = labour;
+    }
+
+    Labour labour() {
+        return labour;
+    }
+
+    /** Was sie im Auftrag alles können. */
+    Set<Skill> skills() {
+        Set<Skill> all = EnumSet.copyOf(OrderBody.SKILLS);
+        all.addAll(labour.skills());
+        return all;
     }
 
     @Override

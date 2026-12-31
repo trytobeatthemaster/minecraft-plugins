@@ -31,6 +31,7 @@ public final class BewohnerModule {
     private final CreatureModule creatures;
     private final RealPlay real;
     private Prompter prompter = Prompter.NONE;
+    private Labour labour = Labour.NONE;
     private final OrderDesk desk;
     private final Supplier<List<Location>> festive;
     private final Purse purse;
@@ -92,6 +93,7 @@ public final class BewohnerModule {
         BewohnerSettings settings = BewohnerSettings.load(plugin.getConfig());
         residents = new Residents(plugin, settings, real, creatures, store, festive);
         residents.hearing().setPrompter(prompter);
+        residents.setLabour(labour);
         happenings = new Happenings(plugin, residents, creatures);
         plugin.getServer().getPluginManager().registerEvents(happenings, plugin);
         plugin.getServer().getPluginManager().registerEvents(residents.hearing(), plugin);
@@ -142,6 +144,14 @@ public final class BewohnerModule {
         desk.setPlaces(prompter::place);
         if (residents != null) {
             residents.hearing().setPrompter(prompter);
+        }
+    }
+
+    /** Ab jetzt können Bewohner im Auftrag auch arbeiten, {@link Labour#NONE} nimmt es wieder weg. */
+    public void setLabour(Labour labour) {
+        this.labour = labour;
+        if (residents != null) {
+            residents.setLabour(labour);
         }
     }
 

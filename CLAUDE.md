@@ -50,6 +50,11 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   die nie dazugehören. Ob ein Bewohner abkömmlich ist, sagt `Residents.spares`. Dauerhafte neue Kennung an einem Villager:
   danach `CreatureModule.changed`, dann ist er kein Bewohner mehr. Andere Kennungen, die daran nichts ändern, in
   `Residents` bei `new Handlings(...)` eintragen
+- Siedlungen: `siedlung/regeln` rechnet ohne Bukkit einen Dorftag und ist die Wahrheit, die Welt zieht dem Soll aus `Realm.goals`
+  nach. Regeln nie woanders nachbauen, Felder in `State` nie umbenennen. Die Teile kennen sich nur über `siedlung/Grounds`,
+  `Works`, `Draftsman` und `bewohner/Labour`
+- Stadtpläne echter Orte nie ins Repo, das ist öffentlich und verrät Geheimnisse der Karte. Für Tests gibt es den erfundenen Ort in
+  `src/test/resources/siedlung/beispiel`, echte misst man mit `gradle test -Dsiedlung.plan=<Ordner>`
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
   `Sketch`, beides ohne Bukkit. Laub höchstens 6 Schritte vom Stamm, sonst zerfällt es (`TreePlanTest`). In der
   Weltgenerierung nur über `Planting` setzen, stückweise je Chunk. Wo Bäume wachsen dürfen, sagt `Surroundings`
