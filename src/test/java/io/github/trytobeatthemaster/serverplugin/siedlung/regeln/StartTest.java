@@ -234,6 +234,57 @@ class StartTest {
         assertEquals("gassenhaeuser", place.plan().lots().stream().filter(each -> each.id() == lot).findFirst().orElseThrow().intent());
     }
 
+    /** Das Licht gehört ans Ende der Mole. Vorher baut es niemand, auch nicht aus eigenem Antrieb oder im vollen Ort. */
+    @Test
+    void theBeaconWaitsForTheMole() {
+        int beacons = 0;
+        for (int seed = 0; seed < 6; seed++) {
+            World world = world(seed, true);
+            Settlement place = start(world);
+            List<Intent> intents = new ArrayList<>(place.plan().intents());
+            intents.removeIf(intent -> intent.work().equals("laternenturm"));
+            intents.add(new Intent("mole", 1, "mole", 2, "", List.of(), List.of(), Intent.Weight.GUT, Intent.When.IMMER, ""));
+            intents.add(new Intent("molenfeuer", 1, "laternenturm", 1, "", List.of(), List.of("mole"), Intent.Weight.GUT,
+                Intent.When.IMMER, ""));
+            List<Lot> lots = new ArrayList<>(place.plan().lots());
+            lots.add(new Lot(901, 0, 90, 4, 10, Spot.ANLAGE, List.of(), "mole", false));
+            lots.add(new Lot(902, 0, 101, 4, 10, Spot.ANLAGE, List.of(), "mole", false));
+            lots.add(new Lot(903, 0, 112, 8, 8, Spot.ANLAGE, List.of(), "molenfeuer", false));
+            assertTrue(place.replan(new TownPlan(2, intents, lots)));
+            for (int day = 0; day < 420; day++) {
+                StateTest.advance(world, 1);
+                boolean lit = place.buildings().stream().anyMatch(building -> building.work().equals("laternenturm"));
+                if (lit) {
+                    assertEquals(2, place.buildings().stream().filter(building -> building.intents.contains("mole")).count(),
+                        "Welt " + seed + ", Tag " + day + ": ein Leuchtfeuer allein im Wasser");
+                }
+            }
+            beacons += place.buildings().stream().anyMatch(building -> building.lot == 903) ? 1 : 0;
+        }
+        assertTrue(beacons >= 4, "nur in " + beacons + " von 6 Welten steht es am Ende");
+    }
+
+    /** Ein Wall besteht aus vielen gleichen Stücken. Fehlt sonst nichts mehr, wird er trotzdem fertig. */
+    @Test
+    void aWallIsFinishedEvenWhenNothingElseIsLeft() {
+        for (int seed = 0; seed < 4; seed++) {
+            World world = StateTest.advance(world(seed, true), 300);
+            Settlement place = start(world);
+            List<Intent> intents = new ArrayList<>(place.plan().intents());
+            intents.add(new Intent("letztes", 1, "wallstueck", 5, "", List.of(), List.of(), Intent.Weight.KERN, Intent.When.IMMER, ""));
+            List<Lot> lots = new ArrayList<>(place.plan().lots());
+            for (int i = 0; i < 5; i++) {
+                lots.add(new Lot(910 + i, -60 + 24 * i, -92, 24, 4, Spot.ANLAGE, List.of(), "letztes", false));
+            }
+            assertTrue(place.replan(new TownPlan(2, intents, lots)));
+            // Liegt dort schon ein anderer Bauplatz, entfällt das Stück
+            long pieces = place.plan().lots().stream().filter(lot -> lot.intent().equals("letztes")).count();
+            assertTrue(pieces >= 4);
+            StateTest.advance(world, 360);
+            assertEquals(pieces, place.buildings().stream().filter(building -> building.intents.contains("letztes")).count(), "Welt " + seed);
+        }
+    }
+
     /** Alles, was der Zielplan versprochen hat, liegt in Reichweite, auch der obere Platz. */
     @Test
     void reachesEveryLotOfThePlan() {

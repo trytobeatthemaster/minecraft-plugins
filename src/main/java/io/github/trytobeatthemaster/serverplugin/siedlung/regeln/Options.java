@@ -208,7 +208,7 @@ final class Options {
             || here.stream().allMatch(building -> building.stage() == work.stages().size());
         Pick fresh = new Pick(work, 0, 1);
         if (grown && here.size() < work.perPlace() && today.realm.count(work) < work.perWorld() && work.fits(place)
-            && !place.without.contains(work.id()) && !elsewhere(work) && (work.craft() != Craft.GEWERBE || tradeFor(work))
+            && !place.without.contains(work.id()) && !elsewhere(work) && !intents.tooEarly(work) && (work.craft() != Craft.GEWERBE || tradeFor(work))
             && work.needs().stream().allMatch(today::has) && roomFor(work) && place.rank.atLeast(fresh.goal().rank())) {
             picks.add(fresh);
         }
@@ -241,17 +241,17 @@ final class Options {
         }
         Pick pick = new Pick(work, building.number(), building.stage() + 1);
         return building.stage() < work.stages().size() && building.usable(today.day)
-            && today.day - building.built >= BETWEEN_STAGES && place.rank.atLeast(pick.goal().rank())
+            && today.day - building.built >= place.patience(BETWEEN_STAGES) && place.rank.atLeast(pick.goal().rank())
             ? Optional.of(pick) : Optional.empty();
     }
 
     /**
-     * Ist der Ort voll, darf nur noch entstehen, was er für die nächste Stufe braucht. Dazu gehören Betten: Schläft jemand im
-     * Lager, kommt niemand mehr dazu, und ein voller Weiler bliebe für immer einer.
+     * Ist der Ort voll, darf nur noch entstehen, was er für die nächste Stufe braucht oder wofür ein Platz aufgehoben ist. Dazu
+     * gehören Betten: Schläft jemand im Lager, kommt niemand mehr dazu, und ein voller Weiler bliebe für immer einer.
      */
     private boolean roomFor(Work work) {
         return !work.land() || today.houses() + rising() < place.growth.houses(place.rank)
-            || Ranks.needed(today).contains(work.craft())
+            || Ranks.needed(today).contains(work.craft()) || intents.reserved(work)
             || work.craft() == Craft.HAUS && today.beds() < place.heads();
     }
 
@@ -264,7 +264,7 @@ final class Options {
     /** Abgelehntes ruht und macht anderem Platz. Not wartet nicht, und wer lange stillsteht, fragt früher noch einmal. */
     private Optional<Pick> choose(List<Pick> picks, String purpose, boolean urgent) {
         List<Pick> fresh = picks.stream().filter(pick -> urgent || !rests(pick, Numbers.REFUSED_RESTS.length)).toList();
-        if (fresh.isEmpty() && today.day - place.lastFinished >= Numbers.STANDSTILL) {
+        if (fresh.isEmpty() && today.day - place.lastFinished >= place.patience(Numbers.STANDSTILL)) {
             fresh = picks.stream().filter(pick -> !rests(pick, 1)).toList();
         }
         // Bliebe vom Beliebten nur, was gerade erst gebaut wurde, stünde der Ort für immer still
@@ -295,11 +295,14 @@ final class Options {
 
     private boolean rests(Pick pick, int most) {
         return place.refusals.stream().anyMatch(refusal -> refusal.work().equals(pick.work().id())
-            && today.day - refusal.day() < Numbers.REFUSED_RESTS[Math.min(refusal.times(), most) - 1]);
+            && today.day - refusal.day() < place.patience(Numbers.REFUSED_RESTS[Math.min(refusal.times(), most) - 1]));
     }
 
-    /** Nie dreimal hintereinander dasselbe. */
+    /** Nie dreimal hintereinander dasselbe, außer es fehlt seit Langem nur noch das letzte Stück Wall. */
     boolean repeats(Pick pick) {
+        if (pick.work().staked() && place.underway().isEmpty() && today.day - place.lastFinished >= place.patience(Numbers.STANDSTILL)) {
+            return false;
+        }
         List<String> history = new ArrayList<>(place.history);
         place.underway().forEach(project -> history.add(key(new Pick(today.realm.work(project.work()), project.motion().target(),
             project.motion().stage()))));
@@ -311,7 +314,7 @@ final class Options {
     private static boolean urgent(Pick pick) {
         return switch (pick.work().craft()) {
             case HAUS, FELDHOF, STEG, HOLZPLATZ -> true;
-            default -> false;
+            default -> pick.work().staked() && pick.fresh();
         };
     }
 

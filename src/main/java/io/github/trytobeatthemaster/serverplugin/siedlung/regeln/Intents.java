@@ -93,7 +93,7 @@ final class Intents {
         return all.stream().filter(intent -> intent.phase() > 0 && intent.phase() <= place.rank.ordinal() + 1)
             .filter(this::wanted)
             .filter(intent -> intent.when() != Intent.When.NACHBAR || !today.realm.others(place).isEmpty())
-            .filter(intent -> intent.after().stream().allMatch(this::outOfTheWay))
+            .filter(intent -> !isWaiting(intent))
             .sorted(Comparator.comparing((Intent intent) -> !leadsUp(intent)).thenComparingInt(Intent::phase).thenComparing(Intent::weight)
                 .thenComparing(intent -> today.luck.roll("vorhaben" + intent.id()))).toList();
     }
@@ -122,7 +122,30 @@ final class Intents {
      */
     Optional<Intent> fulfilledBy(Options.Pick pick) {
         return open().stream().filter(intent -> matches(intent, pick)).findFirst()
-            .or(() -> all.stream().filter(intent -> intent.phase() > 0 && wanted(intent) && matches(intent, pick)).findFirst());
+            .or(() -> all.stream().filter(intent -> intent.phase() > 0 && wanted(intent)
+                && !(isStaked(intent) && isWaiting(intent)) && matches(intent, pick)).findFirst());
+    }
+
+    private boolean isWaiting(Intent intent) {
+        return !intent.after().stream().allMatch(this::outOfTheWay);
+    }
+
+    /** Hat es seinen Platz in einer Anlage, am Ende einer Mole zum Beispiel? */
+    private boolean isStaked(Intent intent) {
+        return place.plan.lots().stream().anyMatch(lot -> lot.spot() == Spot.ANLAGE && lot.intent().equals(intent.id()));
+    }
+
+    /** Dieser Bau gehört in eine Anlage, von der das Stück davor noch fehlt. Das Leuchtfeuer stünde sonst allein im Wasser. */
+    boolean tooEarly(Work work) {
+        return !another(work) && all.stream().anyMatch(intent -> intent.phase() > 0 && !intent.raising() && intent.work().equals(work.id())
+            && wanted(intent) && isStaked(intent) && isWaiting(intent));
+    }
+
+    /** Was den Ort ausmacht oder in eine Anlage gehört, entsteht auch im vollen Ort noch: Sein Platz ist dafür aufgehoben. */
+    boolean reserved(Work work) {
+        return open().stream().anyMatch(intent -> !intent.raising() && intent.work().equals(work.id())
+            && (intent.weight() == Intent.Weight.KERN && place.plan.lots().stream().anyMatch(lot -> lot.intent().equals(intent.id()))
+                || isStaked(intent)));
     }
 
     boolean matches(Intent intent, Options.Pick pick) {
