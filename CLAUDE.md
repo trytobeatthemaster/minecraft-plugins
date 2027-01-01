@@ -23,6 +23,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   ändern, Entities nur über `box(...)`/`cube(...)`/`label(...)`, damit sie am Ende verschwinden
 - Ausnahme sind aufgestellte Schneekanonen (`CannonModule`): Sie legen echten Schnee, aber nur über `SnowBed`. Gespeichert ist
   eine `Interaction` in der Welt. Haufen bestehen aus `SNOW` mit acht Schichten, nie `SNOW_BLOCK`, sonst wachsen sie endlos
+- Skier: `ski/`, gerechnet wird ohne Bukkit in `SkiPhysics`. Während der Fahrt hängen die Bretter als Passagiere am Spieler. Wer
+  Spieler teleportiert, ruft deshalb vorher `player.eject()` auf, sonst scheitert der Wechsel in eine andere Welt
 - Kreaturen und Ereignisse liegen in `kreaturen/`: Abläufe in `gruppe/Plans`, Figuren bewegt nur der `Director`, was sie nie
   beschädigen dürfen, steht in `CreatureRules`. Werfer und Schützen halten Abstand über `Spacing`, sonst laufen sie davon
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)

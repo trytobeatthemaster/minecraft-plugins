@@ -117,6 +117,11 @@ commands:
     usage: /<command> [an|aus]
     aliases: [schneekanonen, kanone]
     permission: effekte.nutzen
+  ski:
+    description: Skier holen und damit durch den Schnee fahren
+    usage: /<command>
+    aliases: [skier, skifahren]
+    permission: ski.fahren
   ki:
     description: Mit dem Sprachmodell chatten, Schlüssel prüfen und Modell wählen
     usage: /<command> [frag <Text>|neu|modell <Name>|gespräche <an|aus>]
@@ -202,6 +207,9 @@ permissions:
   effekte.stop:
     description: Beendet mit /effekt stop auch die Shows der anderen und darf fremde Schneekanonen abbauen
     default: op
+  ski.fahren:
+    description: Darf sich mit /ski Skier holen und damit fahren
+    default: true
   ki.verwalten:
     description: Darf mit dem Sprachmodell chatten und es einstellen
     default: op

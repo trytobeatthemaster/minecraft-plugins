@@ -203,6 +203,7 @@ public final class WorldModule implements TabExecutor, Listener {
             YamlConfiguration fresh = store(next).load(player, Mode.SURVIVAL);
             player.closeInventory();
             player.leaveVehicle();
+            player.eject();
             store(previous).save(player, mode, Mode.of(player.getWorld()) == mode && belongs(player.getWorld(), previous) ? player.getLocation() : null);
             returning = true;
             ProfileStore.apply(player, fresh);
