@@ -54,6 +54,15 @@ final class Prints {
         }
     }
 
+    /** In dieser Spalte ist alles wieder wie vorher. */
+    void clear(int x, int z) {
+        for (int at = column(x, z); at < placed.length(); at += 256) {
+            placed.clear(at);
+            furniture.clear(at);
+        }
+        dug.clear(column(x, z));
+    }
+
     interface Test {
         boolean holds(int x, int y, int z);
     }

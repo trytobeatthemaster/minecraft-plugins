@@ -2,9 +2,9 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
 import com.google.gson.JsonParseException;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman;
-import io.github.trytobeatthemaster.serverplugin.siedlung.Land;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Survey;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Town;
@@ -39,6 +39,7 @@ import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -84,7 +85,7 @@ public final class GroundsModule implements Survey, Footprints.Watch {
     private final Supplier<Catalog> catalog;
     private final Soil soil = new Soil();
     private final Footprints footprints;
-    private final RoadDraftsman draftsman = new RoadDraftsman();
+    private final RoadDraftsman draftsman = new RoadDraftsman(soil);
     private final Map<String, Place> places = new LinkedHashMap<>();
     /** Orte, deren Bauplätze nicht lesbar sind. Sie ruhen, bis jemand die Datei in Ordnung bringt */
     private final Map<String, String> broken = new LinkedHashMap<>();
@@ -259,16 +260,32 @@ public final class GroundsModule implements Survey, Footprints.Watch {
         return place == null ? goals : place.territory.plots.withPaths(goals);
     }
 
+    @Override
+    public boolean isTaken(Town town, int building) {
+        Place place = places.get(town.id());
+        if (place == null) {
+            return true;
+        }
+        Plots plots = place.territory.plots;
+        Parcel parcel = plots.allotment().parcels.get(building);
+        return plots.isTaken(building) || parcel != null && !plots.isWay(building) && footprints.any(place.territory, Plots.area(parcel));
+    }
+
+    @Override
+    public void giveUp(Town town, int building) {
+        Place place = places.get(town.id());
+        if (place != null) {
+            place.territory.plots.giveUp(building);
+            place.redraw();
+            draftsman.remember(town, place.territory);
+        }
+    }
+
     /** Aussehen, das der Entwurf für diesen Bauplatz nennt, sonst leer. */
     public String look(Town town, Goal goal) {
         Place place = places.get(town.id());
         return place == null || place.plan == null ? "" : place.plan.layout().place(goal.lot())
             .flatMap(lot -> place.plan.look(lot.intent())).orElse("");
-    }
-
-    /** Wo Spieler zu Hause sind. Außerhalb der Orte ist alles tabu. */
-    public Land land() {
-        return footprints;
     }
 
     /** Zeichnet Wege und Laternen. Darf im Hintergrund laufen. */
@@ -292,11 +309,6 @@ public final class GroundsModule implements Survey, Footprints.Watch {
             }
         }
         return found;
-    }
-
-    @Override
-    public Collection<Territory> in(String world) {
-        return places.values().stream().map(place -> place.territory).filter(territory -> territory.town.world().equals(world)).toList();
     }
 
     @Override
@@ -398,7 +410,9 @@ public final class GroundsModule implements Survey, Footprints.Watch {
             if (isReady(place) && !place.preparing.isEmpty()) {
                 List<CompletableFuture<Void>> done = List.copyOf(place.preparing);
                 place.preparing.clear();
-                done.forEach(future -> future.complete(null));
+                place.unsaved = false;
+                // Erst auf die Platte, dann bauen: Später ließe sich der gewachsene Boden unter den Häusern nicht mehr vermessen
+                write(place.territory.saving()).thenRun(() -> onMain(() -> done.forEach(future -> future.complete(null))));
             }
             save(place, second % SAVE_EVERY == 0);
         }
@@ -419,9 +433,12 @@ public final class GroundsModule implements Survey, Footprints.Watch {
                 plugin.getLogger().log(Level.SEVERE, "Die Karte von " + place.territory.town.name() + " ließ sich nicht zeichnen", failure);
             } else if (changes != place.territory.plots.changes()) {
                 place.redraw();
-            } else if (place.territory.use(drawn)) {
+            } else {
+                if (place.territory.use(drawn)) {
+                    place.redraw();
+                }
+                // Auch ohne neue Wege: Vielleicht ist das Gelände erst jetzt vermessen
                 draftsman.remember(place.territory.town, place.territory);
-                place.redraw();
             }
         }));
     }
@@ -437,14 +454,14 @@ public final class GroundsModule implements Survey, Footprints.Watch {
         }
     }
 
-    private void write(Territory.Writing writing) {
-        background.execute(() -> {
+    private CompletableFuture<Void> write(Territory.Writing writing) {
+        return CompletableFuture.runAsync(() -> {
             try {
                 writing.run();
             } catch (IOException e) {
                 plugin.getLogger().log(Level.SEVERE, "Der Ort ließ sich nicht speichern", e);
             }
-        });
+        }, background);
     }
 
     private void onMain(Runnable task) {
@@ -475,7 +492,15 @@ public final class GroundsModule implements Survey, Footprints.Watch {
         private record Known(Map<Integer, Piece> pieces, Map<Integer, List<Piece.Tile>> lamps, Field field) {
         }
 
+        /** So viele Felder dürfen in einem Stück Weg frei bleiben, etwa um eine Fackel. Steht dort mehr, ist es kein Weg mehr */
+        private static final int MOST_BLOCKED = 3;
+
         private final Map<String, Known> towns = new ConcurrentHashMap<>();
+        private final Soil soil;
+
+        private RoadDraftsman(Soil soil) {
+            this.soil = soil;
+        }
 
         void remember(Town town, Territory territory) {
             Allotment allotment = territory.plots.allotment();
@@ -497,16 +522,48 @@ public final class GroundsModule implements Survey, Footprints.Watch {
                 return Optional.empty();
             }
             Parcel parcel = order.parcel();
+            Predicate<Piece.Tile> standing = tile -> isStanding(before, parcel, tile, known.field);
             if (order.work().equals(Plots.LAMPS)) {
-                return Optional.ofNullable(known.lamps.get(parcel.building())).map(posts -> RoadPlan.lamps(parcel, posts));
+                return Optional.ofNullable(known.lamps.get(parcel.building())).map(posts -> posts.stream().filter(standing.negate()).toList())
+                    .filter(posts -> !posts.isEmpty()).map(posts -> RoadPlan.lamps(parcel, posts));
             }
-            Piece piece = known.pieces.get(parcel.building());
-            if (piece == null) {
+            Piece whole = known.pieces.get(parcel.building());
+            Piece piece = whole == null ? null : whole.without(standing);
+            if (piece == null || whole.cells().size() - piece.cells().size() > MOST_BLOCKED) {
                 return Optional.empty();
+            }
+            if (!order.work().equals(Plots.ROAD)) {
+                // Hat der Ort hier inzwischen gepflastert, träte der Weg das Pflaster wieder kaputt
+                piece = piece.without(tile -> isPaved(before, parcel, tile));
             }
             RoadPlan plan = order.work().equals(Plots.PATH) ? RoadPlan.path(parcel, piece, known.field)
                 : RoadPlan.paved(parcel, piece, known.field, order.town().style());
             return plan.isEmpty() ? Optional.empty() : Optional.of(plan);
+        }
+
+        private boolean isPaved(Backup before, Parcel parcel, Piece.Tile tile) {
+            BlockData data = before.at(tile.x() - parcel.x(), tile.y() - parcel.floor(), tile.z() - parcel.z());
+            Patch.Stuff ground = data == null ? Patch.Stuff.LUFT : soil.of(data.getMaterial());
+            return ground == Patch.Stuff.BELAG || ground == Patch.Stuff.KIES;
+        }
+
+        /** Steht auf oder über diesem Feld etwas Gebautes? Das war noch nicht da, als der Ort den Weg geplant hat. Der eigene Steg zählt nicht. */
+        private boolean isStanding(Backup before, Parcel parcel, Piece.Tile tile, Field field) {
+            int first = tile.y() - parcel.floor() + (field.wet(tile.x(), tile.z()) ? 1 : 0);
+            for (int y = Math.max(first, before.bottom()); y <= before.top(); y++) {
+                BlockData data = before.at(tile.x() - parcel.x(), y, tile.z() - parcel.z());
+                if (data != null && soil.of(data.getMaterial()) == Patch.Stuff.GEBAUT) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public Map<Pos, String> replaces(Order order) {
+            Known known = towns.get(order.town().id());
+            Piece piece = known == null || !order.work().equals(Plots.ROAD) ? null : known.pieces.get(order.parcel().building());
+            return piece == null ? Map.of() : RoadPlan.trodden(order.parcel(), piece, known.field);
         }
     }
 }

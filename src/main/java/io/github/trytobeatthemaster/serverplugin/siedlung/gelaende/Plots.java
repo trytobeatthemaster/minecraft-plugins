@@ -53,6 +53,11 @@ final class Plots {
     private final Map<Integer, String> why = new LinkedHashMap<>();
     /** Für diese Bauten gibt es auf der jetzigen Karte nichts, noch einmal zu suchen lohnt erst auf der nächsten */
     private final Set<Integer> hopeless = new HashSet<>();
+    /** Plätze, auf denen sich erst beim Vermessen zeigte, dass es nicht geht. Steht nicht in der Datei: Nach einem Neustart ist vielleicht
+     * alles weggeräumt */
+    private final List<Area> spoilt = new ArrayList<>();
+    /** Dasselbe für Wegstücke */
+    private final Set<Integer> spoiltPaths = new HashSet<>();
     /** Nummern aller Bauten, die es gibt oder geben soll. null, solange noch niemand gefragt hat */
     private Set<Integer> wanted;
     /** Wird mitgezählt, damit eine alte Rechnung nichts Neues überschreibt */
@@ -109,9 +114,11 @@ final class Plots {
     /** Die Ziele des Regelwerks und dazu die ausgetretenen Wege. Was gepflastert wird, ist keiner mehr. */
     List<Goal> withPaths(List<Goal> goals) {
         wanted = goals.stream().map(Goal::number).collect(Collectors.toSet());
+        // Erst das Pflaster verteilen, sonst träte jemand an derselben Stelle noch einen Weg aus
+        goals.stream().filter(goal -> goal.work().equals(ROAD) && !allotment.parcels.containsKey(goal.number())).forEach(this::parcel);
         List<Goal> all = new ArrayList<>(goals);
         for (Piece piece : allotment.paths) {
-            if (!allotment.paved.containsKey(piece.number()) && !allotment.there.contains(piece.number())) {
+            if (!allotment.paved.containsKey(piece.number()) && !allotment.there.contains(piece.number()) && !spoiltPaths.contains(piece.number())) {
                 Tile middle = piece.middle().get(piece.middle().size() / 2);
                 all.add(new Goal(piece.number(), PATH, 0, middle.x() - bellX, middle.z() - bellZ, 1, false, 0, 0));
             }
@@ -135,11 +142,46 @@ final class Plots {
             changes++;
         }
         boolean building = goal.underway() || goal.number() >= Allotment.FIRST_PATH;
-        if (building && chart != null && isTaken(goal, parcel)) {
+        if (building && chart != null && isTaken(goal.number(), parcel)) {
             return refuse(goal, "Hier wohnt jetzt jemand");
         }
         why.remove(goal.number());
         return Optional.of(parcel);
+    }
+
+    List<Area> spoilt() {
+        return List.copyOf(spoilt);
+    }
+
+    /** Nimmt den Platz dieses Baus zurück und bietet ihn niemandem mehr an. */
+    void giveUp(int building) {
+        Parcel parcel = allotment.parcels.get(building);
+        if (parcel == null) {
+            return;
+        }
+        Piece piece = piece(building).orElse(null);
+        if (piece != null) {
+            spoiltPaths.add(piece.number());
+            allotment.paved.remove(piece.number());
+        } else if (allotment.lamps.remove(building) == null) {
+            spoilt.add(area(parcel));
+        }
+        if (building < Allotment.FIRST_PATH) {
+            allotment.parcels.remove(building);
+            allotment.fits.remove(building);
+        }
+        changes++;
+    }
+
+    /** Auf der Karte stehen Häuser von Spielern mit ihrem Abstand. */
+    boolean isTaken(int building) {
+        Parcel parcel = allotment.parcels.get(building);
+        return parcel != null && chart != null && isTaken(building, parcel);
+    }
+
+    /** Felder, die ein Weg oder Laternen belegen, sonst leer. */
+    boolean isWay(int building) {
+        return !tiles(building).isEmpty();
     }
 
     private Optional<Parcel> refuse(Goal goal, String reason) {
@@ -148,9 +190,9 @@ final class Plots {
     }
 
     /** Auf der Karte ist jede Grenze schon eingetragen. Bei einem Weg zählen nur seine eigenen Felder, eine Fackel hält ihn nicht auf. */
-    private boolean isTaken(Goal goal, Parcel parcel) {
+    private boolean isTaken(int building, Parcel parcel) {
         Homes homes = chart.survey().homes();
-        List<Tile> tiles = tiles(goal.number());
+        List<Tile> tiles = tiles(building);
         return tiles.isEmpty() ? homes.closed().any(area(parcel)) : tiles.stream().anyMatch(tile -> homes.around().get(tile.x(), tile.z()));
     }
 
@@ -187,6 +229,9 @@ final class Plots {
         if (fit == null || !fit.works()) {
             return refuse(goal, fit == null ? "Diesen Bauplatz kennt der Plan nicht" : fit.why());
         }
+        if (isSpoilt(fit.area())) {
+            return refuse(goal, "Hier ging es schon einmal nicht");
+        }
         return Optional.of(settle(goal, fit));
     }
 
@@ -214,7 +259,7 @@ final class Plots {
                 for (int dz = -ring; dz <= ring; dz += Math.abs(dx) == ring ? 2 : 2 * ring) {
                     Area area = square(bellX + goal.x() + dx, bellZ + goal.z() + dz, Math.max(1, work.size()));
                     String reason = ring > 0 && (isGiven(area) || isReserved(area)) ? "Hier baut der Ort schon"
-                        : chart.obstacle(area, work.craft() == Craft.STEG);
+                        : isSpoilt(area) ? "Hier ging es schon einmal nicht" : chart.obstacle(area, work.craft() == Craft.STEG);
                     Optional<Fit> fit = reason.isEmpty() ? chart.free(area) : Optional.empty();
                     if (fit.isPresent()) {
                         return Optional.of(settle(goal, fit.get()));
@@ -225,6 +270,11 @@ final class Plots {
         }
         hopeless.add(goal.number());
         return refuse(goal, first);
+    }
+
+    /** Die Karte weiß es erst nach dem nächsten Zeichnen. */
+    private boolean isSpoilt(Area area) {
+        return spoilt.stream().anyMatch(area::meets);
     }
 
     /** Der Plan hält hier Platz für einen Garten oder Park frei. */
@@ -268,7 +318,7 @@ final class Plots {
     private List<Piece> inOrder(String work) {
         List<String> named = plan.intents().stream().filter(intent -> intent.work().equals(work)).flatMap(intent -> intent.where().stream())
             .distinct().toList();
-        return allotment.paths.stream().filter(piece -> piece.cells().stream().noneMatch(cell -> chart.survey().homes().around().get(cell.x(), cell.z())))
+        return allotment.paths.stream().filter(piece -> !spoiltPaths.contains(piece.number())).filter(piece -> piece.cells().stream().noneMatch(cell -> chart.survey().homes().around().get(cell.x(), cell.z())))
             .sorted(Comparator.comparingInt((Piece piece) -> named.contains(piece.line()) ? named.indexOf(piece.line()) : named.size())
                 .thenComparing(Piece::isApproach).thenComparingInt(Piece::phase).thenComparingInt(Piece::number)).toList();
     }
@@ -346,7 +396,7 @@ final class Plots {
                 double angle = Math.PI * turn / 8;
                 Area area = square(bellX + (int) Math.round(Math.cos(angle) * ring), bellZ + (int) Math.round(Math.sin(angle) * ring), ORNAMENT);
                 if (chart.obstacle(area, false).isEmpty() && !chart.lots().any(area) && !chart.crossesWay(area) && !isGiven(area)
-                    && chart.isEven(area)) {
+                    && !isSpoilt(area) && chart.isEven(area)) {
                     int floor = chart.field().ground((area.minX() + area.maxX()) / 2, (area.minZ() + area.maxZ()) / 2);
                     return Optional.of(parcel(goal.number(), area, toBell(area), floor));
                 }
@@ -368,7 +418,7 @@ final class Plots {
             int width = alongX ? GATE_WIDTH : GATE_DEPTH;
             int depth = alongX ? GATE_DEPTH : GATE_WIDTH;
             Area area = Area.of(gate.x() - width / 2, gate.z() - depth / 2, width, depth);
-            if (!isGiven(area) && chart.obstacle(area, false).isEmpty()) {
+            if (!isGiven(area) && !isSpoilt(area) && chart.obstacle(area, false).isEmpty()) {
                 return Optional.of(parcel(goal.number(), area, side, chart.field().walk(gate.x(), gate.z())));
             }
         }

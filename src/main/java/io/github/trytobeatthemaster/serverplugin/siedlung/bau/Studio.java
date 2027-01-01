@@ -52,6 +52,11 @@ final class Studio {
             .map(drawn -> new Drawn(drawn.drawing().covering(cover), drawn.furnishing(), drawn.front()));
     }
 
+    /** Siehe {@link Draftsman#replaces}. */
+    Map<Pos, String> replaces(Order order) {
+        return other(order.work()).map(draftsman -> draftsman.replaces(order)).orElse(Map.of());
+    }
+
     private static Site site(Order order, Backup before) {
         return Terrain.site(before, new Tract(order.parcel()));
     }

@@ -67,6 +67,7 @@ public final class Builder {
     private static final double AT_STAND = 1.8;
     private static final int LARGEST_ARMFUL = 6;
     private static final int EVACUATE_EVERY = 20;
+    private static final int SOUND_EVERY = 4;
 
     private static final BlockData AIR = Material.AIR.createBlockData();
     private static final BlockData FILL = FILLING.createBlockData();
@@ -862,6 +863,30 @@ public final class Builder {
         }
         reportFinished();
         return isDone();
+    }
+
+    /**
+     * Zügig, aber Block für Block, auch für Zuschauer in der Nähe. Nur für den Anfang eines Orts. Liefert true, sobald alles steht.
+     *
+     * @param most so viele Blöcke in diesem Tick
+     */
+    public boolean hasten(double share, int most) {
+        if (!isPreparing() && rushes++ % (5 * EVACUATE_EVERY) == 0) {
+            evacuate();
+        }
+        for (int i = 0; i < most; i++) {
+            Deque<Work> open = isPreparing() ? null : next();
+            Work first = open == null ? null : open.peek();
+            if (single(share)) {
+                return true;
+            }
+            if (i == 0 && first != null && !first.data().getMaterial().isAir() && rushes % SOUND_EVERY == 0) {
+                Location spot = site.block(first.pos()).getLocation().add(0.5, 0.5, 0.5);
+                site.world().spawnParticle(Particle.BLOCK, spot, 6, 0.3, 0.3, 0.3, first.data());
+                site.world().playSound(spot, first.data().getSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 0.5f, 0.9f);
+            }
+        }
+        return false;
     }
 
     /** Was noch fliegt, kommt zurück auf den Stapel. Nötig, bevor der Ort entladen wird oder anders weitergebaut wird. */

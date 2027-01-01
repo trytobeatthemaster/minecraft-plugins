@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
-import io.github.trytobeatthemaster.serverplugin.siedlung.Land;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.CrewWorkEvent;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
@@ -37,14 +38,12 @@ import org.bukkit.plugin.Plugin;
  * Merkt sich im Umkreis der Orte, was Spieler setzen und abbauen, und sagt daraus, wo der Ort nichts zu suchen hat. Die Wahrheit steht
  * beim Chunk, wie bei {@code wald/PlacedLogs}. Der Ort hat eine Abschrift, damit er auch Chunks kennt, die gerade nicht geladen sind.
  */
-final class Footprints implements Listener, Land {
+final class Footprints implements Listener {
 
     interface Watch {
 
         /** Orte, zu denen diese Stelle gehört. */
         Collection<Territory> at(World world, int x, int z);
-
-        Collection<Territory> in(String world);
 
         /** Ein Spieler hat etwas verändert. */
         void touched(Territory territory);
@@ -116,6 +115,21 @@ final class Footprints implements Listener, Land {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onExplode(EntityExplodeEvent event) {
         removed(event.blockList(), false);
+    }
+
+    /** Was ein Bautrupp für Spieler hinstellt, ist von Anfang an ein Zuhause, auch ohne Bett und Tür. */
+    @EventHandler
+    public void onCrew(CrewWorkEvent event) {
+        Block block = event.block();
+        if (watch.at(block.getWorld(), block.getX(), block.getZ()).isEmpty()) {
+            return;
+        }
+        Prints prints = change(block, prints(block));
+        if (event.isRestored()) {
+            prints.clear(block.getX(), block.getZ());
+        } else {
+            prints.place(block.getX(), block.getY(), block.getZ(), true);
+        }
     }
 
     private void placed(Block block) {
@@ -228,18 +242,18 @@ final class Footprints implements Listener, Land {
         }
     }
 
-    // ----------------------------------------------------------------------- Land
+    // -------------------------------------------------------------------- Auskunft
 
-    @Override
-    public boolean taken(String world, int x, int z) {
-        for (Territory territory : watch.in(world)) {
-            if (territory.has(x, z)) {
-                Chart chart = territory.plots.chart().orElse(null);
+    /** Hat hier jemand etwas hingestellt? Weiß es sofort, die Karte erst nach ein paar Sekunden. */
+    boolean any(Territory territory, Area area) {
+        for (int z = area.minZ(); z <= area.maxZ(); z++) {
+            for (int x = area.minX(); x <= area.maxX(); x++) {
                 Prints prints = territory.prints.get(Field.key(x >> 4, z >> 4));
-                return chart == null || chart.closed().get(x, z)
-                    || prints != null && columns.computeIfAbsent(prints, Prints::placedColumns).get(Prints.column(x, z));
+                if (prints != null && columns.computeIfAbsent(prints, Prints::placedColumns).get(Prints.column(x, z))) {
+                    return true;
+                }
             }
         }
-        return true;
+        return false;
     }
 }

@@ -59,6 +59,21 @@ class TerritoryTest {
     }
 
     @Test
+    void whatACrewTakesAwayIsForgotten() {
+        Prints prints = Prints.none();
+        for (int y = 60; y < 90; y++) {
+            prints.place(5, y, 6, true);
+            prints.place(4, y, 6, true);
+        }
+        prints.clear(5, 6);
+        Prints beside = Prints.none();
+        for (int y = 60; y < 90; y++) {
+            beside.place(4, y, 6, true);
+        }
+        assertTrue(prints.same(beside));
+    }
+
+    @Test
     void everythingSurvivesTheDisk() throws IOException {
         Territory territory = territory(new Territory.Saved(Sample.FIELD, new HashMap<>()));
         Prints prints = Prints.none();

@@ -1,8 +1,10 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -34,4 +36,12 @@ public interface Draftsman {
      * @return leer, wenn dort nichts Sinnvolles hinpasst
      */
     Optional<BuildPlan> draw(Order order, Backup before);
+
+    /**
+     * Was der Ort selbst schon dort liegen hat und jetzt ersetzt, etwa der ausgetretene Weg unter dem Pflaster. Koordinaten wie im Bauplan.
+     * Ohne das hielte die Baustelle es für fremd und ließe es liegen.
+     */
+    default Map<Pos, String> replaces(Order order) {
+        return Map.of();
+    }
 }

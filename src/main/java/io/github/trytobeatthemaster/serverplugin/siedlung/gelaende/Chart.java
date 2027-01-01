@@ -29,12 +29,18 @@ final class Chart {
      * @param homes  Spielerland
      * @param laid   Wegstücke, die schon vergeben sind
      * @param given  Bauplätze, die schon vergeben sind
+     * @param spoilt hier ging es schon einmal nicht
      */
-    record Survey(TownLayout layout, Field field, Homes homes, List<Piece> laid, List<Fit> given) {
+    record Survey(TownLayout layout, Field field, Homes homes, List<Piece> laid, List<Fit> given, List<Area> spoilt) {
 
         Survey {
             laid = List.copyOf(laid);
             given = List.copyOf(given);
+            spoilt = List.copyOf(spoilt);
+        }
+
+        Survey(TownLayout layout, Field field, Homes homes, List<Piece> laid, List<Fit> given) {
+            this(layout, field, homes, laid, given, List.of());
         }
     }
 
@@ -281,6 +287,9 @@ final class Chart {
         }
         if (survey.homes.closed().any(place)) {
             return survey.homes.built().any(place) ? "Hier hat jemand etwas gebaut" : "Hier wohnt jetzt jemand nebenan";
+        }
+        if (survey.spoilt.stream().anyMatch(place::meets)) {
+            return "Hier ging es schon einmal nicht";
         }
         List<Integer> heights = new ArrayList<>();
         int wet = 0;

@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Ein Stück Weg, das an einem Tag entsteht. Einmal vergeben ändert es sich nicht mehr, sonst stünden später Stufen im Weg.
@@ -26,6 +27,11 @@ record Piece(int number, String line, int width, int phase, List<Tile> middle, L
 
     Piece numbered(int number) {
         return new Piece(number, line, width, phase, middle, cells);
+    }
+
+    /** Dasselbe Stück ohne die Felder, auf denen schon etwas steht. */
+    Piece without(Predicate<Tile> standing) {
+        return new Piece(number, line, width, phase, middle, cells.stream().filter(standing.negate()).toList());
     }
 
     boolean isApproach() {

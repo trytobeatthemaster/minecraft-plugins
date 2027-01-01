@@ -37,7 +37,8 @@ class PlotsTest {
     /** So wie im Spiel: zeichnen, Wege festlegen, noch einmal zeichnen, bis nichts mehr dazukommt. */
     private static void survey(Plots plots, Homes homes) {
         int rounds = 0;
-        while (plots.use(Chart.draw(new Survey(Sample.LAYOUT, Sample.FIELD, homes, plots.allotment().paths, List.copyOf(plots.allotment().fits.values()))))) {
+        while (plots.use(Chart.draw(new Survey(Sample.LAYOUT, Sample.FIELD, homes, plots.allotment().paths, List.copyOf(plots.allotment().fits.values()),
+            plots.spoilt())))) {
             assertTrue(++rounds < 4, "Es kommen immer wieder neue Wege dazu");
         }
     }
@@ -123,6 +124,56 @@ class PlotsTest {
             assertTrue(Math.max(Math.abs(entry.getKey().x()), Math.abs(entry.getKey().z())) <= plan.extent());
         });
         assertFalse(plan.routes().spots().isEmpty());
+    }
+
+    @Test
+    void aSpotThatFailedIsNotOfferedAgain() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        int lot = Sample.LAYOUT.places().getFirst().id();
+        Goal first = goal(3, "haus", lot);
+        Area area = Plots.area(plots.parcel(first).orElseThrow());
+        plots.giveUp(3);
+        assertTrue(plots.parcel(first).isEmpty());
+        survey(plots, Sample.nobody(Sample.FIELD));
+        assertTrue(plots.parcel(first).isEmpty());
+        assertTrue(plots.parcel(goal(4, "haus", lot)).isEmpty(), "Auch der nächste Bau bekommt ihn nicht");
+        assertFalse(plots.allotment().fits.containsKey(3));
+        // Nach einem Neustart darf es wieder jemand versuchen
+        Plots later = plots(plots.allotment());
+        survey(later, Sample.nobody(Sample.FIELD));
+        assertEquals(area, Plots.area(later.parcel(first).orElseThrow()));
+    }
+
+    @Test
+    void aBlockedRoadIsPavedSomewhereElse() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        plots.parcel(goal(9, Plots.ROAD, 0)).orElseThrow();
+        Piece blocked = plots.piece(9).orElseThrow();
+        int paths = plots.withPaths(List.of()).size();
+        plots.giveUp(9);
+        assertEquals(paths, plots.withPaths(List.of()).size(), "Auch ein ausgetretener Weg entsteht dort nicht");
+        plots.parcel(goal(9, Plots.ROAD, 0)).orElseThrow();
+        assertFalse(plots.piece(9).orElseThrow().equals(blocked));
+        Piece whole = plots.piece(9).orElseThrow();
+        Piece.Tile torch = whole.cells().getFirst();
+        assertEquals(whole.cells().size() - 1, whole.without(torch::equals).cells().size());
+    }
+
+    @Test
+    void onlyAHomeKeepsARoadAway() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        plots.parcel(goal(9, Plots.ROAD, 0)).orElseThrow();
+        Piece.Tile tile = plots.piece(9).orElseThrow().cells().getFirst();
+        Mask none = new Mask(Sample.FIELD.area());
+        Mask torch = new Mask(Sample.FIELD.area());
+        torch.set(tile.x(), tile.z());
+        survey(plots, Homes.find(torch, none, none));
+        assertFalse(plots.isTaken(9), "Eine Fackel");
+        // So kommt ein Haus von /haus an: alles auf einmal und mit Möbeln
+        Mask house = new Mask(Sample.FIELD.area());
+        house.set(Area.of(tile.x() + 3, tile.z() + 3, 8, 8));
+        survey(plots, Homes.find(house, none, house));
+        assertTrue(plots.isTaken(9));
     }
 
     @Test

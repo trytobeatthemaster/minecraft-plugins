@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -107,12 +108,16 @@ class DeedTest {
     // --------------------------------------------------------------- Instandhalten
 
     private static Upkeep.Survey survey(Map<Pos, Material> world) {
+        return survey(world, Map.of());
+    }
+
+    private static Upkeep.Survey survey(Map<Pos, Material> world, Map<Pos, Material> own) {
         Map<Pos, String> plan = new HashMap<>();
         for (int i = 0; i < 10; i++) {
             plan.put(new Pos(i, 1, 0), "oak_planks");
         }
         plan.put(new Pos(0, 2, 0), "snow[layers=1]");
-        return Upkeep.survey(plan, Map.of("oak_planks", Material.OAK_PLANKS, "snow[layers=1]", Material.SNOW),
+        return Upkeep.survey(plan, Map.of("oak_planks", Material.OAK_PLANKS, "snow[layers=1]", Material.SNOW), own,
             pos -> world.getOrDefault(pos, Material.OAK_PLANKS), material -> material == Material.SNOW, material -> material == Material.AIR);
     }
 
@@ -128,5 +133,28 @@ class DeedTest {
     void whoRebuildsAThirdOwnsIt() {
         assertTrue(survey(Map.of(new Pos(1, 1, 0), Material.AIR, new Pos(2, 1, 0), Material.AIR, new Pos(3, 1, 0), Material.STONE,
             new Pos(4, 1, 0), Material.STONE)).belongsToPlayers());
+    }
+
+    @Test
+    void whatTheTownMeantToReplaceIsReplacedLater() {
+        Map<Pos, Material> trodden = new HashMap<>();
+        for (int i = 0; i < 10; i++) {
+            trodden.put(new Pos(i, 1, 0), Material.GRAVEL);
+        }
+        Upkeep.Survey survey = survey(trodden, trodden);
+        assertEquals(10, survey.missing().size());
+        assertFalse(survey.belongsToPlayers(), "Den Weg unter dem Pflaster hat kein Spieler gelegt");
+    }
+
+    @Test
+    void aTownMendsAFewBlocksADay() {
+        Set<Pos> missing = new HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            missing.add(new Pos(i % 5, 1 + i / 5, 0));
+        }
+        Upkeep.Survey survey = new Upkeep.Survey(missing, 40, 400);
+        assertTrue(survey.isMore());
+        assertEquals(Upkeep.PER_DAY, survey.today().size());
+        assertTrue(survey.today().stream().allMatch(pos -> pos.y() <= 4), "Von unten nach oben");
     }
 }

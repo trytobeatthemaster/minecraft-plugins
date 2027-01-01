@@ -9,6 +9,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Town;
 import io.github.trytobeatthemaster.serverplugin.siedlung.bau.Planner.Design;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +36,10 @@ final class Yard extends Premises {
     /** So lange darf eine Baustelle je Tick rechnen. */
     private static final long TICK_NANOS = 2_000_000;
     private static final int SINGLE_EVERY = 20;
+    /** So viele Blöcke je Tick, wenn der Anfang eines Orts vor Zuschauern entsteht: ein Haus in einer halben Minute. */
+    private static final int BRISK = 2;
+    /** So viel von Spielern darf im Weg sein, dann wird drumherum gebaut. Steht dort mehr, ist es keine Fackel mehr. */
+    private static final int MOST_KEPT = 12;
     /** Wer so lange nichts von sich hören ließ, schläft, flieht oder redet gerade. */
     private static final int LOST_TICKS = 20;
     private static final int SOFT_LANDING = 15 * 20;
@@ -45,6 +50,8 @@ final class Yard extends Premises {
     private final Set<Pos> touched;
     private final List<ResidentHand> hands = new ArrayList<>();
     private final Footing footing;
+    /** Hier wollte der Ort bauen, es steht aber etwas von einem Spieler. */
+    private final Set<Pos> kept = new HashSet<>();
     private Builder builder;
     private double share;
     private int prepared;
@@ -106,6 +113,7 @@ final class Yard extends Premises {
         built = switch (audience) {
             case HAENDE -> tend();
             case EINZELN -> present().isEmpty() ? Bukkit.getCurrentTick() % SINGLE_EVERY == 0 && builder.single(share) : tend();
+            case EILIG -> builder.hasten(share, BRISK);
             case STILL -> builder.rush(TICK_NANOS, share);
             case RUHE -> {
                 builder.recall();
@@ -169,6 +177,17 @@ final class Yard extends Premises {
     List<ResidentHand> present() {
         hands.removeIf(hand -> hand.isGone() || hand.isMissing(LOST_TICKS));
         return List.copyOf(hands);
+    }
+
+    /** Will der Ort genau hier etwas hinsetzen? */
+    boolean plans(Block block) {
+        return touched.contains(pos(block.getLocation()));
+    }
+
+    /** Hat jemand hier so viel gebaut, dass für den Ort kein Platz mehr ist? */
+    boolean isOverrun() {
+        kept.removeIf(pos -> !isForeign(pos, block(pos)));
+        return kept.size() > MOST_KEPT;
     }
 
     /** Hierhin kommen sie zuerst: vor dem Bauplatz auf der Straße. */
@@ -248,7 +267,11 @@ final class Yard extends Premises {
     @Override
     public boolean spares(Pos pos, BlockData next) {
         if (!deed().isLeaving()) {
-            return super.spares(pos, next);
+            boolean spared = super.spares(pos, next);
+            if (spared && touched.contains(pos)) {
+                kept.add(pos);
+            }
+            return spared;
         }
         Parcel parcel = tract.parcel();
         if (marks.getOrDefault(Backup.chunkKey(parcel.x() + pos.x(), parcel.z() + pos.z()), 0) == Deed.GONE) {
@@ -261,6 +284,6 @@ final class Yard extends Premises {
 
     /** Fehlende Teile, die einfach verschwunden sind, und wie viele jemand ersetzt hat. */
     Upkeep.Survey survey() {
-        return Upkeep.survey(design.plan().target().blocks(), design.materials(), pos -> block(pos).getType());
+        return Upkeep.survey(design.plan().target().blocks(), design.materials(), design.old(), pos -> block(pos).getType());
     }
 }

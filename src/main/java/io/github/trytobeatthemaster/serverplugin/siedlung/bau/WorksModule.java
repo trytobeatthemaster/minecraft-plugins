@@ -9,7 +9,6 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.Labour;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Grounds;
-import io.github.trytobeatthemaster.serverplugin.siedlung.Land;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Town;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Works;
@@ -43,6 +42,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -62,8 +62,6 @@ public final class WorksModule implements Works, Listener {
     private static final long DAY = 24_000;
     /** Pflöcke erscheinen nur, wenn niemand so nah steht. */
     private static final double PEG_SIGHT = 24;
-    /** Eine Gründung beginnt erst, wenn so weit weg niemand ist. */
-    private static final double ALONE = 128;
     /** So lange bleiben die Baustellen geladen, wenn der Letzte geht. */
     private static final int EVENING_TICKS = 45 * 20;
     private static final int CLOSE_SECONDS = 20;
@@ -72,7 +70,6 @@ public final class WorksModule implements Works, Listener {
     private final PlacedLogs logs;
     private final Catalog catalog;
     private final Grounds grounds;
-    private final Land land;
     private final BiFunction<Town, Goal, String> looks;
     private final Studio studio;
     private final Planner planner;
@@ -107,12 +104,14 @@ public final class WorksModule implements Works, Listener {
 
     /** Lädt einen Bauplatz nach dem anderen. */
     private static final class Founding {
+        final Town town;
         final World world;
         final Deque<Project> open;
         final CompletableFuture<Void> done = new CompletableFuture<>();
         boolean loading;
 
-        Founding(World world, List<Project> projects) {
+        Founding(Town town, World world, List<Project> projects) {
+            this.town = town;
             this.world = world;
             open = new ArrayDeque<>(projects);
         }
@@ -123,13 +122,12 @@ public final class WorksModule implements Works, Listener {
      * @param looks   gewünschtes Aussehen aus dem Stadtentwurf, sonst ""
      * @param more    Zeichner für Wege, Laternen und Ähnliches
      */
-    public WorksModule(JavaPlugin plugin, PlacedLogs logs, Catalog catalog, Grounds grounds, Land land, BiFunction<Town, Goal, String> looks,
+    public WorksModule(JavaPlugin plugin, PlacedLogs logs, Catalog catalog, Grounds grounds, BiFunction<Town, Goal, String> looks,
                        List<Draftsman> more) {
         this.plugin = plugin;
         this.logs = logs;
         this.catalog = catalog;
         this.grounds = grounds;
-        this.land = land;
         this.looks = looks;
         studio = new Studio(catalog, more);
         planner = new Planner(studio);
@@ -265,6 +263,12 @@ public final class WorksModule implements Works, Listener {
         return project.yard.isWaiting() ? State.WARTET : State.BAUT;
     }
 
+    /** Setzt jemand hier einen Block, hilft er beim Bauen und zieht nicht ein. */
+    public boolean isHelping(Block block) {
+        return towns.values().stream().flatMap(projects -> projects.values().stream()).anyMatch(project -> project.yard != null
+            && project.town.world().equals(block.getWorld().getName()) && project.yard.plans(block));
+    }
+
     @Override
     public boolean takeBack(Town town, int building) {
         Project project = projects(town).get(building);
@@ -287,7 +291,7 @@ public final class WorksModule implements Works, Listener {
         if (world == null) {
             return CompletableFuture.failedFuture(new IllegalStateException("Die Welt von " + town.name() + " ist nicht geladen"));
         }
-        Founding founding = new Founding(world, goals.stream().filter(goal -> goal.stage() > 0)
+        Founding founding = new Founding(town, world, goals.stream().filter(goal -> goal.stage() > 0)
             .map(goal -> projects(town).get(goal.number())).toList());
         foundings.add(founding);
         return founding.done;
@@ -331,8 +335,13 @@ public final class WorksModule implements Works, Listener {
             closeYard(project);
             return;
         }
+        if (project.goal == null && !project.mending && !yard.deed().isLeaving()) {
+            // Daraus wird nichts mehr, etwa weil hier inzwischen gepflastert wird
+            closeYard(project);
+            return;
+        }
         if (now % (5 * LOOK_AROUND) == 0 && !yard.deed().isLeaving()) {
-            String trouble = trouble(project, yard);
+            String trouble = trouble(yard);
             if (trouble != null) {
                 yard.pause();
                 rest(project, trouble);
@@ -348,16 +357,17 @@ public final class WorksModule implements Works, Listener {
         }
     }
 
-    private String trouble(Project project, Yard yard) {
-        Parcel parcel = yard.deed().parcel();
-        if (!land.free(project.town.world(), parcel.minX(), parcel.minZ(), parcel.maxX(), parcel.maxZ())) {
-            return "Hier wohnt jetzt ein Spieler";
+    private static String trouble(Yard yard) {
+        if (yard.isOverrun()) {
+            return "Hier bauen jetzt Spieler";
         }
         return yard.decoration() == null ? null : "Hier hängt ein Bild oder steht ein Rüstungsständer";
     }
 
     private Audience audience(Yard yard) {
-        return Audience.of(nearest(yard.world(), yard.deed().parcel()), Audience.isNight(yard.world().getTime()));
+        Audience audience = Audience.of(nearest(yard.world(), yard.deed().parcel()), Audience.isNight(yard.world().getTime()));
+        boolean founding = foundings.stream().anyMatch(each -> each.town.id().equals(yard.town().id()));
+        return audience != Audience.STILL && founding ? Audience.EILIG : audience;
     }
 
     private static double nearest(World world, Parcel parcel) {
@@ -407,19 +417,28 @@ public final class WorksModule implements Works, Listener {
     private boolean allot(Project project) {
         project.parcel = grounds.parcel(project.town, project.goal).orElse(null);
         if (project.parcel == null) {
-            // Ein Weg oder Laternen ohne Platz sind nur eine Zahl zu viel, sonst plante der Ort sie immer wieder
-            project.refused += catalog.find(project.goal.work()).filter(work -> work.size() > 0).isPresent() ? 1 : 0;
-            rest(project, "Es gibt noch keinen Bauplatz");
+            refuse(project, "Es gibt noch keinen Bauplatz");
             return false;
         }
         if (new Tract(project.parcel).extent() > Tract.LARGEST) {
-            project.parcel = null;
-            project.refused++;
-            rest(project, "Der Bauplatz ist zu groß");
+            refuse(project, "Der Bauplatz ist zu groß");
             return false;
         }
-        project.refused = 0;
         return true;
+    }
+
+    /**
+     * Noch liegt kein Block, und hier geht es nicht. Der Platz wird frei, beim nächsten Versuch gibt es einen anderen. Ein Weg oder Laternen
+     * ohne Platz sind nur eine Zahl zu viel, sonst plante der Ort sie immer wieder. Sie warten, bis ihr Platz frei ist.
+     */
+    private void refuse(Project project, String trouble) {
+        pullPegs(project);
+        if (project.goal != null && catalog.find(project.goal.work()).filter(work -> work.size() > 0).isPresent()) {
+            grounds.giveUp(project.town, project.building);
+            project.refused++;
+        }
+        project.parcel = null;
+        rest(project, trouble);
     }
 
     /** Fängt an zu planen, wenn hier etwas zu tun ist. */
@@ -446,12 +465,11 @@ public final class WorksModule implements Works, Listener {
         if (wish == null || !mayStart && wish.share() < 1) {
             return false;
         }
-        Parcel parcel = project.parcel;
-        if (!land.free(project.town.world(), parcel.minX(), parcel.minZ(), parcel.maxX(), parcel.maxZ())) {
-            rest(project, "Hier wohnt ein Spieler");
-            return false;
-        }
         if (project.deed == null) {
+            if (grounds.isTaken(project.town, project.building)) {
+                refuse(project, "Hier wohnt ein Spieler");
+                return false;
+            }
             survey = new Survey(project, wish.look());
         } else {
             draw(project, wish.look(), Map.of());
@@ -523,7 +541,13 @@ public final class WorksModule implements Works, Listener {
             if (!(problem instanceof Planner.Unfit)) {
                 plugin.getLogger().log(Level.WARNING, "Bau " + project.building + " in " + project.town.name() + " lässt sich nicht planen", problem);
             }
-            rest(project, String.valueOf(problem.getMessage()));
+            if (project.deed == null && problem instanceof Planner.Unfit) {
+                // Auch ein Weg bekommt hier keine zweite Gelegenheit, dort steht etwas
+                grounds.giveUp(project.town, project.building);
+                refuse(project, problem.getMessage());
+            } else {
+                rest(project, String.valueOf(problem.getMessage()));
+            }
             return;
         }
         if (project.deed != null && project.deed.doing() == Doing.KOMMT_WEG && !design.deed().isLeaving()) {
@@ -535,6 +559,7 @@ public final class WorksModule implements Works, Listener {
         project.deed = design.deed();
         project.yard = new Yard(plugin, logs, world, design, marks);
         project.trouble = null;
+        project.refused = 0;
         pullPegs(project);
     }
 
@@ -614,7 +639,9 @@ public final class WorksModule implements Works, Listener {
                     && other.deed != null && other.deed.doing() == Doing.STEHT && other.goal != null && Marks.isLoaded(world, other.parcel))
                     .sorted(Comparator.comparingInt(other -> other.building)).toList();
                 if (last != null && !standing.isEmpty()) {
-                    inspect(standing.get((int) Math.floorMod(day, (long) standing.size())));
+                    // Ein großer Schaden geht vor, bis er behoben ist
+                    inspect(standing.stream().filter(other -> other.damaged).findFirst()
+                        .orElseGet(() -> standing.get((int) Math.floorMod(day, (long) standing.size()))));
                     return;
                 }
             }
@@ -644,13 +671,14 @@ public final class WorksModule implements Works, Listener {
             return;
         }
         Upkeep.Survey survey = new Yard(plugin, logs, world, design, Map.of()).survey();
+        project.damaged = survey.isMore();
         if (survey.belongsToPlayers()) {
             project.deed = project.deed.doing(Doing.SPIELER);
             save(project.town, project.deed);
             plugin.getLogger().info("Bau " + project.building + " in " + project.town.name() + " gehört jetzt Spielern, so viel haben sie umgebaut");
         } else if (!survey.missing().isEmpty()) {
             project.mending = true;
-            project.yard = new Yard(plugin, logs, world, design.mending(survey.missing()), Map.of());
+            project.yard = new Yard(plugin, logs, world, design.mending(survey.today()), Map.of());
         }
     }
 
@@ -673,17 +701,15 @@ public final class WorksModule implements Works, Listener {
         if (founding.loading || next.parcel == null && !allot(next)) {
             return false;
         }
-        if (nearest(founding.world, next.parcel) > ALONE) {
-            founding.loading = true;
-            Parcel parcel = next.parcel;
-            // Erst laden, dann festhalten: Festhalten allein lädt sofort und hält den Server an
-            CompletableFuture.allOf(Marks.chunks(parcel).stream().map(chunk -> founding.world.getChunkAtAsync(chunk[0], chunk[1]))
-                .toArray(CompletableFuture[]::new)).thenRun(() -> {
-                    if (!closed) {
-                        hold(founding.world, parcel);
-                    }
-                });
-        }
+        founding.loading = true;
+        Parcel parcel = next.parcel;
+        // Erst laden, dann festhalten: Festhalten allein lädt sofort und hält den Server an
+        CompletableFuture.allOf(Marks.chunks(parcel).stream().map(chunk -> founding.world.getChunkAtAsync(chunk[0], chunk[1]))
+            .toArray(CompletableFuture[]::new)).thenRun(() -> {
+                if (!closed) {
+                    hold(founding.world, parcel);
+                }
+            });
         return false;
     }
 

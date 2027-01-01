@@ -104,6 +104,7 @@ final class Territory {
         Field now = field;
         List<Piece> laid = List.copyOf(plots.allotment().paths);
         List<Fit> given = List.copyOf(plots.allotment().fits.values());
+        List<Area> spoilt = plots.spoilt();
         List<Columns> marks = prints.entrySet().stream().filter(entry -> !entry.getValue().isEmpty())
             .map(entry -> new Columns((int) (entry.getKey() >> 32) << 4, entry.getKey().intValue() << 4, entry.getValue().placedColumns(),
                 entry.getValue().dugColumns(), entry.getValue().furnishedColumns())).toList();
@@ -116,7 +117,7 @@ final class Territory {
                 fill(dug, columns.x, columns.z, columns.dug);
                 fill(furnished, columns.x, columns.z, columns.furnished);
             }
-            Chart chart = Chart.draw(new Survey(layout, now, Homes.find(placed, dug, furnished), laid, given));
+            Chart chart = Chart.draw(new Survey(layout, now, Homes.find(placed, dug, furnished), laid, given, spoilt));
             return new Drawn(chart, new Known(town, chart, unfit(chart), kept(chart), now.snowy(town.x(), town.z())));
         };
     }
@@ -140,6 +141,7 @@ final class Territory {
     /** Bauplätze, auf denen es nicht geht, sind für die Rechnung gesperrt, sonst wählt der Rat sie und wartet dort für immer. */
     private Mask unfit(Chart chart) {
         Mask unfit = chart.closed().copy();
+        chart.survey().spoilt().forEach(unfit::set);
         chart.fits().stream().filter(fit -> !fit.works())
             .forEach(fit -> layout.place(fit.lot()).ifPresent(place -> unfit.set(place.area())));
         return unfit;

@@ -62,6 +62,11 @@ final class RoadPlan implements BuildPlan {
         return plan.done();
     }
 
+    /** Der ausgetretene Weg, der unter dem Pflaster liegt, falls er schon da ist. */
+    static Map<Pos, String> trodden(Parcel parcel, Piece piece, Field field) {
+        return path(parcel, piece, field).floor;
+    }
+
     /** Fester Belag mit Stufen, wo es bergauf geht. */
     static RoadPlan paved(Parcel parcel, Piece piece, Field field, Style style) {
         RoadPlan plan = new RoadPlan(parcel, "Stufen");

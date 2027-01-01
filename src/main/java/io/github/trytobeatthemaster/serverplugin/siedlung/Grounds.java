@@ -17,4 +17,13 @@ public interface Grounds {
      * @return leer, solange es dort nicht geht, etwa weil inzwischen ein Spieler dort wohnt. Dann ruht der Bau
      */
     Optional<Parcel> parcel(Town town, Goal goal);
+
+    /**
+     * Hat auf diesem vergebenen Platz inzwischen ein Spieler gebaut, oder wohnt er gleich nebenan? Nur vor dem ersten Spatenstich fragen.
+     * Was der Ort einmal angefangen hat, baut er fertig und lässt Fremdes dabei stehen.
+     */
+    boolean isTaken(Town town, int building);
+
+    /** Auf diesem Platz geht es doch nicht. Er ist wieder frei, kommt aber bis zum Neustart nicht noch einmal in Frage. */
+    void giveUp(Town town, int building);
 }

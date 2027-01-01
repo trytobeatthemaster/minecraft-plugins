@@ -45,7 +45,7 @@ final class Planner {
     }
 
     /**
-     * @param old       was wegkommt, nach Stelle
+     * @param old       was wegkommt, nach Stelle, auch der Weg unter dem Pflaster
      * @param materials Bausteine aller Blöcke, die vorkommen
      */
     record Design(Town town, Deed deed, Backup before, Rework plan, Map<Pos, Material> old, Map<String, Material> materials) {
@@ -148,6 +148,12 @@ final class Planner {
         return design(request.town, deed, before, plan, olds);
     }
 
+    /** Was der Ort unter diesem Bau schon liegen hatte. */
+    private Map<Pos, String> replaced(Town town, Deed deed) {
+        Look look = deed.target();
+        return studio.replaces(new Order(town, deed.work(), look.stage(), look.ruin(), deed.parcel(), deed.seed(), deed.look()));
+    }
+
     private Drawn draw(Request request, Deed deed, Backup before) throws IOException, Unfit {
         Archive archive = Archive.of(request.town);
         if (deed.stand() > 0) {
@@ -204,13 +210,14 @@ final class Planner {
         return column -> drawings.get(marks.getOrDefault(Backup.chunkKey(parcel.x() + column.x(), parcel.z() + column.z()), 0));
     }
 
-    private static Design design(Town town, Deed deed, Backup before, Rework plan, List<Drawing> olds) {
+    private Design design(Town town, Deed deed, Backup before, Rework plan, List<Drawing> olds) {
         Map<String, Material> materials = new HashMap<>();
         plan.target().blocks().values().forEach(state -> material(materials, state));
         Map<Pos, Material> old = new HashMap<>();
         for (Drawing drawing : olds) {
             drawing.blocks().forEach((pos, state) -> old.put(pos, material(materials, state)));
         }
+        replaced(town, deed).forEach((pos, state) -> old.putIfAbsent(pos, material(materials, state)));
         return new Design(town, deed, before, plan, old, materials);
     }
 

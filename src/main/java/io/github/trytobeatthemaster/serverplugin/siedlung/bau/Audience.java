@@ -7,6 +7,8 @@ enum Audience {
     HAENDE,
     /** Aus der Ferne: ab und zu ein einzelner Block ohne Figur */
     EINZELN,
+    /** Der Anfang eines Orts, und es ist schon jemand da: zügig, aber Block für Block, auch nachts */
+    EILIG,
     /** Niemand sieht hin, leise in Portionen */
     STILL,
     RUHE;

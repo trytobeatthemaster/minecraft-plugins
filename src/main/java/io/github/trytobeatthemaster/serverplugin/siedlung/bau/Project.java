@@ -31,10 +31,12 @@ final class Project {
     boolean torn;
     /** Es fehlt etwas, das ausgebessert wird. */
     boolean mending;
+    /** So viel, dass ein Tag dafür nicht reicht. */
+    boolean damaged;
     /** Die Datei ist kaputt. Dann bleibt alles, wie es ist, sonst entstünde auf dem Haus ein zweites. */
     boolean broken;
     int restUntil;
-    /** So oft hintereinander gab es keinen Bauplatz */
+    /** So oft hintereinander gab es keinen Bauplatz, oder er taugte nichts */
     int refused;
     /** Zuletzt gemeldeter Grund, damit das Protokoll nicht vollläuft */
     String trouble;

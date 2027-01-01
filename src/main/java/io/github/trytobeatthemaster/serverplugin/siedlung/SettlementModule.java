@@ -48,6 +48,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -58,6 +60,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Monster;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
@@ -79,6 +82,8 @@ public final class SettlementModule implements Listener {
     private static final int TICKS = 20;
     /** So weit weg muss jeder sein, wenn ein Ort von selbst gegründet wird */
     private static final double ALONE = 160;
+    /** Geht niemand weg, entsteht der Ort nach so vielen Sekunden vor aller Augen. Sonst fehlte er den ganzen Abend */
+    private static final int PATIENCE = 120;
     private static final int SAVE_SECONDS = 300;
     /** Nach der Gründung bleiben höchstens so lange Chunks geladen, bis alles steht */
     private static final int RETRY_SECONDS = 30;
@@ -209,6 +214,10 @@ public final class SettlementModule implements Listener {
     /** Mit so vielen Zielen wurde der Anfang eines Orts zuletzt gebaut */
     private final Map<String, Integer> founded = new HashMap<>();
     private final Set<String> founding = new HashSet<>();
+    /** So viele Sekunden wartet ein Ort schon darauf, dass niemand zusieht */
+    private final Map<String, Integer> waited = new HashMap<>();
+    /** Wer weiß, dass hier gerade ein Ort entsteht */
+    private final Map<String, Set<UUID>> told = new HashMap<>();
     private final Map<String, List<String>> notes = new LinkedHashMap<>();
     /** Glocke des Orts, um den es gerade geht */
     private Point bell = new Point(0, 64, 0);
@@ -392,14 +401,31 @@ public final class SettlementModule implements Listener {
 
     // ------------------------------------------------------------- Gründung
 
-    /** Von selbst nur, wenn niemand in der Nähe ist. Sonst wüchse vor seinen Augen ein halbes Dorf aus dem Boden. */
+    /** Am liebsten, wenn niemand in der Nähe ist. Der Startpunkt der Karte liegt aber im Ort, ewig kann er nicht warten. */
     private void foundAlone(Draft draft) {
         Town town = draft.town();
-        boolean near = Bukkit.getWorld(town.world()).getPlayers().stream()
-            .anyMatch(player -> Math.hypot(player.getX() - town.x(), player.getZ() - town.z()) < ALONE);
-        if (!near) {
+        if (near(town).isEmpty() || waited.merge(town.id(), 1, Integer::sum) > PATIENCE) {
             found(town.id());
         }
+    }
+
+    private static List<Player> near(Town town) {
+        return Bukkit.getWorld(town.world()).getPlayers().stream()
+            .filter(player -> Math.hypot(player.getX() - town.x(), player.getZ() - town.z()) < ALONE).toList();
+    }
+
+    /** Wer dabei ist, soll wissen, warum um ihn herum Häuser wachsen. */
+    private void explain(Town town) {
+        Set<UUID> known = told.computeIfAbsent(town.id(), id -> new HashSet<>());
+        near(town).stream().filter(player -> known.add(player.getUniqueId())).forEach(player -> player.sendMessage(
+            Component.text(town.name() + " entsteht gerade. In ein paar Minuten steht der Anfang.", NamedTextColor.GOLD)));
+    }
+
+    private void announce(Town town) {
+        told.getOrDefault(town.id(), Set.of()).stream().map(Bukkit::getPlayer).filter(Objects::nonNull).forEach(player ->
+            player.sendMessage(Component.text("Der Anfang von " + town.name() + " steht. Alles Weitere bauen die Leute dort selbst.",
+                NamedTextColor.GREEN)));
+        told.remove(town.id());
     }
 
     /** @return ein Satz, was jetzt geschieht */
@@ -453,7 +479,11 @@ public final class SettlementModule implements Listener {
 
     /** Was am Anfang dasteht, entsteht auch ohne Spieler. Nach einem Neustart mittendrin geht es einfach weiter. */
     private void raise(Township town) {
-        if (town.page().raised || !survey.isReady(town.town()) || !raising.add(town.id())) {
+        if (town.page().raised) {
+            return;
+        }
+        explain(town.town());
+        if (!survey.isReady(town.town()) || !raising.add(town.id())) {
             return;
         }
         List<Goal> goals = survey.withPaths(town.town(), life.pulse.goals(town.id()));
@@ -477,6 +507,7 @@ public final class SettlementModule implements Listener {
                 town.hangBell();
                 logger.info("Der Anfang von " + town.town().name() + " steht");
                 town.page().raised = true;
+                announce(town.town());
                 dirty = true;
             });
         });
