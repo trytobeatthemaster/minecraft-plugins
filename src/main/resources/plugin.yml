@@ -105,7 +105,7 @@ commands:
     aliases: [punkte, checkpoint]
   effekt:
     description: Schneekanone, Drohnenshow, Feuerwerk und andere Effekte starten
-    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|zuender|fluegel|stop]
+    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|kugelbombe|zuender|fluegel|stop]
     aliases: [effekte, fx, show]
     permission: effekte.nutzen
   ki:

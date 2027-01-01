@@ -10,6 +10,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -58,6 +59,24 @@ abstract class Effect {
 
     protected BlockDisplay cube(Location location, Material material, double size, int glide) {
         return box(location, material, 0, 0, 0, size, size, size, glide);
+    }
+
+    /** Schwebender Text, der sich immer zum Betrachter dreht und auch durch Wände zu sehen ist. */
+    protected TextDisplay label(Location location) {
+        TextDisplay display = location.getWorld().spawn(location, TextDisplay.class, created -> {
+            created.setBillboard(Display.Billboard.CENTER);
+            created.setBrightness(new Display.Brightness(15, 15));
+            created.setSeeThrough(true);
+            created.setViewRange(3);
+            created.setPersistent(false);
+        });
+        props.add(display);
+        return display;
+    }
+
+    protected static void scale(Display display, double size) {
+        display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) size),
+            new Quaternionf()));
     }
 
     /** Wolke aus Partikeln, auch aus der Ferne sichtbar. */
