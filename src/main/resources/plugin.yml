@@ -12,6 +12,10 @@ commands:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
     aliases: [sp, plugintest]
+  free:
+    description: Zeigt freien Arbeitsspeicher, CPU-Auslastung und TPS des Servers
+    usage: /<command>
+    aliases: [leistung, ram]
   spiel:
     description: Zeigt alle Spiele und startet eins mit ausgewählten Spielern
     usage: /<command>
@@ -105,7 +109,7 @@ commands:
     aliases: [punkte, checkpoint]
   effekt:
     description: Schneekanone, Drohnenshow, Feuerwerk und andere Effekte starten
-    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|zuender|fluegel|stop]
+    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|kugelbombe|zuender|fluegel|stop]
     aliases: [effekte, fx, show]
     permission: effekte.nutzen
   schneekanone:

@@ -16,6 +16,12 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
     gradle build       # baut build/libs/ServerPlugin.jar
     gradle runServer   # startet einen lokalen Paper-Testserver mit dem Plugin
 
+## Leistung des Servers
+
+`/free` (auch `/leistung` oder `/ram`) zeigt jedem freien Arbeitsspeicher, CPU-Auslastung, TPS und wie viele Chunks und
+Entities geladen sind. Java räumt erst auf, wenn es eng wird. Viel belegter RAM bei Minecraft allein ist deshalb kein
+Problem, erst zusammen mit sinkenden TPS. Die CPU-Werte sind höchstens drei Sekunden alt.
+
 ## Weihnachtstaler
 
 Jeder hat ein Konto mit Weihnachtstalern, zum Start sind 100 drauf. Es gibt keine Münzen, also geht beim Tod nichts
@@ -483,6 +489,7 @@ Schneedecke von `/effekt kanone` ist nur Schein und verschwindet am Ende wieder.
 | `/effekt silvester` | Countdown aus Drohnen, dann Jahreszahl und Feuerwerk. Null ist gut 14 Sekunden nach dem Start |
 | `/effekt drache`, `wirbel`, `polarlicht`, `fontaenen` | Eisdrache, Schneewirbel, Polarlicht, tanzende Schneefontänen |
 | `/effekt bazooka` | Schneebazooka für die Hand, Rechtsklick schießt |
+| `/effekt kugelbombe` | Kugelbombe für die Hand: Rechtsklick legt sie hin, sie zählt von 10 herunter und geht als Riesenfeuerwerk hoch, auch im Haus. Kaputt geht nichts |
 | `/effekt zuender` | Zünder: Rechtsklick startet die Show, Schleichen + Rechtsklick wechselt sie |
 | `/effekt fluegel` | Schneeflügel an oder aus |
 | `/effekt stop` | Eigene Shows beenden, Admins beenden alle |
