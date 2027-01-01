@@ -7,6 +7,8 @@ import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Labour;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Den;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Dens;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Grounds;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
@@ -68,6 +70,7 @@ public final class WorksModule implements Works, Listener {
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
+    private final Dens dens;
     private final Catalog catalog;
     private final Grounds grounds;
     private final BiFunction<Town, Goal, String> looks;
@@ -122,10 +125,11 @@ public final class WorksModule implements Works, Listener {
      * @param looks   gewünschtes Aussehen aus dem Stadtentwurf, sonst ""
      * @param more    Zeichner für Wege, Laternen und Ähnliches
      */
-    public WorksModule(JavaPlugin plugin, PlacedLogs logs, Catalog catalog, Grounds grounds, BiFunction<Town, Goal, String> looks,
+    public WorksModule(JavaPlugin plugin, PlacedLogs logs, Dens dens, Catalog catalog, Grounds grounds, BiFunction<Town, Goal, String> looks,
                        List<Draftsman> more) {
         this.plugin = plugin;
         this.logs = logs;
+        this.dens = dens;
         this.catalog = catalog;
         this.grounds = grounds;
         this.looks = looks;
@@ -503,7 +507,10 @@ public final class WorksModule implements Works, Listener {
             .map(other -> other.deed).toList();
         String work = project.deed == null ? project.goal.work() : project.deed.work();
         String look = project.deed == null ? looks.apply(project.town, project.goal) : project.deed.look();
-        Request request = new Request(project.town, project.building, work, look, target, project.parcel, project.deed, chunks, marks, others,
+        // Mehr als einer im Ort wäre nichts Besonderes mehr
+        boolean mayDen = project.deed == null && others.stream().noneMatch(deed -> deed.den() && !deed.isLeaving())
+            && dens.near(spot(world, project.parcel, new Pos(0, 1, 0)), Dens.SPACING).isEmpty();
+        Request request = new Request(project.town, project.building, work, look, target, project.parcel, project.deed, chunks, marks, others, mayDen,
             world.getMinHeight(), world.getMaxHeight());
         plan(project, marks, () -> planner.build(request));
     }
@@ -560,6 +567,9 @@ public final class WorksModule implements Works, Listener {
         project.yard = new Yard(plugin, logs, world, design, marks);
         project.trouble = null;
         project.refused = 0;
+        if (project.deed.isLeaving()) {
+            report(world, project.deed);
+        }
         pullPegs(project);
     }
 
@@ -576,6 +586,17 @@ public final class WorksModule implements Works, Listener {
         project.checked = true;
         Marks.write(plugin, yard.world(), project.town, project.building, deed.parcel(), project.deed.mark());
         save(project.town, project.deed);
+        report(yard.world(), project.deed);
+    }
+
+    /** Nur wo der Ort selbst wirtschaftet, treffen sich abends welche zum Pokern. */
+    private void report(World world, Deed deed) {
+        Parcel parcel = deed.parcel();
+        dens.forget(world, table -> parcel.owns(table.x(), table.z()));
+        Den den = deed.isOurs() ? deed.states().getLast().den() : null;
+        if (den != null) {
+            dens.remember(world, den.moved(parcel.x(), parcel.floor(), parcel.z()));
+        }
     }
 
     private void closeYard(Project project) {
@@ -675,6 +696,7 @@ public final class WorksModule implements Works, Listener {
         if (survey.belongsToPlayers()) {
             project.deed = project.deed.doing(Doing.SPIELER);
             save(project.town, project.deed);
+            report(world, project.deed);
             plugin.getLogger().info("Bau " + project.building + " in " + project.town.name() + " gehört jetzt Spielern, so viel haben sie umgebaut");
         } else if (!survey.missing().isEmpty()) {
             project.mending = true;

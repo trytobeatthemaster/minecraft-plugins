@@ -28,6 +28,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class Dens implements Listener {
 
+    /** So weit auseinander liegen zwei mindestens, mehr wären nichts Besonderes. */
+    public static final int SPACING = 200;
     private static final String SEPARATOR = ";";
 
     private final JavaPlugin plugin;

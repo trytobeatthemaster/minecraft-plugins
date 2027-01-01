@@ -42,6 +42,11 @@ final class Studio {
         return other(order.work()).isEmpty() && !small.draws(order.work()) ? houses.choose(order, site(order, before), neighbours) : order.seed();
     }
 
+    /** Fällt diesem neuen Haus ein Pokerraum zu? Nur einmal fragen, vor dem ersten Spatenstich und mit dem gewählten Seed. */
+    boolean wantsDen(Order order, Backup before) {
+        return other(order.work()).isEmpty() && !small.draws(order.work()) && houses.wantsDen(order, site(order, before));
+    }
+
     Optional<Drawn> draw(Order order, Backup before) {
         Optional<Draftsman> other = other(order.work());
         if (other.isPresent()) {
@@ -49,7 +54,7 @@ final class Studio {
         }
         Map<Pos, String> cover = Terrain.cover(before, new Tract(order.parcel()));
         return (small.draws(order.work()) ? small.draw(order, site(order, before)) : houses.draw(order, site(order, before)))
-            .map(drawn -> new Drawn(drawn.drawing().covering(cover), drawn.furnishing(), drawn.front()));
+            .map(drawn -> drawn.drawing(drawn.drawing().covering(cover)));
     }
 
     /** Siehe {@link Draftsman#replaces}. */

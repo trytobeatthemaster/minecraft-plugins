@@ -3,10 +3,13 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.bau;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Blocks;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Den;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Site;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman.Order;
@@ -14,7 +17,11 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Work;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Häuser aus dem Hausgenerator, in den Stufen des Regelwerks. */
@@ -85,6 +92,65 @@ class HouseDraftsmanTest {
         assertNotEquals(HOUSES.draw(usual, Places.flat(parcel)).orElseThrow().drawing().blocks(),
             HOUSES.draw(wished, Places.flat(parcel)).orElseThrow().drawing().blocks());
         assertFalse(HOUSES.draws("steg"));
+    }
+
+    /** Der Garten bleibt auf jeder Stufe, wie er ist, auch wenn das Haus neue Farben bekommt. */
+    @Test
+    void theGardenStaysWhileTheHouseGrows() {
+        int seen = 0;
+        for (long seed = 1; seed <= 12; seed++) {
+            Parcel plain = Places.parcel(11, 15, Side.values()[(int) (seed % 4)]);
+            Parcel parcel = new Parcel(plain.building(), plain.x(), plain.z(), plain.width(), plain.depth(), plain.street(), plain.floor(),
+                List.of(), new Garden(Garden.Place.BEHIND, 5), List.of());
+            Drawn first = HOUSES.draw(Places.order("haus", 1, false, parcel, seed), Places.flat(parcel)).orElse(null);
+            if (first == null || first.garden().isEmpty()) {
+                continue;
+            }
+            seen++;
+            for (int stage = 2; stage <= CATALOG.find("haus").orElseThrow().stages().size(); stage++) {
+                Drawn next = HOUSES.draw(Places.order("haus", stage, false, parcel, seed), Places.flat(parcel)).orElseThrow();
+                assertEquals(first.garden(), next.garden());
+                assertEquals(garden(first), garden(next), "Seed " + seed + ", Stufe " + stage);
+            }
+        }
+        assertTrue(seen >= 8, seen + " Gärten");
+    }
+
+    private static Map<Pos, String> garden(Drawn drawn) {
+        Map<Pos, String> blocks = new HashMap<>(drawn.drawing().blocks());
+        blocks.keySet().removeIf(pos -> !HouseDraftsman.isGarden(drawn.garden(), pos));
+        assertFalse(blocks.isEmpty());
+        return blocks;
+    }
+
+    /** Selten fällt einem Haus ein Pokerraum zu. Er liegt in jeder Stufe am selben Fleck, und ohne die Antwort von damals gibt es keinen. */
+    @Test
+    void aBackRoomNeverMoves() {
+        String work = CATALOG.all().stream().map(Work::id).filter(HOUSES::draws)
+            .filter(id -> CATALOG.find(id).orElseThrow().portrait().look().equals("gasthaus")).findFirst().orElseThrow();
+        Parcel parcel = Places.parcel(13, 13, Side.EAST);
+        Site site = Places.flat(parcel);
+        int asked = 400;
+        int lucky = 0;
+        for (int i = 1; i <= asked; i++) {
+            long seed = i * 0x9e3779b97f4a7c15L;
+            Order order = Places.order(work, 1, false, parcel, seed);
+            if (!HOUSES.wantsDen(order, site)) {
+                continue;
+            }
+            lucky++;
+            assertNull(HOUSES.draw(order, site).orElseThrow().den());
+            Set<Den> dens = new HashSet<>();
+            for (int stage = 1; stage <= CATALOG.find(work).orElseThrow().stages().size(); stage++) {
+                Order with = new Order(order.town(), work, stage, false, parcel, seed, "", true);
+                Den den = HOUSES.draw(with, site).orElseThrow().den();
+                if (den != null) {
+                    dens.add(den);
+                }
+            }
+            assertEquals(1, dens.size(), "Seed " + seed);
+        }
+        assertTrue(lucky > 0 && lucky < asked / 10, lucky + " von " + asked);
     }
 
     @Test

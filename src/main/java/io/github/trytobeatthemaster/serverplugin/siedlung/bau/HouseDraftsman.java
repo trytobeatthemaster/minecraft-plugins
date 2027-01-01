@@ -2,7 +2,9 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.bau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Commission;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Den;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Extension;
 import io.github.trytobeatthemaster.serverplugin.hausbau.House;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Purpose;
@@ -14,9 +16,11 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Work;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Zeichnet alles, was wie ein Haus aussieht, mit dem Hausgenerator. Der kennt fünf Ausbaustufen, von denen auf kleinen Plätzen kaum
@@ -78,7 +82,8 @@ public final class HouseDraftsman implements Draftsman {
         if (variant.stone) {
             String wall = built.front().wall();
             String stone = stone(wall);
-            drawing = drawing.changed((pos, state) -> state.equals(wall) ? stone : state, Map.of(), "", 0);
+            Set<Pos> garden = built.gardenColumns();
+            drawing = drawing.changed((pos, state) -> state.equals(wall) && !isGarden(garden, pos) ? stone : state, Map.of(), "", 0);
         }
         if (variant.festive) {
             drawing = retiled(drawing, built);
@@ -86,7 +91,19 @@ public final class HouseDraftsman implements Draftsman {
         if (order.ruin()) {
             drawing = Ruin.of(drawing, order.seed());
         }
-        return Optional.of(new Drawn(drawing, order.ruin() ? Furnishing.NONE : furnishing(built), built.front()));
+        return Optional.of(order.ruin() ? new Drawn(drawing, Furnishing.NONE, built.front())
+            : new Drawn(drawing, furnishing(built), built.front(), built.den().orElse(null), built.gardenColumns()));
+    }
+
+    /** Was über dem Garten hängt, gehört zum Haus. */
+    static boolean isGarden(Collection<Pos> columns, Pos pos) {
+        return pos.y() < EAVES && columns.contains(Rework.column(pos));
+    }
+
+    boolean wantsDen(Order order, Site site) {
+        Commission plain = commission(order, site, order.seed()).orElse(null);
+        // Passt keiner hinein, bleibt das Glück für ein anderes Haus übrig
+        return plain != null && Den.fallsTo(plain) && House.plan(plain.den(true).at(Commission.STAGES)).flatMap(House::den).isPresent();
     }
 
     /** Neue Ziegel. Unter dem Dach bleibt alles, wie es ist. */
@@ -120,7 +137,7 @@ public final class HouseDraftsman implements Draftsman {
             boolean grand = purpose == Purpose.RATHAUS || purpose == Purpose.GASTHAUS || purpose == Purpose.KAPELLE;
             int wealth = (grand ? 2 : 1) + (int) Math.floorMod(seed >>> 20, 3L);
             Style style = order.town().style();
-            return new Commission(site, purpose, style, wealth, 1, seed);
+            return new Commission(site, purpose, style, wealth, 1, seed).garden(order.parcel().garden()).den(order.den());
         });
     }
 
