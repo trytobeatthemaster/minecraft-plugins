@@ -2,7 +2,9 @@ package io.github.trytobeatthemaster.serverplugin.welten;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +36,12 @@ class WorldCopyTest {
         assertThrows(CancellationException.class,
             () -> WorldCopy.copy(source, folder.resolve("temp"), folder.resolve("ziel"), () -> true));
         assertFalse(Files.exists(folder.resolve("ziel")));
+    }
+
+    @Test
+    void saysHowMuchSpaceIsMissing() throws Exception {
+        assertNull(WorldCopy.shortage(3, folder));
+        assertTrue(WorldCopy.shortage(1L << 60, folder).contains("davon 1024 als Reserve"));
     }
 
     private Path map() throws Exception {

@@ -16,6 +16,11 @@ public enum Landmark {
     ERTRUNKENER_STAMM(Wood.SPRUCE, "Ertrunkener Stamm", LandmarkTrees::drownedTrunk),
     /** Fuß im Westen, die Krone liegt nach Osten. */
     WINDFAHNE(Wood.SPRUCE, "Die Windfahne", LandmarkTrees::windVane),
+    /** Hohe Kiefer der Hochwälder: langer kahler Stamm, oben flache Büschel. Fuß 2 x 2. */
+    HOCHKIEFER(Wood.SPRUCE, "Hochkiefer", LandmarkTrees::tallPine),
+    KIEFER(Wood.SPRUCE, "Kiefer", LandmarkTrees::pine),
+    /** Klein und schief, die flache Krone weht nach Osten. */
+    WINDKIEFER(Wood.SPRUCE, "Windkiefer", LandmarkTrees::windPine),
     /**
      * Eingang im Süden, zweite Öffnung im Norden, für einen anderen Lauf des Bachs mit {@link TreePlan#turned} drehen.
      * Die Zufallszahl 7 gibt die flachste Krone, genau 88 Blöcke breit.

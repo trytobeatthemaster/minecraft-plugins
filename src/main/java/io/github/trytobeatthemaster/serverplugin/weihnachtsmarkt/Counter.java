@@ -4,6 +4,7 @@ import io.github.trytobeatthemaster.serverplugin.Items;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.geld.Taler;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.Prices.Quote;
+import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -68,7 +69,7 @@ final class Counter {
         this.playing = playing;
         this.treats = treats;
         this.prices = prices;
-        stampsKey = new NamespacedKey(plugin, "markt_stempel");
+        stampsKey = Maps.key(plugin, "markt_stempel");
         hagglingKey = new NamespacedKey(plugin, "markt_feilschen");
     }
 

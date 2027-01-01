@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.weihnachten;
 import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.geld.Source;
+import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,7 +38,7 @@ public final class Discoveries {
         this.module = module;
         this.purse = purse;
         this.playing = playing;
-        key = new NamespacedKey(plugin, "entdeckt");
+        key = Maps.key(plugin, "entdeckt");
         Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers().forEach(this::look), INTERVAL, INTERVAL);
     }
 

@@ -43,7 +43,7 @@ final class TimeCommand implements TabExecutor {
             sender.sendMessage(info("In Survival dürfen nur Admins die Zeit umstellen. In der Kreativwelt darf es jeder."));
             return true;
         }
-        World world = sender instanceof Player player ? player.getWorld() : Bukkit.getWorlds().getFirst();
+        World world = sender instanceof Player player ? player.getWorld() : SurvivalWorld.world();
         world.setTime(time);
         sender.sendMessage(info(time > 12_000 ? "Es ist Nacht." : "Es ist Tag."));
         return true;

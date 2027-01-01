@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.Tool.Args;
 import io.github.trytobeatthemaster.serverplugin.mcp.Tool.Schema;
 import io.github.trytobeatthemaster.serverplugin.mcp.Tool.ToolException;
@@ -70,14 +72,16 @@ public final class ServerTools {
     private final Server server;
     private final McpConfig config;
     private final EventLog events;
+    private final RegionModule regions;
     private final Foresters foresters;
     private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
 
-    public ServerTools(Plugin plugin, McpConfig config, EventLog events, Foresters foresters) {
+    public ServerTools(Plugin plugin, McpConfig config, EventLog events, RegionModule regions, Foresters foresters) {
         this.plugin = plugin;
         this.server = plugin.getServer();
         this.config = config;
         this.events = events;
+        this.regions = regions;
         this.foresters = foresters;
     }
 
@@ -115,11 +119,22 @@ public final class ServerTools {
                 .required("y2", "integer", "Zweite Ecke").required("z2", "integer", "Zweite Ecke")
                 .optional("world", "string", "Name der Welt, Standard ist die Hauptwelt")
                 .build(), true, this::area));
+        tools.add(new Tool("get_regions", "Gebiete der Karte",
+            "Die Gebiete der Insel mit Etappe, Kennung, Zustand (offen, gesperrt, baustelle), wer dort gebaut hat und wer gerade dort ist.",
+            new Schema().build(), true, args -> onMainThread(regions::overview)));
         tools.add(new Tool("get_foresters", "Förster ansehen",
             "Försterstellen in der Survival-Welt: Ort, ob jemand dort arbeitet, wie viele Stümpfe warten und wie viele Bäume "
                 + "nachgepflanzt sind. unattended_stumps liegen in keinem Revier.",
             new Schema().build(), true, args -> onMainThread(this::foresters)));
         if (!config.readOnly()) {
+            tools.add(new Tool("set_region", "Gebiet öffnen oder sperren",
+                "Ändert den Zustand eines Gebiets oder einer ganzen Etappe für alle Spieler. Ohne confirm=true kommt nur die "
+                    + "Vorschau, geändert wird nichts. Beim Öffnen gibt es eine Ansage für alle.",
+                new Schema()
+                    .required("region", "string", "Kennung aus get_regions, oder etappe-2 für eine ganze Etappe")
+                    .required("state", "string", "offen, gesperrt (ansehen ja, verändern nein) oder baustelle (niemand hinein)")
+                    .optional("confirm", "boolean", "true führt die Änderung aus")
+                    .build(), false, this::region));
             tools.add(new Tool("set_forester_post", "Försterstelle setzen",
                 "Stellt in der Survival-Welt nahe x und z eine Försterstelle auf freien Waldboden: Stamm mit Schild und Kiste. "
                     + "Ein Bewohner ohne Beruf fängt dort an und pflanzt im Umkreis von 72 Blöcken gefällte Bäume nach. "
@@ -304,7 +319,7 @@ public final class ServerTools {
 
         String worldName = args.string("world", "");
         World world = onMainThread(() -> {
-            World found = worldName.isEmpty() ? server.getWorlds().getFirst() : server.getWorld(worldName);
+            World found = worldName.isEmpty() ? SurvivalWorld.world() : server.getWorld(worldName);
             if (found == null) {
                 throw new ToolException("Welt nicht gefunden: " + worldName + ". Vorhanden: "
                     + String.join(", ", server.getWorlds().stream().map(World::getName).toList()));
@@ -469,6 +484,20 @@ public final class ServerTools {
             return "Ausgeführt, ohne Ausgabe.";
         }
         return text.length() <= MAX_OUTPUT_CHARS ? text : text.substring(0, MAX_OUTPUT_CHARS) + "\n[gekürzt]";
+    }
+
+    private String region(Args args) throws Exception {
+        String region = args.string("region");
+        String state = args.string("state");
+        boolean sure = args.string("confirm", "false").equals("true");
+        return onMainThread(() -> {
+            try {
+                return String.join("\n", regions.change(region, state, sure, "MCP (" + args.caller() + ")"))
+                    + (sure ? "" : "\nNur Vorschau, mit confirm=true wird es ausgeführt.");
+            } catch (IllegalArgumentException e) {
+                throw new ToolException(e.getMessage());
+            }
+        });
     }
 
     /** Name des ersten gesperrten Befehls, auch hinter "run" (execute, return) und über Aliase, sonst null. */
