@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
+import io.github.trytobeatthemaster.serverplugin.welten.ClimatePack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -51,7 +52,7 @@ final class Landscape {
     }
 
     private String biome(int x, int z) {
-        return area.region().getBiome(x, area.surface(x, z), z).getKey().getKey();
+        return ClimatePack.familiar(area.region().getBiome(x, area.surface(x, z), z).getKey().toString());
     }
 
     private void column(Zone zone, int x, int z) {

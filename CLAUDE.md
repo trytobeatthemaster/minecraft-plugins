@@ -11,8 +11,14 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Haupt-Threads, Zugriffe auf die Bukkit-API nur über `onMainThread(...)`
 - Weihnachtsstrukturen liegen in `weihnachten/`: neue als Klasse in `strukturen/` und Zeile in `Designs`. Der Code in
   `ChristmasPopulator`, `Site` und `Area` läuft in Threads der Weltgenerierung, also nur `RegionAccessor` benutzen
-- `welten/`: Survival ist die Hauptwelt, `kreativ` ihre Kopie. Das Inventar wird in `WorldModule.onWorldChange` getauscht,
-  außer es liegt gerade eine Spielsicherung (`SnapshotStore`) vor
+- `welten/`: Survival ist die Hauptwelt oder die Insel (`/insel`), `kreativ` ihre Kopie. Immer `SurvivalWorld.world()` nehmen, nie
+  die erste Welt des Servers. Das Inventar wird in `WorldModule.onWorldChange` getauscht, außer es liegt gerade eine
+  Spielsicherung (`SnapshotStore`) vor
+- Umzug auf eine andere Karte: `Maps` tauscht den ganzen Ordner des Plugins. Was zum Server oder zu Personen gehört, steht in
+  `Maps.SHARED`, Werte am Spieler, die an der Karte hängen, bekommen ihren Schlüssel über `Maps.key`. Ordner verschiebt dabei nur
+  `MapSwap`, sonst ist ein Absturz mittendrin nicht mehr zu beheben. Alle Module gehen aus und wieder an, ohne dass
+  `plugin.isEnabled()` falsch wird: Was nach dem Abschalten noch aus dem Hintergrund zurückkommt, muss jedes Modul selbst
+  verwerfen. Was in `Maps.isResting` lebt, nicht anfassen
 - Effekte liegen in `effekte/`: neue Show als Klasse, die `Effect` erweitert, und Zeile in `Show`. Nie echte Blöcke
   ändern, Entities nur über `box(...)`/`cube(...)`, damit sie am Ende verschwinden
 - Kreaturen und Ereignisse liegen in `kreaturen/`: Abläufe in `gruppe/Plans`, Figuren bewegt nur der `Director`, was sie nie
@@ -20,6 +26,11 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
 - `Wilderness` rechnet die Landschaft aus dem Seed nach, damit sie beim Bauen nicht als gebaut gilt. Deshalb Muster und
   Zufallsreihenfolge in `Landscape` und `Decor` nicht ändern, sonst werden schon erzeugte Gebiete nicht mehr erkannt
+- Klimagebiete der Insel: `klima.json`, geschrieben von `ClimatePack`. Namen nie ändern oder streichen, sie stehen in den Chunks der
+  Karte. Welche Karte gilt, sagt `insel.properties`: `sha256`, `bytes` und `entpackt` immer zusammen eintragen, die Zip nie einchecken
+- Gebiete der Insel (offen, gesperrt, baustelle): Paket `gebiet/`. Was Spieler verändern oder auslösen, verbietet dort
+  `BuildRules`, neue Wege dazu dort eintragen. Eigene Bauten des Plugins dürfen überall, wer für einen Spieler baut, fragt
+  vorher `RegionModule.objection`, was wachsen kann, `crosses`. Regeln und Raster (`RegionMap`, `Regions`) bleiben ohne Bukkit und getestet
 - Bauen mit Villagern, die Blöcke werfen: Paket `bautrupp/` (`Builder` mit `BuildPlan` und `Ground`), genutzt vom
   Weihnachtsmarkt. Für neue Bauwerke wiederverwenden, keine zweite Bau-Animation schreiben
 - Häuser per Algorithmus: Paket `hausbau/`, bis auf `HouseModule`, `HouseCommand`, `Worksite` und `Terrain` ohne Bukkit. Neuer Stil:

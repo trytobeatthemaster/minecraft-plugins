@@ -11,6 +11,7 @@ import io.github.trytobeatthemaster.serverplugin.wald.ForestFloor.Verdict;
 import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Pos;
 import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Foot;
 import io.github.trytobeatthemaster.serverplugin.wald.TreeScan.Tree;
+import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -156,7 +157,7 @@ public final class Foresters implements Listener {
         this.creatures = creatures;
         director = creatures.director();
         bubbles = creatures.bubbles();
-        world = Bukkit.getWorlds().getFirst();
+        world = SurvivalWorld.world();
         floor = new ForestFloor(world, placed);
         file = plugin.getDataFolder().toPath().resolve("wald").resolve("foerster.json");
         postKey = new NamespacedKey(plugin, "foerster");
@@ -490,7 +491,8 @@ public final class Foresters implements Listener {
     /** Passt ein geladener Dorfbewohner noch zu seiner Stelle? In der Kreativwelt sind es nur Kopien. */
     private void check(Villager villager) {
         String id = villager.getPersistentDataContainer().get(postKey, PersistentDataType.STRING);
-        if (id == null) {
+        // Wer auf der Karte lebt, die gerade ruht, ist dort nach der Rückkehr weiter Förster
+        if (id == null || Maps.isResting(villager.getWorld())) {
             return;
         }
         Post post = posts.get(id);
