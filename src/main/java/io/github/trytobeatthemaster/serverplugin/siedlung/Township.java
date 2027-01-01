@@ -9,6 +9,7 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -80,6 +81,13 @@ public record Township(Town town, Settlement settlement, Ledger.Page page) {
         }
         int y = world.getHighestBlockYAt(blockX, blockZ, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1;
         return Stage.ground(new Location(world, x, y, z), x, z, 4);
+    }
+
+    /** Wie {@link #ground}, aber nie auf einem Dach oder Baum. Dort käme niemand hinauf oder hinunter. */
+    public Location outdoors(double x, double z) {
+        Location spot = ground(x, z);
+        Material below = spot == null ? null : spot.getBlock().getRelative(BlockFace.DOWN).getType();
+        return below == null || Tag.STAIRS.isTagged(below) || Tag.SLABS.isTagged(below) || Tag.LEAVES.isTagged(below) ? null : spot;
     }
 
     /** Boden an einem Bau, null wie bei {@link #ground} oder wenn er keinen festen Ort hat. */

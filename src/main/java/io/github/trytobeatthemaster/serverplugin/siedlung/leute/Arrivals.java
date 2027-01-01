@@ -218,7 +218,7 @@ final class Arrivals {
         for (int i = 0; i < WAYS_IN; i++) {
             double angle = 2 * Math.PI * Dice.roll(people.getFirst().id(), "weg", Bukkit.getCurrentTick() + i);
             double far = EDGE + i * 2;
-            Location place = town.ground(bell.getX() + far * Math.cos(angle), bell.getZ() + far * Math.sin(angle));
+            Location place = town.outdoors(bell.getX() + far * Math.cos(angle), bell.getZ() + far * Math.sin(angle));
             if (place == null || Math.abs(place.getY() - bell.getY()) > 12 || Township.watched(place)) {
                 continue;
             }
@@ -245,7 +245,7 @@ final class Arrivals {
         }
         double angle = Math.floorMod(citizen.id().hashCode() + missing.size(), 360) * Math.PI / 180;
         for (int i = 0; i < 6; i++) {
-            Location place = town.ground(bell.getX() + (5 + i) * Math.cos(angle + i), bell.getZ() + (5 + i) * Math.sin(angle + i));
+            Location place = town.outdoors(bell.getX() + (5 + i) * Math.cos(angle + i), bell.getZ() + (5 + i) * Math.sin(angle + i));
             if (place != null && Math.abs(place.getY() - bell.getY()) < 8) {
                 return place;
             }

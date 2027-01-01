@@ -9,11 +9,16 @@ public final class Needs {
     private static final double COLD_PER_DAY = 180;
     private static final double INDOORS_PER_DAY = 100;
     private static final double SLEEP_PER_DAY = 220;
+    private static final double DOZE_PER_DAY = 160;
 
     private double[] values = start(new double[0]);
 
     /** Lage, während Zeit vergeht. */
-    public enum Lodging { INDOORS, OUTDOORS, COLD, ASLEEP }
+    public enum Lodging {
+        INDOORS, OUTDOORS, COLD, ASLEEP,
+        /** Nachts ohne Bett. Ganz ohne Schlaf geht es nicht, sonst arbeitet er bald gar nicht mehr */
+        DOZING
+    }
 
     public double get(Need need) {
         return values[need.ordinal()];
@@ -48,10 +53,10 @@ public final class Needs {
                 case GESELLSCHAFT -> need.perDay() + 10 * traits.get(Trait.GESELLIG);
                 case WARM -> switch (lodging) {
                     case COLD -> COLD_PER_DAY;
-                    case OUTDOORS -> need.perDay();
+                    case OUTDOORS, DOZING -> need.perDay();
                     case INDOORS, ASLEEP -> -INDOORS_PER_DAY;
                 };
-                case RUHE -> lodging == Lodging.ASLEEP ? -SLEEP_PER_DAY : need.perDay();
+                case RUHE -> lodging == Lodging.ASLEEP ? -SLEEP_PER_DAY : lodging == Lodging.DOZING ? -DOZE_PER_DAY : need.perDay();
                 // Im Schlaf vergeht das übrige langsamer, sonst wachen alle ausgehungert auf
                 default -> lodging == Lodging.ASLEEP && need.perDay() > 0 ? need.perDay() / 3 : need.perDay();
             };

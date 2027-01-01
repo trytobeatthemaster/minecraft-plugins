@@ -220,6 +220,9 @@ final class Senses {
         if (villager.isSleeping()) {
             return Needs.Lodging.ASLEEP;
         }
+        if (Section.dark((int) villager.getWorld().getTime()) && villager.getMemory(MemoryKey.HOME) == null) {
+            return Needs.Lodging.DOZING;
+        }
         Location spot = villager.getLocation();
         if (!Spots.openSky(spot)) {
             return Needs.Lodging.INDOORS;

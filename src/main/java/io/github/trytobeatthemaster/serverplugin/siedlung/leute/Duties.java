@@ -19,6 +19,8 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Bulletin;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Citizen;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,6 +42,8 @@ final class Duties {
     /** Pause nach einem Gang für den Ort, in Ticks, und bis zu so viel länger */
     private static final int PAUSE = 100 * 20;
     private static final int PAUSE_MORE = 160 * 20;
+    /** So viele holen gemeinsam nach, was liegen geblieben ist */
+    private static final int MATES = 2;
     private static final int CREW_PAUSE = 25 * 20;
     /** So weit von der Glocke sucht jemand ohne feste Aufgabe */
     private static final int OUTSIDE = 26;
@@ -52,6 +56,8 @@ final class Duties {
     /** Dann darf er wieder gefragt werden */
     private final Map<UUID, Long> free = new HashMap<>();
     private final Map<UUID, String> running = new HashMap<>();
+    /** Wer gerade auf welcher Baustelle ist */
+    private final Map<UUID, Integer> helping = new HashMap<>();
     private int turn;
     private int lastId;
 
@@ -84,14 +90,33 @@ final class Duties {
         if (performer.sheet().busy()) {
             return;
         }
-        boolean builds = town.page().crew.contains(id) && town.page().site > 0;
-        List<Step> steps = builds ? build(town, resident) : chore(town, citizen, depot);
+        int today = town.page().site;
+        boolean crew = today > 0 && town.page().crew.contains(id);
+        int site = crew ? today : leftover(works.sites(town.town()), today, helping.values());
+        boolean builds = site > 0;
+        List<Step> steps = builds ? build(town, resident, site) : chore(town, citizen, depot);
         if (steps.isEmpty()) {
             // Er hat gerade nichts zu tun, was man sehen könnte, zum Beispiel weil sein Arbeitsplatz noch nicht steht
             free.put(id, now + PAUSE);
             return;
         }
+        if (builds) {
+            helping.put(id, site);
+        }
         order(performer, id, builds, steps, now);
+    }
+
+    /**
+     * Was in der Welt noch fehlt, obwohl es längst fertig sein müsste, etwa weil lange niemand da war. Solange ein Spieler daneben steht,
+     * entsteht es nur aus Händen, also packt an, wer Zeit hat.
+     *
+     * @param today daran baut heute die Mannschaft, 0 an nichts. Aushelfen muss dort nur einer, und nur wenn von ihr keiner da ist
+     * @param taken Baustellen, zu denen schon jemand unterwegs ist, je Helfer eine
+     * @return Nummer des Baus, 0 wenn nichts liegen geblieben ist
+     */
+    static int leftover(List<Works.Site> sites, int today, Collection<Integer> taken) {
+        return sites.stream().filter(site -> site.state() == Works.State.BAUT
+            && Collections.frequency(taken, site.building()) < (site.building() == today ? 1 : MATES)).mapToInt(Works.Site::building).findFirst().orElse(0);
     }
 
     private void order(Performer performer, UUID id, boolean builds, List<Step> steps, long now) {
@@ -100,22 +125,24 @@ final class Duties {
         long pause = builds ? CREW_PAUSE : PAUSE + (long) (PAUSE_MORE * Dice.roll(id, "pause", now));
         Refusal refusal = performer.accept(new Assignment(order, CLIENT, builds ? "hilft auf der Baustelle" : "arbeitet für den Ort",
             Rank.EVERYDAY, "", false, builds ? BUILD_SECONDS : CHORE_SECONDS, steps), new Crew(), report -> {
-                if (report.last()) {
-                    running.remove(id, order);
+                if (report.last() && running.remove(id, order)) {
+                    helping.remove(id);
                     free.put(id, Bukkit.getCurrentTick() + (report.kind() == Report.Kind.DONE ? pause : AFTER_FAILURE));
                 }
             });
         if (refusal != null) {
             running.remove(id, order);
+            helping.remove(id);
             free.put(id, now + pause);
         }
     }
 
-    private List<Step> build(Township town, Resident resident) {
-        int site = town.page().site;
+    private List<Step> build(Township town, Resident resident, int site) {
+        boolean hands = residents.performer(resident).sheet().skills().contains(Skill.BUILD);
         Location place = place(town, site);
-        return place == null ? List.of() : Chore.building(town.town().site(site), spot(place),
-            residents.performer(resident).sheet().skills().contains(Skill.BUILD), BUILD_SECONDS);
+        // Wege kennt die Rechnung nicht, wer wirklich baut, findet trotzdem hin
+        return place == null && !hands ? List.of()
+            : Chore.building(town.town().site(site), place == null ? null : spot(place), hands, BUILD_SECONDS);
     }
 
     private List<Step> chore(Township town, Citizen citizen, Location depot) {
@@ -136,7 +163,7 @@ final class Duties {
         String good = Bulletin.needs(realm, town.id()).stream().filter(need -> need.missing() > 0).findFirst()
             .map(need -> need.good().name().toLowerCase(Locale.ROOT)).orElse("holz");
         double angle = 2 * Math.PI * Dice.roll(citizen.id(), "gang", Bukkit.getCurrentTick());
-        Location place = town.ground(town.town().x() + OUTSIDE * Math.cos(angle), town.town().z() + OUTSIDE * Math.sin(angle));
+        Location place = town.outdoors(town.town().x() + OUTSIDE * Math.cos(angle), town.town().z() + OUTSIDE * Math.sin(angle));
         return place == null || Chore.of(good) == null ? List.of() : Chore.of(good).steps(spot(place), spot(depot));
     }
 

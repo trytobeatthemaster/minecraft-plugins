@@ -35,6 +35,7 @@ public final class Inhabitants implements Listener {
     private final Works works;
     private final Realm realm;
     private final Arrivals arrivals;
+    private final Beds beds;
     private final Map<String, Duties> duties = new HashMap<>();
     /** Orte, wie sie gerade sind */
     private final Map<String, Township> towns;
@@ -45,6 +46,7 @@ public final class Inhabitants implements Listener {
         this.realm = realm;
         this.towns = towns;
         arrivals = new Arrivals(residents, works, realm, boatKey, logger);
+        beds = new Beds(residents, works);
         residents.setOwnTown((citizen, place) -> towns.values().stream()
             .anyMatch(town -> town.settlement().citizen(citizen).isPresent() && town.owns(place)));
     }
@@ -57,6 +59,7 @@ public final class Inhabitants implements Listener {
      */
     public boolean tick(Township town, long now, int dayTime, Location depot) {
         boolean changed = arrivals.tick(town, dayTime);
+        beds.tick(town);
         duties.computeIfAbsent(town.id(), id -> new Duties(residents, works, realm)).tick(town, now, dayTime, depot,
             realm.state().lastDay());
         return changed;
