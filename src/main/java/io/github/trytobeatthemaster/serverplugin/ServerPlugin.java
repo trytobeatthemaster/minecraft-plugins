@@ -154,7 +154,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         works = new WorksModule(this, placedLogs, dens, Catalog.standard(), grounds, grounds::look, List.of(grounds.draftsman()));
         grounds.setHelp(works::isHelping);
         settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
-            geld.purse());
+            geld.purse(), foresters.woodland());
         roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
         new AbortCommand(this, games);
         new StatusCommand(this);

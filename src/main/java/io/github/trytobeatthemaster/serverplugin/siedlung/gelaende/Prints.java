@@ -93,6 +93,10 @@ final class Prints {
         return columns(furniture);
     }
 
+    boolean dug(int x, int z) {
+        return dug.get(column(x, z));
+    }
+
     BitSet dugColumns() {
         return (BitSet) dug.clone();
     }

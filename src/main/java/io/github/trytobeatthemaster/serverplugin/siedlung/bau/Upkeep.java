@@ -82,7 +82,7 @@ final class Upkeep {
     }
 
     /** Ernte, Schnee, Laub, Wasser und Boden, auf dem Gras wächst. */
-    private static boolean isFleeting(Material material) {
+    static boolean isFleeting(Material material) {
         return switch (material) {
             case SNOW, WATER, ICE, FROSTED_ICE, FIRE, WHEAT, CARROTS, POTATOES, SWEET_BERRY_BUSH, FERN, SHORT_GRASS, AZALEA, COBWEB -> true;
             default -> Premises.isSoil(material) || material == Material.COARSE_DIRT;

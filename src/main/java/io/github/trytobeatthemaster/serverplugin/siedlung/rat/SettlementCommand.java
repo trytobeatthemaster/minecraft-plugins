@@ -116,6 +116,7 @@ public final class SettlementCommand implements TabExecutor {
         long ruins = settlement.buildings().stream().filter(Building::ruin).count();
         tell(sender, settlement.heads() + " Leute, " + settlement.buildings().size() + " Bauten, davon verfallen " + ruins
             + ". Vorrat für " + Math.round(settlement.foodDays()) + " Tage", NamedTextColor.GRAY);
+        tell(sender, module.gathering(town), NamedTextColor.GRAY);
         tell(sender, GrowthDesk.line(town), settlement.pace() == Settlement.NORMAL_PACE ? NamedTextColor.GRAY : NamedTextColor.AQUA);
         String sites = module.works().sites(town.town()).stream().filter(site -> site.building() < PATHS)
             .filter(site -> site.state() != Works.State.WARTET || site.shown() < 1)

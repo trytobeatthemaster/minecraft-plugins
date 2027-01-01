@@ -85,6 +85,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Siedlungen: `siedlung/regeln` rechnet ohne Bukkit einen Dorftag und ist die Wahrheit, die Welt zieht dem Soll aus `Realm.goals`
   nach. Regeln nie woanders nachbauen, Felder in `State` nie umbenennen. Die Teile kennen sich nur über `siedlung/Grounds`,
   `Works`, `Draftsman` und `bewohner/Labour`
+- Sammeln in Siedlungen: `siedlung/sammeln` ändert nur die sichtbare Welt. Vor jedem Abbau wartet die Grube auf `sammeln.json` im Ortsordner.
+  Gearbeitet wird sichtbar nur bis 40 Blöcke um einen Spieler, außer Sicht macht dasselbe `quiet`. Plätze meldet `Grounds.keep`
+- Falltüren hält die Wegsuche von Minecraft für begehbar, auch aufgeklappte an Häusern. `kreaturen/Trapdoors` schickt Figuren
+  außen herum, das gilt nur für Figuren, die der `Director` führt
 - Bauen in Siedlungen: `siedlung/bau`. Neue Gebäudeart: Zeile in `anleitung/Instructions`, gezeichnet über `Sheet` je Stufe. Jeder
   Stand wird als `Drawing` abgelegt, jede Änderung ist der Unterschied zweier Zeichnungen (`Rework`). Den Stand je Chunk merkt sich
   `Marks`, danach wird nach einem Absturz weitergebaut. Wie sichtbar gebaut wird, entscheidet nur `Audience`: unter 48 Blöcken

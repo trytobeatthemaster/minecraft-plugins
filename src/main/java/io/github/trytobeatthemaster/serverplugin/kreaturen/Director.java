@@ -86,10 +86,12 @@ public final class Director {
     private final Stage stage;
     private final NamespacedKey stillKey;
     private final Map<UUID, Task> tasks = new HashMap<>();
+    private final Trapdoors trapdoors;
 
     Director(Stage stage) {
         this.stage = stage;
         this.stillKey = new NamespacedKey(stage.plugin, "steht");
+        trapdoors = new Trapdoors(stage.plugin.getLogger());
     }
 
     void assign(Mob mob, Duty duty) {
@@ -115,8 +117,11 @@ public final class Director {
 
     private void put(Task task) {
         Mob mob = task.mob;
-        if (tasks.put(mob.getUniqueId(), task) == null && !(mob instanceof Villager)) {
-            Bukkit.getMobGoals().addGoal(mob, 0, new HoldGoal(mob));
+        if (tasks.put(mob.getUniqueId(), task) == null) {
+            trapdoors.avoid(mob);
+            if (!(mob instanceof Villager)) {
+                Bukkit.getMobGoals().addGoal(mob, 0, new HoldGoal(mob));
+            }
         }
         if (mob instanceof Villager villager && villager.isSleeping()) {
             villager.wakeup();

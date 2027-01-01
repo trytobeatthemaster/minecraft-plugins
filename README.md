@@ -179,6 +179,23 @@ andere Karte legt das Plugin die alte Datei als `foerster-<Welt>.json` daneben u
 
 In den weihnachtlichen Landschaften pflanzt der Förster nicht nach: Ihre Deko kann er nicht von Gebautem unterscheiden.
 
+## Siedlungen
+
+Was ein Ort einlagert, entscheidet die Rechnung am Morgen. Wer in der Nähe ist, kann den Bewohnern danach bei der Arbeit
+zusehen. Steht jemand im Wald oder an der Grube, kommen bis zu zwei Leute auch von weiter her. Sieht niemand hin, geht die
+Arbeit dort von selbst weiter. Fehlt ein passendes Ziel, spielen sie den Gang wie bisher vor. In beiden Fällen bleibt die Tagesmenge gleich.
+
+- Holzfäller schlagen bis zu sechs gewachsene Bäume am Tag und pflanzen dieselbe Art nach. Wo das nicht gleich geht,
+  bleibt der Stumpf für die Förster vorgemerkt. Bei knappem Wald setzen sie täglich bis zu vier neue Bäumchen in eine Schonung.
+- Für Stein und Metall teilen sie sich eine Grube mit Rampe. Nach dem letzten Abbau schließt sie sich in fünf Dorftagen,
+  sobald die Umgebung frei ist. Wer dort baut oder gräbt, behält die Grube, und der Ort sucht
+  nach fünf Dorftagen eine andere.
+- Am Feldhof ernten die Leute reifes Getreide und Karotten und säen gleich wieder aus. Am Wasser angeln sie, an der
+  Schäferei scheren sie ihre eigenen Schafe.
+
+`/siedlung stand` zeigt die gefundenen Bäume und Setzlinge und den Stand der Grube. Mit `/siedlung tag <n>` lassen sich
+Dorftage vorziehen. Mit `/bewohner zeit` folgt die Dorfzeit beim Ausprobieren dem Servertakt.
+
 ## Kreaturen und Ereignisse
 
 In der Survival-Welt werfen Dorfbewohner Schneebälle zurück, bedanken sich und schlagen Alarm. Der fahrende Händler lässt

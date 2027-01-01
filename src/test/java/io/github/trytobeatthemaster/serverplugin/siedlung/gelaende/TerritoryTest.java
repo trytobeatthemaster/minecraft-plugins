@@ -10,6 +10,8 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Town;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Place;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
+import io.github.trytobeatthemaster.serverplugin.siedlung.sammeln.Sites;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,5 +91,51 @@ class TerritoryTest {
         assertEquals(territory.plots.allotment().write(), Allotment.read(Files.readString(folder.resolve(Territory.PLOTS_FILE))).write());
         Files.write(folder.resolve(Territory.FIELD_FILE), new byte[] {1, 2, 3});
         assertThrows(IOException.class, () -> Territory.read(folder));
+    }
+
+    @Test
+    void bothSitesStayClearOfTheWholePlan() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(Sample.isInvented());
+        Territory territory = territory(new Territory.Saved(Sample.FIELD, new HashMap<>()));
+        territory.use(territory.drawing().get());
+        Area pit = find(territory, Sites.Kind.PIT, null);
+        Area grove = find(territory, Sites.Kind.GROVE, pit);
+        assertFalse(pit.grown(6).meets(grove));
+        assertEquals(pit.minX() >> 4, pit.maxX() >> 4);
+        assertEquals(pit.minZ() >> 4, pit.maxZ() >> 4);
+        Chart chart = territory.plots.chart().orElseThrow();
+        for (Area site : java.util.List.of(pit.grown(6), grove.grown(4))) {
+            assertFalse(chart.isPlanned(site));
+            assertFalse(chart.crossesWay(site));
+            assertFalse(territory.layout.reserved().stream().anyMatch(site::meets));
+            assertFalse(territory.layout.places().stream().anyMatch(place -> place.area().meets(site)));
+            assertFalse(territory.layout.streets().stream().flatMap(street -> street.cells().stream())
+                .anyMatch(point -> site.has(point.x(), point.z())));
+        }
+    }
+
+    @Test
+    void noHousesOnTheGrove() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(Sample.isInvented());
+        Territory territory = territory(new Territory.Saved(Sample.FIELD, new HashMap<>()));
+        territory.use(territory.drawing().get());
+        Area grove = find(territory, Sites.Kind.GROVE, null);
+        assertTrue(territory.plots.chart().orElseThrow().obstacle(grove, false).isEmpty());
+        assertTrue(territory.keep(java.util.List.of(grove)));
+        assertFalse(territory.keep(java.util.List.of(grove)));
+        territory.use(territory.drawing().get());
+        assertFalse(territory.plots.chart().orElseThrow().obstacle(grove, false).isEmpty());
+        assertTrue(grove.cells().allMatch(cell -> territory.free(cell.x(), cell.z(), 4)));
+    }
+
+    private static Area find(Territory territory, Sites.Kind kind, Area other) {
+        Sites sites = new Sites(kind, territory.town.x(), territory.town.z());
+        for (int i = 0; i < 200_000; i++) {
+            Area chosen = sites.next(territory::free, other);
+            if (chosen != null) {
+                return chosen;
+            }
+        }
+        throw new AssertionError("Kein Platz für " + kind);
     }
 }

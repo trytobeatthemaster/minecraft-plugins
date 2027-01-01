@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Was jemand bei seiner Aufgabe sichtbar tut. Nur Anzeige: Was dabei herauskommt, hat die Rechnung am Morgen schon verbucht.
+ * Was jemand bei seiner Aufgabe sichtbar tut. Den Ertrag hat die Rechnung am Morgen schon verbucht.
  *
  * @param good  Kennung für {@link Action.Collect} und {@link Action.Bring}
  * @param tool  damit arbeitet er
@@ -50,6 +50,13 @@ record Chore(String good, String tool, String load, String sound) {
             case HAENDLER -> "ware";
             case HANDWERK -> "handwerk";
         });
+    }
+
+    boolean gathers() {
+        return switch (good) {
+            case "holz", "stein", "metall", "wolle", "nahrung", "fisch" -> true;
+            default -> false;
+        };
     }
 
     /** Einmal arbeiten und das Ergebnis ins Lager tragen. */
