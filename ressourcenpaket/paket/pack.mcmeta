@@ -1,6 +1,6 @@
 {
   "pack": {
-    "description": "Stimmen für die Raucherpause",
+    "description": "Stimmen der rauchenden Dorfbewohner, Winterhimmel und eigene Gegenstände",
     "min_format": [97, 1],
     "max_format": [97, 1]
   }

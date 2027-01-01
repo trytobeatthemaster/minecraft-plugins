@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "warme_handschuhe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "serverplugin:item/warme_handschuhe"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/rabbit_hide"
+    }
+  }
+}
