@@ -32,6 +32,9 @@ final class HouseCommand implements TabExecutor {
     private static final int TESTED = 15;
     /** An beliebiger Stelle nach dem Stil: Das Haus bekommt sicher einen Pokerraum */
     private static final String DEN = "pokerraum";
+    /** Ebenso: sicher mit oder sicher ohne Garten, sonst entscheidet das Los */
+    private static final String GARDEN = "garten";
+    private static final String BARE = "ohne-garten";
 
     private final HouseModule module;
 
@@ -85,7 +88,8 @@ final class HouseCommand implements TabExecutor {
 
     private void list(CommandSender sender) {
         HouseModule.tell(sender, "/haus bau <Stil> [Zweck] [Wohlstand 1-5] [Stufe 1-5] [Breite] [Seed] baut vor dir, die Haustür zeigt zu dir.");
-        HouseModule.tell(sender, "Mit dem Wort " + DEN + " dahinter bekommt es sicher ein Hinterzimmer oder einen Keller zum Pokern.");
+        HouseModule.tell(sender, "Mit dem Wort " + DEN + " dahinter bekommt es sicher ein Hinterzimmer oder einen Keller zum Pokern, mit " + GARDEN
+            + " sicher einen Garten, mit " + BARE + " keinen.");
         HouseModule.tell(sender, "Stile: " + String.join(", ", styles()) + ". Zwecke: " + String.join(", ", purposes()) + ".");
         for (Lot lot : module.lots()) {
             String state = switch (lot.work()) {
@@ -127,6 +131,8 @@ final class HouseCommand implements TabExecutor {
         }
         List<String> rest = new ArrayList<>(args.subList(1, args.size()));
         boolean den = rest.removeIf(DEN::equals);
+        boolean garden = rest.removeIf(GARDEN::equals);
+        boolean bare = rest.removeIf(BARE::equals);
         Purpose purpose = Purpose.WOHNHAUS;
         if (!rest.isEmpty() && !rest.getFirst().matches("-?\\d+")) {
             Optional<Purpose> wanted = Purpose.byId(rest.removeFirst());
@@ -180,10 +186,10 @@ final class HouseCommand implements TabExecutor {
             street = ahead.opposite();
         }
         Lot lot = Lot.create(new Lot.Place(world.getUID(), x, 0, z, street, half, back), style.get(), purpose, wealth, seed,
-            new Lot.State(stage, false), quick);
+            new Lot.State(stage, false), quick).garden(bare ? Garden.NONE : Garden.choose(seed, 2 * half + 1, 2 * back + 1, garden));
         // Ohne das Wort entscheidet das Los, und wer baut, erfährt davon nichts
         boolean lucky = !module.hasDenNear(new Location(world, x, spot.getY(), z)) && Den.fallsTo(lot.commission(Site.flat(width, 2 * back + 1), lot.now()));
-        module.start(sender, lot.den(den || lucky), den);
+        module.start(sender, lot.den(den || lucky), den, garden && !bare);
     }
 
     // ------------------------------------------------------------------- Prüfen
@@ -197,7 +203,8 @@ final class HouseCommand implements TabExecutor {
             for (Style style : Style.values()) {
                 for (Purpose purpose : Purpose.values()) {
                     for (int seed = 0; seed < TESTED; seed++) {
-                        Commission order = new Commission(Site.flat(15 + seed % 3 * 6, 19), purpose, style, 1 + seed % 5, 1 + seed / 5 % 5, seed, seed % 2 == 0, seed % 3 == 0);
+                        Commission order = new Commission(Site.flat(15 + seed % 3 * 6, 19), purpose, style, 1 + seed % 5, 1 + seed / 5 % 5, seed, seed % 2 == 0, seed % 3 == 0)
+                            .garden(Garden.choose(seed, 15 + seed % 3 * 6, 19, seed % 2 == 1));
                         Optional<House> house = House.plan(order);
                         count += house.isPresent() ? 1 : 0;
                         house.ifPresent(found -> blocks.addAll(found.blocks().values()));
@@ -236,8 +243,9 @@ final class HouseCommand implements TabExecutor {
             case 4, 5 -> build ? IntStream.rangeClosed(1, 5).mapToObj(String::valueOf).toList() : List.of();
             default -> List.of();
         };
-        if (build && args.length > 3 && !List.of(args).subList(3, args.length - 1).contains(DEN)) {
-            options = Stream.concat(options.stream(), Stream.of(DEN)).toList();
+        if (build && args.length > 3) {
+            List<String> said = List.of(args).subList(3, args.length - 1);
+            options = Stream.concat(options.stream(), Stream.of(DEN, GARDEN, BARE).filter(word -> !said.contains(word))).toList();
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.stream().filter(option -> option.startsWith(typed)).toList();

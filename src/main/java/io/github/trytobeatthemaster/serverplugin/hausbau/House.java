@@ -35,12 +35,13 @@ public final class House {
     private final List<Pos> stores;
     private final List<Pos> doors;
     private final Den den;
+    private final Set<Pos> garden;
     final List<Pos> standing;
     final Layout layout;
     /** Der Plan in Südansicht, für Prüfungen. */
     final Grid grid;
 
-    private House(Commission order, Layout layout, Grid grid, Rooms rooms, Street.Front front) {
+    private House(Commission order, Layout layout, Grid grid, Rooms rooms, Street.Front front, Set<Pos> yard) {
         this.front = front;
         this.order = order;
         this.layout = layout;
@@ -51,7 +52,7 @@ public final class House {
             String block = grid.at(cell);
             if (block != null) {
                 Pos pos = Blueprint.turn(grid.x(cell), grid.y(cell), grid.z(cell), turns);
-                found.add(new Step(grid.phaseAt(cell), title(layout.bodies.get(grid.ownerAt(cell))), pos,
+                found.add(new Step(grid.phaseAt(cell), grid.ownerAt(cell) == Gardener.OWNER ? "Garten" : title(layout.bodies.get(grid.ownerAt(cell))), pos,
                     Blueprint.turnState(block, turns)));
             }
         }
@@ -75,6 +76,7 @@ public final class House {
         }
         doors = turned(all, turns);
         den = rooms.den == null ? null : rooms.den.turned(turns);
+        garden = Set.copyOf(turned(List.copyOf(yard), turns));
     }
 
     private static List<Pos> turned(List<Pos> spots, int turns) {
@@ -99,8 +101,15 @@ public final class House {
 
     /** Leer, wenn auf dem Grundstück kein Haus Platz hat. */
     public static Optional<House> plan(Commission order) {
-        Site site = order.site().facingSouth();
-        Layout layout = Layout.create(order, site);
+        Site whole = order.site().facingSouth();
+        Plot plot = Plot.of(order.garden(), whole);
+        Layout layout = plot == null ? null : Layout.create(order, plot.rest(), plot);
+        if (layout == null) {
+            // Reicht der Platz nicht für beides, geht das Haus vor
+            plot = null;
+            layout = Layout.create(order, whole, null);
+        }
+        Site site = plot == null ? whole : plot.rest();
         Habit habit = order.style().habit;
         if (layout == null) {
             return Optional.empty();
@@ -129,6 +138,7 @@ public final class House {
         Joints.apply(grid);
         roofing.seal();
         trimmings.lamps();
+        Set<Pos> yard = plot == null ? Set.of() : new Gardener(order, plot, look, dice, layout, grid).build();
         Body main = layout.main();
         int door = main.ground().x1() + layout.door;
         int street = main.ground().z2();
@@ -137,7 +147,7 @@ public final class House {
         }
         Street.Front front = new Street.Front(roofing.ridge(main), look.roof + (look.tiling == Look.Tiling.STRIPED ? "+" + look.roof2 : ""),
             look.facade(main), main.isGable(Side.SOUTH), street - main.ground().z2(), layout.front() > main.ground().z2());
-        return Optional.of(new House(order, layout, grid, rooms, front));
+        return Optional.of(new House(order, layout, grid, rooms, front, yard));
     }
 
     /** Die Ansicht von der Straße, damit die Nachbarn anders aussehen können. */
@@ -249,12 +259,20 @@ public final class House {
         return Optional.ofNullable(den);
     }
 
+    /**
+     * Spalten mit y = 0, die zum Garten gehören, auch die Wiese. Dort räumen die Bewohner um, also beim Instandhalten und Umbauen nichts
+     * anfassen. Leer ohne Garten, auch wenn für den bestellten kein Platz war.
+     */
+    public Set<Pos> gardenColumns() {
+        return garden;
+    }
+
     /** Mitte des Haupthauses in z, gerechnet mit der Straße im Süden. Für Schnittbilder. */
     public int cut() {
         return (layout.main().ground().z1() + layout.main().ground().z2()) / 2 + 1;
     }
 
-    /** Zuerst die Haustür, dann Keller, Steg und Balkon. */
+    /** Zuerst die Haustür, dann Gartentür, Keller, Steg und Balkon. */
     public List<Pos> doors() {
         return doors;
     }

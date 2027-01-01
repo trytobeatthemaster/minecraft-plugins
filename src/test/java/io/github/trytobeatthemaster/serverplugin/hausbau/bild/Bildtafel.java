@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.hausbau.bild;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Commission;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.House;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Purpose;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
@@ -26,7 +27,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Hilfsprogramm, zeichnet erzeugte Häuser. Liegt bei den Tests, damit es nie in die Jar kommt. Aufruf:
- * {@code Bildtafel <client.jar> <Ordner> tafel-stile|strasse|ausbau|stil|haus|nah|abend|innen|lagen|schnitt|pokerraum [Zufallszahl] [Zweck] [Stil]}
+ * {@code Bildtafel <client.jar> <Ordner> tafel-stile|strasse|ausbau|stil|haus|nah|abend|innen|lagen|schnitt|pokerraum|garten|gartenzeile [Zufallszahl] [Zweck] [Stil]}
  */
 public final class Bildtafel {
 
@@ -39,7 +40,7 @@ public final class Bildtafel {
     public static void main(String[] args) throws IOException {
         System.setProperty("java.awt.headless", "true");
         Purpose purpose = args.length > 4 ? Purpose.byId(args[4]).orElseThrow() : Purpose.WOHNHAUS;
-        style = args.length > 5 ? Style.byId(args[5]).orElseThrow() : Style.RAUREIFHAFEN;
+        style = args.length > 5 ? Style.byId(args[5]).orElseThrow() : args[2].equals("garten") ? null : Style.RAUREIFHAFEN;
         long seed = args.length > 3 ? Long.parseLong(args[3]) : 1;
         try (BlockModels models = new BlockModels(Path.of(args[0]))) {
             File file = new File(args[1], args[2] + (args.length > 5 ? "-" + style.id() : "") + (args.length > 3 ? "-" + seed : "") + ".png");
@@ -56,6 +57,9 @@ public final class Bildtafel {
                 case "schnitt" -> section(models, seed, style, purpose);
                 case "innen" -> inside(models, seed, purpose);
                 case "pokerraum" -> backRooms(models, seed, purpose);
+                case "garten" -> gardens(models, seed);
+                case "gartenzeile" -> grid(List.of(new Camera(gardenRow(seed, style), models, 205, 40, 30).shoot(Camera.Hour.TAG),
+                    new Camera(gardenRow(seed, style), models, 155, 28, 30).shoot(Camera.Hour.TAG)), List.of("Enge Zeile von hinten", "flacher gesehen"), 1);
                 case "nah" -> close(models, seed, purpose);
                 case "abend" -> views(models, seed, purpose, Camera.Hour.ABEND);
                 default -> views(models, seed, purpose, Camera.Hour.TAG);
@@ -194,6 +198,65 @@ public final class Bildtafel {
             }
         }
         return grid(tiles, labels, 4);
+    }
+
+    /** Je Stil zwei Häuser mit Garten: einer dahinter und einer daneben. */
+    private static BufferedImage gardens(BlockModels models, long seed) {
+        List<BufferedImage> tiles = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (Style style : Bildtafel.style == null ? List.of(Style.values()) : List.of(Bildtafel.style)) {
+            for (int i = 0; i < (Bildtafel.style == null ? 4 : 8); i++) {
+                boolean behind = i % 2 == 0;
+                Purpose purpose = i < 2 ? Purpose.WOHNHAUS : Purpose.values()[(int) Math.floorMod(seed + i * 3L + style.ordinal(), Purpose.values().length)];
+                Site site = behind ? Site.flat(13, 19) : Site.flat(20, 15);
+                Garden garden = behind ? Garden.behind(6) : new Garden(i % 4 == 1 ? Garden.Place.LEFT : Garden.Place.RIGHT, 7);
+                House house = House.plan(new Commission(site, purpose, style, 1 + (i * 2 + 2) % 5, 3, seed * 100 + style.ordinal() * 10 + i).garden(garden)).orElseThrow();
+                tiles.add(new Camera(scene(house), models, behind ? 205 : i % 4 == 1 ? -35 : 35, 38, 22).shoot(Camera.Hour.TAG));
+                labels.add(style.title + ", " + purpose.title + (house.gardenColumns().isEmpty() ? ", OHNE GARTEN" : ""));
+            }
+        }
+        return grid(tiles, labels, 4);
+    }
+
+    /** Sieben schmale Häuser Wand an Wand, dahinter ihre Gärten. */
+    private static Scene gardenRow(long seed, Style style) {
+        int[] widths = {10, 8, 9, 8, 11, 8, 10};
+        int depth = 15;
+        int total = java.util.stream.IntStream.of(widths).sum();
+        Scene scene = new Scene(total + 2, 40, depth + 5);
+        for (int x = 0; x < scene.width; x++) {
+            for (int z = 0; z < scene.depth; z++) {
+                scene.put(x, 0, z, "dirt");
+                scene.put(x, 1, z, z > depth ? "cobblestone" : ground(style));
+            }
+        }
+        int left = 1;
+        List<Street.Front> neighbours = new ArrayList<>();
+        for (int i = 0; i < widths.length; i++) {
+            int width = widths[i];
+            int half = width / 2;
+            boolean first = i == 0;
+            boolean last = i == widths.length - 1;
+            Site site = new Site(9, Side.SOUTH, new Site.Survey() {
+                @Override
+                public boolean owns(int x, int z) {
+                    return x >= -half && x < width - half && z >= -depth / 2 && z < depth - depth / 2;
+                }
+
+                @Override
+                public boolean neighbour(int x, int z) {
+                    return z >= -depth / 2 + 5 && (x < -half && !first || x >= width - half && !last);
+                }
+            });
+            Commission order = new Commission(site, Purpose.WOHNHAUS, style, 1 + i * 2 % 4, 2, seed + i).garden(Garden.behind(5));
+            int shiftX = left + half;
+            int shiftZ = 1 + depth / 2;
+            House house = Street.plan(order, neighbours).orElseThrow();
+            neighbours.addFirst(house.front());
+            house.blocks().forEach((pos, block) -> scene.put(pos.x() + shiftX, pos.y() + 1, pos.z() + shiftZ, block));
+            left += width;
+        }
+        return scene;
     }
 
     private interface Spot<T> {
@@ -392,7 +455,7 @@ public final class Bildtafel {
         int lowest = columns.stream().mapToInt(pos -> site.height(pos.x(), pos.z())).min().orElseThrow();
         for (int z = -reach; z <= reach; z++) {
             for (int x = -reach; x <= reach; x++) {
-                if (!site.owns(x, z) || !isNear(columns, x, z)) {
+                if (!site.owns(x, z) || house.gardenColumns().isEmpty() && !isNear(columns, x, z)) {
                     continue;
                 }
                 int height = site.height(x, z);
