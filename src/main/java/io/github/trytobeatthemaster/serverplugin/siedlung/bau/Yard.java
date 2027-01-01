@@ -283,12 +283,18 @@ final class Yard extends Premises {
         return isForeign(pos, block) && !(block.getType() == Builder.FILLING && pos.y() < 1);
     }
 
-    /** Fehlende Teile, die einfach verschwunden sind, und wie viele jemand ersetzt hat. */
-    Upkeep.Survey survey() {
+    /**
+     * Fehlende Teile, die einfach verschwunden sind, und wie viele jemand ersetzt hat.
+     *
+     * @param above Plätze, auf denen andere Bauten des Orts darüber stehen
+     */
+    Upkeep.Survey survey(List<Parcel> above) {
+        Parcel parcel = deed().parcel();
         // Im Garten räumen die Bewohner um, dort fehlt nie etwas
         Set<Pos> garden = Set.copyOf(deed().states().getLast().garden());
         Map<Pos, String> house = new HashMap<>(design.plan().target().blocks());
-        house.keySet().removeIf(pos -> HouseDraftsman.isGarden(garden, pos));
+        house.keySet().removeIf(pos -> HouseDraftsman.isGarden(garden, pos)
+            || above.stream().anyMatch(other -> other.owns(parcel.x() + pos.x(), parcel.z() + pos.z())));
         return Upkeep.survey(house, design.materials(), design.old(), pos -> block(pos).getType());
     }
 }

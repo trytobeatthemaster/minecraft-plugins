@@ -691,7 +691,11 @@ public final class WorksModule implements Works, Listener {
         if (closed || world == null || project.deed != design.deed() || !Marks.isLoaded(world, project.parcel)) {
             return;
         }
-        Upkeep.Survey survey = new Yard(plugin, logs, world, design, Map.of()).survey();
+        // Wo ein Tor über der Straße steht, hat kein Spieler das Pflaster geändert
+        List<Parcel> above = studio.needsVirginSoil(project.deed.work()) ? List.of() : projects(project.town).values().stream()
+            .map(other -> other.deed).filter(other -> other != null && !other.isLeaving() && studio.needsVirginSoil(other.work())).map(Deed::parcel)
+            .toList();
+        Upkeep.Survey survey = new Yard(plugin, logs, world, design, Map.of()).survey(above);
         project.damaged = survey.isMore();
         if (survey.belongsToPlayers()) {
             project.deed = project.deed.doing(Doing.SPIELER);
