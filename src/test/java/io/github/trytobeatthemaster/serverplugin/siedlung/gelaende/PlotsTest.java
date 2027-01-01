@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
+import io.github.trytobeatthemaster.serverplugin.siedlung.bau.anleitung.Instructions;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Example;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownDraft;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
@@ -54,6 +55,16 @@ class PlotsTest {
         goals.add(goal(540, "bank", 0));
         goals.add(goal(541, "lichterbaum", 0));
         return goals;
+    }
+
+    @Test
+    void theGateHasRoomForItsPalisade() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        Parcel parcel = plots.parcel(goal(1, "palisade", 0)).orElseThrow();
+        boolean alongX = parcel.street().dx == 0;
+        Instructions.Entry palisade = Instructions.find("palisade").orElseThrow();
+        assertEquals(palisade.width(), alongX ? parcel.width() : parcel.depth());
+        assertEquals(palisade.depth(), alongX ? parcel.depth() : parcel.width());
     }
 
     @Test

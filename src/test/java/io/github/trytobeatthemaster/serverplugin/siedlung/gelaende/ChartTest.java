@@ -4,13 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Place;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Point;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Street;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Chart.Survey;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Patch.Column;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Piece.Tile;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Sample.Ground;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -163,6 +167,31 @@ class ChartTest {
         assertEquals(List.of(), chart.drafted());
         assertTrue(chart.closed().get(50, 50));
         assertEquals("Das Gelände ist noch unbekannt", chart.obstacle(Area.of(10, 10, 5, 5), false));
+    }
+
+    private static String lot(Area area, Ground ground) {
+        TownLayout street = straight();
+        Place place = new Place(1, area, Side.SOUTH, new Point(area.minX() + area.width() / 2, area.maxZ() + 1), Spot.ZEILE, "");
+        TownLayout layout = new TownLayout(street.bellX(), street.bellZ(), street.streets(), List.of(place), List.of(), List.of());
+        Field field = Sample.field(Area.of(0, 0, 160, 96), ground);
+        Fit fit = Chart.draw(new Survey(layout, field, Sample.nobody(field), List.of(), List.of())).fit(1).orElseThrow();
+        return fit.works() ? fit.area().width() + "x" + fit.area().depth() : fit.why();
+    }
+
+    /** In 6 Blöcken Breite hat kein Haus Platz, für einen Brunnen reichen 5. */
+    @Test
+    void aNarrowLotGrowsUntilAHouseFits() {
+        assertEquals("7x10", lot(Area.of(60, 36, 6, 10), (x, z) -> Sample.meadow(64)));
+        assertEquals("8x10", lot(Area.of(60, 36, 8, 10), (x, z) -> Sample.meadow(64)));
+        assertEquals("5x5", lot(Area.of(60, 41, 5, 5), (x, z) -> Sample.meadow(64)));
+    }
+
+    @Test
+    void aCrackIsClosedButNobodyBuildsOnACliff() {
+        Area area = Area.of(60, 36, 9, 10);
+        assertEquals("9x10", lot(area, (x, z) -> Sample.meadow(x + z > 101 && x + z < 105 ? 53 : 64)));
+        assertEquals("Hier ist eine Schlucht", lot(area, (x, z) -> Sample.meadow(z < 42 && z > 35 ? 53 : 64)));
+        assertEquals("Zu steil", lot(area, (x, z) -> Sample.meadow(z < 42 ? 53 : 64)));
     }
 
     private static TownLayout straight() {

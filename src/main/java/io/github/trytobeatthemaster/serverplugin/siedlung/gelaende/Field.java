@@ -17,6 +17,11 @@ final class Field {
     /** So viel Belag im Umkreis von zwei Blöcken macht aus Kies einen Weg */
     private static final int AMID = 5;
 
+    /** Ab so viel Gefälle auf kurzem Weg ist es ein Loch */
+    private static final int CRACK_DEPTH = 7;
+    private static final int CRACK_WIDTH = 7;
+    private static final int[][] ACROSS = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
+
     private final int chunkX;
     private final int chunkZ;
     private final int chunksWide;
@@ -127,6 +132,30 @@ final class Field {
         Patch patch = known(x, z);
         int water = patch.water(x, z);
         return water == Patch.DRY ? patch.ground(x, z) : water + 1;
+    }
+
+    /** Ein schmales, tiefes Loch: In zwei gegenüberliegenden Richtungen steigt der Boden gleich wieder an. So etwas schüttet der Ort zu. */
+    boolean cracked(int x, int z) {
+        if (wet(x, z)) {
+            return false;
+        }
+        int rim = ground(x, z) + CRACK_DEPTH;
+        for (int[] way : ACROSS) {
+            if (rises(x, z, way[0], way[1], rim) && rises(x, z, -way[0], -way[1], rim)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean rises(int x, int z, int dx, int dz, int rim) {
+        for (int step = 1; step <= CRACK_WIDTH; step++) {
+            Patch patch = patch(x + step * dx, z + step * dz);
+            if (patch != null && patch.ground(x + step * dx, z + step * dz) >= rim) {
+                return true;
+            }
+        }
+        return false;
     }
 
     Terrain.Ground soil(int x, int z) {

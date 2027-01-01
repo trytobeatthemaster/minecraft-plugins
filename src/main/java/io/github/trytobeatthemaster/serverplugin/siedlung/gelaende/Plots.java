@@ -35,7 +35,9 @@ final class Plots {
     /** Alle so viele Schritte steht eine Laterne, abwechselnd links und rechts */
     private static final int LAMP_EVERY = 8;
     private static final int ORNAMENT = 5;
-    private static final int GATE = 9;
+    /** Das Tor mit einem Stück Palisade auf jeder Seite */
+    private static final int GATE_WIDTH = 15;
+    private static final int GATE_DEPTH = 7;
 
     private final int bellX;
     private final int bellZ;
@@ -317,9 +319,13 @@ final class Plots {
     /** Das Tor steht über der Landstraße, wo sie den Ort verlässt. */
     private Optional<Parcel> gate(Goal goal) {
         for (Gate gate : chart.survey().layout().gates()) {
-            Area area = square(gate.x(), gate.z(), GATE);
+            Side side = toBell(square(gate.x(), gate.z(), GATE_DEPTH));
+            boolean alongX = side.dx == 0;
+            int width = alongX ? GATE_WIDTH : GATE_DEPTH;
+            int depth = alongX ? GATE_DEPTH : GATE_WIDTH;
+            Area area = Area.of(gate.x() - width / 2, gate.z() - depth / 2, width, depth);
             if (!isGiven(area) && chart.obstacle(area, false).isEmpty()) {
-                return Optional.of(parcel(goal.number(), area, toBell(area), chart.field().walk(gate.x(), gate.z())));
+                return Optional.of(parcel(goal.number(), area, side, chart.field().walk(gate.x(), gate.z())));
             }
         }
         return refuse(goal, "Kein Platz an den Landstraßen");

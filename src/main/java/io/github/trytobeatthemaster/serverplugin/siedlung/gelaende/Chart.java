@@ -42,6 +42,11 @@ final class Chart {
     private static final int[] SHIFTS = {0, 1, -1, 2, -2, 3, -3};
     /** So viel Höhenunterschied gleicht ein Haus noch aus */
     private static final int STEEPEST = 6;
+    /** Schmaler und flacher baut niemand ein Haus */
+    private static final int HOUSE_FRONT = 7;
+    private static final int HOUSE_DEPTH = 9;
+    /** So viel vom Bauplatz darf aus Löchern bestehen, die der Ort zuschüttet: ein Drittel */
+    private static final int CRACKS = 3;
     /** So weit darf eine Tür von der Straße weg sein */
     private static final int DOOR = 28;
     /** So weit holt ein Umweg um ein Spielerhaus aus */
@@ -224,20 +229,21 @@ final class Chart {
 
     private Fit fit(Place place) {
         Fit best = null;
+        int missing = missing(place);
         for (int shift : SHIFTS) {
             int dx = place.side().dx == 0 ? shift : 0;
             int dz = place.side().dx == 0 ? 0 : shift;
-            Fit fit = new Fit(place.id(), place.area().moved(dx, dz), place.side(),
+            Fit fit = new Fit(place.id(), widened(place, missing).moved(dx, dz), place.side(),
                 new Point(place.door().x() + dx, place.door().z() + dz), 0, "");
             String why = obstacle(fit.area(), place.spot() == Spot.WASSERKANTE);
             if (why.isEmpty() && laid.any(fit.area())) {
                 why = "Hier führt schon ein Weg durch";
             }
-            if (why.isEmpty() && shift != 0 && (roads.any(fit.area()) || isPromised(fit))) {
+            if (why.isEmpty() && (shift != 0 || missing > 0) && (roads.any(fit.area()) || isPromised(fit))) {
                 why = "Daneben ist kein Platz";
             }
             if (why.isEmpty()) {
-                if (shift != 0) {
+                if (shift != 0 || missing > 0) {
                     lots.set(fit.area());
                 }
                 return fit;
@@ -245,6 +251,20 @@ final class Chart {
             best = best == null ? fit.refused(why) : best;
         }
         return best;
+    }
+
+    /** So viel fehlt einem Platz, der wie für ein Haus geschnitten ist, an der Straße. */
+    private static int missing(Place place) {
+        boolean alongX = place.side().dx == 0;
+        int front = alongX ? place.area().width() : place.area().depth();
+        int depth = alongX ? place.area().depth() : place.area().width();
+        return place.spot() != Spot.WASSERKANTE && depth >= HOUSE_DEPTH ? Math.max(0, HOUSE_FRONT - front) : 0;
+    }
+
+    private static Area widened(Place place, int missing) {
+        Area area = place.area();
+        return place.side().dx == 0 ? new Area(area.minX(), area.minZ(), area.maxX() + missing, area.maxZ())
+            : new Area(area.minX(), area.minZ(), area.maxX(), area.maxZ() + missing);
     }
 
     /** Überschneidet er sich mit einem anderen Bauplatz? */
@@ -264,6 +284,7 @@ final class Chart {
         }
         List<Integer> heights = new ArrayList<>();
         int wet = 0;
+        int cracks = 0;
         for (int z = place.minZ(); z <= place.maxZ(); z++) {
             for (int x = place.minX(); x <= place.maxX(); x++) {
                 if (!field.knows(x, z)) {
@@ -274,6 +295,8 @@ final class Chart {
                 }
                 if (field.wet(x, z)) {
                     wet++;
+                } else if (field.cracked(x, z)) {
+                    cracks++;
                 } else {
                     heights.add(field.ground(x, z));
                 }
@@ -282,7 +305,10 @@ final class Chart {
         if (!shore && wet * 5 > place.width() * place.depth()) {
             return "Zu viel Wasser";
         }
-        // Ein einzelnes Loch oder ein Stein macht noch keinen Hang
+        if (cracks * CRACKS > place.width() * place.depth()) {
+            return "Hier ist eine Schlucht";
+        }
+        // Ein einzelner Stein macht noch keinen Hang
         heights.sort(null);
         int outliers = heights.size() / 20;
         return !heights.isEmpty() && heights.get(heights.size() - 1 - outliers) - heights.get(outliers) > STEEPEST ? "Zu steil" : "";

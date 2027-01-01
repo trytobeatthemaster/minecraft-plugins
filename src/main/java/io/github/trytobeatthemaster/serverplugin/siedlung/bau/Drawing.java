@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,6 +101,26 @@ final class Drawing implements BuildPlan {
             newParts.add(extra);
         }
         return new Drawing(extent, depth, newParts, newFloor, columns);
+    }
+
+    /** Schließt Löcher im Boden neben dem Bau. Was er selbst dort hinsetzt, geht vor. */
+    Drawing covering(Map<Pos, String> cover) {
+        Map<Pos, Column> more = new LinkedHashMap<>(columns);
+        List<Map.Entry<Pos, String>> newFloor = new ArrayList<>();
+        cover.forEach((pos, state) -> {
+            Pos column = new Pos(pos.x(), 0, pos.z());
+            if (!columns.containsKey(column)) {
+                more.put(column, new Column(0, true));
+                newFloor.add(Map.entry(pos, state));
+            }
+        });
+        if (newFloor.isEmpty()) {
+            return this;
+        }
+        newFloor.sort(Comparator.comparingInt((Map.Entry<Pos, String> entry) -> entry.getKey().y())
+            .thenComparingInt(entry -> entry.getKey().x()).thenComparingInt(entry -> entry.getKey().z()));
+        newFloor.addAll(floor);
+        return new Drawing(extent, depth, parts, newFloor, more);
     }
 
     // ----------------------------------------------------------------- Bauplan

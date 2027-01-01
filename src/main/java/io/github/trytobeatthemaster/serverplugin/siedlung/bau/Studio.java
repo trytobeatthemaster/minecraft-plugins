@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.bau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Site;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Street;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Terrain;
@@ -8,6 +9,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Draftsman.Order;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Alle Zeichner zusammen. Rechnet im Hintergrund. */
@@ -45,7 +47,9 @@ final class Studio {
         if (other.isPresent()) {
             return other.get().draw(order, before).map(plan -> new Drawn(Drawing.of(plan), Furnishing.NONE, null));
         }
-        return small.draws(order.work()) ? small.draw(order, site(order, before)) : houses.draw(order, site(order, before));
+        Map<Pos, String> cover = Terrain.cover(before, new Tract(order.parcel()));
+        return (small.draws(order.work()) ? small.draw(order, site(order, before)) : houses.draw(order, site(order, before)))
+            .map(drawn -> new Drawn(drawn.drawing().covering(cover), drawn.furnishing(), drawn.front()));
     }
 
     private static Site site(Order order, Backup before) {

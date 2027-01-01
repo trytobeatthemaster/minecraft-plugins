@@ -34,6 +34,12 @@ record Tract(Parcel parcel) implements Terrain.Plot {
         return (parcel.x() + dx) + " " + (parcel.floor() + dy) + " " + (parcel.z() + dz);
     }
 
+    /** Ein Ort schüttet zu, was bei ihm im Weg ist. */
+    @Override
+    public boolean closesCracks() {
+        return true;
+    }
+
     /** Ein Schritt vor der Mitte der Straßenseite. */
     int gateX() {
         return parcel.street().dx > 0 ? parcel.maxX() + 1 - parcel.x() : parcel.street().dx < 0 ? parcel.minX() - 1 - parcel.x() : 0;
