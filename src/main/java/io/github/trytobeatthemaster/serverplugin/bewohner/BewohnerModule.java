@@ -9,10 +9,13 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Muse;
 import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.OptOut;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.ki.AiTalks;
+import io.github.trytobeatthemaster.serverplugin.koennen.Skills;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Dwellers;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -43,6 +46,8 @@ public final class BewohnerModule {
     private final AiTalks ai;
     private final Function<UUID, List<String>> aliases;
     private final OptOut optOut;
+    private Skills skills = id -> Set.of();
+    private BiConsumer<UUID, String> spoke = (id, topic) -> { };
     private Residents residents;
     private MindStore store;
     private Happenings happenings;
@@ -102,10 +107,19 @@ public final class BewohnerModule {
         }
     }
 
+    public void setSkills(Skills skills, BiConsumer<UUID, String> spoke) {
+        this.skills = skills;
+        this.spoke = spoke;
+        if (residents != null) {
+            residents.replies().setSkills(skills, spoke);
+        }
+    }
+
     private void start() {
         store = new MindStore(plugin.getDataFolder().toPath().resolve("bewohner"), plugin.getLogger());
         BewohnerSettings settings = BewohnerSettings.load(plugin.getConfig());
         residents = new Residents(plugin, settings, real, creatures, store, festive);
+        residents.replies().setSkills(skills, spoke);
         residents.hearing().setPrompter(prompter);
         residents.setLabour(labour);
         happenings = new Happenings(plugin, residents, creatures);

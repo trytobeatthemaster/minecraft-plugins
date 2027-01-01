@@ -9,6 +9,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Section;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Standing;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Topic;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Trait;
+import io.github.trytobeatthemaster.serverplugin.koennen.Field;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -39,9 +40,16 @@ final class Tags {
     private Tags() {
     }
 
+    static String skill(Field field) {
+        return "kann_" + field.id();
+    }
+
     private static Set<String> known() {
         Set<String> known = new HashSet<>(JOBS.values());
         known.addAll(NEEDS.values());
+        for (Field field : Field.values()) {
+            known.add(skill(field));
+        }
         for (Trait trait : Trait.values()) {
             known.add(trait.tag(-1));
             known.add(trait.tag(1));

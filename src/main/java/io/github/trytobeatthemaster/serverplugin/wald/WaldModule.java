@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -176,6 +177,41 @@ public final class WaldModule implements Listener {
     private static boolean isPartOf(Seedling seedling, Location at) {
         return seedling.world().equals(at.getWorld()) && seedling.saplings().contains(
             new Pos(at.getBlockX() - seedling.x(), at.getBlockY() - seedling.y(), at.getBlockZ() - seedling.z()));
+    }
+
+    /** Kleiner Blick auf den Platz am Stamm, ohne einen ganzen Baum zu entwerfen. */
+    public static String outlook(Block block) {
+        World world = block.getWorld();
+        int x = block.getX();
+        int y = block.getY();
+        int z = block.getZ();
+        Wood wood = Wood.ofSapling(name(world, x, y, z));
+        if (wood == null) {
+            return null;
+        }
+        for (int dx : new int[] {-1, 1}) {
+            for (int dz : new int[] {-1, 1}) {
+                if (!world.isChunkLoaded(x + dx >> 4, z + dz >> 4)) {
+                    return null;
+                }
+            }
+        }
+        int[] corner = square(world, wood, x, y, z);
+        if (corner == null && wood.needsFour()) {
+            return wood.title() + " braucht ein Quadrat aus gleichen Setzlingen.";
+        }
+        int width = corner == null ? 1 : 2;
+        for (int i = 0; i < width * width; i++) {
+            for (int up = 1; up <= (corner == null ? 5 : 10); up++) {
+                int bx = corner == null ? x : corner[0] + i % 2;
+                int bz = corner == null ? z : corner[1] + i / 2;
+                if (y + up >= world.getMaxHeight() || !Surroundings.isSoft(world, bx, y + up, bz)) {
+                    return wood.title() + " braucht nach oben mehr Platz.";
+                }
+            }
+        }
+        return TreeKind.of(wood).stream().filter(kind -> kind.isGiant() == (corner != null))
+            .findFirst().map(TreeKind::title).orElse(wood.title()) + " · Der Stamm hat hier Platz.";
     }
 
     /** Ecke mit dem kleinsten x und z, wenn der Setzling zu vieren im Quadrat gehört, sonst null. */

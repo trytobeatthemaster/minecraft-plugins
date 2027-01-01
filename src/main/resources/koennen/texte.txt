@@ -1,0 +1,88 @@
+anfang=Geh einfach dem nach, was dir Freude macht. Mit der Zeit lernst du dabei ganz von selbst etwas dazu.
+aus=Das Können ruht gerade.
+privat=Mit /koennen siehst du, was du schon kannst.
+fehler=Dein Stand lässt sich gerade nicht lesen. Sag bitte dem Serverteam Bescheid.
+unbekannt=Unter diesem Namen ist hier niemand bekannt.
+hilfe=Nutze /koennen pruefen <Spieler> oder /koennen setzen <Spieler> <Bereich> <Stunden>.
+stunden=%s  %.3f Stunden
+
+stein=Ohr am Stein
+stein.neu=Du hörst beim Graben jetzt, ob hinter dem Stein ein Hohlraum liegt oder Lava brodelt.
+stein.wie=Lausch beim Abbauen unter Tage. Ein heller Ton verrät Luft hinter dem Block, ein tiefes Blubbern warnt vor Lava.
+stein.ahnung=Beim Graben fällt dir auf, wie verschieden der Stein klingen kann.
+tritt=Sicherer Tritt
+tritt.neu=Du hast gelernt, dich bei einem Sturz unter Tage besser abzufangen.
+tritt.wie=Wenn du unter Tage fällst, kommst du mit leichteren Blessuren davon.
+tritt.ahnung=Du findest in der Tiefe immer öfter sicheren Halt.
+
+setzling=Auge für Setzlinge
+setzling.neu=Du erkennst jetzt am Setzling, was aus ihm werden kann.
+setzling.wie=Nimm einen Setzling in die Hand und schau schleichend einen gepflanzten an. Du erkennst die Baumart und ob der Stamm Platz hat.
+setzling.ahnung=Du siehst jungen Bäumen inzwischen gern beim Wachsen zu.
+schwung=Schwung
+schwung.neu=Manchmal löst dein Axthieb jetzt auch das Holz darüber. Schleich, wenn du vorsichtig fällen willst.
+schwung.wie=Beim Fällen löst die Axt manchmal weitere Stammstücke und nutzt sich dabei ab. Schleich, um das zu vermeiden.
+schwung.ahnung=Deine Axt liegt dir immer besser in der Hand.
+
+saat=Ernten und Säen
+saat.neu=Du säst beim Ernten jetzt gleich wieder aus. Wenn du schleichst, bleibt der Boden frei.
+saat.wie=Beim Abbauen reifer Pflanzen nimmst du Saat aus der Ernte oder deinem Rucksack. Schleich, wenn du nichts nachsäen willst.
+saat.ahnung=Beim Ernten denkst du schon an die nächste Aussaat.
+naehe=Ruhige Nähe
+naehe.neu=Zahme Weidetiere bleiben jetzt ruhig bei dir. Wenn du schleichst, kommen sie ein Stück mit.
+naehe.wie=Geh langsam an zahme Weidetiere heran. Schleich vor ihnen her, dann folgen sie dir auch ohne Futter ein Stück.
+naehe.ahnung=Die Tiere auf der Weide gewöhnen sich an deine Schritte.
+
+gespuer=Gespür
+gespuer.neu=Du erkennst jetzt schon beim Auswerfen, ob du eine gute Stelle erwischt hast.
+gespuer.wie=Achte auf das Zeichen am Schwimmer. Grün bedeutet offenes Wasser, bei einem grauen Wölkchen ist es dort zu eng.
+gespuer.ahnung=Du bekommst ein Gefühl für die stillen Stellen im Wasser.
+post=Flaschenpost
+post.neu=Du entdeckst im Fang manchmal eine Flaschenpost. Die Zeilen darin sind für dich.
+post.wie=Wenn du angelst, findest du gelegentlich einen Brief beim Fang. Du liest ihn gleich im Chat.
+post.ahnung=Zwischen den Wellen blitzt manchmal etwas auf.
+
+arm=Langer Arm
+arm.neu=Mit einem Block in der Hand reichst du jetzt ein Stück weiter.
+arm.wie=Nimm einen Block in die Hand. Damit erreichst du beim Bauen auch etwas weiter entfernte Stellen.
+arm.ahnung=Beim Bauen streckst du dich inzwischen ganz von selbst.
+reihe=In einer Reihe
+reihe.neu=Du kannst schleichend eine Reihe gleicher Blöcke in einem Zug verlängern.
+reihe.wie=Setz gleiche Baublöcke direkt nacheinander nebeneinander oder übereinander. Schleich beim Weitersetzen, dann füllst du die Reihe aus deinem Rucksack auf.
+reihe.ahnung=Beim Bauen geht dir eine gerade Kante immer leichter von der Hand.
+
+fuss=Leichter Fuß
+fuss.neu=Auf Schnee und Wegen kommst du jetzt etwas schneller voran.
+fuss.wie=Auf Schnee und Wegen gehst du leichter, solange du nicht kämpfst.
+fuss.ahnung=Deine Schritte im Schnee werden leichter.
+norden=Nordgefühl
+norden.neu=Du findest dich jetzt nachts mit einem Blick nach oben zurecht.
+norden.wie=Bleib nachts stehen, schleich und schau nach oben. Dann weißt du, in welche Richtung du blickst.
+norden.ahnung=Du erkennst am Nachthimmel immer mehr Vertrautes.
+
+ruecken=Wacher Rücken
+ruecken.neu=Wenn dich jemand von hinten ins Visier nimmt, hörst du jetzt ein leises Klopfen.
+ruecken.wie=Achte auf das leise Klopfen. Es warnt dich, wenn ein Gegner hinter dir dich ins Visier nimmt.
+ruecken.ahnung=Du lauschst öfter auf Schritte hinter dir.
+stand=Fester Stand
+stand.neu=Du hältst einem Stoß jetzt besser stand.
+stand.wie=Wenn dich ein Treffer zurückwirft, bleibst du näher an deinem Platz.
+stand.ahnung=Du verlierst im Kampf seltener das Gleichgewicht.
+
+amboss=Schonende Hand
+amboss.neu=Du brauchst beim Ausbessern am Amboss jetzt weniger Erfahrung.
+amboss.wie=Repariere beschädigte Sachen am Amboss wie gewohnt. Bei aufwendigeren Arbeiten sparst du Erfahrung.
+amboss.ahnung=Am Amboss gelingt dir der letzte Schlag immer besser.
+kueche=Gute Küche
+kueche.neu=Suppen und Eintöpfe halten dich jetzt ein wenig länger satt.
+kueche.wie=Iss eine Suppe oder einen Eintopf. Bis zum nächsten Hunger hast du dann etwas mehr Zeit.
+kueche.ahnung=Du weißt langsam, was eine gute Suppe ausmacht.
+
+auge=Gutes Auge
+auge.neu=Ein Blick genügt dir jetzt, um die Leute im Dorf und ihre Aufgaben zu erkennen.
+auge.wie=Schau jemanden im Dorf aus der Nähe an. Du siehst den Namen und die Aufgabe.
+auge.ahnung=Dir fällt auf, wer sich im Dorf um was kümmert.
+ohr=Offenes Ohr
+ohr.neu=Du erkennst jetzt auf den ersten Blick, wer noch auf deine Hilfe wartet.
+ohr.wie=Ein kleines grünes Zeichen über dem Kopf erinnert dich an eine offene Bitte, die du übernommen hast.
+ohr.ahnung=Du merkst dir immer besser, wem du etwas zugesagt hast.

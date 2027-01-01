@@ -207,6 +207,7 @@ final class TalkDesk implements Listener, Hearing.Window {
             return;
         }
         kit.residents().hearing().heard(resident, player, "", () -> { });
+        kit.replies().spoke(player.getUniqueId(), "gruss");
         waves.remove(player.getUniqueId());
         Mind mind = resident.mind();
         UUID id = player.getUniqueId();
@@ -457,6 +458,9 @@ final class TalkDesk implements Listener, Hearing.Window {
             only(player, resident, "abschied");
             return;
         }
+        if (asked != null && !asked.isBlank()) {
+            kit.replies().spoke(player.getUniqueId(), what);
+        }
         if (what.startsWith(TalkWindow.BARGAIN)) {
             trade(player, resident, bargains.close(resident, player, what.substring(TalkWindow.BARGAIN.length())));
             return;
@@ -534,6 +538,7 @@ final class TalkDesk implements Listener, Hearing.Window {
 
     /** Hier oder am Handelsfenster von Minecraft. Er merkt es sich einmal am Tag. */
     void traded(Player player, Resident resident) {
+        kit.replies().spoke(player.getUniqueId(), "handel");
         kit.actor(player).filter(actor -> !today(resident.mind(), actor.id(), Topic.HANDEL))
             .ifPresent(actor -> remember(resident, actor, Topic.HANDEL));
     }

@@ -151,6 +151,7 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Menüs: nur über `Menu`. Es sperrt Knöpfe kurz nach dem Öffnen, damit ein Doppelklick nichts im nächsten Menü kauft
 - Wer für Taler etwas gibt oder nimmt, speichert danach mit `player.saveData()`: Das Konto ist nach einer Sekunde auf der
   Platte, das Inventar sonst erst Minuten später
+- Können in `koennen/` über `Skills` abfragen. Kennungen in `Talent` nie ändern, Texte in `resources/koennen/`, Blockänderungen über `Changes`.
 - Nur echtes Spielen ändert den Stand, die Prüfung dafür steht in `SurvivalWorld`
 - `MCP_TOKEN` und `ANTHROPIC_API_KEY` nie ins Repo schreiben oder loggen. Den Schlüssel fürs Sprachmodell und das gewählte Modell
   liefert `ki/AiModule`, Modelle stehen in `ki/AiModel`

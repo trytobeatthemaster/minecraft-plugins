@@ -1128,3 +1128,33 @@ vorschlag.nein | müde | Da schlafe ich schon.
 vorschlag.nein | eigenbrötlerisch | Viel Spaß euch. Weit weg von mir.
 mitmachen | | {spieler} macht mit! Rutscht mal!
 mitmachen | gesellig | {spieler}! Hierher, hier ist noch Platz!
+
+# Was Besucher im Alltag gelernt haben
+koennen | | Du hast hier schon einiges gelernt, wie mir scheint.
+koennen | kann_bergbau | Hörst du dem Stein immer erst zu, bevor du weitergräbst?
+koennen | kann_bergbau | Du kennst den Klang der tiefen Höhlen, was?
+koennen | kann_bergbau | Ich hätte dich gern dabei, wenn ich den Keller tiefer grabe.
+koennen | kann_holz | Du siehst einem Setzling schon den ganzen Baum an.
+koennen | kann_holz | Wo würdest du hier eine Fichte pflanzen?
+koennen | kann_holz | Du kennst dich mit Bäumen aus. Magst du Birken?
+koennen | kann_feld | Du hast bestimmt noch Saat für den Frühling aufgehoben.
+koennen | kann_feld | Bei dir bleibt ein Acker wohl selten lange leer.
+koennen | kann_feld | Wie schaffst du es, bei der Ernte nichts zu vergessen?
+koennen | kann_angeln | Du weißt bestimmt, wo die Fische im Winter stehen.
+koennen | kann_angeln | Nimmst du mich mal mit ans Wasser, wenn du angelst?
+koennen | kann_angeln | Du findest sogar im Schilf einen Platz zum Angeln.
+koennen | kann_bauen | Wie kommst du bloß an die oberste Reihe ran?
+koennen | kann_bauen | Du hältst beim Bauen die Kante so schön gerade.
+koennen | kann_bauen | Dir würde ich das Dach anvertrauen.
+koennen | kann_reisen | Du kommst ja selbst im Schnee flott voran.
+koennen | kann_reisen | Wo bist du auf deinen Wegen zuletzt abgebogen?
+koennen | kann_reisen | Du hast bestimmt schon viele verschneite Wege gesehen.
+koennen | kann_kampf | Hinter dir kann sich wohl kaum jemand anschleichen.
+koennen | kann_kampf | Du hörst die Monster oft vor mir.
+koennen | kann_kampf | Mit dir würde ich nachts Wache halten.
+koennen | kann_handwerk | Du weißt wohl, wann der Amboss genug geklungen hat.
+koennen | kann_handwerk | Wie lange hält bei dir so ein oft geflickter Spaten?
+koennen | kann_handwerk | Du hast ein Händchen fürs Ausbessern.
+koennen | kann_leute | Du weißt schon, wer hier was zu tun hat, oder?
+koennen | kann_leute | Dir muss ich die Leute hier kaum noch vorstellen.
+koennen | kann_leute | Wie merkst du dir bloß all die Namen?

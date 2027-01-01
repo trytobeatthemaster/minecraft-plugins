@@ -42,8 +42,10 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -129,6 +131,7 @@ public final class Foresters implements Listener {
     private final CreatureModule creatures;
     private final World world;
     private final ForestFloor floor;
+    private final PlacedLogs placed;
     private final Path file;
     private final NamespacedKey postKey;
     private final NamespacedKey beforeKey;
@@ -158,6 +161,7 @@ public final class Foresters implements Listener {
         director = creatures.director();
         bubbles = creatures.bubbles();
         world = SurvivalWorld.world();
+        this.placed = placed;
         floor = new ForestFloor(world, placed);
         file = plugin.getDataFolder().toPath().resolve("wald").resolve("foerster.json");
         postKey = new NamespacedKey(plugin, "foerster");
@@ -285,6 +289,43 @@ public final class Foresters implements Listener {
         if (tree.isGrown()) {
             remember(tree.nearest(pos), wood);
         }
+    }
+
+    /** Nur der aufrechte Stamm am Fuß. Dieselbe Suche wie beim Merken des Stumpfs. */
+    public int trunkAbove(Block block, int limit) {
+        Wood wood = Wood.ofLog(block.getType().getKey().getKey());
+        if (wood == null || placed.contains(block)) {
+            return 0;
+        }
+        Pos pos = new Pos(block.getX(), block.getY(), block.getZ());
+        Tree tree = world.equals(block.getWorld()) ? tree(pos, wood, block) : new ForestFloor(block.getWorld(), placed).tree(wood, block);
+        if (!tree.isGrown()) {
+            return 0;
+        }
+        Foot foot = tree.nearest(pos);
+        int width = foot.square() ? 2 : 1;
+        int dx = pos.x() - foot.at().x();
+        int dz = pos.z() - foot.at().z();
+        if (dx < 0 || dz < 0 || dx >= width || dz >= width) {
+            return 0;
+        }
+        int count = 0;
+        while (count < limit && tree.wood().contains(pos.plus(0, count + 1, 0))
+            && clearOfBuildings(block.getRelative(0, count + 1, 0))) {
+            count++;
+        }
+        return count;
+    }
+
+    private boolean clearOfBuildings(Block log) {
+        for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP)) {
+            Block next = log.getRelative(face);
+            if (!next.getLocation().isChunkLoaded() || Surroundings.isBuilt(next.getWorld(), next.getX(), next.getY(), next.getZ())
+                || Tag.LOGS.isTagged(next.getType()) && placed.contains(next)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private Tree tree(Pos pos, Wood wood, Block block) {

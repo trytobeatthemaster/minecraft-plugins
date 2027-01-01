@@ -22,6 +22,24 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
 Entities geladen sind. Java räumt erst auf, wenn es eng wird. Viel belegter RAM bei Minecraft allein ist deshalb kein
 Problem, erst zusammen mit sinkenden TPS. Die CPU-Werte sind höchstens drei Sekunden alt.
 
+## Können
+
+Beim normalen Spielen in Survival lernst du nach und nach neue Handgriffe. Du hörst einen leisen Ton und bekommst eine kurze
+Nachricht, sobald du wieder sicheren Boden unter den Füßen hast. Mit `/koennen` liest du nach, was du kannst und wie es geht.
+Manchmal geben dir auch die Leute im Dorf einen Hinweis. Wenn du stirbst, behältst du alles, was du gelernt hast.
+
+Zeit zählt für Bergbau, Holz, Feld und Tiere, Angeln, Bauen, Reisen, Kampf, Handwerk und Leute. Wenn du dich mit mehreren Dingen
+zugleich beschäftigst, teilen sie sich die Zeit. Abwechslung lohnt sich. In Kreativ, in der Spielwelt und in den Arenen ruht das Können.
+
+In `config.yml` schaltet `koennen.aktiv` das Ganze ein oder aus. `koennen.erste` und `koennen.zweite` stehen auf 5 und 15 Stunden.
+Pro Kalendertag in Berlin lernst du höchstens eine Fähigkeit. Alles Weitere wartet. Die Dateien unter `koennen/` gehören zur Karte.
+Neben dem aktuellen Stand liegt nach dem nächsten Speichern die vorige Fassung mit der Endung `.alt`. Bei Lesefehlern ruht das
+Können der betroffenen Person, bis die Datei wieder lesbar ist und neu geladen wird.
+
+Als OP mit `koennen.admin` siehst du mit `/koennen pruefen <Spieler>` die Stunden. Zum Ausprobieren setzt
+`/koennen setzen <Spieler> <Bereich> <Stunden>` die Zeit eines Bereichs. Die Ergänzung mit Tab zeigt die Namen an,
+`feld` umfasst auch die Tiere. Die Tagesgrenze bleibt bestehen und bereits Gelerntes bleibt erhalten.
+
 ## Weihnachtstaler
 
 Jeder hat ein Konto mit Weihnachtstalern, zum Start sind 100 drauf. Es gibt keine Münzen, also geht beim Tod nichts
