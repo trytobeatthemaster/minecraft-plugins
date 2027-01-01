@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Bargain;
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Wares;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,6 +28,58 @@ class ReplyRulesTest {
         reply.addProperty("geschaeft", bargain);
         com.google.gson.Gson gson = new com.google.gson.GsonBuilder().serializeNulls().create();
         return check(gson.toJson(reply));
+    }
+
+    private static ReplyRules.Verdict request(String text, String intent, String number) {
+        return ReplyRules.check("""
+            {"text":"%s","absicht":"%s","geschaeft":%s}
+            """.formatted(text, intent, number), PromptTest.request(), "Berta", PromptTest.masks());
+    }
+
+    @Test
+    void onlyTheSelectedWareMayBeFetched() {
+        assertEquals(PromptTest.TORCHES, request("Für dein Haus besorge ich 32 Fackeln für zehn Taler.", "besorgen", "1").said().bargain());
+        assertEquals(PromptTest.BREAD, request("Brote für sieben Taler.", "handeln", "1").said().bargain());
+        assertEquals(Fault.FORM, check("Ich besorge dir Fackeln.", "besorgen", 1).fault());
+        for (String number : List.of("null", "0", "-1", "2", "1.5", "\"1\"")) {
+            assertEquals(Fault.FORM, request("Ich besorge dir Fackeln.", "besorgen", number).fault());
+        }
+        assertEquals(Fault.PREIS, request("Fackeln für sieben Taler.", "besorgen", "1").fault());
+        assertEquals(Fault.PREIS, request("Zehn Fackeln für zehn Taler.", "besorgen", "1").fault());
+        assertEquals(Fault.PREIS, request("Fackeln für 32.", "besorgen", "1").fault());
+        assertEquals(Fault.GESCHENK, request("Die Fackeln sind gratis!", "besorgen", "1").fault());
+        assertEquals(Fault.WARE, request("Hier sind Brote für zehn Taler.", "besorgen", "1").fault());
+        assertEquals(Fault.WARE, request("Fackeln für sieben Taler.", "handeln", "1").fault());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Ich besorge dir Diamanten.", "Ketten für 7 Taler.", "Brote und ein Schwert für sieben Taler.",
+        "Ich kann dir Laternen besorgen.", "Ich verkaufe dir Kuchen.", "Ich besorge dir ein Flugzeug.", "Flugzeuge für 7 Taler."})
+    void noInventedGoodsEvenAtTheRightPrice(String text) {
+        assertNull(check(text, "handeln", 1).said(), text);
+    }
+
+    @Test
+    void everyPackCanBeOfferedByName() {
+        for (Wares.Ware ware : Wares.sold()) {
+            String label = ware.amount() + " " + ware.label() + " für " + ware.price() + " Taler";
+            Bargain bargain = new Bargain(ware.item(), label, "Du verkaufst " + label + ".", "", true, ware.words());
+            assertNull(Fairness.check("Ich besorge dir " + label + ".", bargain), label);
+        }
+    }
+
+    @Test
+    void noPromisesWithoutAnOffer() {
+        assertEquals(Fault.WARE, fault("Ich besorge dir Fackeln."));
+        assertEquals(Fault.WARE, fault("Diamanten habe ich für dich."));
+        assertEquals(Fault.WARE, fault("Ich habe Kuchen im Angebot."));
+        assertEquals(Fault.WARE, fault("Ich habe noch Fackeln da."));
+        assertEquals(Fault.WARE, fault("Kuchen bekommst du bei mir."));
+        for (String text : List.of("Die Fackeln am Weg sind schön.", "Ich kann dir keine Fackeln besorgen.",
+            "Kuchen habe ich heute nicht im Angebot.", "Das Licht geht aus.", "Der Golem ist besorgt.", "Ich bin um die Brote besorgt.")) {
+            assertEquals(text, shown(text));
+        }
+        assertTrue(offered("Keine Fackeln, aber Brote für sieben Taler."));
     }
 
     private static String shown(String text) {

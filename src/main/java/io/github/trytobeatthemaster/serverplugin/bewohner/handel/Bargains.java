@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.bewohner.handel;
 
 import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
 import java.util.List;
+import java.util.Optional;
 import org.bukkit.entity.Player;
 
 /**
@@ -12,7 +13,7 @@ public interface Bargains {
 
     /** Worauf er etwas sagt. Die Sätze stehen im Antwortbuch, {ware} ist, worum es gerade geht. */
     enum Occasion {
-        ANGEBOT("handel"), NICHTS_DA("handel.nichts"), GENUG_HEUTE("handel.genug"), VERFEINDET("handel.feind"),
+        ANGEBOT("handel"), BESORGT("handel.besorgt"), NICHTS_DA("handel.nichts"), GENUG_HEUTE("handel.genug"), VERFEINDET("handel.feind"),
         KREATIV("handel.kreativ"), GEKAUFT("gehandelt.kauf"), ABGEGEBEN("gehandelt.abgabe"), GETAUSCHT("gehandelt.tausch"),
         NICHT_HIER("handel.anderes"), NEUER_PREIS("handel.neu"), WEG("handel.weg"), INVENTAR_VOLL("handel.voll"), ZU_ARM("handel.arm"), ZU_WENIG("handel.fehlt"),
         TAGESGRENZE("handel.grenze"), BANK_ZU("handel.bank"), GIBT_NACH("handel.nachgeben"), BLEIBT_HART("handel.hart");
@@ -55,6 +56,15 @@ public interface Bargains {
 
     /** Alle Geschäfte, die er diesem Spieler jetzt anbietet. Leer im Kreativmodus und wenn heute nichts mehr geht. */
     List<Bargain> open(Resident who, Player player);
+
+    /** In der Kiste sieht man auch Ausverkauftes und die Tagesgrenze. */
+    List<Bargain> display(Resident who, Player player);
+
+    /** Was er zusätzlich besorgen könnte, mit heutigem Preis. */
+    List<Bargain> requests(Resident who, Player player);
+
+    /** Nur wenn die Ware noch zu diesem Preis zu besorgen ist. */
+    Optional<Answer> fetch(Resident who, Player player, String id);
 
     /** Vorratslage des Dorfs in Worten: "Holz knapp, Nahrung reichlich". */
     String stock(Resident who);

@@ -38,6 +38,10 @@ final class TalkAct implements Body.Act {
         this.pondering = pondering;
     }
 
+    boolean empty() {
+        return partners.isEmpty();
+    }
+
     boolean includes(Player player) {
         return partners.containsKey(player.getUniqueId());
     }

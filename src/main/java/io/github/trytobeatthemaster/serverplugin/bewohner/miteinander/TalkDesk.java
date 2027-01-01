@@ -8,6 +8,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Bargain;
 import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Bargains;
 import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Wares;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Spots;
+import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.TalkWindow.Choice;
 import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Intent;
 import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Said;
 import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Talk;
@@ -23,15 +24,8 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Topic;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.VillageClock;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Layer;
 import io.papermc.paper.connection.PlayerGameConnection;
-import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.DialogBase;
-import io.papermc.paper.registry.data.dialog.action.DialogAction;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
-import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -41,11 +35,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import net.kyori.adventure.key.Key;
-import net.kyori.adventure.nbt.api.BinaryTagHolder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -74,15 +65,8 @@ import org.bukkit.persistence.PersistentDataType;
 final class TalkDesk implements Listener, Hearing.Window {
 
     static final String PERMISSION = "bewohner.reden";
-    private static final String WHO = "wer";
-    private static final String WHAT = "tat";
-    private static final String TEXT = "text";
-    /** Knöpfe, hinter denen nur eine Frage steckt */
-    private static final Map<String, String> QUESTIONS = Map.of("befinden", "Wie geht es dir?", "neues", "Was gibt es Neues?",
-        "tun", "Was machst du gerade?", "witz", "Erzähl einen Witz");
     /** So viele Geschäfte kennt das Sprachmodell */
     private static final int MOST_BARGAINS = 6;
-    private static final int MAX_TEXT = 120;
     private static final int CLICK_PAUSE = 4;
     private static final double CHAT_BOND = 1;
     private static final double FITTING = 2;
@@ -90,27 +74,9 @@ final class TalkDesk implements Listener, Hearing.Window {
     private static final int HINTS = 5;
     private static final int HINT_PAUSE = 30 * 20;
     private static final int WAVE_TICKS = 40 * 20;
-    private static final String PAGE = "seite";
-    /** Am Ende des Knopfs steht, welches Geschäft gemeint ist */
-    private static final String BARGAIN = "handel:";
-    /** So lange zählt nach dem Aufgehen kein Klick auf ein Geschäft, sonst kauft ein Doppelklick zweimal */
-    private static final int READING = 8;
-
-    /** Eine Schaltfläche. id steht im Dialog, auch vor einem Neuladen gezeigte bleiben so gültig. */
-    private record Choice(String id, String label, NamedTextColor color, String hint) {
-        Choice(String id, String label, NamedTextColor color) {
-            this(id, label, color, null);
-        }
-    }
-
-    /** Was der Spieler gerade vor sich hat. number: steht in jedem Knopf, since: seit wann */
-    private record Page(int number, long since) {
-    }
-
-    private static final Choice SAY = new Choice("sagen", "Sagen", NamedTextColor.YELLOW);
 
     /** deed: was er tat, als er angesprochen wurde */
-    private record Session(Resident resident, TalkAct act, Deed deed, Dialogue dialogue) {
+    private record Session(Resident resident, TalkAct act, Deed deed, int day, TalkWindow window, TradeMenu menu) {
     }
 
     /** Hat jemandem gewinkt und wartet bis dahin darauf, angesprochen zu werden */
@@ -123,11 +89,10 @@ final class TalkDesk implements Listener, Hearing.Window {
     private final Bargains bargains;
     private final boolean asks;
     private final Tongue tongue;
-    private final Key key;
+    private final History history = new History();
     private final NamespacedKey hintKey;
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<UUID, Long> clicks = new HashMap<>();
-    private final Map<UUID, Page> pages = new HashMap<>();
     private final Map<UUID, Long> hintAt = new HashMap<>();
     private final Map<UUID, Wave> waves = new HashMap<>();
     /** Wer an welchem Dorftag schon mit wem geplaudert hat */
@@ -141,7 +106,6 @@ final class TalkDesk implements Listener, Hearing.Window {
         this.bargains = bargains;
         this.asks = asks;
         this.tongue = tongue;
-        key = Key.key("serverplugin", "gespraech");
         hintKey = new NamespacedKey(kit.plugin(), "reden_gelernt");
     }
 
@@ -171,7 +135,7 @@ final class TalkDesk implements Listener, Hearing.Window {
         });
     }
 
-    private static boolean trades(Villager villager) {
+    static boolean trades(Villager villager) {
         return villager.isAdult() && villager.getRecipeCount() > 0;
     }
 
@@ -212,6 +176,10 @@ final class TalkDesk implements Listener, Hearing.Window {
     /** Hinter dem Handelsfenster übersieht man die Zeile leicht. */
     @EventHandler
     public void onTraded(InventoryCloseEvent event) {
+        Session session = sessions.get(event.getPlayer().getUniqueId());
+        if (session != null && session.menu().owns(event.getInventory()) && event.getPlayer() instanceof Player player) {
+            leave(player, false);
+        }
         if (event.getInventory() instanceof MerchantInventory trade && trade.getMerchant() instanceof Villager villager
             && event.getPlayer() instanceof Player player) {
             remind(player, villager);
@@ -256,11 +224,11 @@ final class TalkDesk implements Listener, Hearing.Window {
     /** Lässt ihn stehen bleiben. false, wenn er gerade nicht reden kann, dann sagt er selbst, warum. */
     private boolean begin(Player player, Resident resident) {
         Session before = sessions.get(player.getUniqueId());
-        if (before != null && before.resident() == resident && before.act().includes(player)) {
+        if (before != null && before.resident() == resident && present(player, resident) && !before.menu().open()) {
             before.act().with(player);
             return true;
         }
-        leave(player, false);
+        leave(player, true);
         Villager villager = resident.villager();
         if (villager.isSleeping()) {
             only(player, resident, "schlaf");
@@ -278,9 +246,8 @@ final class TalkDesk implements Listener, Hearing.Window {
             only(player, resident, "beschäftigt");
             return false;
         }
-        sessions.put(player.getUniqueId(), new Session(resident, act, deed, new Dialogue()));
-        // Knöpfe aus einem früheren Gespräch, etwa vor einem Tod, gelten nicht mehr
-        pages.remove(player.getUniqueId());
+        sessions.put(player.getUniqueId(), new Session(resident, act, deed, kit.residents().clock().day(),
+            new TalkWindow(), new TradeMenu(kit, bargains, this, resident)));
         return true;
     }
 
@@ -293,22 +260,54 @@ final class TalkDesk implements Listener, Hearing.Window {
     private void ended(TalkAct act) {
         for (Map.Entry<UUID, Session> entry : List.copyOf(sessions.entrySet())) {
             if (entry.getValue().act() == act) {
-                sessions.remove(entry.getKey());
                 Player player = Bukkit.getPlayer(entry.getKey());
                 if (player != null) {
-                    player.closeDialog();
+                    leave(player, true);
+                } else {
+                    sessions.remove(entry.getKey());
                 }
             }
         }
     }
 
-    /** Beendet das Gespräch dieses Spielers. close: auch das Fenster */
-    private void leave(Player player, boolean close) {
+    void leave(Player player, boolean close) {
         Session session = sessions.remove(player.getUniqueId());
         if (session != null) {
             session.act().leave(player);
-            if (close) {
+            if (session.menu().open()) {
+                session.menu().close(player, close);
+            } else if (close) {
                 player.closeDialog();
+            }
+            if (session.act().empty()) {
+                kit.residents().dismiss(session.resident(), session.act(), Reason.REPLACED);
+            }
+        }
+    }
+
+    boolean present(Player player, Resident resident) {
+        Session session = sessions.get(player.getUniqueId());
+        return session != null && session.resident() == resident && session.day() == kit.residents().clock().day()
+            && resident.alive() && !resident.villager().isDead()
+            && kit.residents().of(resident.mind().id()).orElse(null) == resident && resident.act() == session.act()
+            && session.act().includes(player) && player.hasPermission(PERMISSION) && !player.isDead()
+            && kit.residents().real().watches(player) && Kit.distance(resident, player) <= TalkAct.REACH
+            && !resident.villager().isSleeping() && !resident.villager().isTrading();
+    }
+
+    /** Solange jemand die Kiste anschaut, muss er nichts sagen. */
+    void tick() {
+        history.advance(kit.residents().clock().day());
+        for (var entry : List.copyOf(sessions.entrySet())) {
+            Session session = entry.getValue();
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null) {
+                continue;
+            }
+            if (session.day() != kit.residents().clock().day() || session.menu().open() && !session.menu().valid(player)) {
+                leave(player, true);
+            } else if (session.menu().open()) {
+                session.act().with(player);
             }
         }
     }
@@ -320,13 +319,13 @@ final class TalkDesk implements Listener, Hearing.Window {
     @Override
     public boolean open(Resident resident, Player player) {
         Session session = sessions.get(player.getUniqueId());
-        return session != null && session.resident() == resident;
+        return session != null && session.resident() == resident && !session.menu().open();
     }
 
     @Override
     public void answer(Resident resident, Player player, String text) {
         note(player, text);
-        show(player, resident, text, choices(player, resident, false, kit.actor(player).isPresent()));
+        display(player, resident, choices(player, resident, false, kit.actor(player).isPresent()), null, false);
     }
 
     // ------------------------------------------------------------------ Fenster
@@ -338,43 +337,28 @@ final class TalkDesk implements Listener, Hearing.Window {
 
     private void say(Player player, Resident resident, String answer, List<Choice> choices) {
         note(player, answer);
-        show(player, resident, answer, choices);
+        display(player, resident, choices, null, false);
         overheard(player, resident, answer);
     }
 
     private void note(Player player, String answer) {
         Session session = sessions.get(player.getUniqueId());
-        session.dialogue().said(answer);
+        dialogue(player).said(answer);
         session.act().ponder(false);
     }
 
-    private void show(Player player, Resident resident, String answer, List<Choice> choices) {
-        show(player, resident, answer, null, choices, 2);
+    void heard(Player player, String text) {
+        dialogue(player).heard(text);
     }
 
-    /** @param note steht grau darunter, darf null sein */
-    private void show(Player player, Resident resident, String answer, String note, List<Choice> choices, int columns) {
-        Mind mind = resident.mind();
-        boolean real = kit.actor(player).isPresent();
-        List<DialogBody> body = new ArrayList<>(List.of(DialogBody.plainMessage(Component.text(answer), 300)));
-        if (note != null) {
-            body.add(DialogBody.plainMessage(Component.text(note, NamedTextColor.GRAY), 300));
-        }
-        if (!real) {
-            body.add(DialogBody.plainMessage(Component.text(mind.name() + " merkt sich davon nichts, das zählt nur im normalen Spiel.",
-                NamedTextColor.GRAY), 300));
-        }
-        favors.taken(resident, player).filter(favor -> asks).ifPresent(favor ->
-            body.add(DialogBody.plainMessage(Component.text("Zugesagt: " + favor.summary(), NamedTextColor.GRAY), 300)));
-        Page before = pages.get(player.getUniqueId());
-        Page page = new Page(before == null ? ThreadLocalRandom.current().nextInt(1, 1_000_000) : before.number() + 1, Kit.tick());
-        pages.put(player.getUniqueId(), page);
-        List<ActionButton> buttons = choices.stream().map(choice -> button(choice, mind, page, columns)).toList();
-        Component title = Component.text(mind.title(), NamedTextColor.GOLD);
-        player.showDialog(Dialog.create(factory -> factory.empty().base(DialogBase.builder(title).pause(false)
-            .afterAction(DialogBase.DialogAfterAction.NONE).body(body)
-            .inputs(List.of(DialogInput.text(TEXT, Component.text("Etwas anderes sagen")).maxLength(MAX_TEXT).width(300).build())).build())
-            .type(DialogType.multiAction(buttons, button(new Choice("ende", "Tschüss", NamedTextColor.WHITE), mind, page, 2), columns))));
+    private Dialogue dialogue(Player player) {
+        UUID id = player.getUniqueId();
+        return history.get(id, sessions.get(id).resident().mind().id(), kit.residents().clock().day());
+    }
+
+    private void display(Player player, Resident resident, List<Choice> choices, String waiting, boolean more) {
+        String note = favors.taken(resident, player).filter(favor -> asks).map(favor -> "Zugesagt: " + favor.summary()).orElse(null);
+        sessions.get(player.getUniqueId()).window().show(player, resident.mind(), kit, dialogue(player), choices, note, waiting, more);
     }
 
     /** Wer daneben steht, hört die Antwort auch. */
@@ -382,13 +366,6 @@ final class TalkDesk implements Listener, Hearing.Window {
         List<Player> others = resident.villager().getWorld().getNearbyPlayers(resident.villager().getLocation(), Kit.EARSHOT).stream()
             .filter(other -> other != player).toList();
         resident.hand().bubbles().speak(resident.villager(), Layer.EVERYDAY, resident.mind().name(), Replies.bubble(answer), others);
-    }
-
-    private ActionButton button(Choice choice, Mind mind, Page page, int columns) {
-        return ActionButton.builder(Component.text(choice.label(), choice.color())).width(300 / columns)
-            .tooltip(choice.hint() == null ? null : Component.text(choice.hint()))
-            .action(DialogAction.customClick(key, BinaryTagHolder.binaryTagHolder(
-                "{" + WHO + ":\"" + mind.id() + "\"," + WHAT + ":\"" + choice.id() + "\"," + PAGE + ":" + page.number() + "}"))).build();
     }
 
     private List<Choice> choices(Player player, Resident resident, boolean offer, boolean real) {
@@ -418,13 +395,9 @@ final class TalkDesk implements Listener, Hearing.Window {
         if (real && bargains.trades(resident)) {
             choices.add(new Choice("handeln", "Handeln", NamedTextColor.GOLD));
         }
-        choices.add(new Choice("befinden", "Wie geht es dir?", NamedTextColor.WHITE));
-        choices.add(new Choice("neues", "Was gibt es Neues?", NamedTextColor.WHITE));
-        choices.add(new Choice("tun", "Was machst du gerade?", NamedTextColor.WHITE));
         if (asks && !offer && taken.isEmpty()) {
             choices.add(new Choice("hilfe", "Kann ich dir helfen?", NamedTextColor.WHITE));
         }
-        choices.add(new Choice("witz", "Erzähl einen Witz", NamedTextColor.WHITE));
         if (company.guest(resident).filter(id::equals).isPresent()) {
             choices.add(new Choice("bleib", "Du kannst wieder heimgehen", NamedTextColor.WHITE));
         } else if (real && mind.bonds().standing(id).atLeast(Standing.BEFREUNDET)) {
@@ -433,7 +406,6 @@ final class TalkDesk implements Listener, Hearing.Window {
         if (real && Gifts.plain(player.getInventory().getItemInMainHand()) && !today(mind, id, Topic.GESCHENK)) {
             choices.add(new Choice("schenken", "Verschenken, was ich halte", NamedTextColor.AQUA));
         }
-        choices.add(SAY);
         return choices;
     }
 
@@ -448,74 +420,71 @@ final class TalkDesk implements Listener, Hearing.Window {
     @EventHandler
     public void onAnswer(PlayerCustomClickEvent event) {
         DialogResponseView view = event.getDialogResponseView();
-        if (!event.getIdentifier().equals(key) || view == null
+        if (!TalkWindow.matches(event.getIdentifier()) || view == null
             || !(event.getCommonConnection() instanceof PlayerGameConnection connection)) {
             return;
         }
         Player player = connection.getPlayer();
-        Resident resident = find(view.getText(WHO));
-        String what = view.getText(WHAT);
-        if (what == null || tooFast(player)) {
+        Session session = sessions.get(player.getUniqueId());
+        if (session == null || session.menu().open()) {
             return;
+        }
+        Resident resident = session.resident();
+        if (!present(player, resident)) {
+            leave(player, true);
+            return;
+        }
+        Choice choice = session.window().clicked(view, resident.mind());
+        if (choice == null || tooFast(player)) {
+            return;
+        }
+        session.act().with(player);
+        String what = choice.id();
+        if (what.equals("plaudern") || what.equals("vorne")) {
+            display(player, resident, null, null, what.equals("plaudern"));
+            return;
+        }
+        String typed = view.getText(TalkWindow.TEXT);
+        if (typed != null && typed.length() > TalkWindow.MAX_TEXT) {
+            return;
+        }
+        String asked = what.equals("sagen") ? typed : choice.label();
+        if (asked != null && !asked.isBlank()) {
+            heard(player, asked);
         }
         if (what.equals("ende")) {
-            boolean talked = talking(player);
-            leave(player, false);
-            player.closeDialog();
-            if (talked && resident != null) {
-                only(player, resident, "abschied");
-            }
+            leave(player, true);
+            only(player, resident, "abschied");
             return;
         }
-        if (resident == null || !player.hasPermission(PERMISSION) || player.isDead() || !kit.residents().real().watches(player)
-            || Kit.distance(resident, player) > TalkAct.REACH || !begin(player, resident)) {
-            leave(player, false);
-            player.closeDialog();
+        if (what.startsWith(TalkWindow.BARGAIN)) {
+            trade(player, resident, bargains.close(resident, player, what.substring(TalkWindow.BARGAIN.length())));
             return;
         }
-        if (what.startsWith(BARGAIN)) {
-            Float number = view.getFloat(PAGE);
-            Page page = pages.get(player.getUniqueId());
-            if (page != null && Kit.tick() - page.since() < READING) {
+        boolean question = what.equals("sagen") || TalkWindow.QUESTIONS.contains(choice);
+        Runnable own = () -> answer(player, resident, what, asked);
+        if (question && asked != null && !asked.isBlank()) {
+            Dialogue dialogue = dialogue(player);
+            int turn = dialogue.ponder();
+            if (kit.residents().hearing().heard(resident, player, asked, () -> {
+                if (waits(player, session, dialogue, turn)) {
+                    own.run();
+                }
+            })) {
+                display(player, resident, List.of(), "…", false);
                 return;
             }
-            // Ein alter Knopf schließt nie etwas ab, er zeigt nur, was es jetzt gibt
-            trade(player, resident, page != null && number != null && number.intValue() == page.number()
-                ? bargains.close(resident, player, what.substring(BARGAIN.length())) : bargains.opening(resident, player));
-            return;
         }
-        String typed = view.getText(TEXT);
-        String asked = what.equals("sagen") ? typed : QUESTIONS.get(what);
-        if (asked != null && !asked.isBlank()) {
-            sessions.get(player.getUniqueId()).dialogue().heard(asked);
-        }
-        Runnable own = () -> answer(player, resident, what, typed);
-        if (asked != null && !asked.isBlank() && kit.residents().hearing().heard(resident, player, asked, () -> {
-            if (open(resident, player)) {
-                own.run();
-            }
-        })) {
-            show(player, resident, "…", List.of(SAY));
-        } else {
-            own.run();
-        }
+        own.run();
     }
 
-    private Resident find(String id) {
-        try {
-            return id == null ? null : kit.residents().of(UUID.fromString(id)).filter(Resident::alive).orElse(null);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private void answer(Player player, Resident resident, String what, String typed) {
+    void answer(Player player, Resident resident, String what, String typed) {
         Mind mind = resident.mind();
         UUID id = player.getUniqueId();
         Replies replies = kit.replies();
         switch (what) {
-            case "befinden" -> freely(player, resident, QUESTIONS.get(what), true, null, () -> chat(player, resident, replies.wellbeing(mind, id)));
-            case "neues" -> freely(player, resident, QUESTIONS.get(what), true, null, () -> chat(player, resident, replies.news(mind, id)));
+            case "befinden" -> freely(player, resident, typed, true, null, () -> chat(player, resident, replies.wellbeing(mind, id)));
+            case "neues" -> freely(player, resident, typed, true, null, () -> chat(player, resident, replies.news(mind, id)));
             case "tun" -> chat(player, resident, doing(player, resident));
             case "witz" -> chat(player, resident, replies.plain("witz", mind, id));
             case "sagen" -> said(player, resident, typed == null ? "" : typed);
@@ -524,6 +493,8 @@ final class TalkDesk implements Listener, Hearing.Window {
             case "handeln" -> trade(player, resident, bargains.opening(resident, player));
             case "feilschen" -> trade(player, resident, bargains.haggle(resident, player));
             case "umgesehen" -> show(player, resident, replies.plain("handel.ende", mind, id), false);
+            // Zum Geschäft hat er schon etwas gesagt
+            case "gehandelt" -> display(player, resident, choices(player, resident, false, kit.actor(player).isPresent()), null, false);
             case "mit" -> follow(player, resident);
             case "bleib" -> {
                 company.guest(resident).filter(id::equals).ifPresent(guest -> company.stop(resident));
@@ -539,26 +510,26 @@ final class TalkDesk implements Listener, Hearing.Window {
 
     // ----------------------------------------------------------------- Handel
 
-    /** Zeigt nach allem, was mit Handel zu tun hat, wieder die Geschäfte, so wie sie jetzt gelten. */
-    private void trade(Player player, Resident resident, Bargains.Answer answer) {
+    void trade(Player player, Resident resident, Bargains.Answer answer) {
         if (answer.occasion().deal()) {
             traded(player, resident);
         }
-        List<Choice> choices = new ArrayList<>(bargains.open(resident, player).stream().map(TalkDesk::choice).toList());
-        if (bargains.mayHaggle(resident, player)) {
-            choices.add(new Choice("feilschen", "Geht das auch günstiger?", NamedTextColor.YELLOW));
-        }
-        choices.add(SAY);
-        choices.add(new Choice("umgesehen", "Zurück", NamedTextColor.WHITE));
         String text = kit.words().say(answer.occasion().topic(), resident.mind()).to(player.getUniqueId()).fill("ware", answer.ware())
             .fill("wann", answer.when()).answer();
+        if (kit.actor(player).isEmpty() || !bargains.trades(resident)) {
+            show(player, resident, text, false);
+            return;
+        }
         note(player, text);
-        show(player, resident, text, kit.actor(player).isPresent() ? bargains.note(resident, player) : null, choices, 1);
+        Session session = sessions.get(player.getUniqueId());
+        session.window().hide();
+        session.menu().show(player, text, answer.occasion());
         overheard(player, resident, text);
     }
 
     private static Choice choice(Bargain bargain) {
-        return new Choice(BARGAIN + bargain.id(), bargain.label(), bargain.ready() ? NamedTextColor.GREEN : NamedTextColor.GRAY, bargain.hint());
+        return new Choice(TalkWindow.BARGAIN + bargain.id(), bargain.label(), bargain.ready() ? NamedTextColor.GREEN : NamedTextColor.GRAY,
+            bargain.label() + "\n" + bargain.hint());
     }
 
     /** Hier oder am Handelsfenster von Minecraft. Er merkt es sich einmal am Tag. */
@@ -707,20 +678,19 @@ final class TalkDesk implements Listener, Hearing.Window {
      */
     private void freely(Player player, Resident resident, String question, boolean friendly, Resident meant, Runnable book) {
         Session session = sessions.get(player.getUniqueId());
-        int turn = session.dialogue().ponder();
+        Dialogue dialogue = dialogue(player);
+        int turn = dialogue.ponder();
         if (kit.actor(player).isEmpty() || !tongue.answer(resident, player, talk(player, session, question, meant), said -> {
-            if (!waits(player, session, turn)) {
+            if (!waits(player, session, dialogue, turn) || kit.actor(player).isEmpty()) {
                 return;
             }
-            // Während er überlegte, kann ein anderer Spieler gehandelt haben. Dann stimmt nicht mehr, was er sagen wollte
-            Bargains.Answer gone = said.bargain() == null ? null : bargains.gone(resident, player, said.bargain().id());
-            if (gone == null) {
-                spoken(player, resident, said, friendly);
+            if (said.intent() == Intent.BESORGEN && bargains.fetch(resident, player, said.bargain().id()).isEmpty()) {
+                book.run();
             } else {
-                trade(player, resident, gone);
+                spoken(player, resident, said, friendly, book);
             }
         }, () -> {
-            if (waits(player, session, turn)) {
+            if (waits(player, session, dialogue, turn) && kit.actor(player).isPresent()) {
                 book.run();
             }
         })) {
@@ -728,14 +698,14 @@ final class TalkDesk implements Listener, Hearing.Window {
             return;
         }
         session.act().ponder(true);
-        show(player, resident, resident.mind().name() + " überlegt …", List.of(SAY));
+        display(player, resident, List.of(), resident.mind().name() + " überlegt …", false);
         overheard(player, resident, "…");
     }
 
     /** Steht noch da und will die Antwort auf genau diese Frage hören. */
-    private boolean waits(Player player, Session session, int turn) {
-        return sessions.get(player.getUniqueId()) == session && session.dialogue().isOn(turn) && session.resident().alive()
-            && kit.actor(player).isPresent() && Kit.distance(session.resident(), player) <= TalkAct.REACH;
+    private boolean waits(Player player, Session session, Dialogue dialogue, int turn) {
+        return sessions.get(player.getUniqueId()) == session && !session.menu().open() && present(player, session.resident())
+            && dialogue(player) == dialogue && dialogue.isOn(turn);
     }
 
     private Talk talk(Player player, Session session, String question, Resident meant) {
@@ -755,9 +725,13 @@ final class TalkDesk implements Listener, Hearing.Window {
                 allowed.add(Intent.NACHGEBEN);
             }
         }
+        List<Bargain> requests = bargains.requests(resident, player);
+        if (!requests.isEmpty()) {
+            allowed.add(Intent.BESORGEN);
+        }
         String doing = company.guest(resident).isPresent() ? "ist mit jemandem unterwegs" : session.deed() == null ? null : session.deed().title();
-        return new Talk(question, session.dialogue().before(), doing, meant == null ? null : meant.mind().id(), allowed, open,
-            open.isEmpty() ? closed(player, resident) : "", bargains.stock(resident));
+        return new Talk(question, dialogue(player).before(), doing, meant == null ? null : meant.mind().id(), allowed, open,
+            open.isEmpty() ? closed(player, resident) : "", bargains.stock(resident), requests);
     }
 
     /** Warum es gerade nichts zu handeln gibt. Sonst müsste sich das Sprachmodell einen Grund ausdenken. */
@@ -771,13 +745,18 @@ final class TalkDesk implements Listener, Hearing.Window {
         };
     }
 
-    /** Seine Worte stehen da, die Absicht rückt nur einen Knopf nach vorn. Folgen hat erst der Klick. */
-    private void spoken(Player player, Resident resident, Said said, boolean friendly) {
+    /** Auch nach einem Plausch kann sich der Freundschaftspreis geändert haben. */
+    private void spoken(Player player, Resident resident, Said said, boolean friendly, Runnable book) {
         if (friendly) {
             befriend(player, resident.mind());
         }
+        if (said.bargain() != null && bargains.gone(resident, player, said.bargain().id()) != null
+            || said.intent() == Intent.NACHGEBEN && !bargains.canYield(resident, player)) {
+            book.run();
+            return;
+        }
         List<Bargain> offered = said.bargain() == null ? List.of() : List.of(said.bargain());
-        if (said.intent() == Intent.NACHGEBEN && bargains.canYield(resident, player)) {
+        if (said.intent() == Intent.NACHGEBEN) {
             Set<String> before = bargains.open(resident, player).stream().map(Bargain::id).collect(Collectors.toSet());
             bargains.haggle(resident, player);
             // Nur, was jetzt günstiger ist. Alles andere steht hinter "Handeln"
@@ -787,17 +766,19 @@ final class TalkDesk implements Listener, Hearing.Window {
         String first = switch (said.intent()) {
             case BITTE -> "hilfe";
             case MITKOMMEN -> "mit";
-            case HANDELN, NACHGEBEN -> "handeln";
+            case HANDELN, NACHGEBEN, BESORGEN -> "handeln";
             case REDEN, ABSCHIED -> null;
         };
         choices.stream().filter(choice -> choice.id().equals(first)).findFirst().ifPresent(choice -> {
             choices.remove(choice);
             choices.addFirst(new Choice(choice.id(), choice.label(), NamedTextColor.GREEN));
         });
-        choices.addAll(0, offered.stream().map(TalkDesk::choice).toList());
-        note(player, said.text());
-        show(player, resident, said.text(), null, choices, offered.isEmpty() ? 2 : 1);
-        overheard(player, resident, said.text());
+        if (!offered.isEmpty()) {
+            choices.removeIf(choice -> choice.id().equals("handeln"));
+            choices.addFirst(new Choice("handeln", "Alle Waren ansehen", NamedTextColor.GOLD));
+            choices.addAll(0, offered.stream().map(TalkDesk::choice).toList());
+        }
+        say(player, resident, said.text(), choices);
     }
 
     private void byBook(Player player, Resident resident, String text, Resident meant, Understanding.Intent intent) {
@@ -846,9 +827,16 @@ final class TalkDesk implements Listener, Hearing.Window {
     /** Fragt jemand nach etwas Bestimmtem, das er nicht hat, sagt er das dazu. */
     private Bargains.Answer offer(Player player, Resident resident, String text) {
         Bargains.Answer opening = bargains.opening(resident, player);
-        List<String> wanted = Wares.words().stream().filter(word -> Wares.speaksOf(text, List.of(word))).toList();
-        return opening.occasion() != Bargains.Occasion.ANGEBOT || wanted.isEmpty() || offers(player, resident, wanted) ? opening
-            : new Bargains.Answer(Bargains.Occasion.NICHT_HIER);
+        List<String> wanted = Wares.mentioned(text);
+        if (wanted.isEmpty() || offers(player, resident, wanted)) {
+            return opening;
+        }
+        for (Bargain extra : bargains.requests(resident, player)) {
+            if (!Collections.disjoint(wanted, extra.words())) {
+                return bargains.fetch(resident, player, extra.id()).orElse(opening);
+            }
+        }
+        return opening.occasion() == Bargains.Occasion.ANGEBOT ? new Bargains.Answer(Bargains.Occasion.NICHT_HIER) : opening;
     }
 
     private boolean offers(Player player, Resident resident, List<String> words) {
@@ -876,7 +864,8 @@ final class TalkDesk implements Listener, Hearing.Window {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         leave(event.getPlayer(), false);
-        List.of(clicks, pages, hintAt, waves).forEach(map -> map.remove(event.getPlayer().getUniqueId()));
+        List.of(clicks, hintAt, waves).forEach(map -> map.remove(event.getPlayer().getUniqueId()));
+        history.forget(event.getPlayer().getUniqueId());
         kit.replies().forget(event.getPlayer().getUniqueId());
     }
 
@@ -889,5 +878,6 @@ final class TalkDesk implements Listener, Hearing.Window {
             }
         }
         sessions.clear();
+        history.clear();
     }
 }

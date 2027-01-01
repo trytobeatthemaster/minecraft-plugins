@@ -3,6 +3,8 @@ package io.github.trytobeatthemaster.serverplugin.geld;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Haggling;
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Wares;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Design;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Designs;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.PlanStore;
@@ -12,6 +14,13 @@ import org.junit.jupiter.api.Test;
 
 /** Kaufen, umwandeln und wieder verkaufen darf sich nie lohnen. Die Buden prüft MarketResaleTest. */
 class ResaleTest {
+
+    @Test
+    void dorfwareBringtAuchPaketweiseKeinenGewinn() {
+        for (Wares.Ware ware : Wares.sold()) {
+            assertTrue(ware.amount() * Resale.taler(ware.item()) < Haggling.cheapest(ware), ware.item());
+        }
+    }
 
     @Test
     void umwandelnZaehltMit() {

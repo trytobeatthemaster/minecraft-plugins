@@ -225,18 +225,25 @@ Rechtsklick öffnet ein Gespräch mit Knöpfen und einem Feld für eigene Sätze
 Handel, mit ihnen redet man schleichend. Die ersten Male steht das über der Schnellleiste. Was sie antworten, kommt aus
 ihrem Gedächtnis, ihrer Laune und ihrem Beruf. Ein Sprachmodell braucht es dafür nicht.
 
+Oben stehen Laune und Freundschaft. Darunter siehst du die letzten Sätze, auch die Fragen von den Knöpfen. Unter
+„Plaudern …“ findest du Neuigkeiten, Fragen zum Alltag und Witze. Zum Schreiben nimmst du „Sagen“. Wenn du das Fenster
+schließt, kannst du am selben Dorftag bei diesem Bewohner weiterlesen, im Fenster stehen die letzten vier Sätze. Der
+Verlauf bleibt nur im Arbeitsspeicher, höchstens sechs Einträge pro Gespräch und 512 Gespräche insgesamt. Beim Abmelden,
+beim Abschalten und am nächsten Dorftag wird er gelöscht. Er steht weder in einer Datei noch im Log.
+
 Mit einem Schlüssel fürs [Sprachmodell](#sprachmodell) antworten sie auf eigene Sätze auch mit eigenen Worten. **Was man
-ihnen sagt, geht dann an Anthropic**, dazu Stichworte: Wesen, Laune und Erinnerungen des Bewohners, Wetter, Freundschaft, was
-der Spieler in der Hand hält und was es zu handeln gibt. Koordinaten und der übrige Chat bleiben auf dem Server. Alles
-Getippte geht hinaus, so wie es dasteht. Nur die Namen von Spielern, die gerade da sind oder die ein Bewohner kennt, werden
-vorher ersetzt, auch Nicks und Abwandlungen wie `xTomx`. Abgelegte Nicks, Spitznamen, richtige Namen oder Telefonnummern
-erkennt das Plugin nicht, die gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit
+ihnen sagt, geht dann an Anthropic**, dazu der kurze Gesprächsverlauf, Wesen, Laune und Erinnerungen des Bewohners,
+Wetter, Freundschaft, der Gegenstand in deiner Hand und die möglichen Geschäfte. Koordinaten und der übrige Chat bleiben
+auf dem Server. Eigene Sätze werden auf 120 Zeichen gekürzt. Die Namen von Spielern, die gerade da sind oder die ein
+Bewohner kennt, werden vorher ersetzt, auch Nicks und Abwandlungen wie `xTomx`. Abgelegte Nicks, Spitznamen, richtige
+Namen oder Telefonnummern erkennt das Plugin nicht. Sie gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit
 `/bewohner ki aus` ab und mit `/bewohner ki an` wieder ein.
 
-Das Modell liefert nur Worte. Fragt man nach einer Ware, redet der Bewohner über Geschäfte, die es wirklich gibt, und der Knopf
-dazu steht vorn. Gekauft wird erst mit dem Klick. Was etwas kostet, wer mitkommt und wem verziehen wird, entscheiden immer die
-Regeln. Dauert die Antwort länger als sechs Sekunden, ist sie unflätig, verspricht sie Geschenke oder falsche Preise oder fällt sie
-aus der Rolle, kommt der Satz aus dem Antwortbuch. Das ist ein Wortfilter, er fängt viel, aber nicht jede Umschreibung.
+Das Modell kann zu seiner Antwort ein passendes Angebot aus der Auswahl des Bewohners nennen. Der Knopf dafür steht im
+Gespräch neben „Alle Waren ansehen“. Gekauft wird erst mit dem Klick. Was etwas kostet, wer mitkommt und wem verziehen
+wird, entscheiden immer die Regeln. Dauert die Antwort länger als sechs Sekunden, ist sie unflätig, verspricht sie
+Geschenke oder falsche Preise oder fällt sie aus der Rolle, kommt der Satz aus dem Antwortbuch. Der Wortfilter fängt
+viel, aber nicht jede Umschreibung.
 
 - **Freundschaft** wächst durch Helfen, kleine Geschenke, erfüllte Bitten, Handel und Plaudern, an einem Tag aber nur ein
   Stück. Freunde rufen von weitem, bringen manchmal Kekse vorbei und kommen auf Wunsch mit.
@@ -250,19 +257,25 @@ aus der Rolle, kommt der Satz aus dem Antwortbuch. Das ist ein Wortfilter, er f�
 
 ### Mit dem Dorf handeln
 
-Im Gespräch gibt es bei allen Erwachsenen den Knopf "Handeln". Dort steht, was das Dorf verkauft, was es gerade braucht und wie
-viele Taler man hat. Wer keinen Beruf hat, verkauft nichts, nimmt aber Rohstoffe an. Ein Klick auf ein Angebot schließt das
-Geschäft ab. Der Handel mit Smaragden bleibt daneben, wie er ist.
+„Handeln“ öffnet bei Erwachsenen ein Kistenmenü. Oben erfährst du am Symbol des Bewohners, was er dazu sagt, und am
+Goldstück, wie viele Taler und Geschäfte dir bleiben. Zeige auf eine Ware, um Preis, Menge und mögliche Hindernisse zu
+sehen. Ein Klick schließt das Geschäft zum angezeigten Preis ab, sofern das Angebot noch gilt. Du kannst zurück zum Gespräch
+oder bei Händlern zum normalen Smaragdhandel wechseln. Wer keinen Beruf hat, nimmt nur Rohstoffe an.
 
 - **Kaufen:** Fertiges aus dem Beruf, etwa Brote vom Bauern oder Ketten vom Waffenschmied. Ist der Vorrat knapp, kostet es
   mehr, ist reichlich da, weniger. Ist nichts mehr da, gibt es nichts.
 - **Abgeben:** Baumstämme, Bruchstein, Feldfrüchte, weiße Wolle und Eisenbarren, paketweise für 1 bis 5 Taler. Je
   dringender das Dorf es braucht, desto mehr. Das zählt in die 120 Taler fürs Verkaufen.
 - **Tauschen:** Ware gegen das, was dem Dorf am meisten fehlt, ganz ohne Taler.
-- **Freunde** zahlen etwas weniger, und wer einmal am Tag fragt, ob es günstiger geht, hat manchmal Glück. Wer sich mit
-  jemandem verfeindet hat, bekommt bei ihm nichts.
-- Je Dorf sind vier Geschäfte am Spieltag möglich, nach höchstens 20 Minuten geht es weiter. Kinder handeln nicht, und im
-  Kreativmodus gibt es keinen Handel.
+- **Freunde** sehen neben der Stammware eine zweite Ware, die der Bewohner jeden Dorftag neu auswählt. Großzügige
+  verlangen fünf Prozent weniger, Sparsame fünf Prozent mehr. Freundschaft und einmaliges Feilschen können den Preis
+  weiter senken. In ganzen Talern bleibt er zwischen 85 und 105 Prozent des Listenpreises.
+- **Für dich besorgt** steht an einer zusätzlichen Ware, nach der du im Gespräch fragst. Mit Sprachmodell kann auch
+  die Erzählung vom Hausbau genügen. Jeder Bewohner kann dir einmal pro Dorftag etwas aus seinem Beruf besorgen,
+  solange er dir mindestens neutral gegenübersteht. Das Angebot bleibt bis zum Tagesende, solange der Vorrat reicht.
+  Wer sich mit jemandem verfeindet hat, bekommt bei ihm nichts.
+- Pro Spieler und Dorf sind vier Geschäfte am Dorftag möglich. Nach höchstens 20 Minuten geht es weiter. Kinder
+  handeln nicht, und im Kreativmodus gibt es keinen Handel.
 
 Was das Dorf auf Lager hat, schätzt das Plugin aus den Berufen der Bewohner. Gekauftes trägt den Vermerk "Aus dem Dorf" und
 lässt sich nicht wieder verkaufen.
