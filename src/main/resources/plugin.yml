@@ -137,6 +137,11 @@ commands:
   rauchen:
     description: Stimmen der Raucher umschalten, für Admins auch Zigaretten holen und Pausen auslösen
     usage: /<command> [ton|schachtel|pause|allein|mit|ende]
+  pokern:
+    description: Pokerrunde der Dorfbewohner im nächsten Hinterzimmer starten, beenden oder den Raum finden
+    usage: /<command> [start|ende|wo]
+    aliases: [poker]
+    permission: pokern.admin
 
 permissions:
   bewohner.reden:
@@ -156,6 +161,9 @@ permissions:
     default: op
   rauchen.admin:
     description: Darf Zigaretten holen und Raucherpausen auslösen und beenden
+    default: op
+  pokern.admin:
+    description: Darf Pokerrunden der Dorfbewohner starten und beenden und sieht, wo die Räume sind
     default: op
   geld.verwalten:
     description: Darf mit /taler geben und /taler setzen Konten ändern

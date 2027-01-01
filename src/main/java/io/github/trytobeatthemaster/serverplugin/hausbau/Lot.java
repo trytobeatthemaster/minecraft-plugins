@@ -28,11 +28,12 @@ import java.util.stream.Stream;
  * @param stand       Nummer dessen, was herauskommen soll. Der erste Bau hat 1, jeder Umbau und das Zurücknehmen zählen weiter
  * @param columns     alle Spalten mit y = 0, in denen das Haus je stand
  * @param fingerprint Prüfsumme des Bauplans. Ändert ein Update den Generator, passt sie nicht mehr
+ * @param den         mit Pokerraum bestellt, fehlt in Dateien von früher
  * @param quick       ohne Bautrupp
  * @param work        in der Datei bleibt die letzte Arbeit stehen, bis feststeht, dass die Welt gespeichert ist
  */
 record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, long built, List<State> history, int stand,
-           Set<Pos> columns, int fingerprint, boolean quick, Work work) {
+           Set<Pos> columns, int fingerprint, boolean den, boolean quick, Work work) {
 
     enum Work { BAU, UMBAU, WEG, FERTIG }
 
@@ -64,7 +65,12 @@ record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, lon
     }
 
     static Lot create(Place place, Style style, Purpose purpose, int wealth, long seed, State state, boolean quick) {
-        return new Lot(place, style, purpose, wealth, seed, System.currentTimeMillis(), List.of(state), 1, Set.of(), 0, quick, Work.BAU);
+        return new Lot(place, style, purpose, wealth, seed, System.currentTimeMillis(), List.of(state), 1, Set.of(), 0, false, quick, Work.BAU);
+    }
+
+    /** Nur vor dem Bau. */
+    Lot den(boolean wanted) {
+        return new Lot(place, style, purpose, wealth, seed, built, history, stand, columns, fingerprint, wanted, quick, work);
     }
 
     /** Auch dasselbe Haus am selben Ort bekommt beim nächsten Mal eine neue Kennung. */
@@ -90,7 +96,7 @@ record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, lon
     }
 
     Commission commission(Site site, State state) {
-        return new Commission(site, purpose, style, wealth, state.stage, seed, state.festive);
+        return new Commission(site, purpose, style, wealth, state.stage, seed, state.festive, den);
     }
 
     Lot at(int floor) {
@@ -128,7 +134,7 @@ record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, lon
     }
 
     private Lot with(Place newPlace, List<State> newHistory, int newStand, Set<Pos> newColumns, int newFingerprint, boolean nowQuick, Work newWork) {
-        return new Lot(newPlace, style, purpose, wealth, seed, built, newHistory, newStand, newColumns, newFingerprint, nowQuick, newWork);
+        return new Lot(newPlace, style, purpose, wealth, seed, built, newHistory, newStand, newColumns, newFingerprint, den, nowQuick, newWork);
     }
 
     void write(Path file) throws IOException {
@@ -146,6 +152,7 @@ record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, lon
         values.setProperty("strasse", place.street.name());
         values.setProperty("groesse", place.half + " " + place.back);
         values.setProperty("bauplan", String.valueOf(fingerprint));
+        values.setProperty("pokerraum", String.valueOf(den));
         values.setProperty("sofort", String.valueOf(quick));
         values.setProperty("arbeit", work.name());
         Files.createDirectories(file.getParent());
@@ -169,7 +176,7 @@ record Lot(Place place, Style style, Purpose purpose, int wealth, long seed, lon
             Integer.parseInt(values.getProperty("wohlstand")), Long.parseLong(values.getProperty("seed")),
             Long.parseLong(values.getProperty("gebaut")), Stream.of(values.getProperty("verlauf").split(",")).map(Lot::state).toList(),
             Integer.parseInt(values.getProperty("stand")), unpack(values.getProperty("spalten"), place.extent()),
-            Integer.parseInt(values.getProperty("bauplan")), Boolean.parseBoolean(values.getProperty("sofort")),
+            Integer.parseInt(values.getProperty("bauplan")), Boolean.parseBoolean(values.getProperty("pokerraum")), Boolean.parseBoolean(values.getProperty("sofort")),
             Work.valueOf(values.getProperty("arbeit")));
     }
 

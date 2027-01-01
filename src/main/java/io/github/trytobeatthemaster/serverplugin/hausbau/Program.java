@@ -64,6 +64,9 @@ final class Program {
     private static final Furniture BALES = wall("hay_block[axis=y]/hay_block[axis={x}] hay_block[axis={x}]");
     private static final Furniture WOOD = wall("{w}_log[axis={x}]/{w}_log[axis={x}]");
 
+    // Hinterzimmer
+    private static final Furniture SIDEBOARD = wall("{w}_planks/candle[candles=3,lit=true] {w}_planks/flower_pot bookshelf/{w}_slab[type=bottom]");
+
     // Rat und Andacht
     private static final Furniture LECTERN = wall("*lectern[facing={f}]");
     private static final Furniture ALTAR = wall("{w}_slab[type=top]/candle[candles=4,lit=true] *lectern[facing={f}] {w}_slab[type=top]/candle[candles=4,lit=true]");
@@ -135,6 +138,8 @@ final class Program {
             }
             case ANBAU -> list.addAll(purpose.isHall() ? List.of(RACK, CHEST) : List.of(WOOD, SACKS, CHEST));
             case KELLER -> list.addAll(List.of(RACK, SACKS, RACK, WOOD, CRATES));
+            // Nichts, woran jemand arbeitet, schläft oder etwas lagert, sonst zieht hier ein Bewohner ein
+            case HINTERZIMMER -> list.addAll(List.of(SIDEBOARD, BENCH, PLANT));
             case TURM -> {
             }
         }
@@ -152,7 +157,7 @@ final class Program {
                 case KAPELLE -> List.of(FLAG, PLANT);
                 default -> wealth > 2 ? List.of(BOOK, NOOK, PLANT, FLAG, BENCH) : List.of(CHEST, BENCH, WOOD);
             };
-            case TURM -> List.of();
+            case TURM, HINTERZIMMER -> List.of();
             default -> purpose == Purpose.LAGER ? List.of(CRATES, SACKS, BALES)
                 : wealth > 2 ? List.of(PLANT, BOOK, BENCH, FLAG) : List.of(CHEST, BENCH);
         };

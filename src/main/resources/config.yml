@@ -129,3 +129,10 @@ rauchen:
   # Adresse der Raucherpause.zip mit den Stimmen, "" für ohne. Die Stimmen werden gerade überarbeitet, bis dahin gibt es
   # nur Sprechblasen und Brummeln. Der Inhalt muss zur Jar passen, sonst wird das Paket nicht angeboten
   paket: ""
+
+# Pokerrunden der Dorfbewohner. Sie spielen nur in den seltenen Häusern mit Hinterzimmer oder Keller dafür und nur um
+# Kekse, Kohle oder Knöpfe als Anzeige
+pokern:
+  aktiv: true
+  # An so vielen Abenden in Prozent treffen sie sich dort, wenn jemand in der Nähe ist
+  abende: 50

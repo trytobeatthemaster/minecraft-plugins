@@ -6,8 +6,9 @@ package io.github.trytobeatthemaster.serverplugin.hausbau;
  * @param wealth Wohlstand von 1 bis 5: Größe, Baustoffe und Schmuck
  * @param festive mit Weihnachtsschmuck
  * @param stage  Ausbaustufe von 1 bis {@link #STAGES}. Höhere Stufen bauen nur an und stocken auf
+ * @param den    mit Pokerraum, wo einer hineinpasst. Häuser von früher haben keinen und bleiben, wie sie sind
  */
-public record Commission(Site site, Purpose purpose, Style style, int wealth, int stage, long seed, boolean festive) {
+public record Commission(Site site, Purpose purpose, Style style, int wealth, int stage, long seed, boolean festive, boolean den) {
 
     public static final int STAGES = 5;
 
@@ -17,20 +18,29 @@ public record Commission(Site site, Purpose purpose, Style style, int wealth, in
         }
     }
 
-    /** Ohne Weihnachtsschmuck. */
+    /** Ohne Pokerraum. */
+    public Commission(Site site, Purpose purpose, Style style, int wealth, int stage, long seed, boolean festive) {
+        this(site, purpose, style, wealth, stage, seed, festive, false);
+    }
+
+    /** Ohne Pokerraum und ohne Weihnachtsschmuck. */
     public Commission(Site site, Purpose purpose, Style style, int wealth, int stage, long seed) {
         this(site, purpose, style, wealth, stage, seed, false);
     }
 
     public Commission at(int newStage) {
-        return new Commission(site, purpose, style, wealth, newStage, seed, festive);
+        return new Commission(site, purpose, style, wealth, newStage, seed, festive, den);
     }
 
     public Commission seed(long newSeed) {
-        return new Commission(site, purpose, style, wealth, stage, newSeed, festive);
+        return new Commission(site, purpose, style, wealth, stage, newSeed, festive, den);
     }
 
     public Commission festive(boolean newFestive) {
-        return new Commission(site, purpose, style, wealth, stage, seed, newFestive);
+        return new Commission(site, purpose, style, wealth, stage, seed, newFestive, den);
+    }
+
+    public Commission den(boolean newDen) {
+        return new Commission(site, purpose, style, wealth, stage, seed, festive, newDen);
     }
 }
