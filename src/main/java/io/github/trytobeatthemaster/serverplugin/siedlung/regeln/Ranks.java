@@ -46,6 +46,12 @@ final class Ranks {
         return crafts;
     }
 
+    /** Hilft dieser Bau dabei, die nächste Stufe zu erreichen? */
+    static boolean leadsUp(Today today, Work work) {
+        return needed(today).contains(work.craft()) || today.place.rank == Rank.GROSSES_DORF
+            && work.craft() == Craft.MAUER && work.stage(1).gives().effect(Effect.SCHUTZ) > 0 && today.effect(Effect.SCHUTZ) < Numbers.CITY_WALLS;
+    }
+
     static int mostPeople(Today today) {
         Settlement place = today.place;
         return place.growth.people(place.rank, place.rank.people(place.id().equals(today.realm.state().chosen)));

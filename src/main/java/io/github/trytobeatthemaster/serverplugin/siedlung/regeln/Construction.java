@@ -90,7 +90,9 @@ final class Construction {
 
     private boolean supplied(Cost cost, Project project, Good good) {
         int need = cost.of(good) - project.donated(good);
-        int spare = good == Good.HOLZ && need > 0 && place.store.level(good) < 0.8 ? today.reserve() : 0;
+        // Ein Acker gegen den Hunger darf an den Heizvorrat. Sonst sucht jeder Essen, und niemand holt das Holz dafür
+        boolean hungry = place.growth == Growth.STARTORT && project.motion().lack() == Lack.SATT;
+        int spare = good == Good.HOLZ && need > 0 && place.store.level(good) < 0.8 && !hungry ? today.reserve() : 0;
         return need <= 0 || place.store.get(good) >= need + spare;
     }
 
@@ -154,13 +156,26 @@ final class Construction {
         int hauled = 0;
         for (UUID id : today.crew) {
             boolean grudging = project.against.contains(id) && !id.equals(project.master);
-            hauled += grudging ? Numbers.GRUDGING_LOADS : Numbers.LOADS_PER_DAY;
+            hauled += grudging ? Numbers.GRUDGING_LOADS : today.hurries() ? Growth.LOADS_PER_DAY : Numbers.LOADS_PER_DAY;
         }
-        int loads = place.paced("bau", hauled);
+        haul(place.paced("bau", hauled));
+    }
+
+    private void haul(int loads) {
         project.left -= loads;
         today.changes.add(new Change.Built(place.id(), loads, Math.max(0, project.left), List.copyOf(today.crew)));
-        if (project.left <= 0) {
-            finish();
+        if (project.left > 0) {
+            return;
+        }
+        int spare = place.pace() > Settlement.NORMAL_PACE ? -project.left : 0;
+        finish();
+        if (spare > 0) {
+            place.nextProject();
+        }
+        if (place.project != null && place.project.phase == Project.Phase.BAU) {
+            // Wo es schnell geht, ist der Tag mit einem Richtfest noch nicht zu Ende
+            place.project.master = project.master;
+            new Construction(today).haul(spare);
         }
     }
 
@@ -200,6 +215,7 @@ final class Construction {
             citizen.skill = Math.min(MASTER, citizen.skill + (id.equals(project.master) ? LEARNS : LEARNS / 5))));
         place.history.add(Options.key(new Options.Pick(work, motion.target(), motion.stage())));
         place.lastFinished = today.day;
+        place.lastNew = motion.newBuilding() ? today.day : place.lastNew;
         if (!today.hurries()) {
             place.nextCouncil = today.day + Numbers.REST_DAYS + place.rank.ordinal();
         }

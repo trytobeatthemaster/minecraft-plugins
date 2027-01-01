@@ -85,14 +85,21 @@ final class Intents {
         return all.stream().filter(intent -> intent.id().equals(id)).findFirst().orElse(null);
     }
 
-    /** Vorhaben der Stufe, auf die der Ort gerade hinarbeitet, und alles davor. Wichtiges zuerst, sonst nach Laune des Orts. */
+    /**
+     * Vorhaben der Stufe, auf die der Ort gerade hinarbeitet, und alles davor. Zuerst, was zur nächsten Stufe noch fehlt, dann Wichtiges, sonst nach
+     * Laune des Orts.
+     */
     List<Intent> open() {
         return all.stream().filter(intent -> intent.phase() > 0 && intent.phase() <= place.rank.ordinal() + 1)
             .filter(this::wanted)
             .filter(intent -> intent.when() != Intent.When.NACHBAR || !today.realm.others(place).isEmpty())
             .filter(intent -> intent.after().stream().allMatch(this::outOfTheWay))
-            .sorted(Comparator.comparingInt(Intent::phase).thenComparing(Intent::weight)
+            .sorted(Comparator.comparing((Intent intent) -> !leadsUp(intent)).thenComparingInt(Intent::phase).thenComparing(Intent::weight)
                 .thenComparing(intent -> today.luck.roll("vorhaben" + intent.id()))).toList();
+    }
+
+    private boolean leadsUp(Intent intent) {
+        return today.realm.catalog().find(intent.work()).filter(work -> Ranks.leadsUp(today, work)).isPresent();
     }
 
     /** Was nur bei Bedarf entsteht, hält niemanden auf. Unbekannte Kennungen auch nicht. */

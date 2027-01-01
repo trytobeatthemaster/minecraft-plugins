@@ -82,6 +82,12 @@ final class Reasons {
         return Realm.mends(today.place, motion) ? noun.the() + " wieder herrichten" : noun.a();
     }
 
+    /** Ohne Abstimmung, weil schon lange nichts Neues entstand. */
+    String agreed(Motion motion) {
+        String why = motion.why() == null ? "" : motion.why().strip();
+        return "Beschlossen: " + what(motion) + ", darüber war man sich gleich einig." + (why.isEmpty() ? "" : " " + why);
+    }
+
     String ordered(Motion motion) {
         String noun = what(motion);
         return "Beschlossen: " + noun + ". " + (motion.why().isBlank() ? "" : "Grund: " + motion.why().strip()

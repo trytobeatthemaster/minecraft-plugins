@@ -55,6 +55,8 @@ public final class Settlement {
     int agendaDay;
     int nextCouncil;
     int lastFinished;
+    /** Zuletzt stand ein Bau da, wo vorher keiner war */
+    int lastNew;
     /** Worauf der letzte Bau lange warten musste, null wenn auf nichts */
     Good missed;
     List<String> history = new ArrayList<>();
@@ -276,16 +278,17 @@ public final class Settlement {
     }
 
     /**
-     * Jeden Morgen: Wie viele Tage die Wartezeiten auf Rat und Zuzug weiterrücken. Wächst der Ort schneller, sind es mehr als einer. Steht er
-     * still, rückt nichts weiter, auch nicht die Frist, nach der ein Vorhaben ohne Material aufgegeben wird.
+     * Jeden Morgen: Wie viele Schritte Rat und Zuzug heute tun. Wächst der Ort schneller, sind es mehr als einer, und die Wartezeiten rücken
+     * entsprechend weiter. Steht er still, rückt nichts weiter, auch nicht die Frist, nach der ein Vorhaben ohne Material aufgegeben wird.
      */
-    void passWaiting() {
-        int ahead = paced("warten", 1) - 1;
-        nextCouncil -= ahead;
-        lastGuest -= ahead;
-        if (ahead < 0) {
-            underway().forEach(project -> project.since -= ahead);
+    int steps() {
+        int steps = paced("schritte", 1);
+        nextCouncil -= steps - 1;
+        lastGuest -= steps - 1;
+        if (steps == 0) {
+            underway().forEach(project -> project.since++);
         }
+        return steps;
     }
 
     public Growth growth() {

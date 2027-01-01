@@ -41,6 +41,8 @@ final class Numbers {
     static final double CLOSE_CALL = 0.1;
     static final int OUTVOTED = -6;
     static final int SNUBBED = -14;
+    /** Allein noch kein Grund für eine Fehde */
+    static final int USED_TO_IT = -10;
 
     // Bau
     static final int LOADS_PER_DAY = 4;

@@ -180,6 +180,12 @@ final class Today {
         return place.growth == Growth.STARTORT && houses() < Growth.TOWN;
     }
 
+    /** Seit Tagen kam nichts Neues dazu, und es entsteht auch gerade nichts. */
+    boolean overdue() {
+        return hurries() && day - place.lastNew >= Growth.OVERDUE
+            && place.underway().stream().noneMatch(project -> project.motion().newBuilding());
+    }
+
     /** Kein eigenes Haus, also schnell gemacht. */
     boolean small(String work) {
         return !realm.work(work).land();

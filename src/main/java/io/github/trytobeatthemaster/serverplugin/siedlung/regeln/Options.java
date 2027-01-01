@@ -14,6 +14,10 @@ final class Options {
     /** @param target Gebäude, das ausgebaut wird, 0 bei einem Neubau */
     record Pick(Work work, int target, int stage) {
 
+        boolean fresh() {
+            return target == 0;
+        }
+
         Stage goal() {
             return work.stage(stage);
         }
@@ -54,6 +58,10 @@ final class Options {
 
     /** Stört niemanden etwas, wird gebaut, worauf der Ort stolz sein will. */
     Optional<Pick> freeChoice() {
+        return freeChoice(pick -> true);
+    }
+
+    Optional<Pick> freeChoice(Predicate<Pick> wanted) {
         List<Pick> all = new ArrayList<>();
         Set<Craft> crafts = new LinkedHashSet<>(Ranks.needed(today));
         crafts.addAll(List.of(Craft.WAHRZEICHEN, Craft.MAUER, Craft.BESONDERES, Craft.SCHMUCK));
@@ -69,7 +77,7 @@ final class Options {
         if (today.hurries()) {
             all.addAll(town());
         }
-        return choose(all, "kuer", false);
+        return choose(all.stream().filter(wanted).toList(), "kuer", false);
     }
 
     /** Der Startort will wieder ein Ort sein: Altes herrichten, und wer nichts zu tun hat, macht eine Werkstatt auf. */
@@ -84,11 +92,11 @@ final class Options {
     }
 
     /** Was der Stadtentwurf als Nächstes vorsieht. Leer, wenn davon gerade nichts geht. */
-    Optional<Pick> planned(Predicate<Work> wanted) {
+    Optional<Pick> planned(Predicate<Pick> wanted) {
         for (Intent intent : intents.open()) {
             Optional<Pick> pick = intent.when() == Intent.When.BEDARF ? Optional.empty()
-                : today.realm.catalog().find(intent.work()).filter(wanted).flatMap(work -> choose(
-                    picks(work).stream().filter(option -> intents.matches(intent, option)).toList(), "vorhaben", false));
+                : today.realm.catalog().find(intent.work()).flatMap(work -> choose(
+                    picks(work).stream().filter(wanted).filter(option -> intents.matches(intent, option)).toList(), "vorhaben", false));
             if (pick.isPresent()) {
                 return pick;
             }
