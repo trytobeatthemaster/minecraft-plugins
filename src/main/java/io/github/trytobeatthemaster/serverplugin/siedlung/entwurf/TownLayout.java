@@ -9,8 +9,10 @@ import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -64,6 +66,53 @@ public record TownLayout(int bellX, int bellZ, List<Street> streets, List<Place>
 
         public Street {
             points = List.copyOf(points);
+        }
+
+        /** Führt sie dahin zurück, wo sie anfängt, umschließt sie einen Platz. */
+        boolean closes() {
+            return points.size() > 3 && points.getFirst().equals(points.getLast());
+        }
+
+        /** Alle Felder der Mitte von Punkt zu Punkt, jedes berührt das vorige mindestens an einer Ecke. */
+        public List<Point> middle() {
+            List<Point> nodes = new ArrayList<>();
+            nodes.add(points.getFirst());
+            for (int i = 1; i < points.size(); i++) {
+                Point from = points.get(i - 1);
+                Point to = points.get(i);
+                int steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.z - from.z));
+                for (int step = 1; step <= steps; step++) {
+                    nodes.add(new Point(from.x + Math.round((to.x - from.x) * step / (float) steps),
+                        from.z + Math.round((to.z - from.z) * step / (float) steps)));
+                }
+            }
+            return nodes;
+        }
+
+        /** Alle Felder, auf denen man geht. */
+        public Set<Point> cells() {
+            Set<Point> cells = new LinkedHashSet<>();
+            int reach = width / 2 + 1;
+            for (Point node : middle()) {
+                for (int dz = -reach; dz <= reach; dz++) {
+                    for (int dx = -reach; dx <= reach; dx++) {
+                        if (covers(width, dx, dz)) {
+                            cells.add(new Point(node.x + dx, node.z + dz));
+                        }
+                    }
+                }
+            }
+            return cells;
+        }
+
+        /** Wie weit ein Feld neben der Mitte liegt, im Quadrat. Gerade Breiten haben ihre Mitte auf der Kante. */
+        public static double away(int width, int dx, int dz) {
+            double shift = width % 2 == 0 ? 0.5 : 0;
+            return (dx - shift) * (dx - shift) + (dz - shift) * (dz - shift);
+        }
+
+        public static boolean covers(int width, int dx, int dz) {
+            return away(width, dx, dz) <= width * width / 4.0;
         }
     }
 

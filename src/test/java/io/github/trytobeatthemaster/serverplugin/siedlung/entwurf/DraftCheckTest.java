@@ -250,4 +250,18 @@ class DraftCheckTest {
             assertTrue(report.lines().toString().contains(bad[1]), () -> bad[1] + " fehlt in " + report.lines());
         }
     }
+
+    /** Kai und Wall bestehen aus vielen Stücken. Sie nehmen keinem Haus den Platz im Entwurf weg. */
+    @Test
+    void partsOfWorksDoNotCountAsHouses() {
+        HarbourTown town = new HarbourTown();
+        town.intent("ostwall").addProperty("anzahl", 12);
+        int houses = draft.getAsJsonArray("vorhaben").size();
+        for (int i = houses; i < 45; i++) {
+            more(town.draft(), "schmuck" + i, "{\"etappe\":\"stadt\",\"art\":\"neubau\",\"bau\":\"gibt_es_nicht\",\"wo\":[\"uferweg\"],\"warum\":\"Ohne.\"}");
+        }
+        assertTrue(check(town.draft(), sheet).accepted(), check(town.draft(), sheet).lines().toString());
+        town.intent("ostwall").addProperty("anzahl", 13);
+        assertTrue(check(town.draft(), sheet).lines().contains("Abgelehnt: ostwall: Anzahl 13 statt 1 bis 12"));
+    }
 }

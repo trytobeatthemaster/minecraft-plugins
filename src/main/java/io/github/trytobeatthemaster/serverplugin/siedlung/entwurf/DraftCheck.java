@@ -32,7 +32,7 @@ import java.util.stream.Stream;
 public final class DraftCheck {
 
     public enum Kind {
-        ABGELEHNT("Abgelehnt"), ZURECHT("Zurechtgerückt"), RUHT("Ruht");
+        ABGELEHNT("Abgelehnt"), ZURECHT("Zurechtgerückt"), RUHT("Ruht"), HINWEIS("Hinweis");
 
         final String title;
 
@@ -86,6 +86,10 @@ public final class DraftCheck {
     private static final int LONGEST_SENTENCE = 160;
     private static final int MOST_HOUSES = 40;
     private static final int MOST_NEW = 6;
+    private static final int MOST_ALIKE = 6;
+    /** Ein Kai oder Wall besteht aus vielen Stücken. Sie zählen nicht als Häuser und haben deshalb eigene Grenzen */
+    private static final int MOST_PARTS = 12;
+    private static final int MOST_STAKED = 24;
     private static final List<Range> RANGES = List.of(new Range("viertel", 0, 5), new Range("plaetze", 1, 3), new Range("strassen", 3, 10),
         new Range("blickachsen", 0, 3), new Range("frei", 2, 6), new Range("rand", 0, 5), new Range("fehlt", 0, 6),
         new Range("vorhaben", 15, 45));
@@ -204,10 +208,15 @@ public final class DraftCheck {
         for (Range range : RANGES) {
             List<JsonObject> all = objects(draft, range.list);
             // Fertiges zählt nicht gegen die Obergrenze, sonst wäre nach einem Jahr kein Nachtrag mehr möglich
-            long open = range.list.equals("vorhaben") ? all.stream().filter(intent -> !setting.begun.contains(id(intent))).count() : all.size();
+            long open = !range.list.equals("vorhaben") ? all.size()
+                : all.stream().filter(intent -> !setting.begun.contains(id(intent)) && !isStaked(intent)).count();
             if (open > range.most || all.size() < range.least) {
                 no(range.list + ": " + open + " statt " + range.least + " bis " + range.most);
             }
+        }
+        long staked = intents.values().stream().filter(intent -> !setting.begun.contains(id(intent)) && isStaked(intent)).count();
+        if (staked > MOST_STAKED) {
+            no("vorhaben: " + staked + " Anlagen statt höchstens " + MOST_STAKED);
         }
         if (!objects(draft, "etappen").stream().map(DraftCheck::id).toList().equals(TownDraft.PHASES)) {
             no("etappen: alle vier, der Reihe nach");
@@ -446,8 +455,9 @@ public final class DraftCheck {
         if (phase.equals("anfang") != OLD.contains(text(intent, "art"))) {
             no(id + ": Art " + text(intent, "art") + " passt nicht zur Etappe " + phase);
         }
-        if (amount(intent) < 1 || amount(intent) > 6) {
-            no(id + ": Anzahl " + amount(intent) + " statt 1 bis 6");
+        int most = isStaked(intent) ? MOST_PARTS : MOST_ALIKE;
+        if (amount(intent) < 1 || amount(intent) > most) {
+            no(id + ": Anzahl " + amount(intent) + " statt 1 bis " + most);
         }
         if (where.isEmpty() || where.size() > 2) {
             no(id + ": 1 oder 2 Orte");
@@ -589,6 +599,10 @@ public final class DraftCheck {
     }
 
     // ------------------------------------------------------------------- Helfer
+
+    private boolean isStaked(JsonObject intent) {
+        return setting.catalog.find(text(intent, "bau")).filter(Work::staked).isPresent();
+    }
 
     private JsonObject limits() {
         return setting.sheet.getAsJsonObject("grenzen");
