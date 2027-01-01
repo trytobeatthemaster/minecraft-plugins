@@ -17,6 +17,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -170,6 +171,11 @@ public final class RegionModule implements Listener {
             }
         }
         return null;
+    }
+
+    /** Auch für Admins mit Baufreigabe bleiben automatische Hilfen hier aus. */
+    public boolean isOpen(Location spot) {
+        return !broken && (land == null || !land.isLocked(spot));
     }
 
     /** Ob etwas, das von hier aus wächst, dort in ein gesperrtes Gebiet hineinragen würde. */

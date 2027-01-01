@@ -8,6 +8,9 @@ libraries:
   - ${anthropicSdk}
 
 commands:
+  koennen:
+    description: Zeigt dir, was du kannst und wie du es einsetzt
+    usage: /<command>
   serverplugin:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
@@ -157,6 +160,9 @@ commands:
     permission: roulette.aufstellen
 
 permissions:
+  koennen.admin:
+    description: Darf als OP den Stand beim Können prüfen und Stunden setzen
+    default: op
   roulette.aufstellen:
     description: Darf einen Roulette-Tisch aufstellen. Mitspielen darf jeder
     default: true

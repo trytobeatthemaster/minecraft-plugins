@@ -7,6 +7,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Memory;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Standing;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Topic;
+import io.github.trytobeatthemaster.serverplugin.koennen.Skills;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
 
 /** Was ein Bewohner einem Spieler antwortet. Jede Antwort kommt aus seinem Zustand und seinem Gedächtnis. */
@@ -25,6 +27,8 @@ public final class Replies {
     private static final double RECENT_DAYS = 2.5;
     private static final double STRONG = 30;
 
+    private Skills skills = id -> Set.of();
+    private BiConsumer<UUID, String> spoke = (id, topic) -> { };
     private final Words words;
     private final RandomGenerator random;
     /** Was er diesem Spieler schon erzählt hat, nur bis zum Neuladen */
@@ -33,6 +37,15 @@ public final class Replies {
     public Replies(Words words, RandomGenerator random) {
         this.words = words;
         this.random = random;
+    }
+
+    public void setSkills(Skills skills, BiConsumer<UUID, String> spoke) {
+        this.skills = skills;
+        this.spoke = spoke;
+    }
+
+    void spoke(UUID player, String topic) {
+        spoke.accept(player, topic);
     }
 
     public Words words() {
@@ -76,6 +89,15 @@ public final class Replies {
 
     /** Begrüßung im Gespräch. Verbindet beide etwas, kommt er manchmal gleich darauf zu sprechen. */
     String greeting(Mind mind, UUID player) {
+        var knownSkills = skills.of(player);
+        if (!knownSkills.isEmpty() && random.nextInt(6) == 0) {
+            Words.Phrase phrase = words.say("koennen", mind).to(player);
+            knownSkills.forEach(talent -> phrase.tag(Tags.skill(talent.field), true));
+            Optional<String> line = phrase.text();
+            if (line.isPresent()) {
+                return line.get();
+            }
+        }
         String hello = plain("gruss", mind, player);
         Set<Long> known = told(mind, player);
         Optional<Memory> memory = mind.memories().strongest(words.now(), entry -> player.equals(entry.who())

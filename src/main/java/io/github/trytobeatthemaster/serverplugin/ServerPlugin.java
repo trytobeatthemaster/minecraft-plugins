@@ -10,6 +10,8 @@ import io.github.trytobeatthemaster.serverplugin.geld.Shop;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Dens;
 import io.github.trytobeatthemaster.serverplugin.hausbau.HouseModule;
 import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
+import io.github.trytobeatthemaster.serverplugin.koennen.Skills;
+import io.github.trytobeatthemaster.serverplugin.koennen.SkillsModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.mcp.EventLog;
 import io.github.trytobeatthemaster.serverplugin.mcp.McpConfig;
@@ -85,6 +87,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private SettlementModule settlements;
     private PokerModule poker;
     private RouletteModule roulette;
+    private SkillsModule skills;
 
     @Override
     public void onEnable() {
@@ -156,6 +159,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
             geld.purse());
         roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
+        skills = new SkillsModule(this, this::isPlaying, regions, residents, foresters, placedLogs);
         new AbortCommand(this, games);
         new StatusCommand(this);
         new FreeCommand(this);
@@ -209,6 +213,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        if (skills != null) {
+            skills.disable();
         }
         // Zahlt offene Einsätze aus, also lange vor dem Konto
         if (roulette != null) {
@@ -319,6 +326,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             places.add(middle);
         }
         return places;
+    }
+
+    public Skills skills() {
+        return skills;
     }
 
     private boolean isPlaying(Player player) {

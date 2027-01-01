@@ -137,3 +137,9 @@ pokern:
   aktiv: true
   # An so vielen Abenden in Prozent treffen sie sich dort, wenn jemand in der Nähe ist
   abende: 50
+
+# Können im Survival-Spiel. Schwellen in Stunden tatsächlicher Beschäftigung.
+koennen:
+  aktiv: true
+  erste: 5
+  zweite: 15
