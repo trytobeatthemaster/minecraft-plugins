@@ -10,6 +10,8 @@ final class Project {
 
     /** So lange ruht ein Bauplatz, auf dem es nicht ging, in Ticks. */
     static final int RETRY = 5 * 60 * 20;
+    /** Nach so vielen vergeblichen Fragen nach einem Platz wird nichts mehr daraus */
+    static final int HOPELESS = 4;
 
     final Town town;
     final int building;
@@ -32,12 +34,19 @@ final class Project {
     /** Die Datei ist kaputt. Dann bleibt alles, wie es ist, sonst entstünde auf dem Haus ein zweites. */
     boolean broken;
     int restUntil;
+    /** So oft hintereinander gab es keinen Bauplatz */
+    int refused;
     /** Zuletzt gemeldeter Grund, damit das Protokoll nicht vollläuft */
     String trouble;
 
     Project(Town town, int building) {
         this.town = town;
         this.building = building;
+    }
+
+    /** Nie begonnen und kein Platz zu finden. Der Ort soll ihn vergessen und neu planen, sonst wartet er für immer. */
+    boolean isHopeless() {
+        return deed == null && refused >= HOPELESS;
     }
 
     boolean isIdle() {

@@ -70,6 +70,7 @@ public final class WorksModule implements Works, Listener {
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
+    private final Catalog catalog;
     private final Grounds grounds;
     private final Land land;
     private final BiFunction<Town, Goal, String> looks;
@@ -126,6 +127,7 @@ public final class WorksModule implements Works, Listener {
                        List<Draftsman> more) {
         this.plugin = plugin;
         this.logs = logs;
+        this.catalog = catalog;
         this.grounds = grounds;
         this.land = land;
         this.looks = looks;
@@ -208,7 +210,7 @@ public final class WorksModule implements Works, Listener {
     public Set<Integer> standing(Town town) {
         Set<Integer> standing = new HashSet<>();
         projects(town).forEach((number, project) -> {
-            if (project.deed == null || project.deed.isOurs()) {
+            if (!project.isHopeless() && (project.deed == null || project.deed.isOurs())) {
                 standing.add(number);
             }
         });
@@ -405,14 +407,18 @@ public final class WorksModule implements Works, Listener {
     private boolean allot(Project project) {
         project.parcel = grounds.parcel(project.town, project.goal).orElse(null);
         if (project.parcel == null) {
+            // Ein Weg oder Laternen ohne Platz sind nur eine Zahl zu viel, sonst plante der Ort sie immer wieder
+            project.refused += catalog.find(project.goal.work()).filter(work -> work.size() > 0).isPresent() ? 1 : 0;
             rest(project, "Es gibt noch keinen Bauplatz");
             return false;
         }
         if (new Tract(project.parcel).extent() > Tract.LARGEST) {
             project.parcel = null;
+            project.refused++;
             rest(project, "Der Bauplatz ist zu groß");
             return false;
         }
+        project.refused = 0;
         return true;
     }
 
