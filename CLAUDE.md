@@ -29,7 +29,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - `Wilderness` rechnet die Landschaft aus dem Seed nach, damit sie beim Bauen nicht als gebaut gilt. Deshalb Muster und
   Zufallsreihenfolge in `Landscape` und `Decor` nicht ändern, sonst werden schon erzeugte Gebiete nicht mehr erkannt
 - Klimagebiete der Insel: `klima.json`, geschrieben von `ClimatePack`. Namen nie ändern oder streichen, sie stehen in den Chunks der
-  Karte. Welche Karte gilt, sagt `insel.properties`: `sha256`, `bytes` und `entpackt` immer zusammen eintragen, die Zip nie einchecken
+  Karte. Welche Karte gilt, sagt `insel.properties`: `sha256`, `bytes` und `entpackt` immer zusammen eintragen, die Zip nie hier
+  einchecken. Sie liegt in Stücken im Repo `TimGrunert/minecraft-insel-karte`, `adresse` nennt den genauen Commit dort
 - Gebiete der Insel (offen, gesperrt, baustelle): Paket `gebiet/`. Was Spieler verändern oder auslösen, verbietet dort
   `BuildRules`, neue Wege dazu dort eintragen. Eigene Bauten des Plugins dürfen überall, wer für einen Spieler baut, fragt
   vorher `RegionModule.objection`, was wachsen kann, `crosses`. Regeln und Raster (`RegionMap`, `Regions`) bleiben ohne Bukkit und getestet
