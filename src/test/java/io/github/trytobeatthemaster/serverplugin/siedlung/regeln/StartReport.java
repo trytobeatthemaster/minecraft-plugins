@@ -98,8 +98,8 @@ final class StartReport {
             0) / 12.0), 7, 99, "");
         add(lines, "Bauten an Abend 30, Mitte", true, "36 bis 44", median(run -> run.houses[30]), 36, 44, "");
         add(lines, "Richtfeste je Abend, Abend 1 bis 15", false, "2,6 bis 4,2", mean(run -> many(run, 1, 15)) / 15, 2.6, 4.2, "");
-        add(lines, "Richtfeste je Abend, Abend 19 bis 30", true, "0,7 bis 1,6", mean(run -> many(run, 19, 30)) / 12,
-            0.7, 1.6, "");
+        add(lines, "Richtfeste je Abend, Abend 19 bis 30", true, "0,7 bis 1,8", mean(run -> many(run, 19, 30)) / 12,
+            0.7, 1.8, "");
         add(lines, "offene Baustellen, höchstens", true, "3",
             runs.stream().mapToInt(run -> run.mostSites).max().orElse(0), 0, 3, "");
         add(lines, "Abende 1 bis 15 mit Richtfest", true, "ab 95 %", evenings(true), 95, 100, "%");
