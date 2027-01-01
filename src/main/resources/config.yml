@@ -126,7 +126,8 @@ rauchen:
   # nur Sprechblasen und Brummeln. Der Inhalt muss zur Jar passen, sonst wird das Paket nicht angeboten
   paket: ""
 
-# Pokerrunden der Dorfbewohner. Sie spielen nur in den seltenen Häusern mit Hinterzimmer oder Keller dafür und nur um Kekse
+# Pokerrunden der Dorfbewohner. Sie spielen nur in den seltenen Häusern mit Hinterzimmer oder Keller dafür und nur um
+# Kekse, Kohle oder Knöpfe als Anzeige
 pokern:
   aktiv: true
   # An so vielen Abenden in Prozent treffen sie sich dort, wenn jemand in der Nähe ist

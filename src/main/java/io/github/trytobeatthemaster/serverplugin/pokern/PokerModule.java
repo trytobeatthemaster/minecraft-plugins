@@ -157,6 +157,12 @@ public final class PokerModule implements Listener {
         return true;
     }
 
+    /** Gerade erst geladen: Es stehen genug Leute da, aber noch kennt sie keiner. */
+    boolean isWaking(Location viewer, Den den) {
+        Residents residents = dwellers.residents();
+        return residents != null && Evening.isWaking(residents, viewer, den);
+    }
+
     List<Den> near(Location spot, double radius) {
         return dens.near(spot, radius);
     }

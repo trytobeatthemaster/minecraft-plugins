@@ -50,6 +50,7 @@ final class PokerCommand implements TabExecutor {
                 dens.forEach(den -> say(player, where(player, den)));
             } else {
                 say(player, module.start(player.getWorld(), dens.getFirst()) ? "Sie machen sich auf den Weg. " + where(player, dens.getFirst())
+                    : module.isWaking(player.getLocation(), dens.getFirst()) ? "Die Bewohner wachen gerade erst auf, versuch es gleich noch einmal."
                     : "Gerade geht das nicht. Es braucht mindestens drei freie, erwachsene Bewohner in der Nähe des Raums, "
                         + "und zur Schlafenszeit spielt niemand.");
             }
