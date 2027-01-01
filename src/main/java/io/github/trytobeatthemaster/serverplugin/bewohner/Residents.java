@@ -7,6 +7,7 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Reason;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Report;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Skill;
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.TradeBook;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Acts;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.AttendAct;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Doors;
@@ -957,7 +958,11 @@ public final class Residents implements Dwellers, Scene.Company {
         return shared.favors;
     }
 
-    /** Sichert sofort, was das Dorf teilt. Nach jeder Zusage und jedem Lohn aufrufen. */
+    public TradeBook trades() {
+        return shared.trade;
+    }
+
+    /** Sichert sofort, was das Dorf teilt. Nach jeder Zusage, jedem Lohn und jedem Geschäft aufrufen. */
     public void remember() {
         saveShared();
     }
@@ -996,7 +1001,8 @@ public final class Residents implements Dwellers, Scene.Company {
         return of(villager).filter(Resident::alive).map(resident -> manners.reply(villager, occasion, player)).orElse(null);
     }
 
-    private Set<String> surroundings(Mind mind) {
+    /** Marken für Tageszeit und Wetter dort, wo er ist. */
+    public Set<String> surroundings(Mind mind) {
         Resident resident = byMind.get(mind.id());
         if (resident == null) {
             return Set.of();
@@ -1037,10 +1043,7 @@ public final class Residents implements Dwellers, Scene.Company {
 
     /** Eine Erinnerung in einem Satz mit Alter und Quelle. */
     String describe(Memory memory) {
-        int days = (int) memory.days(clock.time());
-        return (days == 0 ? "heute" : days == 1 ? "gestern" : "vor " + days + " Tagen")
-            + (memory.hearsay() > 0 ? ", nur gehört" : "") + ": "
-            + Words.fact(memory, this::nameOf).orElse(memory.topic().name().toLowerCase(Locale.ROOT));
+        return Words.when(memory, clock.time()) + ": " + Words.fact(memory, this::nameOf).orElse(memory.topic().name().toLowerCase(Locale.ROOT));
     }
 
     /** @param tried beim Ausprobieren gestorben, dann bleiben auch seine Bitten */

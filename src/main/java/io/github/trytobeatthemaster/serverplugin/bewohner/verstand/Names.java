@@ -58,6 +58,11 @@ public final class Names {
         return names.get(start);
     }
 
+    /** Diesen Namen vergibt das Dorf selbst. Jeder andere stammt von einem Namensschild, also von einem Spieler. */
+    public static boolean ours(String name) {
+        return FEMALE.contains(name) || MALE.contains(name);
+    }
+
     static String job(String profession, boolean female, boolean adult) {
         List<String> titles = JOBS.get(profession);
         return !adult ? "Kind" : titles == null ? "" : titles.get(female ? 0 : 1);

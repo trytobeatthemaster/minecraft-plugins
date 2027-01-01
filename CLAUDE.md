@@ -37,7 +37,17 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   einem `Actor` aus `RealPlay`
 - Reden mit Bewohnern: `bewohner/miteinander/`. Sätze nur in `resources/bewohner/antworten.txt`, nie im Code, Marken dazu in
   `Tags`. Bitten: Art in `Favor.Kind`, Einfall in `FavorIdeas`, Ablauf in `FavorDesk`. Jede Grenze steht im `FavorBook`, nach
-  jeder Änderung `Residents.remember()`. Belohnungen und Geschenke nur aus `Gifts`
+  jeder Änderung `Residents.remember()`. Belohnungen und Geschenke nur aus `Gifts`. Worum es in getippten Sätzen geht,
+  erkennt `Understanding`, zu jedem neuen Thema gehören mehrere Zeilen im Antwortbuch
+- Freie Antworten der Bewohner: `bewohner/sprache`, Aufruf nur über `ki/AiTalks`, fester Text in `bewohner/gespraech.txt`. Das
+  Modell liefert nur Worte, jede Antwort geht durch `ReplyRules` (Anstand in `Manners`, Preise und Geschenke in `Fairness`),
+  sonst antwortet das Buch. Neue Regeln mit harmlosen Gegenbeispielen in `ReplyRulesTest`. Namen von Spielern nur über
+  `Masks` (Getipptes über `hideTyped`), nie Koordinaten oder UUIDs. Geschäfte kommen fertig aus `Bargains`, abgeschlossen
+  wird nur mit dem Knopf. Eine Zustimmungsabfrage soll es nicht geben, nur den Ausschalter `OptOut`. Was ein Bewohner
+  sonst noch weiß, sagt `Prompter.knows`, dort nie etwas Geheimes hineingeben
+- Handeln mit dem Dorf: `bewohner/handel/`. Regeln ohne Bukkit (`Offers`, `Haggling`, `TradeBook`), neue Ware in `Wares`, dann
+  prüft `VillageResaleTest` sie mit, auch gegen Smaragde. Das Dorf verkauft Fertiges und kauft Rohes, nie beides. Vorräte nur
+  über `VillageStock`, abgeschlossen wird nur in `TradeDesk`: Der rechnet beim Klick neu, dem Knopf glaubt er nichts
 - Aufträge an Figuren: Paket `auftrag/`, ohne Bukkit. Wer Figuren führt, schreibt einen `Body` und meldet eine `Troupe` an,
   Ablauf und Rückmeldung macht `Agenda`. Neue Handlung: `Action`, `Skill` und `Notation` zusammen ergänzen
 - Aufträge an Bewohner: Schritte führt `bewohner/OrderBody` aus, weite Wege nur über `koerper/Route`, Ablehnungen stehen

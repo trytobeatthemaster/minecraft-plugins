@@ -101,7 +101,7 @@ commands:
     permission: effekte.nutzen
   ki:
     description: Mit dem Sprachmodell chatten, Schlüssel prüfen und Modell wählen
-    usage: /<command> [frag <Text>|neu|modell <Name>]
+    usage: /<command> [frag <Text>|neu|modell <Name>|gespräche <an|aus>]
     permission: ki.verwalten
   kreatur:
     description: Weihnachts-Mobs erzeugen, Lichterfest und Geschenkeraub starten
@@ -115,8 +115,8 @@ commands:
     permission: haus.bauen
   bewohner:
     description: Zeigt, was Dorfbewohner vorhaben und warum, und schaltet ihr eigenes Leben an und aus
-    usage: /<command> [info|steckbrief|liste|an|aus|tu|holen|zeit|auftrag|beispiel|beenden|marke|sag] [Name]
-    permission: bewohner.admin
+    usage: /<command> [info|steckbrief|liste|an|aus|tu|holen|zeit|auftrag|beispiel|beenden|marke|sag] [Name] oder /<command> ki [an|aus]
+    permission: bewohner.reden
   siedlung:
     description: Aushang des Orts, was gebaut wird und warum. Für Admins auch Stand, Pause und Zeitraffer
     usage: /<command> [stand|anhalten|weiter|tag|tempo|zurück|gründen] [Wert]
@@ -131,7 +131,7 @@ commands:
 
 permissions:
   bewohner.reden:
-    description: Darf mit Dorfbewohnern reden und ihre Bitten annehmen
+    description: Darf mit Dorfbewohnern reden, ihre Bitten annehmen und mit /bewohner ki freie Antworten an- und ausschalten
     default: true
   bewohner.admin:
     description: Darf in die Köpfe der Dorfbewohner sehen und ihr eigenes Leben an- und ausschalten

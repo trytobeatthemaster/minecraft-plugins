@@ -30,14 +30,16 @@ final class AiChat {
     private final JavaPlugin plugin;
     private final AiKey key;
     private final Supplier<AiModel> model;
+    private final Supplier<AiClient> client;
     private final Map<UUID, Deque<AiClient.Turn>> conversations = new HashMap<>();
     private final Set<UUID> waiting = new HashSet<>();
-    private AiClient client;
 
-    AiChat(JavaPlugin plugin, AiKey key, Supplier<AiModel> model) {
+    /** @param client nie im Haupt-Thread holen */
+    AiChat(JavaPlugin plugin, AiKey key, Supplier<AiModel> model, Supplier<AiClient> client) {
         this.plugin = plugin;
         this.key = key;
         this.model = model;
+        this.client = client;
     }
 
     void ask(CommandSender sender, String question) {
@@ -54,10 +56,6 @@ final class AiChat {
             AiModule.tell(sender, "Ich denke noch über deine letzte Frage nach.");
             return;
         }
-        if (client == null) {
-            client = new AiClient(key.value().orElseThrow());
-        }
-        AiClient current = client;
         AiModel chosen = model.get();
         Deque<AiClient.Turn> conversation = conversations.computeIfAbsent(id, unused -> new ArrayDeque<>());
         List<AiClient.Turn> earlier = List.copyOf(conversation);
@@ -66,7 +64,7 @@ final class AiChat {
             AiClient.Answer answer = null;
             String problem = null;
             try {
-                answer = current.ask(chosen, INSTRUCTIONS, earlier, question);
+                answer = client.get().ask(chosen, INSTRUCTIONS, earlier, question);
             } catch (AiClient.Failure e) {
                 problem = e.getMessage();
             }
@@ -96,12 +94,6 @@ final class AiChat {
         // Eine laufende Antwort hängt noch am alten Gespräch und landet nicht im neuen
         conversations.remove(id(sender));
         AiModule.tell(sender, "Neues Gespräch, das alte ist vergessen.");
-    }
-
-    void close() {
-        if (client != null) {
-            client.close();
-        }
     }
 
     /** Preise sind in Dollar, einzelne Fragen kosten oft nur Bruchteile eines Cents. */

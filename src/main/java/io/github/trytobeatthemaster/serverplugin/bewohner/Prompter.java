@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.bewohner;
 
 import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Target;
+import java.util.List;
 import org.bukkit.entity.Player;
 
 /** Kann einem Bewohner die Worte vorsagen. Solange niemand vorsagt, antworten alle selbst. */
@@ -33,6 +34,14 @@ public interface Prompter {
     /** Möchte dieser Spieler gerade nicht angesprochen werden? */
     default boolean resting(Player player) {
         return false;
+    }
+
+    /**
+     * Was dieser Bewohner außer seinem Alltag noch weiß, höchstens zwei Sätze. Er könnte es dem Spieler weitersagen und sie
+     * gehen an das Sprachmodell, also nie etwas, das geheim ist.
+     */
+    default List<String> knows(Player player, String resident) {
+        return List.of();
     }
 
     /** Weitere Orte nach Namen für Aufträge, null wenn unbekannt. */

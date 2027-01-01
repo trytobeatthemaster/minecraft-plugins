@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Bargains;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Deed;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Deeds;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
@@ -25,7 +26,8 @@ class PhrasebookTest {
     /** Nur im Fenster zu lesen, alles andere muss in eine Sprechblase passen */
     private static final Set<String> WINDOW = Set.of("gruss", "befinden", "neues", "dich", "tun", "hilfe", "bitte", "botschaft",
         "frieden", "geschenk", "dank", "entschuldigung", "schenkt", "andenken", "wetter", "weihnachten", "bande", "witz",
-        "beleidigt", "ratlos", "weg", "person", "weil", "marotte", "begleiten");
+        "beleidigt", "ratlos", "weg", "person", "weil", "marotte", "begleiten", "handel", "gehandelt",
+        "schenken", "wohnen", "wer", "alter", "liebe", "golem", "monster", "hunger", "lob", "freundschaft", "lachen", "necken", "ja", "nein");
     private static final UUID BERTA = new UUID(0, 1);
 
     private final Phrasebook book = Phrasebook.load(new SplittableRandom(1));
@@ -78,9 +80,30 @@ class PhrasebookTest {
         for (String deed : List.of("singen", "abendwache")) {
             assertTrue(book.has("vorschlag." + deed), deed);
         }
+        for (Bargains.Occasion occasion : Bargains.Occasion.values()) {
+            assertTrue(book.has(occasion.topic()), occasion.name());
+        }
         Set<String> deeds = Deeds.ALL.stream().map(Deed::id).collect(Collectors.toSet());
         book.topics().keySet().stream().filter(topic -> topic.startsWith("tun.")).map(topic -> topic.substring(4))
             .filter(topic -> !Set.of("sonst", "begleiten").contains(topic)).forEach(topic -> assertTrue(deeds.contains(topic), topic));
+    }
+
+    /** Auf jedes Thema gibt es eine Antwort, und wer nicht weiterweiß, sagt lange nicht dasselbe. */
+    @Test
+    void freeTextGetsVariedAnswers() {
+        Mind mind = new Mind(BERTA, "berta", "Berta", true, Traits.of(0, 0, 0, 0, 0));
+        mind.observe("farmer", true, null);
+        Replies replies = new Replies(new Words(book, id -> "Tom", speaker -> Set.of("mittag", "klar"), () -> 0), new SplittableRandom(2));
+        for (Understanding.Intent intent : Understanding.Intent.values()) {
+            assertFalse(replies.answer(mind, new UUID(9, 9), intent).equals("Hm."), intent.name());
+        }
+        for (Understanding.Intent intent : List.of(Understanding.Intent.UNKLAR, Understanding.Intent.FRAGE)) {
+            Set<String> heard = new HashSet<>();
+            for (int i = 0; i < 7; i++) {
+                heard.add(replies.answer(mind, new UUID(9, 9), intent));
+            }
+            assertEquals(7, heard.size(), intent.name());
+        }
     }
 
     /** Wer jemanden zum ersten Mal sieht, tut nicht so, als kenne er ihn. */

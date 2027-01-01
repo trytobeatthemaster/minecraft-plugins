@@ -4,11 +4,16 @@ import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 
 /** Gegenstände beschriften und übergeben. */
 public final class Items {
+
+    /** Steht an allem, was Taler gekostet hat. Es lässt sich dann nicht wieder verkaufen. */
+    private static final NamespacedKey BOUGHT = new NamespacedKey("serverplugin", "gekauft");
 
     private Items() {
     }
@@ -21,6 +26,12 @@ public final class Items {
                     .decoration(TextDecoration.ITALIC, false)).toList());
             }
         });
+        return item;
+    }
+
+    /** Kennzeichnet Ware, die der Spieler nicht wieder verkaufen darf. */
+    public static ItemStack bought(ItemStack item) {
+        item.editPersistentDataContainer(data -> data.set(BOUGHT, PersistentDataType.BOOLEAN, true));
         return item;
     }
 

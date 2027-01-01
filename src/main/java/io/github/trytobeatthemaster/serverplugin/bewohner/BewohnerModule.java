@@ -5,10 +5,15 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Acts;
 import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.FavorCommand;
 import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.Fellowship;
+import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Muse;
+import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.OptOut;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
+import io.github.trytobeatthemaster.serverplugin.ki.AiTalks;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Dwellers;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.bukkit.Bukkit;
@@ -35,6 +40,9 @@ public final class BewohnerModule {
     private final OrderDesk desk;
     private final Supplier<List<Location>> festive;
     private final Purse purse;
+    private final AiTalks ai;
+    private final Function<UUID, List<String>> aliases;
+    private final OptOut optOut;
     private Residents residents;
     private MindStore store;
     private Happenings happenings;
@@ -42,17 +50,23 @@ public final class BewohnerModule {
     private List<BukkitTask> tasks = List.of();
 
     /**
-     * @param troupes alle Figuren, die Aufträge annehmen
-     * @param purse   zahlt den Lohn für Bitten
-     * @param playing ist gerade in einem Minispiel
-     * @param festive Mitten von Weihnachtsbaum, Krippe, Markt und Ähnlichem zum Bestaunen
+     * @param troupes  alle Figuren, die Aufträge annehmen
+     * @param purse    zahlt den Lohn für Bitten
+     * @param playing  ist gerade in einem Minispiel
+     * @param festive  Mitten von Weihnachtsbaum, Krippe, Markt und Ähnlichem zum Bestaunen
+     * @param ai       für freie Antworten im Gespräch
+     * @param aliases  wie ein Spieler sonst noch heißt: Konto und Nick
      */
     public BewohnerModule(JavaPlugin plugin, CreatureModule creatures, Troupes troupes, Purse purse,
-                          Predicate<Player> playing, Supplier<List<Location>> festive) {
+                          Predicate<Player> playing, Supplier<List<Location>> festive, AiTalks ai,
+                          Function<UUID, List<String>> aliases) {
         this.festive = festive;
         this.plugin = plugin;
         this.creatures = creatures;
         this.purse = purse;
+        this.ai = ai;
+        this.aliases = aliases;
+        optOut = new OptOut(plugin);
         real = new RealPlay(playing);
         desk = new OrderDesk(troupes);
         Acts.check(plugin.getLogger());
@@ -98,7 +112,8 @@ public final class BewohnerModule {
         plugin.getServer().getPluginManager().registerEvents(happenings, plugin);
         plugin.getServer().getPluginManager().registerEvents(residents.hearing(), plugin);
         creatures.setDwellers(residents);
-        fellowship = new Fellowship(plugin, residents, purse, settings.favors(), settings.visits());
+        fellowship = new Fellowship(plugin, residents, purse, settings.favors(), settings.visits(),
+            new Muse(residents, ai, optOut, aliases));
         for (World world : Bukkit.getWorlds()) {
             world.getEntitiesByClass(Villager.class).forEach(residents::welcome);
         }
@@ -136,6 +151,15 @@ public final class BewohnerModule {
         desk.close();
         store.close();
         residents = null;
+    }
+
+    OptOut optOut() {
+        return optOut;
+    }
+
+    /** Das Sprachmodell ist an und erreichbar, und für heute ist die Grenze dieses Spielers nicht erreicht. */
+    boolean freeReplies(Player player) {
+        return ai.ready(player.getUniqueId());
     }
 
     /** Ab jetzt kann er den Bewohnern vorsagen, {@link Prompter#NONE} für niemanden. */
