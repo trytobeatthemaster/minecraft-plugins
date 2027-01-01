@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -147,7 +148,7 @@ final class HouseCommand implements TabExecutor {
             seed = rest.isEmpty() ? ThreadLocalRandom.current().nextInt(1_000_000) : Long.parseLong(rest.removeFirst());
             if (spot == null && rest.size() == 2) {
                 // Konsole: Ort des Grundstücks, die Straße liegt im Süden
-                spot = new Location(Bukkit.getWorlds().getFirst(), Integer.parseInt(rest.get(0)), 0, Integer.parseInt(rest.get(1)));
+                spot = new Location(SurvivalWorld.world(), Integer.parseInt(rest.get(0)), 0, Integer.parseInt(rest.get(1)));
             }
         } catch (NumberFormatException e) {
             HouseModule.tell(sender, "Das ist keine Zahl. Reihenfolge: Stil, Zweck, Wohlstand, Stufe, Breite, Seed.");

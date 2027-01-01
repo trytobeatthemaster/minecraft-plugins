@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Dens;
@@ -28,6 +29,7 @@ import io.github.trytobeatthemaster.serverplugin.wald.WaldModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt.MarketModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.ChristmasModule;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Discoveries;
+import io.github.trytobeatthemaster.serverplugin.welten.IslandModule;
 import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,8 +40,10 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -47,6 +51,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  * zurücknehmen, und onEnable muss mit Spielern umgehen, die schon online sind.
  */
 public final class ServerPlugin extends JavaPlugin implements Listener {
+
+    private static final int WORKER_SECONDS = 5;
 
     private GeldModule geld;
     private HomeFlight homeFlight;
@@ -58,6 +64,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private ChristmasModule christmas;
     private EffectModule effects;
     private WorldModule worlds;
+    private IslandModule island;
+    private RegionModule regions;
     private CreatureModule creatures;
     private BewohnerModule residents;
     private WaldModule wald;
@@ -69,7 +77,12 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
+        start();
+    }
+
+    private void start() {
         saveDefaultConfig();
+        IslandModule.openCurrent(this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Menu.Clicks(), this);
         geld = new GeldModule(this, this::isPlaying);
@@ -100,12 +113,16 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         market = new MarketModule(this, geld.purse(), geld.menu()::open, this::isPlaying);
         geld.setMarket(market::isAtMarket, market::way);
         christmas = new ChristmasModule(this, nick::festiveTexture);
+        regions = new RegionModule(this, this::isPlaying);
+        christmas.setRegions(regions);
+        market.setRegions(regions);
         christmas.setWayToMarket(market::way);
         christmas.setQuiet(player -> market.isAtMarket(player) || geld.purse().isShowing(player));
         new Discoveries(this, christmas, geld.purse(), this::isPlaying);
         worlds.setOnCreated(christmas::attach);
+        island = new IslandModule(this, worlds, player -> isPlaying(player) || snapshots.exists(player), this::restart);
         PlacedLogs placedLogs = new PlacedLogs(this);
-        wald = new WaldModule(this, placedLogs);
+        wald = new WaldModule(this, placedLogs, regions);
         effects = new EffectModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
@@ -119,7 +136,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             ai.talks(), nick::names);
         troupes.register(residents::performers);
         Dens dens = new Dens(this);
-        houses = new HouseModule(this, placedLogs, dens);
+        houses = new HouseModule(this, placedLogs, regions, dens);
         poker = new PokerModule(this, dens, residents, smoking);
         new AbortCommand(this, games);
         new StatusCommand(this);
@@ -128,8 +145,48 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
     }
 
+    /** Wie Neuladen, nur ohne neue Klassen: Für den Umzug auf eine andere Karte müssen alle Module kurz aus sein. */
+    private void restart(Runnable between) {
+        stop();
+        HandlerList.unregisterAll((Plugin) this);
+        getServer().getScheduler().cancelTasks(this);
+        awaitWorkers();
+        // Was sie eben noch angestoßen haben
+        getServer().getScheduler().cancelTasks(this);
+        getServer().getWorlds().forEach(world -> world.removePluginChunkTickets(this));
+        try {
+            between.run();
+        } finally {
+            start();
+        }
+    }
+
+    /** Was im Hintergrund schon läuft, schreibt vielleicht noch in den Ordner der alten Karte. */
+    private void awaitWorkers() {
+        long until = System.nanoTime() + WORKER_SECONDS * 1_000_000_000L;
+        while (getServer().getScheduler().getActiveWorkers().stream().anyMatch(worker -> worker.getOwner() == this)) {
+            if (System.nanoTime() > until) {
+                getLogger().warning("Im Hintergrund läuft noch etwas, der Umzug wartet nicht länger darauf");
+                return;
+            }
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     @Override
     public void onDisable() {
+        stop();
+    }
+
+    private void stop() {
+        if (island != null) {
+            island.disable();
+        }
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
@@ -169,6 +226,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (christmas != null) {
             christmas.disable();
         }
+        if (regions != null) {
+            regions.disable();
+        }
         if (wald != null) {
             wald.disable();
         }
@@ -199,7 +259,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events, foresters).all(), getLogger());
+                new ServerTools(this, config, events, regions, foresters).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

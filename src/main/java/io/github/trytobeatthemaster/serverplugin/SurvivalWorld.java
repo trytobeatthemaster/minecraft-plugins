@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin;
 
+import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import io.github.trytobeatthemaster.serverplugin.welten.Mode;
 import java.util.Collection;
 import org.bukkit.Bukkit;
@@ -16,9 +17,14 @@ public final class SurvivalWorld {
     private SurvivalWorld() {
     }
 
-    /** Die Hauptwelt. Nur hier stehen Geschichte, Bewohner und Ereignisse. */
+    /** Die alte Hauptwelt oder die Insel. Nie die erste Welt des Servers dafür nehmen. */
+    public static World world() {
+        return Maps.survival();
+    }
+
+    /** Die Survival-Welt. Nur hier stehen Geschichte, Bewohner und Ereignisse. */
     public static boolean is(World world) {
-        return world.equals(Bukkit.getWorlds().getFirst());
+        return world.equals(world());
     }
 
     /** Spielt wirklich, und zwar in der Hauptwelt. Für alles, was an einem Ort der Geschichte passiert. */

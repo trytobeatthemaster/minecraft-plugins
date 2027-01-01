@@ -111,7 +111,7 @@ public final class PokerModule implements Listener {
         if (residents == null || !SurvivalWorld.isOpen()) {
             return;
         }
-        World world = Bukkit.getWorlds().getFirst();
+        World world = SurvivalWorld.world();
         grudges.grumble(world, residents).ifPresent(this::grumble);
         if (world.getTime() < FROM || world.getTime() > LATEST) {
             return;

@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.wald;
 
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.wald.Growth.Seedling;
 import io.github.trytobeatthemaster.serverplugin.wald.TreePlan.Pos;
 import io.github.trytobeatthemaster.serverplugin.welten.Mode;
@@ -36,6 +37,7 @@ public final class WaldModule implements Listener {
 
     private final JavaPlugin plugin;
     private final PlacedLogs placed;
+    private final RegionModule regions;
     private final Path file;
     private final List<Growth> growing = new ArrayList<>();
     /** Beginnen im nächsten Tick, bis dahin stehen ihre Setzlinge noch. */
@@ -46,8 +48,9 @@ public final class WaldModule implements Listener {
     private int planningTick;
     private long planned;
 
-    public WaldModule(JavaPlugin plugin, PlacedLogs placed) {
+    public WaldModule(JavaPlugin plugin, PlacedLogs placed, RegionModule regions) {
         this.plugin = plugin;
+        this.regions = regions;
         this.placed = placed;
         file = plugin.getDataFolder().toPath().resolve("wald").resolve("wachsend.txt");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -67,6 +70,8 @@ public final class WaldModule implements Listener {
         growing.forEach(Growth::finish);
         growing.clear();
         save();
+        // Was jetzt noch lädt, kommt beim nächsten Mal dran
+        interrupted.clear();
     }
 
     // --------------------------------------------------------------- Setzlinge
@@ -120,7 +125,9 @@ public final class WaldModule implements Listener {
             TreePlan plan = kind.plan(seedling.seed());
             Surroundings surroundings = new Surroundings(world, seedling.x(), seedling.y(), seedling.z(), kind.wood(), seedling.saplings(),
                 placed.in(world));
-            TreePlan fitted = surroundings.isTooClose(plan) ? null : plan.fitted(surroundings::room);
+            TreePlan fitted = surroundings.isTooClose(plan) ? null : plan.fitted(block ->
+                regions.crosses(world, seedling.x(), seedling.z(), seedling.x() + block.x(), seedling.z() + block.z())
+                    ? TreePlan.Room.TAKEN : surroundings.room(block));
             if (fitted == null) {
                 continue;
             }

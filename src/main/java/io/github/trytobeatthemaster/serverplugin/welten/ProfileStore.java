@@ -8,26 +8,30 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.advancement.AdvancementProgress;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 
 /** Merkt sich je Spieler und Modus Inventar, Endertruhe, Level, Zustand, Bett und Position. */
 final class ProfileStore {
 
+    static final String FOLDER = "modus-inventare";
+
     private final Path folder;
 
-    ProfileStore(Plugin plugin) {
-        folder = plugin.getDataFolder().toPath().resolve("modus-inventare");
+    /** data: Ordner des Plugins oder der beiseitegelegte Stand einer anderen Karte. */
+    ProfileStore(Path data) {
+        folder = data.resolve(FOLDER);
     }
 
     /** where: letzte Position in diesem Modus oder null, wenn sie nicht bekannt ist. */
@@ -48,6 +52,7 @@ final class ProfileStore {
         yaml.set("fireTicks", player.getFireTicks());
         yaml.set("air", player.getRemainingAir());
         yaml.set("effects", new ArrayList<>(player.getActivePotionEffects()));
+        yaml.set("fortschritte", progress(player));
         Files.createDirectories(folder);
         Path file = file(player, mode);
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
@@ -76,8 +81,7 @@ final class ProfileStore {
         player.getInventory().setContents(items);
         player.getEnderChest().setContents(enderChest);
         player.getInventory().setHeldItemSlot(yaml.getInt("slot"));
-        player.setLevel(yaml.getInt("level"));
-        player.setExp((float) Math.clamp(yaml.getDouble("exp"), 0, 1));
+        applyExperience(player, yaml);
         player.clearActivePotionEffects();
         for (Object effect : yaml.getList("effects", List.of())) {
             if (effect instanceof PotionEffect potion) {
@@ -100,8 +104,47 @@ final class ProfileStore {
         player.setRespawnLocation(read(yaml, "bett"), true);
     }
 
+    /** Nur beim Umzug auf eine andere Karte. Zwischen Survival und Kreativ sind die Fortschritte gemeinsam. */
+    static void applyProgress(Player player, YamlConfiguration yaml) {
+        Set<String> wanted = Set.copyOf(yaml.getStringList("fortschritte"));
+        Bukkit.advancementIterator().forEachRemaining(advancement -> {
+            AdvancementProgress progress = player.getAdvancementProgress(advancement);
+            for (String criterion : advancement.getCriteria()) {
+                boolean want = wanted.contains(advancement.getKey() + " " + criterion);
+                boolean has = progress.getAwardedCriteria().contains(criterion);
+                if (want && !has) {
+                    progress.awardCriteria(criterion);
+                } else if (!want && has) {
+                    progress.revokeCriteria(criterion);
+                }
+            }
+        });
+        // Manche Fortschritte bringen Erfahrung, die steckt aber schon im gemerkten Stand
+        applyExperience(player, yaml);
+    }
+
+    private static void applyExperience(Player player, YamlConfiguration yaml) {
+        player.setLevel(yaml.getInt("level"));
+        player.setExp((float) Math.clamp(yaml.getDouble("exp"), 0, 1));
+    }
+
+    private static List<String> progress(Player player) {
+        List<String> result = new ArrayList<>();
+        Bukkit.advancementIterator().forEachRemaining(advancement -> player.getAdvancementProgress(advancement).getAwardedCriteria()
+            .forEach(criterion -> result.add(advancement.getKey() + " " + criterion)));
+        return result;
+    }
+
     static Location position(YamlConfiguration yaml) {
-        return read(yaml, "position");
+        Location place = read(yaml, "position");
+        // Steht dort inzwischen ein Bauwerk, wäre man sonst mitten im Block
+        if (place != null && place.getBlock().getType().isOccluding()) {
+            while (place.getY() < place.getWorld().getMaxHeight()
+                && !(place.getBlock().isPassable() && place.clone().add(0, 1, 0).getBlock().isPassable())) {
+                place.add(0, 1, 0);
+            }
+        }
+        return place;
     }
 
     private static void write(YamlConfiguration yaml, String path, Location location) {

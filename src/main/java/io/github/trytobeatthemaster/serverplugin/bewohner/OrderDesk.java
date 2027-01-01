@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.bewohner;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.auftrag.GroupAssignment;
 import io.github.trytobeatthemaster.serverplugin.auftrag.GroupAssignment.Part;
 import io.github.trytobeatthemaster.serverplugin.auftrag.GroupRun;
@@ -94,7 +95,7 @@ final class OrderDesk {
     private Target target(String name) {
         Matcher point = COORDINATES.matcher(name);
         if (point.matches()) {
-            return new Target.Place(name, new Spot(Bukkit.getWorlds().getFirst().getName(), Double.parseDouble(point.group(1)),
+            return new Target.Place(name, new Spot(SurvivalWorld.world().getName(), Double.parseDouble(point.group(1)),
                 Double.parseDouble(point.group(2)), Double.parseDouble(point.group(3))));
         }
         Player player = Bukkit.getPlayerExact(name);

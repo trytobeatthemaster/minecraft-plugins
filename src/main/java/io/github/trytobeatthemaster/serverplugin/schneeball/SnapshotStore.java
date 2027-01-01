@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.schneeball;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +34,7 @@ public final class SnapshotStore {
 
     private final Plugin plugin;
     private final Path folder;
-    private Function<Player, Location> spawn = player -> Bukkit.getWorlds().getFirst().getSpawnLocation();
+    private Function<Player, Location> spawn = player -> SurvivalWorld.world().getSpawnLocation();
 
     public SnapshotStore(Plugin plugin) {
         this.plugin = plugin;

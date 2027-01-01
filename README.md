@@ -350,7 +350,7 @@ Häufigkeit und Abschalten stehen in der `config.yml` unter `pokern`, die Sprüc
 
 | Befehl | Zweck |
 | - | - |
-| `/survival` | In die Survival-Welt, das ist die bisherige Welt samt Nether und Ende |
+| `/survival` | In die Survival-Welt samt Nether und Ende. Das ist die Hauptwelt des Servers, nach dem Umzug die Insel |
 | `/creativ` | In die Kreativwelt |
 | `/time night`, `/time day` | Nacht oder Tag, in der Kreativwelt für alle, in Survival nur für Admins |
 | `/check` | Menü mit den eigenen Punkten: Linksklick teleportiert, Rechtsklick löscht |
@@ -362,6 +362,68 @@ Leben, Bett und Position sind je Modus getrennt und liegen in `plugins/ServerPlu
 bei jedem Weltwechsel, auch über `/tpa` oder `/check`. In der Kreativwelt sind Portale abgeschaltet.
 
 Schneeballschlacht, Schlittenrennen und Rentierreiten gibt es nur in der Kreativwelt.
+
+## Die Insel
+
+Eine fertige Karte, die Survival übernehmen kann. Die alte Welt bleibt dabei unberührt liegen, zurück geht es jederzeit.
+Alles läuft über `/insel` (Admins, `insel.verwalten`), ohne weitere Angabe sagt der Befehl den Stand und was noch fehlt.
+
+1. **Datei hinlegen:** `insel.zip` von Hand auf den Server laden, nach `plugins/ServerPlugin/karten/download/insel.zip`. Den Ordner
+   legt `/insel` an. Name und Ort müssen genau stimmen. Eine Datei, die nicht passt, bleibt liegen und wird nur gemeldet.
+2. **`/insel vorbereiten`:** prüft und packt aus, im Hintergrund. Danach wird `insel.zip` gelöscht. `/insel abbrechen` hält es an.
+3. **Neustart**, falls `/insel` es sagt, siehe unten bei Klima.
+4. **`/insel ansehen`:** als Zuschauer darüber schweben, noch einmal bringt zurück.
+5. **`/insel umziehen`:** zeigt, was passiert, erst `/insel umziehen ja` macht es. Alle ziehen sofort um, wer gerade nicht da ist,
+   beim nächsten Beitritt. Danach entsteht im Hintergrund die Kreativwelt neu, als Kopie der Insel.
+6. **`/insel zurueck`:** genauso zurück in die alte Welt.
+
+Prüfsumme und Größe der Karte stehen in `src/main/resources/insel.properties`. Sind sie leer, kennt diese Fassung noch keine Karte,
+dann sagt `/insel` das und ändert nichts. Auf dem Server braucht es vor dem Hochladen mindestens 6,5 GB, besser 8: für die Zip
+(1,9 GB, wird nach dem Auspacken gelöscht), die ausgepackte Karte (2,7 GB), ihre Kopie für die Kreativwelt (noch einmal 2,7 GB) und
+1 GB Reserve. Reicht es nicht, sagen `/insel vorbereiten` und `/insel umziehen`, wie viel fehlt, und ändern nichts.
+
+Vor dem Umzug den Server sichern. Bleibt er genau beim Umziehen stehen, beendet der nächste Start den Umzug: Was wohin gehört, steht
+so lange in `plugins/ServerPlugin/karten/umzug.txt`. Lässt er sich nicht beenden, fährt der Server herunter und nennt den Grund im Log.
+
+Auf der Insel fängt alles bei null an: Inventar, Endertruhe, Level, Fortschritte, Taler, Entdeckungen, Punkte, Häuser, Bewohner mit
+ihrem Gedächtnis, Förster, Weihnachtsmarkt und Kreativwelt. Der Stand der anderen Karte liegt so lange in
+`plugins/ServerPlugin/karten` und kommt beim Zurückziehen genauso wieder. Gemeinsam bleiben Einstellungen, Nick und Skin, Rennrekorde,
+eigene Weihnachtsstrukturen und der Verbrauch des Sprachmodells. Nether und Ende gibt es nur einmal. Nach dem Umzug sind sie zu,
+`/insel nether auf` und `/insel ende auf` öffnen sie.
+
+## Klima der Insel
+
+Die Insel hat eigene Klimagebiete (Schwarzes Land, Moor, Hochwald und andere) mit eigenen Farben für Himmel, Nebel, Wasser und
+Laub. Der Server kann sie nur beim Hochfahren lernen. Das Plugin legt sie deshalb bei jedem Start als Datenpaket
+`inselklima` in den Ordner `datapacks` der Hauptwelt, niemand muss etwas hochladen. Sie gelten ab dem Start danach. Kommt die
+Insel, bevor der Server sie kennt, sagt `/insel`, dass ein Neustart fehlt, und lässt niemanden auf die Karte.
+
+Nach einem Versionswechsel von Minecraft passt das alte Paket nicht mehr. Der Server startet dann ohne die Gebiete, das Plugin
+schreibt das Paket neu und startet ihn sofort noch einmal, bevor die Insel geladen wird. Ohne Startskript geht er dabei aus
+und muss vom Anbieter oder von Hand wieder gestartet werden. Den Ordner nicht löschen und das
+Plugin nicht entfernen, solange die Insel gespielt wird: Ohne Paket macht das Spiel aus allen Gebieten Ebenen.
+
+## Gebiete der Insel
+
+Die Insel wird in Etappen freigegeben. Ein Gebiet ist **offen** (alles normal), **gesperrt** (durchreisen und ansehen ja,
+verändern nein) oder **Baustelle** (niemand hinein). In einem gesperrten Gebiet bleiben Blöcke, Kisten, Bilder und Tiere,
+wie sie sind, damit sich dort noch Kartenstücke austauschen lassen. Boote dürfen mit und kommen beim Aussteigen zurück ins
+Inventar, ein abgestelltes auch, sobald sein Besitzer weggeht. Wer dort stirbt, findet seine Sachen am nächsten Punkt der
+Grenze, sie warten beliebig lange nur auf ihn. Wird ein Gebiet zur Baustelle, stehen Spieler und ihre Tiere danach am Rand.
+
+| Befehl (Admins, `gebiet.verwalten`) | Zweck |
+| - | - |
+| `/gebiet` | Alle Gebiete mit Etappe und Zustand |
+| `/gebiet oeffnen <Gebiet>` oder `etappe-2` | Vorschau, dann mit Klick oder `ja` am Ende öffnen. Gilt sofort, mit kleiner Feier für alle |
+| `/gebiet sperren <Gebiet>`, `/gebiet baustelle <Gebiet>` | Wieder zumachen. Die Vorschau warnt, wenn dort schon jemand gebaut hat |
+| `/gebiet bauen` | Selbst auch in gesperrten Gebieten und Baustellen bauen, bis zum Abmelden |
+
+Auch wer Häuser, Weihnachtsbauten oder den Weihnachtsmarkt bauen lässt, kommt damit nicht in gesperrte Gebiete.
+
+Die Gebiete stehen in `gebiete.json` im Kartenpaket, gelesen von `RegionMap`, der jetzige Zustand in
+`plugins/ServerPlugin/gebiete-stand.json`. Ohne `gebiete.json`, in der alten Welt, in Kreativ und in den Spielen ist alles
+offen. Ist sie kaputt, gilt ihre letzte gute Fassung weiter (`gebiete-letzte.json` im selben Ordner). Gibt es noch keine,
+ist alles offen. Den Grund sehen Admins beim Beitritt und bei `/gebiet`, er steht auch im Log.
 
 ## Effekte und Shows
 
@@ -396,6 +458,8 @@ Ohne `MCP_TOKEN` ist er aus.
 | `get_foresters` | Försterstellen, wartende Stümpfe, gepflanzte Bäume |
 | `read_log` | Server-Log, IP-Adressen ausgeblendet |
 | `read_area` | Blöcke in einem Bereich lesen |
+| `get_regions` | Gebiete der Insel mit Zustand, wer dort gebaut hat und wer dort ist |
+| `set_region` | Gebiet oder Etappe öffnen, sperren oder zur Baustelle machen, ohne `confirm` nur Vorschau |
 | `send_message` | In den Chat schreiben, als `[KI Tom]` |
 | `run_command` | Befehle mit Konsolenrechten ausführen |
 | `set_forester_post`, `remove_forester_post` | Försterstelle setzen oder aufheben |
