@@ -44,6 +44,9 @@ public interface Works {
     /** Leer, solange dort niemand wohnen oder arbeiten kann. */
     Optional<Rooms> rooms(Town town, int building);
 
+    /** Tatsächlicher Platz eines fertigen, intakten Baus des Orts. */
+    Optional<Parcel> finished(Town town, int building);
+
     List<Site> sites(Town town);
 
     /**

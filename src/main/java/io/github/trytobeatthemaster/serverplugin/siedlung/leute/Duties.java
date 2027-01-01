@@ -18,7 +18,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Works;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Bulletin;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Citizen;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
-
+import io.github.trytobeatthemaster.serverplugin.siedlung.sammeln.Gathering;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 
@@ -41,18 +42,19 @@ final class Duties {
     private static final int BUILD_SECONDS = 25 * 60;
     /** Pause nach einem Gang für den Ort, in Ticks, und bis zu so viel länger */
     private static final int PAUSE = 100 * 20;
+    /** Wer noch weit weg ist, wird bald wieder gefragt */
+    private static final int CALL_AGAIN = 15 * 20;
     private static final int PAUSE_MORE = 160 * 20;
     /** So viele holen gemeinsam nach, was liegen geblieben ist */
     private static final int MATES = 2;
     private static final int CREW_PAUSE = 25 * 20;
-    /** So weit von der Glocke sucht jemand ohne feste Aufgabe */
-    private static final int OUTSIDE = 26;
     /** Wer nicht hinfand, versucht es erst einmal nicht wieder */
     private static final int AFTER_FAILURE = 5 * 60 * 20;
 
     private final Residents residents;
     private final Works works;
     private final Realm realm;
+    private final Gathering gathering;
     /** Dann darf er wieder gefragt werden */
     private final Map<UUID, Long> free = new HashMap<>();
     private final Map<UUID, String> running = new HashMap<>();
@@ -61,7 +63,8 @@ final class Duties {
     private int turn;
     private int lastId;
 
-    Duties(Residents residents, Works works, Realm realm) {
+    Duties(Residents residents, Works works, Realm realm, Gathering gathering) {
+        this.gathering = gathering;
         this.residents = residents;
         this.works = works;
         this.realm = realm;
@@ -82,7 +85,7 @@ final class Duties {
         Citizen citizen = citizens.get(Math.floorMod(turn++, citizens.size()));
         UUID id = citizen.id();
         Resident resident = residents.of(id).filter(Resident::alive).orElse(null);
-        if (resident == null || !resident.near() || !resident.mind().adult() || running.containsKey(id)
+        if (resident == null || !resident.near() && !gathering.calls(town) || !resident.mind().adult() || running.containsKey(id)
             || now < free.getOrDefault(id, 0L) || Bulletin.sick(citizen, day)) {
             return;
         }
@@ -92,12 +95,12 @@ final class Duties {
         }
         int today = town.page().site;
         boolean crew = today > 0 && town.page().crew.contains(id);
-        int site = crew ? today : leftover(works.sites(town.town()), today, helping.values());
+        int site = crew ? today : !resident.near() ? 0 : leftover(works.sites(town.town()), today, helping.values());
         boolean builds = site > 0;
-        List<Step> steps = builds ? build(town, resident, site) : chore(town, citizen, depot);
+        List<Step> steps = builds ? build(town, resident, site) : chore(town, resident, citizen, depot, now, day);
         if (steps.isEmpty()) {
             // Er hat gerade nichts zu tun, was man sehen könnte, zum Beispiel weil sein Arbeitsplatz noch nicht steht
-            free.put(id, now + PAUSE);
+            free.put(id, now + (resident.near() ? PAUSE : CALL_AGAIN));
             return;
         }
         if (builds) {
@@ -126,11 +129,13 @@ final class Duties {
         Refusal refusal = performer.accept(new Assignment(order, CLIENT, builds ? "hilft auf der Baustelle" : "arbeitet für den Ort",
             Rank.EVERYDAY, "", false, builds ? BUILD_SECONDS : CHORE_SECONDS, steps), new Crew(), report -> {
                 if (report.last() && running.remove(id, order)) {
+                    gathering.release(id);
                     helping.remove(id);
                     free.put(id, Bukkit.getCurrentTick() + (report.kind() == Report.Kind.DONE ? pause : AFTER_FAILURE));
                 }
             });
         if (refusal != null) {
+            gathering.release(id);
             running.remove(id, order);
             helping.remove(id);
             free.put(id, now + pause);
@@ -145,26 +150,34 @@ final class Duties {
             : Chore.building(town.town().site(site), place == null ? null : spot(place), hands, BUILD_SECONDS);
     }
 
-    private List<Step> chore(Township town, Citizen citizen, Location depot) {
+    private List<Step> chore(Township town, Resident resident, Citizen citizen, Location depot, long now, int day) {
         if (depot == null) {
             return List.of();
         }
         Integer workplace = Bulletin.workplace(citizen);
-        if (citizen.job() == null || workplace == null) {
-            return odd(town, citizen, depot);
+        Chore chore;
+        Location fallback = null;
+        if (!resident.near()) {
+            chore = Chore.of(Dice.roll(citizen.id(), "ware", now) < 0.5 ? "holz" : "stein");
+        } else if (citizen.job() == null || workplace == null) {
+            // Nicht alle ohne feste Aufgabe holen dasselbe
+            List<String> goods = Stream.concat(Stream.of("holz", "stein"), Bulletin.needs(realm, town.id()).stream()
+                .filter(need -> need.missing() > 0).map(need -> need.good().name().toLowerCase(Locale.ROOT))).distinct()
+                .filter(good -> Chore.of(good) != null).toList();
+            chore = Chore.of(goods.get((int) (goods.size() * Dice.roll(citizen.id(), "ware", now))));
+        } else {
+            chore = Chore.of(citizen.job());
+            fallback = works.rooms(town.town(), workplace).flatMap(rooms -> rooms.workplaces().stream().findFirst())
+                .or(() -> Optional.ofNullable(place(town, workplace))).orElse(null);
+            if (fallback == null && !chore.gathers()) {
+                return List.of();
+            }
         }
-        Location place = works.rooms(town.town(), workplace).flatMap(rooms -> rooms.workplaces().stream().findFirst())
-            .or(() -> Optional.ofNullable(place(town, workplace))).orElse(null);
-        return place == null ? List.of() : Chore.of(citizen.job()).steps(spot(place), spot(depot));
-    }
-
-    /** Ohne feste Aufgabe trägt er herbei, was für den nächsten Bau fehlt, sonst Holz. */
-    private List<Step> odd(Township town, Citizen citizen, Location depot) {
-        String good = Bulletin.needs(realm, town.id()).stream().filter(need -> need.missing() > 0).findFirst()
-            .map(need -> need.good().name().toLowerCase(Locale.ROOT)).orElse("holz");
-        double angle = 2 * Math.PI * Dice.roll(citizen.id(), "gang", Bukkit.getCurrentTick());
-        Location place = town.outdoors(town.town().x() + OUTSIDE * Math.cos(angle), town.town().z() + OUTSIDE * Math.sin(angle));
-        return place == null || Chore.of(good) == null ? List.of() : Chore.of(good).steps(spot(place), spot(depot));
+        if (chore == null) {
+            return List.of();
+        }
+        Location place = gathering.choose(town, resident, chore.good(), fallback, now, day);
+        return place == null ? List.of() : chore.steps(spot(place), spot(depot));
     }
 
     private Location place(Township town, int building) {

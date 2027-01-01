@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -54,6 +55,7 @@ final class Territory {
     /** Solange nichts vermessen ist, geht nichts */
     static final Terrain UNKNOWN = new Unknown();
     private Terrain terrain = UNKNOWN;
+    private List<Area> sites = List.of();
 
     /** Gelesen von der Platte, leer beim ersten Mal. */
     record Saved(Field field, Map<Long, Prints> prints) {
@@ -104,7 +106,8 @@ final class Territory {
         Field now = field;
         List<Piece> laid = List.copyOf(plots.allotment().paths);
         List<Fit> given = List.copyOf(plots.allotment().fits.values());
-        List<Area> spoilt = plots.spoilt();
+        List<Area> gathering = sites;
+        List<Area> spoilt = Stream.concat(plots.spoilt().stream(), gathering.stream()).toList();
         List<Columns> marks = prints.entrySet().stream().filter(entry -> !entry.getValue().isEmpty())
             .map(entry -> new Columns((int) (entry.getKey() >> 32) << 4, entry.getKey().intValue() << 4, entry.getValue().placedColumns(),
                 entry.getValue().dugColumns(), entry.getValue().furnishedColumns())).toList();
@@ -118,7 +121,7 @@ final class Territory {
                 fill(furnished, columns.x, columns.z, columns.furnished);
             }
             Chart chart = Chart.draw(new Survey(layout, now, Homes.find(placed, dug, furnished), laid, given, spoilt));
-            return new Drawn(chart, new Known(town, chart, unfit(chart), kept(chart), now.snowy(town.x(), town.z())));
+            return new Drawn(chart, new Known(town, chart, unfit(chart), kept(chart), protectedLand(chart, gathering), now.snowy(town.x(), town.z())));
         };
     }
 
@@ -132,6 +135,40 @@ final class Territory {
     boolean use(Drawn drawn) {
         terrain = drawn.terrain;
         return plots.use(drawn.chart);
+    }
+
+    /** Die Karte kennt auch Umwege und verschobene Bauplätze. Der ursprüngliche Plan bleibt ebenfalls frei. */
+    private Mask protectedLand(Chart chart, List<Area> gathering) {
+        Mask land = chart.ways();
+        land.set(chart.closed());
+        layout.reserved().forEach(land::set);
+        layout.places().forEach(place -> land.set(place.area()));
+        layout.streets().forEach(street -> street.cells().forEach(cell -> land.set(cell.x(), cell.z())));
+        chart.survey().spoilt().stream().filter(area -> !gathering.contains(area)).forEach(land::set);
+        chart.fits().forEach(fit -> land.set(fit.area()));
+        chart.survey().given().forEach(fit -> land.set(fit.area()));
+        return land;
+    }
+
+    /** @return es hat sich etwas geändert, die Karte muss neu gezeichnet werden */
+    boolean keep(List<Area> now) {
+        boolean changed = !now.equals(sites);
+        sites = List.copyOf(now);
+        return changed;
+    }
+
+    boolean free(int x, int z, int margin) {
+        Area around = new Area(x, z, x, z).grown(margin);
+        if (!(terrain instanceof Known known) || !field.knows(x, z) || field.wet(x, z) || field.built(x, z)
+            || field.paved(x, z) || known.protectedLand.any(around)) {
+            return false;
+        }
+        Prints marks = prints.get(Field.key(x >> 4, z >> 4));
+        if (marks != null && marks.dug(x, z)) {
+            return false;
+        }
+        // Neu vergebene Plätze stehen erst nach dem nächsten Zeichnen auf der Karte.
+        return !plots.isGiven(around);
     }
 
     Terrain terrain() {
@@ -186,7 +223,7 @@ final class Territory {
         }
     }
 
-    private record Known(Town town, Chart chart, Mask shut, Mask free, boolean snowy) implements Terrain {
+    private record Known(Town town, Chart chart, Mask shut, Mask free, Mask protectedLand, boolean snowy) implements Terrain {
 
         private boolean knows(int x, int z) {
             return chart.field().knows(town.worldX(x), town.worldZ(z));

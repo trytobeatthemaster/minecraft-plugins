@@ -6,6 +6,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Township;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Works;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
+import io.github.trytobeatthemaster.serverplugin.siedlung.sammeln.Gathering;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,11 @@ import org.bukkit.event.vehicle.VehicleEnterEvent;
 public final class Inhabitants implements Listener {
 
     /** Sammeln und Bringen, für {@code BewohnerModule.setLabour}. */
-    public static final Labour LABOUR = CarryAct.LABOUR;
+    public static Labour labour(Gathering gathering) {
+        return CarryAct.labour(gathering);
+    }
+
+    private final Gathering gathering;
 
     private final Residents residents;
     private final Works works;
@@ -40,7 +45,9 @@ public final class Inhabitants implements Listener {
     /** Orte, wie sie gerade sind */
     private final Map<String, Township> towns;
 
-    public Inhabitants(Residents residents, Works works, Realm realm, Map<String, Township> towns, NamespacedKey boatKey, Logger logger) {
+    public Inhabitants(Residents residents, Works works, Realm realm, Map<String, Township> towns, NamespacedKey boatKey, Logger logger,
+                       Gathering gathering) {
+        this.gathering = gathering;
         this.residents = residents;
         this.works = works;
         this.realm = realm;
@@ -60,7 +67,7 @@ public final class Inhabitants implements Listener {
     public boolean tick(Township town, long now, int dayTime, Location depot) {
         boolean changed = arrivals.tick(town, dayTime);
         beds.tick(town);
-        duties.computeIfAbsent(town.id(), id -> new Duties(residents, works, realm)).tick(town, now, dayTime, depot,
+        duties.computeIfAbsent(town.id(), id -> new Duties(residents, works, realm, gathering)).tick(town, now, dayTime, depot,
             realm.state().lastDay());
         return changed;
     }
@@ -126,6 +133,9 @@ public final class Inhabitants implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onDeath(EntityDeathEvent event) {
+        if (event.getEntity() instanceof Villager villager) {
+            gathering.release(residents.mark(villager));
+        }
         if (event.getEntity() instanceof ZombieVillager && citizen(event.getEntity())) {
             residents.lost(residents.mark(event.getEntity()));
         }

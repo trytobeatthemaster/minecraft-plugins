@@ -230,6 +230,21 @@ public final class GroundsModule implements Survey, Footprints.Watch {
     // ---------------------------------------------------------- Für Bau und Rechnung
 
     @Override
+    public boolean free(Town town, int x, int z, int margin) {
+        Place place = places.get(town.id());
+        return place != null && place.territory.free(x, z, margin)
+            && !footprints.any(place.territory, new Area(x, z, x, z).grown(margin));
+    }
+
+    @Override
+    public void keep(Town town, List<Area> sites) {
+        Place place = places.get(town.id());
+        if (place != null && place.territory.keep(sites)) {
+            place.redraw();
+        }
+    }
+
+    @Override
     public Terrain terrain(Town town) {
         Place place = places.get(town.id());
         return place == null ? Territory.UNKNOWN : place.territory.terrain();

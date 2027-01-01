@@ -169,4 +169,15 @@ class DeedTest {
         assertEquals(Upkeep.PER_DAY, survey.today().size());
         assertTrue(survey.today().stream().allMatch(pos -> pos.y() <= 4), "Von unten nach oben");
     }
+
+    @Test
+    void aYoungCropNeedsNoRepair() {
+        Pos crop = new Pos(1, 1, 1);
+        for (Material type : java.util.List.of(Material.WHEAT, Material.CARROTS)) {
+            Upkeep.Survey survey = Upkeep.survey(Map.of(crop, "reif"), Map.of("reif", type), Map.of(), pos -> type,
+                Upkeep::isFleeting, material -> material == Material.AIR);
+            assertEquals(0, survey.counted());
+            assertTrue(survey.missing().isEmpty());
+        }
+    }
 }

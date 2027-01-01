@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung;
 
 import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Section;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Actor;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Labour;
@@ -29,6 +30,8 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Settlement;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
+import io.github.trytobeatthemaster.serverplugin.siedlung.sammeln.Gathering;
+import io.github.trytobeatthemaster.serverplugin.wald.Woodland;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,7 +108,7 @@ public final class SettlementModule implements Listener {
             people = new Townspeople(residents.minds(), residents.chronicle(), residents.clock(), () -> bell);
             Realm realm = new Realm(book.state, catalog);
             pulse = new Pulse(book, realm, people, new Surroundings(residents, people), id -> works.standing(towns.get(id).town()));
-            inhabitants = new Inhabitants(residents, works, realm, towns, key, logger);
+            inhabitants = new Inhabitants(residents, works, realm, towns, key, logger, gathering);
             helping = new Helping(residents.real(), purse, pulse, new Helpers(book.helpers), works, survey, key, () -> ledger.save(book, false));
             Bukkit.getPluginManager().registerEvents(inhabitants, plugin);
         }
@@ -139,6 +142,7 @@ public final class SettlementModule implements Listener {
         void close() {
             HandlerList.unregisterAll(inhabitants);
             inhabitants.close();
+            gathering.cancel();
             helping.close();
             boards.values().forEach(NoticeBoard::clear);
         }
@@ -223,6 +227,8 @@ public final class SettlementModule implements Listener {
     private Point bell = new Point(0, 64, 0);
     private Life life;
     private BukkitTask task;
+    private BukkitTask searches;
+    private Gathering gathering;
     private int seconds;
     private boolean dirty;
 
@@ -231,7 +237,7 @@ public final class SettlementModule implements Listener {
      * @param catalog  alles, was gebaut werden kann
      */
     public SettlementModule(JavaPlugin plugin, Survey survey, Works works, Labour building, Catalog catalog, BewohnerModule dwellers,
-                            Purse purse) {
+                            Purse purse, Woodland woodland) {
         this.plugin = plugin;
         this.survey = survey;
         this.works = works;
@@ -249,7 +255,8 @@ public final class SettlementModule implements Listener {
             blocked = "Die Orte sind in der config.yml abgeschaltet.";
             return;
         }
-        dwellers.setLabour(Inhabitants.LABOUR.and(building));
+        gathering = new Gathering(plugin, survey, works, woodland);
+        dwellers.setLabour(Inhabitants.labour(gathering).and(building));
         Ledger.Loaded loaded = ledger.load();
         book = loaded.book() == null ? new Ledger.Book() : loaded.book();
         if (loaded.problem() != null) {
@@ -262,11 +269,17 @@ public final class SettlementModule implements Listener {
             return;
         }
         read();
+        towns.values().forEach(gathering::open);
         if (!drafts.isEmpty()) {
             Warmup.start(ledger, logger);
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, TICKS, TICKS);
+        searches = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (life != null && life.ready && life.residents == dwellers.residents() && blocked == null && !life.pulse.resting()) {
+                gathering.tick(towns.values(), life.residents, book.state.lastDay(), town -> Section.workTime((int) town.world().getTime()));
+            }
+        }, 1, 1);
     }
 
     // --------------------------------------------------------------- Pläne
@@ -499,6 +512,7 @@ public final class SettlementModule implements Listener {
         life.pulse.begin(life.residents.clock().time(), (int) Bukkit.getWorld(town.world()).getTime());
         life.pulse.settle(town.id());
         towns.put(town.id(), new Township(town, settlement, book.page(town.id())));
+        gathering.open(towns.get(town.id()));
         life.people.save();
         ledger.save(book, true);
         logger.info(town.name() + " ist gegründet: " + settlement.heads() + " Leute, " + settlement.buildings().size() + " Bauten");
@@ -606,6 +620,10 @@ public final class SettlementModule implements Listener {
         return life.inhabitants.travelling(town);
     }
 
+    public String gathering(Township town) {
+        return gathering.status(town);
+    }
+
     public Works works() {
         return works;
     }
@@ -652,10 +670,14 @@ public final class SettlementModule implements Listener {
     public void disable() {
         if (task != null) {
             task.cancel();
+            searches.cancel();
         }
         if (life != null) {
             life.close();
             life = null;
+        }
+        if (gathering != null) {
+            gathering.close();
         }
         depots.values().forEach(Depot::clear);
         if (blocked == null && !towns.isEmpty()) {

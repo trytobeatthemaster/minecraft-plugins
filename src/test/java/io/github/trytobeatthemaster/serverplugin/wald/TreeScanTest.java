@@ -83,6 +83,15 @@ class TreeScanTest {
     }
 
     @Test
+    void aWoodcutterCanStopCountingAtTheFirstLogOverTheLimit() {
+        for (int y = 0; y < 110; y++) {
+            placed.put(new Pos(0, y, 0), Thing.LOG);
+        }
+        assertEquals(91, TreeScan.of(this::at, new Pos(0, 109, 0), 91).wood().size());
+        assertEquals(110, TreeScan.of(this::at, new Pos(0, 109, 0)).wood().size());
+    }
+
+    @Test
     void tallTreesAreAliveDownToTheFoot() {
         for (TreeKind kind : TreeKind.values()) {
             placed.clear();

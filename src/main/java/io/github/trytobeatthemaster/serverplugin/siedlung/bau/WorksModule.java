@@ -220,6 +220,14 @@ public final class WorksModule implements Works, Listener {
     }
 
     @Override
+    public Optional<Parcel> finished(Town town, int building) {
+        Project project = projects(town).get(building);
+        return project != null && project.deed != null && project.deed.doing() == Deed.Doing.STEHT
+            && !project.deed.target().ruin() && !project.torn && project.isIdle() && project.goal != null
+            ? Optional.of(project.deed.parcel()) : Optional.empty();
+    }
+
+    @Override
     public Optional<Rooms> rooms(Town town, int building) {
         Project project = projects(town).get(building);
         World world = Bukkit.getWorld(town.world());
