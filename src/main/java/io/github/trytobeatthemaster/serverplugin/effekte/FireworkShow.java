@@ -138,7 +138,7 @@ final class FireworkShow extends Effect {
         }
     }
 
-    private static void launchRocket(Location from, Vector velocity, int fuse) {
+    static void launchRocket(Location from, Vector velocity, int fuse) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Color[] palette = PALETTES[random.nextInt(PALETTES.length)];
         FireworkEffect.Type type = switch (random.nextInt(6)) {
@@ -191,14 +191,14 @@ final class FireworkShow extends Effect {
     /** Liefert false, sobald diese Bombe nichts mehr zu zeichnen hat. */
     private boolean explode(Shell shell, int time) {
         switch (shell.burst) {
-            case KUGEL -> sphere(shell, Particle.END_ROD, 150, 1);
+            case KUGEL -> sphere(shell.to, Particle.END_ROD, 150, shell.size);
             case FLOCKE -> outline(shell, Shapes.FLAKE);
             case STERN -> outline(shell, Shapes.STAR);
             case HERZ -> {
                 return grow(shell, time);
             }
             case SATURN -> {
-                sphere(shell, Particle.END_ROD, 90, 0.5);
+                sphere(shell.to, Particle.END_ROD, 90, shell.size * 0.5);
                 for (Shapes.Point point : Shapes.RING) {
                     fling(Particle.FIREWORK, shell.to, stage.direction(point.x(), point.y() * 0.35, point.y())
                         .multiply(shell.size / GLIDE));
@@ -230,13 +230,14 @@ final class FireworkShow extends Effect {
         }
     }
 
-    private static void sphere(Shell shell, Particle particle, int count, double scale) {
+    /** Kugel aus Funken, die von der Mitte aus bis zum Radius size wächst. */
+    static void sphere(Location center, Particle particle, int count, double size) {
         for (int i = 0; i < count; i++) {
             double y = 1 - 2 * (i + 0.5) / count;
             double radius = Math.sqrt(1 - y * y);
             double angle = i * Math.PI * (3 - Math.sqrt(5));
-            fling(particle, shell.to, new Vector(Math.cos(angle) * radius, y, Math.sin(angle) * radius)
-                .multiply(shell.size * scale / GLIDE));
+            fling(particle, center, new Vector(Math.cos(angle) * radius, y, Math.sin(angle) * radius)
+                .multiply(size / GLIDE));
         }
     }
 

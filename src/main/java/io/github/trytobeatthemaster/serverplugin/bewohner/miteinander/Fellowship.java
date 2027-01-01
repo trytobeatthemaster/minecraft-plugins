@@ -77,6 +77,7 @@ public final class Fellowship implements Listener, Dwellers.Manners {
     }
 
     private void second() {
+        talks.tick();
         company.tick();
         if (asks) {
             favors.tick();

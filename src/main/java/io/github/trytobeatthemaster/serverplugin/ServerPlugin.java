@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
+import io.github.trytobeatthemaster.serverplugin.effekte.CannonModule;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
@@ -20,6 +21,7 @@ import io.github.trytobeatthemaster.serverplugin.punkte.CheckpointModule;
 import io.github.trytobeatthemaster.serverplugin.pokern.PokerModule;
 import io.github.trytobeatthemaster.serverplugin.rauchen.SmokeModule;
 import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
+import io.github.trytobeatthemaster.serverplugin.roulette.RouletteModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
@@ -67,6 +69,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private MarketModule market;
     private ChristmasModule christmas;
     private EffectModule effects;
+    private CannonModule cannons;
     private WorldModule worlds;
     private IslandModule island;
     private RegionModule regions;
@@ -81,6 +84,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private WorksModule works;
     private SettlementModule settlements;
     private PokerModule poker;
+    private RouletteModule roulette;
 
     @Override
     public void onEnable() {
@@ -130,7 +134,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         island = new IslandModule(this, worlds, player -> isPlaying(player) || snapshots.exists(player), this::restart);
         PlacedLogs placedLogs = new PlacedLogs(this);
         wald = new WaldModule(this, placedLogs, regions);
-        effects = new EffectModule(this, this::isPlaying);
+        cannons = new CannonModule(this, this::isPlaying, regions);
+        effects = new EffectModule(this, this::isPlaying, cannons);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         foresters = new Foresters(this, placedLogs, creatures);
@@ -150,8 +155,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         grounds.setHelp(works::isHelping);
         settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
             geld.purse());
+        roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
         new AbortCommand(this, games);
         new StatusCommand(this);
+        new FreeCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");
@@ -202,6 +209,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        // Zahlt offene Einsätze aus, also lange vor dem Konto
+        if (roulette != null) {
+            roulette.disable();
         }
         // Solange die Bewohner noch da sind, sonst bliebe das Tuch auf dem Tisch
         if (poker != null) {
@@ -259,6 +270,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (effects != null) {
             effects.disable();
+        }
+        if (cannons != null) {
+            cannons.disable();
         }
         if (ai != null) {
             ai.disable();

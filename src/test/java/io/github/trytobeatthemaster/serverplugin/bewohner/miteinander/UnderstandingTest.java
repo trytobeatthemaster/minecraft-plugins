@@ -56,6 +56,15 @@ class UnderstandingTest {
     }
 
     @Test
+    void requestsNameTheFinishedProduct() {
+        for (String text : List.of("Kannst du mir Eisentüren besorgen?", "Ich suche Licht", "Hast du Ziegeltreppen?",
+            "Ich hätte gern eine Kürbislaterne", "Ein Kuchen bitte")) {
+            assertEquals(Intent.HANDELN, Understanding.of(text, GOODS), text);
+        }
+        assertFalse(Understanding.of("Die Eisentüren vor dem Haus sind schön", GOODS) == Intent.HANDELN);
+    }
+
+    @Test
     void smallTalkHasItsOwnTopics() {
         assertEquals(Intent.WER, Understanding.of("Wer bist du eigentlich?"));
         assertEquals(Intent.ALTER, Understanding.of("Wie alt bist du?"));

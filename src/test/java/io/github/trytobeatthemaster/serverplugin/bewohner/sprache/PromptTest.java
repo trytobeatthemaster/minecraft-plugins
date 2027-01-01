@@ -17,6 +17,14 @@ class PromptTest {
     static final Bargain BREAD = new Bargain("KAUF.brot.16.7", "16 Brote für 7 Taler", "Du verkaufst 16 Brote für 7 Taler.", "", true, List.of("brot"));
     static final Bargain LOGS = new Bargain("ABGABE.holz.16.2", "16 Baumstämme abgeben, 2 Taler", "Du kaufst 16 Baumstämme für 2 Taler.", "", false, List.of("holz"));
 
+    static final Bargain TORCHES = new Bargain("kauf.torch.32.10", "32 Fackeln für 10 Taler", "Du verkaufst 32 Fackeln für 10 Taler.",
+        "", true, List.of("fackel", "licht"));
+
+    static Talk request() {
+        return new Talk("Ich brauche Licht", List.of(new Talk.Line(true, "xAlexx baut ein Haus.")), null, null,
+            EnumSet.of(Intent.REDEN, Intent.HANDELN, Intent.BESORGEN), List.of(BREAD, LOGS), "", "", List.of(TORCHES));
+    }
+
     static Masks masks() {
         Masks masks = new Masks();
         masks.visitor(UUID.randomUUID(), "Alex_99");
@@ -61,6 +69,24 @@ class PromptTest {
     }
 
     @Test
+    void requestsHaveTheirOwnNumbersAndPassThroughMasks() {
+        Prompt prompt = prompt(request(), masks());
+        assertTrue(prompt.facts().endsWith("""
+            Geschäfte:
+            1 Du verkaufst 16 Brote für 7 Taler.
+            2 Du kaufst 16 Baumstämme für 2 Taler.
+            Könntest du besorgen:
+            1 Du verkaufst 32 Fackeln für 10 Taler.
+            """));
+        assertTrue(prompt.before().contains("Erlaubt: reden, handeln, besorgen"));
+        assertTrue(prompt.before().contains("Besucher: {besucher} baut ein Haus."));
+        Masks masks = masks();
+        masks.player(UUID.randomUUID(), "Fackeln");
+        assertFalse(prompt(request(), masks).facts().contains("Fackeln"));
+        assertFalse(prompt(talk("Licht?", List.of()), masks).facts().contains("Könntest du besorgen"));
+    }
+
+    @Test
     void saysWhyThereIsNothingToTrade() {
         assertTrue(facts("").contains("\nGeschäfte: keine\n"));
         assertTrue(facts("Kinder handeln nicht").contains("\nGeschäfte: keine, Kinder handeln nicht\n"));
@@ -95,7 +121,7 @@ class PromptTest {
     @Test
     void theSchemaAlwaysLooksTheSame() {
         assertEquals("{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"},\"absicht\":{\"type\":\"string\",\"enum\":"
-            + "[\"reden\",\"bitte\",\"mitkommen\",\"handeln\",\"nachgeben\",\"abschied\"]},\"geschaeft\":{\"type\":[\"integer\",\"null\"]}},"
+            + "[\"reden\",\"bitte\",\"mitkommen\",\"handeln\",\"nachgeben\",\"abschied\",\"besorgen\"]},\"geschaeft\":{\"type\":[\"integer\",\"null\"]}},"
             + "\"required\":[\"text\",\"absicht\",\"geschaeft\"],\"additionalProperties\":false}", new Gson().toJson(Prompt.SCHEMA));
     }
 

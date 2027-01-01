@@ -12,6 +12,10 @@ commands:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
     aliases: [sp, plugintest]
+  free:
+    description: Zeigt freien Arbeitsspeicher, CPU-Auslastung und TPS des Servers
+    usage: /<command>
+    aliases: [leistung, ram]
   spiel:
     description: Zeigt alle Spiele und startet eins mit ausgewählten Spielern
     usage: /<command>
@@ -105,8 +109,13 @@ commands:
     aliases: [punkte, checkpoint]
   effekt:
     description: Schneekanone, Drohnenshow, Feuerwerk und andere Effekte starten
-    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|zuender|fluegel|stop]
+    usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|kugelbombe|zuender|fluegel|stop]
     aliases: [effekte, fx, show]
+    permission: effekte.nutzen
+  schneekanone:
+    description: Schneekanonen aufstellen, die echten Schnee machen
+    usage: /<command> [an|aus]
+    aliases: [schneekanonen, kanone]
     permission: effekte.nutzen
   ki:
     description: Mit dem Sprachmodell chatten, Schlüssel prüfen und Modell wählen
@@ -142,8 +151,18 @@ commands:
     usage: /<command> [start|ende|wo]
     aliases: [poker]
     permission: pokern.admin
+  roulette:
+    description: Roulette-Tisch zum Aufstellen holen, finden und wieder abbauen
+    usage: /<command> [tisch|wo|abbauen|regeln]
+    permission: roulette.aufstellen
 
 permissions:
+  roulette.aufstellen:
+    description: Darf einen Roulette-Tisch aufstellen. Mitspielen darf jeder
+    default: true
+  roulette.admin:
+    description: Darf beliebig viele Roulette-Tische aufstellen und fremde abbauen
+    default: op
   bewohner.reden:
     description: Darf mit Dorfbewohnern reden, ihre Bitten annehmen und mit /bewohner ki freie Antworten an- und ausschalten
     default: true
@@ -178,10 +197,10 @@ permissions:
     description: Darf mit /time night und /time day auch in Survival die Zeit umstellen
     default: op
   effekte.nutzen:
-    description: Darf Effekte und Shows starten
+    description: Darf Effekte und Shows starten und Schneekanonen aufstellen
     default: true
   effekte.stop:
-    description: Beendet mit /effekt stop auch die Shows der anderen
+    description: Beendet mit /effekt stop auch die Shows der anderen und darf fremde Schneekanonen abbauen
     default: op
   ki.verwalten:
     description: Darf mit dem Sprachmodell chatten und es einstellen

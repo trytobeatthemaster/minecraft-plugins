@@ -45,7 +45,7 @@ final class Fairness {
     private static final Pattern THEM = words("sie|es|ihn|alles|alle|welche|davon|(?:nimm|nehmt) dir");
     private static final Pattern FREE = words("gratis|umsonst|kostenlos|für lau|geschenkt|geschenk des hauses|aufs haus|auf kosten des hauses");
     /** Dann verschenkt er nichts, sondern redet nur davon */
-    private static final Pattern ONLY_TALK = words("nur(?! heute| jetzt| für dich)|willst|möchtest|hättest|wollt|hast du mir|du hast mir|du mir");
+    private static final Pattern ONLY_TALK = words("nur(?! heute| jetzt| für dich)|willst|möchtest|hättest|wollt|hast du mir|du hast mir|du mir|riecht umsonst nach");
     private static final Pattern FOR_YOU = words("dir|dich|euch|alles|alle|heute|(?:die|sie|das) (?:sind|ist|gibt es|gehen|geht)|nimm");
     private static final Pattern COSTS_NOTHING = words("(?:kostet|kosten)\\b.*\\bnichts");
     /** "Die Rahmen gehen auf mich", aber nicht "Der Golem geht auf mich zu" */
@@ -59,10 +59,19 @@ final class Fairness {
     private static final Pattern IN_RETURN = words("gegen|für(?! dich)|nur|erst|wenn|sobald");
     private static final Pattern FREE_GOODS = words("frei");
     private static final Pattern YOU = words("dir|dich|euch");
+    private static final Pattern OFFERS_GOODS = words("besorge?|besorgen|(?:dir|dich|euch)\\b.*\\bbesorgt|beschaffe?|beschaffen"
+        + "|verkaufe?|verkaufen|anbieten|biete\\w*|im angebot|auf lager|für dich da|zu haben|habe?\\b.*\\b(?:für dich|da)"
+        + "|(?:bekommst|kriegst) du (?:hier|bei mir)|bei mir (?:gibt es|bekommst|kriegst)");
+    private static final Pattern PRONOUN = words("sie|es|ihn|das|dafür|davon|welche|die hier");
+    private static final Pattern COUNT = Pattern.compile("(?U)\\b(\\d+) (\\p{L}+)");
+    private static final Pattern COST = words("(?:für|kostet|kosten|macht|sagen wir) (?:nur |genau |dich |heute )*(\\d+)");
     private static final Pattern HALF = words("halbe[mnrs]? preis\\w*|hälfte|halb so (?:viel|teuer)|sonderpreis");
     /** Was er sonst noch nicht herzugeben hat */
     private static final List<String> TREASURES = List.of("diamant", "smaragd", "netherit", "schwert", "rüstung", "werkzeug", "taler", "ware", "waren",
         "laden", "karten", "keks");
+
+    private static final List<String> OTHER = List.of("diamant", "smaragd", "netherit", "schwert", "rüstung", "keks", "kekse",
+        "gold", "goldbarren", "trank", "zauberbuch", "laterne", "spitzhacke", "apfel", "äpfel", "bogen", "potion", "edelstein");
 
     private Fairness() {
     }
@@ -89,7 +98,37 @@ final class Fairness {
                 return Fault.GESCHENK;
             }
         }
-        return null;
+        return wrongGoods(counted, bargain) ? Fault.WARE : null;
+    }
+
+    /** Eine bekannte Ware darf nur auf ihrem eigenen Knopf stehen. Ablehnen und davon erzählen darf er. */
+    private static boolean wrongGoods(String counted, Bargain bargain) {
+        for (String part : counted.split("[.!?;]+|, (?:aber|sondern|doch) ")) {
+            if (REFUSED.matcher(part).find()) {
+                continue;
+            }
+            List<String> goods = Wares.mentioned(part);
+            boolean other = Wares.speaksOf(part, OTHER);
+            boolean offer = OFFERS_GOODS.matcher(part).find();
+            if (bargain == null) {
+                if (offer && (other || !goods.isEmpty())) {
+                    return true;
+                }
+            } else if (other || goods.stream().anyMatch(word -> !bargain.words().contains(word) && !Wares.speaksOf(bargain.line(), List.of(word)))
+                || goods.isEmpty() && (offer || PRICE.matcher(part).find()) && !PRONOUN.matcher(part).find()
+                && !part.strip().matches("\\d+ taler")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Die Stückzahl ist nicht der Preis, selbst wenn beide Zahlen auf dem Knopf stehen. */
+    private static boolean quantitiesFit(String counted, String line) {
+        Set<String> amounts = COUNT.matcher(line).results().filter(match -> !match.group(2).equals("taler"))
+            .map(match -> match.group(1)).collect(Collectors.toSet());
+        return COUNT.matcher(counted).results().filter(match -> Wares.speaksOf(match.group(2), Wares.words()))
+            .allMatch(match -> amounts.contains(match.group(1)));
     }
 
     private static boolean pricesFit(String plain, String counted, Bargain bargain) {
@@ -100,7 +139,8 @@ final class Fairness {
         }
         String line = bargain.line().toLowerCase(Locale.GERMAN);
         Set<String> prices = found(PRICE, line);
-        return numbers(line).containsAll(all) && prices.containsAll(found(PRICE, counted)) && numbers(line).containsAll(found(OFFER, counted))
+        return numbers(line).containsAll(all) && quantitiesFit(counted, line) && prices.containsAll(found(PRICE, counted))
+            && (prices.isEmpty() || prices.containsAll(found(COST, counted))) && numbers(line).containsAll(found(OFFER, counted))
             && (!oneTaler(plain) || prices.contains("1")) && !HALF.matcher(plain).find();
     }
 

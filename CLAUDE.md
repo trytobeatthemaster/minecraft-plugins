@@ -20,7 +20,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   `plugin.isEnabled()` falsch wird: Was nach dem Abschalten noch aus dem Hintergrund zurückkommt, muss jedes Modul selbst
   verwerfen. Was in `Maps.isResting` lebt, nicht anfassen
 - Effekte liegen in `effekte/`: neue Show als Klasse, die `Effect` erweitert, und Zeile in `Show`. Nie echte Blöcke
-  ändern, Entities nur über `box(...)`/`cube(...)`, damit sie am Ende verschwinden
+  ändern, Entities nur über `box(...)`/`cube(...)`/`label(...)`, damit sie am Ende verschwinden
+- Ausnahme sind aufgestellte Schneekanonen (`CannonModule`): Sie legen echten Schnee, aber nur über `SnowBed`. Gespeichert ist
+  eine `Interaction` in der Welt. Haufen bestehen aus `SNOW` mit acht Schichten, nie `SNOW_BLOCK`, sonst wachsen sie endlos
 - Kreaturen und Ereignisse liegen in `kreaturen/`: Abläufe in `gruppe/Plans`, Figuren bewegt nur der `Director`, was sie nie
   beschädigen dürfen, steht in `CreatureRules`. Werfer und Schützen halten Abstand über `Spacing`, sonst laufen sie davon
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
@@ -52,16 +54,21 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Reden mit Bewohnern: `bewohner/miteinander/`. Sätze nur in `resources/bewohner/antworten.txt`, nie im Code, Marken dazu in
   `Tags`. Bitten: Art in `Favor.Kind`, Einfall in `FavorIdeas`, Ablauf in `FavorDesk`. Jede Grenze steht im `FavorBook`, nach
   jeder Änderung `Residents.remember()`. Belohnungen und Geschenke nur aus `Gifts`. Worum es in getippten Sätzen geht,
-  erkennt `Understanding`, zu jedem neuen Thema gehören mehrere Zeilen im Antwortbuch
+  erkennt `Understanding`, zu jedem neuen Thema gehören mehrere Zeilen im Antwortbuch. `TalkWindow` prüft Seite und Knopf.
+  `History` hält je Spieler und Bewohner nur den aktuellen Dorftag im Speicher, nie speichern oder loggen. Nur die Anzeige
+  kürzt ältere Sätze, für `Talk.before` gelten weiterhin `Prompt` und `Masks`
 - Freie Antworten der Bewohner: `bewohner/sprache`, Aufruf nur über `ki/AiTalks`, fester Text in `bewohner/gespraech.txt`. Das
-  Modell liefert nur Worte, jede Antwort geht durch `ReplyRules` (Anstand in `Manners`, Preise und Geschenke in `Fairness`),
+  Modell wählt nur aus den erlaubten Geschäften und Besorgungen. Jede Antwort geht durch `ReplyRules`
+  (Anstand in `Manners`, Waren, Preise und Geschenke in `Fairness`),
   sonst antwortet das Buch. Neue Regeln mit harmlosen Gegenbeispielen in `ReplyRulesTest`. Namen von Spielern nur über
   `Masks` (Getipptes über `hideTyped`), nie Koordinaten oder UUIDs. Geschäfte kommen fertig aus `Bargains`, abgeschlossen
   wird nur mit dem Knopf. Eine Zustimmungsabfrage soll es nicht geben, nur den Ausschalter `OptOut`. Was ein Bewohner
   sonst noch weiß, sagt `Prompter.knows`, dort nie etwas Geheimes hineingeben
 - Handeln mit dem Dorf: `bewohner/handel/`. Regeln ohne Bukkit (`Offers`, `Haggling`, `TradeBook`), neue Ware in `Wares`, dann
-  prüft `VillageResaleTest` sie mit, auch gegen Smaragde. Das Dorf verkauft Fertiges und kauft Rohes, nie beides. Vorräte nur
-  über `VillageStock`, abgeschlossen wird nur in `TradeDesk`: Der rechnet beim Klick neu, dem Knopf glaubt er nichts
+  prüfen `ResaleTest`, `MarketResaleTest` und `VillageResaleTest` sie mit. Umwandlungen und Smaragde mitprüfen. Das Dorf
+  verkauft Fertiges und kauft Rohes. Vorräte nur über `VillageStock`. Die zweite Ware für Freunde würfelt `Dice`, Besorgungen
+  stehen pro Spieler und Bewohner im `TradeBook` und brauchen einen `Actor`. `TradeMenu` hält das Gespräch bis zum Schließen
+  der Kiste. Nur `Bargains.close` schließt ab, `TradeDesk` rechnet beim Klick neu
 - Aufträge an Figuren: Paket `auftrag/`, ohne Bukkit. Wer Figuren führt, schreibt einen `Body` und meldet eine `Troupe` an,
   Ablauf und Rückmeldung macht `Agenda`. Neue Handlung: `Action`, `Skill` und `Notation` zusammen ergänzen
 - Aufträge an Bewohner: Schritte führt `bewohner/OrderBody` aus, weite Wege nur über `koerper/Route`, Ablehnungen stehen
@@ -121,6 +128,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   nichts Echtes, deshalb nie Taler, Vorräte oder Gegenstände anfassen. Sprüche in `resources/pokern/sprueche.csv`, Kennungen nie
   ändern, keine Namen, nie den Einsatz nennen. Mitspieler nie auf ein Fahrzeug setzen, dann wären sie keine Bewohner mehr. Den Weg zum
   Tisch sucht `WayIn`. Zwischenziele nie auf eine Tür legen, die Wegsuche von Minecraft geht dann ins Stockwerk darüber
+- `roulette/`: Regeln, Felder und Lauf der Kugel in `spiel/`, ohne Bukkit. `Felt` sagt, wo welches Feld liegt, Anzeige und Zielen
+  richten sich beide danach. Echte Blöcke sind nur die Platten, alles andere zeichnet `Furniture`. Einsätze nur über
+  `Purse.stake` und `payOut`, danach `RouletteModule.changed()`: Was in `roulette.yml` als Einsatz steht, wird nach einem
+  Absturz zurückgezahlt
 - Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
   außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
 - Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und

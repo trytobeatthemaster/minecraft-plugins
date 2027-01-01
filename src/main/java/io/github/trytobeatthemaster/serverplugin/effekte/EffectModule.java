@@ -10,6 +10,8 @@ import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -20,21 +22,25 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.FireworkEffectMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Befehl /effekt mit Menü, dazu Schneebazooka und Zünder für die Hand. */
+/** Befehl /effekt mit Menü, dazu Schneebazooka, Kugelbombe und Zünder für die Hand. */
 public final class EffectModule implements TabExecutor, Listener {
 
     private static final String BAZOOKA = "bazooka";
     private static final String IGNITER = "zuender";
+    private static final String BOMB = "kugelbombe";
     private static final String WINGS = "fluegel";
     private static final String STOP = "stop";
     private static final int SHOT_COOLDOWN = 8;
@@ -46,11 +52,13 @@ public final class EffectModule implements TabExecutor, Listener {
     private final EffectRunner runner;
     private final SnowWings wings;
     private final Predicate<Player> busy;
+    private final CannonModule cannons;
     private final NamespacedKey toolKey;
     private final NamespacedKey showKey;
 
-    public EffectModule(JavaPlugin plugin, Predicate<Player> busy) {
+    public EffectModule(JavaPlugin plugin, Predicate<Player> busy, CannonModule cannons) {
         this.busy = busy;
+        this.cannons = cannons;
         runner = new EffectRunner(plugin);
         wings = new SnowWings(plugin, busy);
         toolKey = new NamespacedKey(plugin, "effekt_werkzeug");
@@ -77,18 +85,25 @@ public final class EffectModule implements TabExecutor, Listener {
                     start(clicker, show, "");
                 });
         }
-        menu.button(30, new ItemStack(Material.BREEZE_ROD), Component.text("Schneebazooka", NamedTextColor.AQUA),
+        menu.button(29, new ItemStack(Material.BREEZE_ROD), Component.text("Schneebazooka", NamedTextColor.AQUA),
             List.of(gray("Verschießt Riesenschneebälle"), Component.text("Klicken: ins Inventar", NamedTextColor.YELLOW)),
             false, clicker -> give(clicker, bazooka()));
-        menu.button(31, new ItemStack(Material.FIREWORK_STAR), Component.text("Zünder", NamedTextColor.AQUA),
+        menu.button(30, new ItemStack(Material.FIREWORK_STAR), Component.text("Zünder", NamedTextColor.AQUA),
             List.of(gray("Startet jede Show per Rechtsklick"), Component.text("Klicken: ins Inventar", NamedTextColor.YELLOW)),
             false, clicker -> give(clicker, igniter(Show.FEUERWERK)));
+        menu.button(31, bomb(), Component.text("Kugelbombe", NamedTextColor.AQUA),
+            List.of(gray("Zählt von 10 herunter, dann knallt es riesig"), gray("Macht nichts kaputt"),
+                Component.text("Klicken: ins Inventar", NamedTextColor.YELLOW)),
+            false, clicker -> give(clicker, bomb()));
         boolean wearing = wings.isWearing(player);
         menu.button(32, new ItemStack(Material.FEATHER), Component.text("Schneeflügel", NamedTextColor.AQUA),
             List.of(gray(wearing ? "Klicken zum Ablegen" : "Klicken zum Anlegen")), wearing, clicker -> {
                 toggleWings(clicker);
                 openMenu(clicker);
             });
+        menu.button(33, new ItemStack(Material.DISPENSER), Component.text("Schneekanone zum Aufstellen", NamedTextColor.AQUA),
+            List.of(gray("Macht echten Schnee, beliebig viele"), Component.text("Klicken: ins Inventar", NamedTextColor.YELLOW)),
+            false, clicker -> cannons.give(clicker));
         menu.button(40, new ItemStack(Material.BARRIER), Component.text("Meine Shows beenden", NamedTextColor.RED),
             List.of(), false, clicker -> {
                 clicker.closeInventory();
@@ -110,6 +125,16 @@ public final class EffectModule implements TabExecutor, Listener {
         }
         runner.show(show.create(Stage.of(player.getLocation()), text), player.getUniqueId());
         player.sendActionBar(info(show.title + " startet"));
+    }
+
+    private void placeBomb(Player player, Location spot) {
+        String refusal = runner.refusal(player.getUniqueId());
+        if (refusal != null) {
+            player.sendMessage(info(refusal));
+            return;
+        }
+        runner.show(new BallBomb(Stage.of(BallBomb.floorBelow(spot))), player.getUniqueId());
+        player.sendActionBar(info("Die Lunte brennt!"));
     }
 
     private void stop(CommandSender sender) {
@@ -148,6 +173,16 @@ public final class EffectModule implements TabExecutor, Listener {
 
     private ItemStack bazooka() {
         return item(Material.BREEZE_ROD, BAZOOKA, "Schneebazooka", List.of("Rechtsklick: Riesenschneeball abfeuern"));
+    }
+
+    private ItemStack bomb() {
+        ItemStack item = item(Material.FIREWORK_STAR, BOMB, "Kugelbombe",
+            List.of("Rechtsklick: hinlegen und anzünden", "Nach 10 Sekunden kommt das Riesenfeuerwerk", "Macht nichts kaputt"));
+        item.editMeta(FireworkEffectMeta.class, meta -> {
+            meta.setEffect(FireworkEffect.builder().with(FireworkEffect.Type.BALL_LARGE).withColor(Color.RED).build());
+            meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        });
+        return item;
     }
 
     private ItemStack igniter(Show show) {
@@ -192,6 +227,12 @@ public final class EffectModule implements TabExecutor, Listener {
             runner.shot(new SnowShot(player), player.getUniqueId());
             return;
         }
+        if (tool.equals(BOMB)) {
+            player.setCooldown(item, IGNITE_COOLDOWN);
+            placeBomb(player, event.getClickedBlock() == null ? player.getLocation().add(0, 0.5, 0)
+                : event.getClickedBlock().getRelative(event.getBlockFace()).getLocation().add(0.5, 0.5, 0.5));
+            return;
+        }
         Show show = Show.byId(item.getPersistentDataContainer().getOrDefault(showKey, PersistentDataType.STRING, ""));
         if (show == null) {
             show = Show.FEUERWERK;
@@ -207,7 +248,7 @@ public final class EffectModule implements TabExecutor, Listener {
     }
 
     /** Raketen aus der Show sind nur Deko. */
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onDamage(EntityDamageByEntityEvent event) {
         if (event.getDamager().getScoreboardTags().contains(FireworkShow.TAG)) {
             event.setCancelled(true);
@@ -255,6 +296,7 @@ public final class EffectModule implements TabExecutor, Listener {
         switch (choice) {
             case "" -> openMenu(player);
             case BAZOOKA -> give(player, bazooka());
+            case BOMB -> give(player, bomb());
             case IGNITER -> give(player, igniter(Show.FEUERWERK));
             case WINGS -> toggleWings(player);
             default -> {
@@ -288,7 +330,7 @@ public final class EffectModule implements TabExecutor, Listener {
         for (Show show : Show.values()) {
             options.add(show.id());
         }
-        options.addAll(List.of(BAZOOKA, IGNITER, WINGS, STOP));
+        options.addAll(List.of(BAZOOKA, BOMB, IGNITER, WINGS, STOP));
         return options.stream().filter(option -> option.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
     }
 

@@ -4,9 +4,9 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Worauf eine Antwort hinausläuft. Bestimmt nur, welcher Knopf danach vorn steht. Was sie bedeuten, steht in gespraech.txt. */
+/** Worauf eine Antwort hinausläuft. Die Möglichkeiten stehen in gespraech.txt. */
 public enum Intent {
-    REDEN, BITTE, MITKOMMEN, HANDELN, NACHGEBEN, ABSCHIED;
+    REDEN, BITTE, MITKOMMEN, HANDELN, NACHGEBEN, ABSCHIED, BESORGEN;
 
     /** So heißt sie fürs Sprachmodell. */
     public String id() {

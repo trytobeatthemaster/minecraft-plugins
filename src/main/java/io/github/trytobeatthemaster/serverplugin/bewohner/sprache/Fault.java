@@ -3,7 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.bewohner.sprache;
 /** Warum eine Antwort des Sprachmodells nicht zu gebrauchen ist. */
 enum Fault {
     FORM("Form"), ROLLE("aus der Rolle"), BEFEHL("Befehl oder Link"), UNFLAETIG("unflätig"), PREIS("falsche Zahl"),
-    GESCHENK("Geschenk"), NAME("fremder Name"), LAENGE("zu lang"), WIEDERHOLUNG("wiederholt sich");
+    WARE("falsche Ware"), GESCHENK("Geschenk"), NAME("fremder Name"), LAENGE("zu lang"), WIEDERHOLUNG("wiederholt sich");
 
     private final String title;
 

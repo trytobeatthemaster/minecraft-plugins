@@ -16,6 +16,12 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
     gradle build       # baut build/libs/ServerPlugin.jar
     gradle runServer   # startet einen lokalen Paper-Testserver mit dem Plugin
 
+## Leistung des Servers
+
+`/free` (auch `/leistung` oder `/ram`) zeigt jedem freien Arbeitsspeicher, CPU-Auslastung, TPS und wie viele Chunks und
+Entities geladen sind. Java räumt erst auf, wenn es eng wird. Viel belegter RAM bei Minecraft allein ist deshalb kein
+Problem, erst zusammen mit sinkenden TPS. Die CPU-Werte sind höchstens drei Sekunden alt.
+
 ## Weihnachtstaler
 
 Jeder hat ein Konto mit Weihnachtstalern, zum Start sind 100 drauf. Es gibt keine Münzen, also geht beim Tod nichts
@@ -225,18 +231,25 @@ Rechtsklick öffnet ein Gespräch mit Knöpfen und einem Feld für eigene Sätze
 Handel, mit ihnen redet man schleichend. Die ersten Male steht das über der Schnellleiste. Was sie antworten, kommt aus
 ihrem Gedächtnis, ihrer Laune und ihrem Beruf. Ein Sprachmodell braucht es dafür nicht.
 
+Oben stehen Laune und Freundschaft. Darunter siehst du die letzten Sätze, auch die Fragen von den Knöpfen. Unter
+„Plaudern …“ findest du Neuigkeiten, Fragen zum Alltag und Witze. Zum Schreiben nimmst du „Sagen“. Wenn du das Fenster
+schließt, kannst du am selben Dorftag bei diesem Bewohner weiterlesen, im Fenster stehen die letzten vier Sätze. Der
+Verlauf bleibt nur im Arbeitsspeicher, höchstens sechs Einträge pro Gespräch und 512 Gespräche insgesamt. Beim Abmelden,
+beim Abschalten und am nächsten Dorftag wird er gelöscht. Er steht weder in einer Datei noch im Log.
+
 Mit einem Schlüssel fürs [Sprachmodell](#sprachmodell) antworten sie auf eigene Sätze auch mit eigenen Worten. **Was man
-ihnen sagt, geht dann an Anthropic**, dazu Stichworte: Wesen, Laune und Erinnerungen des Bewohners, Wetter, Freundschaft, was
-der Spieler in der Hand hält und was es zu handeln gibt. Koordinaten und der übrige Chat bleiben auf dem Server. Alles
-Getippte geht hinaus, so wie es dasteht. Nur die Namen von Spielern, die gerade da sind oder die ein Bewohner kennt, werden
-vorher ersetzt, auch Nicks und Abwandlungen wie `xTomx`. Abgelegte Nicks, Spitznamen, richtige Namen oder Telefonnummern
-erkennt das Plugin nicht, die gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit
+ihnen sagt, geht dann an Anthropic**, dazu der kurze Gesprächsverlauf, Wesen, Laune und Erinnerungen des Bewohners,
+Wetter, Freundschaft, der Gegenstand in deiner Hand und die möglichen Geschäfte. Koordinaten und der übrige Chat bleiben
+auf dem Server. Eigene Sätze werden auf 120 Zeichen gekürzt. Die Namen von Spielern, die gerade da sind oder die ein
+Bewohner kennt, werden vorher ersetzt, auch Nicks und Abwandlungen wie `xTomx`. Abgelegte Nicks, Spitznamen, richtige
+Namen oder Telefonnummern erkennt das Plugin nicht. Sie gehören also nicht ins Gespräch. Wer das alles nicht möchte, schaltet es für sich mit
 `/bewohner ki aus` ab und mit `/bewohner ki an` wieder ein.
 
-Das Modell liefert nur Worte. Fragt man nach einer Ware, redet der Bewohner über Geschäfte, die es wirklich gibt, und der Knopf
-dazu steht vorn. Gekauft wird erst mit dem Klick. Was etwas kostet, wer mitkommt und wem verziehen wird, entscheiden immer die
-Regeln. Dauert die Antwort länger als sechs Sekunden, ist sie unflätig, verspricht sie Geschenke oder falsche Preise oder fällt sie
-aus der Rolle, kommt der Satz aus dem Antwortbuch. Das ist ein Wortfilter, er fängt viel, aber nicht jede Umschreibung.
+Das Modell kann zu seiner Antwort ein passendes Angebot aus der Auswahl des Bewohners nennen. Der Knopf dafür steht im
+Gespräch neben „Alle Waren ansehen“. Gekauft wird erst mit dem Klick. Was etwas kostet, wer mitkommt und wem verziehen
+wird, entscheiden immer die Regeln. Dauert die Antwort länger als sechs Sekunden, ist sie unflätig, verspricht sie
+Geschenke oder falsche Preise oder fällt sie aus der Rolle, kommt der Satz aus dem Antwortbuch. Der Wortfilter fängt
+viel, aber nicht jede Umschreibung.
 
 - **Freundschaft** wächst durch Helfen, kleine Geschenke, erfüllte Bitten, Handel und Plaudern, an einem Tag aber nur ein
   Stück. Freunde rufen von weitem, bringen manchmal Kekse vorbei und kommen auf Wunsch mit.
@@ -250,19 +263,25 @@ aus der Rolle, kommt der Satz aus dem Antwortbuch. Das ist ein Wortfilter, er f�
 
 ### Mit dem Dorf handeln
 
-Im Gespräch gibt es bei allen Erwachsenen den Knopf "Handeln". Dort steht, was das Dorf verkauft, was es gerade braucht und wie
-viele Taler man hat. Wer keinen Beruf hat, verkauft nichts, nimmt aber Rohstoffe an. Ein Klick auf ein Angebot schließt das
-Geschäft ab. Der Handel mit Smaragden bleibt daneben, wie er ist.
+„Handeln“ öffnet bei Erwachsenen ein Kistenmenü. Oben erfährst du am Symbol des Bewohners, was er dazu sagt, und am
+Goldstück, wie viele Taler und Geschäfte dir bleiben. Zeige auf eine Ware, um Preis, Menge und mögliche Hindernisse zu
+sehen. Ein Klick schließt das Geschäft zum angezeigten Preis ab, sofern das Angebot noch gilt. Du kannst zurück zum Gespräch
+oder bei Händlern zum normalen Smaragdhandel wechseln. Wer keinen Beruf hat, nimmt nur Rohstoffe an.
 
 - **Kaufen:** Fertiges aus dem Beruf, etwa Brote vom Bauern oder Ketten vom Waffenschmied. Ist der Vorrat knapp, kostet es
   mehr, ist reichlich da, weniger. Ist nichts mehr da, gibt es nichts.
 - **Abgeben:** Baumstämme, Bruchstein, Feldfrüchte, weiße Wolle und Eisenbarren, paketweise für 1 bis 5 Taler. Je
   dringender das Dorf es braucht, desto mehr. Das zählt in die 120 Taler fürs Verkaufen.
 - **Tauschen:** Ware gegen das, was dem Dorf am meisten fehlt, ganz ohne Taler.
-- **Freunde** zahlen etwas weniger, und wer einmal am Tag fragt, ob es günstiger geht, hat manchmal Glück. Wer sich mit
-  jemandem verfeindet hat, bekommt bei ihm nichts.
-- Je Dorf sind vier Geschäfte am Spieltag möglich, nach höchstens 20 Minuten geht es weiter. Kinder handeln nicht, und im
-  Kreativmodus gibt es keinen Handel.
+- **Freunde** sehen neben der Stammware eine zweite Ware, die der Bewohner jeden Dorftag neu auswählt. Großzügige
+  verlangen fünf Prozent weniger, Sparsame fünf Prozent mehr. Freundschaft und einmaliges Feilschen können den Preis
+  weiter senken. In ganzen Talern bleibt er zwischen 85 und 105 Prozent des Listenpreises.
+- **Für dich besorgt** steht an einer zusätzlichen Ware, nach der du im Gespräch fragst. Mit Sprachmodell kann auch
+  die Erzählung vom Hausbau genügen. Jeder Bewohner kann dir einmal pro Dorftag etwas aus seinem Beruf besorgen,
+  solange er dir mindestens neutral gegenübersteht. Das Angebot bleibt bis zum Tagesende, solange der Vorrat reicht.
+  Wer sich mit jemandem verfeindet hat, bekommt bei ihm nichts.
+- Pro Spieler und Dorf sind vier Geschäfte am Dorftag möglich. Nach höchstens 20 Minuten geht es weiter. Kinder
+  handeln nicht, und im Kreativmodus gibt es keinen Handel.
 
 Was das Dorf auf Lager hat, schätzt das Plugin aus den Berufen der Bewohner. Gekauftes trägt den Vermerk "Aus dem Dorf" und
 lässt sich nicht wieder verkaufen.
@@ -351,6 +370,32 @@ Abenden treiben, findet man am besten selbst heraus. Zu holen gibt es dort nicht
 
 Häufigkeit und Abschalten stehen in der `config.yml` unter `pokern`, die Sprüche in `src/main/resources/pokern/sprueche.csv`.
 
+## Roulette
+
+Ein großer Tisch (12 x 4 Blöcke) mit Kessel und Setzfeld, an dem beliebig viele gleichzeitig spielen. `/roulette` legt ihn als
+Gegenstand ins Inventar. In der Hand zeigt ein Umriss, wo er hinkommt, Rechtsklick stellt ihn auf: Der Bautrupp wirft die
+Platten, dann klappen Felder und Kessel aus. Beim Abbauen klappt alles wieder ein, der Boden sieht danach aus wie vorher
+und der Tisch liegt wieder im Inventar. Jeder darf einen Tisch je Welt haben, Admins beliebig viele.
+
+| Am Tisch | Zweck |
+| - | - |
+| Rechtsklick auf ein Feld | Setzen. Auf einer Linie oder Ecke gilt der Einsatz für alle Zahlen, die sie berührt |
+| Linksklick auf ein Feld | Eigenen Einsatz zurücknehmen |
+| F, Schleichen + F | Größerer oder kleinerer Chip: 1, 5, 10, 25, 100 |
+| Rechtsklick auf den Kessel | Fertig gesetzt. Sind es alle, rollt die Kugel sofort, sonst 25 Sekunden nach dem ersten Einsatz |
+| Schleichen + Rechtsklick | Menü: Chips, letzte Zahlen, noch einmal dasselbe, Regeln, abbauen |
+
+| Befehl | Zweck |
+| - | - |
+| `/roulette` | Tisch ins Inventar |
+| `/roulette wo` | Den nächsten Tisch finden |
+| `/roulette abbauen` | Den eigenen Tisch in der Nähe abbauen, Admins jeden |
+| `/roulette regeln` | Regeln und Quoten |
+
+Gespielt wird um Weihnachtstaler, mit einer Null und den echten Quoten: Auf Dauer behält die Bank 2,7 %. Höchstens 200 Taler je
+Runde, auf einer einzelnen Zahl 50. In der Kreativwelt und im Kreativmodus geht es um Spielgeld. Geht der Server mitten in
+einer Runde aus, kommen die Einsätze zurück. Die Tische stehen in `roulette.yml`.
+
 ## Survival, Kreativ und Punkte
 
 | Befehl | Zweck |
@@ -433,7 +478,8 @@ ist alles offen. Den Grund sehen Admins beim Beitritt und bei `/gebiet`, er steh
 ## Effekte und Shows
 
 `/effekt` öffnet das Menü. Jede Show startet vor dir in Blickrichtung. Die Welt bleibt dabei unverändert, auch die
-Schneedecke der Kanone ist nur Schein und verschwindet am Ende wieder.
+Schneedecke von `/effekt kanone` ist nur Schein und verschwindet am Ende wieder. Echten Schnee machen die
+[Schneekanonen zum Aufstellen](#schneekanonen-zum-aufstellen).
 
 | Befehl | Zweck |
 | - | - |
@@ -443,12 +489,29 @@ Schneedecke der Kanone ist nur Schein und verschwindet am Ende wieder.
 | `/effekt silvester` | Countdown aus Drohnen, dann Jahreszahl und Feuerwerk. Null ist gut 14 Sekunden nach dem Start |
 | `/effekt drache`, `wirbel`, `polarlicht`, `fontaenen` | Eisdrache, Schneewirbel, Polarlicht, tanzende Schneefontänen |
 | `/effekt bazooka` | Schneebazooka für die Hand, Rechtsklick schießt |
+| `/effekt kugelbombe` | Kugelbombe für die Hand: Rechtsklick legt sie hin, sie zählt von 10 herunter und geht als Riesenfeuerwerk hoch, auch im Haus. Kaputt geht nichts |
 | `/effekt zuender` | Zünder: Rechtsklick startet die Show, Schleichen + Rechtsklick wechselt sie |
 | `/effekt fluegel` | Schneeflügel an oder aus |
 | `/effekt stop` | Eigene Shows beenden, Admins beenden alle |
 
 Die Shows gehen auch in Befehlsblöcken, also per Knopf oder Redstone. Sie starten dann über dem Block in die Richtung,
 in die er zeigt. Eine neue Show braucht eine Klasse in `effekte/` und eine Zeile in `Show.java`.
+
+### Schneekanonen zum Aufstellen
+
+`/schneekanone` legt eine Kanone ins Inventar. Damit lassen sich beliebig viele aufstellen, sie blasen in Blickrichtung.
+
+| Aktion | Zweck |
+| - | - |
+| Rechtsklick auf den Boden | Kanone aufstellen, sie läuft sofort |
+| Rechtsklick auf die Kanone | An und aus |
+| Schleichen + Rechtsklick auf die Kanone | Zu dir drehen |
+| Schleichen + Linksklick auf die Kanone | Abbauen, fremde nur als Admin |
+| `/schneekanone an`, `aus` | Alle eigenen in der Nähe schalten, als Admin alle |
+
+Der Schnee ist echt und bleibt liegen. Er türmt sich gut 12 Blöcke vor der Kanone zu Haufen bis dreieinhalb Blöcke hoch.
+Er fällt nur ins Freie, ersetzt außer Gras nichts und lässt Wege, Felder, Türen und alle, die dort stehen, frei. In
+gesperrte Gebiete schneit es nicht. Ohne Spieler im Umkreis von 96 Blöcken ruht eine Kanone.
 
 ## KI-Zugang (MCP)
 

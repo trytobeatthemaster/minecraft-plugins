@@ -63,9 +63,11 @@ final class ReplyRules {
         }
         Intent intent = Intent.find(reply.get("absicht").getAsString()).filter(talk.allowed()::contains).orElse(null);
         JsonElement number = reply.get("geschaeft");
-        Bargain bargain = number.isJsonNull() ? null : bargain(number, talk.bargains());
+        boolean fetch = intent == Intent.BESORGEN;
+        Bargain bargain = number.isJsonNull() ? null : bargain(number, fetch ? talk.requests() : talk.bargains());
         String text = tidy(reply.get("text").getAsString(), self);
-        if (intent == null || !number.isJsonNull() && bargain == null || text.isEmpty() || FOREIGN.matcher(text).find()) {
+        if (intent == null || (fetch || !number.isJsonNull()) && bargain == null || intent == Intent.NACHGEBEN && bargain != null
+            || text.isEmpty() || FOREIGN.matcher(text).find()) {
             return Verdict.no(Fault.FORM);
         }
         Fault fault = fault(text, bargain);
@@ -109,7 +111,7 @@ final class ReplyRules {
     /** null, wenn es diese Nummer nicht gibt. */
     private static Bargain bargain(JsonElement number, List<Bargain> bargains) {
         for (int i = 0; i < bargains.size(); i++) {
-            if (number.isJsonPrimitive() && number.getAsString().equals(String.valueOf(i + 1))) {
+            if (number.isJsonPrimitive() && number.getAsJsonPrimitive().isNumber() && number.getAsString().equals(String.valueOf(i + 1))) {
                 return bargains.get(i);
             }
         }

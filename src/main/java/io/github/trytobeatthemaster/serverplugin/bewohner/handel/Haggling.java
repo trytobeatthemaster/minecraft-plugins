@@ -7,8 +7,8 @@ import java.util.UUID;
 /** Was etwas kostet und wie weit jemand nachgibt. */
 public final class Haggling {
 
-    /** Freundschaft und gutes Wort zusammen kommen nie darunter */
-    private static final int LOWEST_PERCENT = 85;
+    /** Wesen, Freundschaft und gutes Wort zusammen kommen nie darunter */
+    static final int LOWEST_PERCENT = 85;
     /** So viel lässt er sich mit einem guten Wort herunterhandeln, in Talern */
     private static final int WORD = 1;
 
@@ -21,14 +21,22 @@ public final class Haggling {
     }
 
     static int price(int base, Supply supply, Standing standing, boolean word) {
+        return price(base, supply, standing, word, 0);
+    }
+
+    static int price(int base, Supply supply, Standing standing, boolean word, int generous) {
         int list = list(base, supply);
-        int friendly = share(list, 100 - discount(standing));
-        return Math.max(share(list, LOWEST_PERCENT), word && standing.atLeast(Standing.FREMD) ? friendly - WORD : friendly);
+        int percent = 100 - discount(standing) - 5 * Integer.signum(generous);
+        int price = Math.min(share(list, percent), list * 105 / 100);
+        if (word && standing.atLeast(Standing.FREMD)) {
+            price -= WORD;
+        }
+        return Math.max(price, share(list, LOWEST_PERCENT));
     }
 
     /** Das Wenigste, wofür es das jemals gibt. */
     public static int cheapest(Wares.Ware ware) {
-        return price(ware.price(), Supply.REICHLICH, Standing.ENG_BEFREUNDET, true);
+        return price(ware.price(), Supply.REICHLICH, Standing.ENG_BEFREUNDET, true, 2);
     }
 
     private static int discount(Standing standing) {

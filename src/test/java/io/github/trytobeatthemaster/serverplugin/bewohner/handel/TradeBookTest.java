@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.bewohner.handel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.Gson;
@@ -109,5 +110,36 @@ class TradeBookTest {
         TradeBook empty = new Gson().fromJson("{\"shelves\":null,\"days\":null}", TradeBook.class);
         empty.repair(day);
         assertEquals(4, empty.left(TOM.id(), BELL, day));
+    }
+
+    @Test
+    void oneRequestPerPairAndDaySurvivesReload() {
+        Actor sam = TestActors.named("Sam");
+        UUID otto = new UUID(3, 2);
+        Wares.Ware cake = Wares.more("farmer").getFirst();
+        assertTrue(book.fetch(TOM, BERTA, cake, day));
+        book.dealt(TOM, BELL, day);
+        reload();
+        assertFalse(book.fetch(TOM, BERTA, Wares.more("farmer").getLast(), day));
+        assertEquals(cake.item(), book.fetched(TOM.id(), BERTA, day));
+        assertEquals(3, book.left(TOM.id(), BELL, day));
+        assertTrue(book.fetch(sam, BERTA, cake, day));
+        assertTrue(book.fetch(TOM, otto, cake, day));
+        day++;
+        assertNull(book.fetched(TOM.id(), BERTA, day));
+        assertTrue(book.fetch(TOM, BERTA, cake, day));
+    }
+
+    @Test
+    void repairKeepsEarlierDealsAndHaggling() {
+        for (String extra : List.of("", ",\"fetched\":null")) {
+            book = new Gson().fromJson("""
+                {"days":{"%s":{"day":5,"deals":{"10,-4":4},"asked":["%s"],"soft":["%s"]%s}}}
+                """.formatted(TOM.id(), BERTA, BERTA, extra), TradeBook.class);
+            book.repair(day);
+            assertEquals(0, book.left(TOM.id(), BELL, day));
+            assertTrue(book.asked(TOM.id(), BERTA, day) && book.soft(TOM.id(), BERTA, day));
+            assertTrue(book.fetch(TOM, BERTA, Wares.more("farmer").getFirst(), day));
+        }
     }
 }
