@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.google.gson.JsonParseException;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
@@ -11,6 +12,7 @@ import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.bau.anleitung.Instructions;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Example;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.HarbourTown;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownDraft;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
@@ -22,6 +24,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class PlotsTest {
@@ -61,6 +64,7 @@ class PlotsTest {
 
     @Test
     void theGateHasRoomForItsPalisade() {
+        assumeTrue(!Sample.LAYOUT.gates().isEmpty(), "Dieser Plan kennt nur Tore mit eigenem Bauplatz");
         survey(plots, Sample.nobody(Sample.FIELD));
         Parcel parcel = plots.parcel(goal(1, "palisade", 0)).orElseThrow();
         boolean alongX = parcel.street().dx == 0;
@@ -102,8 +106,9 @@ class PlotsTest {
         survey(plots, Sample.nobody(Sample.FIELD));
         Mask ways = new Mask(Sample.FIELD.area());
         plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> ways.set(cell.x(), cell.z())));
-        plots.allotment().fits.forEach((number, fit) -> assertTrue(ways.any(fit.area().grown(2)), "Kein Weg an Bauplatz " + fit.lot()));
-        plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> plots.allotment().fits.values()
+        List<Fit> houses = plots.allotment().fits.values().stream().filter(fit -> !plots.chart().orElseThrow().isStaked(fit.lot())).toList();
+        houses.forEach(fit -> assertTrue(ways.any(fit.area().grown(2)), "Kein Weg an Bauplatz " + fit.lot()));
+        plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> houses
             .forEach(fit -> assertFalse(fit.area().has(cell.x(), cell.z()), "Weg durch Bauplatz " + fit.lot()))));
     }
 
@@ -260,6 +265,37 @@ class PlotsTest {
             own.use(Chart.draw(new Survey(TownLayout.bare(0, 0), field, Sample.nobody(field), own.allotment().paths, List.of())));
         }
         return own;
+    }
+
+    /** Ein Wall auf der Wiese, nur weil der Entwurf keine Stelle nennt, wäre Unsinn. */
+    @Test
+    void aPartOfAWallNeedsItsSpotInThePlan() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        for (String work : List.of("wallstueck", "landtor", "kaimauer", "innenhof")) {
+            assertTrue(plots.parcel(goal(7, work, 0)).isEmpty());
+            assertEquals("Dafür sieht der Stadtplan keine Stelle vor", plots.why().get(7));
+        }
+    }
+
+    @Test
+    void theGateStandsOverItsRoadAndTheWallOpensNone() {
+        assumeTrue(Sample.isInvented());
+        HarbourTown town = new HarbourTown();
+        Plots own = new Plots(Sample.LAYOUT.bellX(), Sample.LAYOUT.bellZ(), Catalog.standard(), town.town().plan(), new Allotment());
+        for (int i = 0; i < 2; i++) {
+            own.use(Chart.draw(new Survey(town.layout(), Sample.FIELD, Sample.nobody(Sample.FIELD), own.allotment().paths, List.of())));
+        }
+        Parcel gate = own.parcel(goal(1, "landtor", 110)).orElseThrow();
+        assertEquals(7 * 5, gate.ways().size());
+        assertTrue(own.parcel(goal(2, "wallstueck", 111)).orElseThrow().ways().isEmpty());
+        assertEquals(Set.of("landstrasse"), own.allotment().opened);
+        // Laternen stehen nie dort, wo später Tor oder Kai hinkommen
+        for (int i = 0; i < 12; i++) {
+            own.parcel(goal(20 + i, Plots.LAMPS, 0));
+        }
+        assertFalse(own.allotment().lamps.isEmpty());
+        own.allotment().lamps.values().forEach(posts -> posts.forEach(post -> town.layout().places().forEach(place ->
+            assertFalse(place.area().has(post.x(), post.z()), "Laterne auf Bauplatz " + place.id()))));
     }
 
     @Test

@@ -250,4 +250,31 @@ class DraftCheckTest {
             assertTrue(report.lines().toString().contains(bad[1]), () -> bad[1] + " fehlt in " + report.lines());
         }
     }
+
+    /** Kai und Wall bestehen aus vielen Stücken. Sie nehmen keinem Haus den Platz im Entwurf weg. */
+    @Test
+    void partsOfWorksDoNotCountAsHouses() {
+        HarbourTown town = new HarbourTown();
+        town.intent("ostwall").addProperty("anzahl", 12);
+        for (int i = draft.getAsJsonArray("vorhaben").size(); i < 45; i++) {
+            more(town.draft(), "schmuck" + i, "{\"etappe\":\"stadt\",\"art\":\"neubau\",\"bau\":\"schneemann\",\"wo\":[\"uferweg\"],\"warum\":\"Ohne.\"}");
+        }
+        String first = "Abgelehnt: schmuck";
+        assertTrue(check(town.draft(), sheet).lines().stream().filter(line -> line.startsWith("Abgelehnt")).allMatch(line -> line.startsWith(first)),
+            "Zu viele Schneemänner, aber nicht zu viele Vorhaben");
+        town.intent("ostwall").addProperty("anzahl", 13);
+        assertTrue(check(town.draft(), sheet).lines().contains("Abgelehnt: ostwall: Anzahl 13 statt 1 bis 12"));
+    }
+
+    /** So sah es im Spiel aus, solange niemand Kai und Wall zeichnen konnte: Der ganze Plan fiel durch. */
+    @Test
+    void aPlanSurvivesWithoutTheInstructions() {
+        HarbourTown town = new HarbourTown();
+        for (int i = 0; i < 20; i++) {
+            more(town.draft(), "spaeter" + i, "{\"etappe\":\"stadt\",\"art\":\"neubau\",\"bau\":\"sternwarte\",\"wo\":[\"uferweg\"],\"warum\":\"Irgendwann.\"}");
+        }
+        Report report = DraftCheck.check(town.draft(), new Setting(sheet, Catalog.standard().only(work -> !work.staked()), Set.of(), Set.of()));
+        assertTrue(report.accepted(), report.lines().toString());
+        assertTrue(report.lines().stream().allMatch(line -> line.startsWith("Ruht") || line.startsWith("und ")));
+    }
 }

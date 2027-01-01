@@ -341,7 +341,7 @@
      },
      "anzahl": {
       "type": "integer",
-      "description": "1 bis 6. Fehlt es: 1"
+      "description": "1 bis 6, Stücke einer Anlage wie Kai oder Wall bis 12. Fehlt es: 1"
      },
      "nach": {
       "type": "array",
@@ -401,7 +401,7 @@
     ],
     "additionalProperties": false
    },
-   "description": "15 bis 45"
+   "description": "15 bis 45, dazu bis 24 Anlagen wie Kai, Mole und Wall"
   },
   "frei": {
    "type": "array",

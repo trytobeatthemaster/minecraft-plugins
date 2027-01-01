@@ -72,7 +72,7 @@
      },
      "anzahl": {
       "type": "integer",
-      "description": "1 bis 6. Fehlt es: 1"
+      "description": "1 bis 6, Stücke einer Anlage wie Kai oder Wall bis 12. Fehlt es: 1"
      },
      "nach": {
       "type": "array",
@@ -183,7 +183,7 @@
      },
      "anzahl": {
       "type": "integer",
-      "description": "1 bis 6. Fehlt es: 1"
+      "description": "1 bis 6, Stücke einer Anlage wie Kai oder Wall bis 12. Fehlt es: 1"
      },
      "nach": {
       "type": "array",

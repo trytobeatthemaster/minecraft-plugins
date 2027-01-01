@@ -6,6 +6,8 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Town;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.DraftCheck.Finding;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.DraftCheck.Report;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -147,7 +149,7 @@ public final class Drafts {
                 notes.add(DRAFT + ": gehört zu einem anderen Ort");
                 return now;
             }
-            return adopt(now, DraftCheck.check(draft, setting), target, DRAFT);
+            return adopt(now, DraftCheck.check(draft, setting), target, DRAFT, setting.catalog());
         } catch (IOException | RuntimeException e) {
             notes.add(DRAFT + " nicht übernommen: " + e.getMessage());
             return now;
@@ -163,19 +165,24 @@ public final class Drafts {
             }
             JsonObject target = now.target.deepCopy();
             target.addProperty("fassung", now.version() + 1);
-            return adopt(now, DraftCheck.amend(now.draft, amendment, setting), target, AMENDMENT);
+            return adopt(now, DraftCheck.amend(now.draft, amendment, setting), target, AMENDMENT, setting.catalog());
         } catch (IOException | RuntimeException e) {
             notes.add(AMENDMENT + " nicht übernommen: " + e.getMessage());
             return now;
         }
     }
 
-    private Plan adopt(Plan now, DraftCheck.Report report, JsonObject target, String source) throws IOException {
+    private Plan adopt(Plan now, Report report, JsonObject target, String source, Catalog catalog) throws IOException {
         report.lines().forEach(line -> notes.add(source + ": " + line));
         if (!report.accepted()) {
             return now;
         }
         Plan next = plan(report.draft(), target, now != null && now.frozen);
+        List<Finding> findings = LayoutCheck.check(next.layout, next.town.plan(), catalog);
+        new Report(null, findings).lines().forEach(line -> notes.add(TARGET + ": " + line));
+        if (!LayoutCheck.accepts(findings)) {
+            return now;
+        }
         if (next.frozen) {
             freeze(folder, next);
         }

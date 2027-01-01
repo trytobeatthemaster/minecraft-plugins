@@ -128,4 +128,28 @@ class DraftsTest {
         assertEquals(plan.layout(), load().plan().orElseThrow().layout());
         assertEquals(2, load().plan().orElseThrow().version());
     }
+
+    /** So kommt ein Ort, der schon steht, zu Kai und Tor: mit einer höheren Fassung beider Dateien. */
+    @Test
+    void aNewVersionBringsQuaysAndWalls() throws IOException {
+        found();
+        HarbourTown town = new HarbourTown();
+        write(Drafts.DRAFT, town.draft());
+        write(Drafts.TARGET, town.target());
+        Loaded next = load();
+        assertEquals(2, next.plan().orElseThrow().version(), next.notes().toString());
+        assertTrue(next.plan().orElseThrow().layout().place(110).isPresent());
+    }
+
+    @Test
+    void aPlanWithOverlappingLotsIsNotTaken() throws IOException {
+        found();
+        HarbourTown town = new HarbourTown();
+        town.lot(199, 517, 80, 7, 7, "west", "osttuerme");
+        write(Drafts.DRAFT, town.draft());
+        write(Drafts.TARGET, town.target());
+        Loaded next = load();
+        assertEquals(1, next.plan().orElseThrow().version());
+        assertTrue(next.notes().contains("zielplan.json: Abgelehnt: Bauplatz 110 und 199 überschneiden sich"), next.notes().toString());
+    }
 }

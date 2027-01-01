@@ -13,6 +13,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
 import java.io.IOException;
@@ -489,8 +490,12 @@ public final class GroundsModule implements Survey, Footprints.Watch {
     /** Kennt jedes vergebene Wegstück. Liest und schreibt aus verschiedenen Threads. */
     private static final class RoadDraftsman implements Draftsman {
 
-        private record Known(Map<Integer, Piece> pieces, Map<Integer, List<Piece.Tile>> lamps, Field field) {
+        /** @param stakes hier stehen Tore und andere Anlagen, unter denen ein Weg hindurchführt */
+        private record Known(Map<Integer, Piece> pieces, Map<Integer, List<Piece.Tile>> lamps, Field field, List<Area> stakes) {
         }
+
+        /** So hoch ist ein Tordurchgang mindestens */
+        private static final int HEADROOM = 3;
 
         /** So viele Felder dürfen in einem Stück Weg frei bleiben, etwa um eine Fackel. Steht dort mehr, ist es kein Weg mehr */
         private static final int MOST_BLOCKED = 3;
@@ -507,7 +512,8 @@ public final class GroundsModule implements Survey, Footprints.Watch {
             Map<Integer, Piece> pieces = new HashMap<>();
             allotment.paths.forEach(piece -> pieces.put(piece.number(), piece));
             allotment.paved.forEach((path, building) -> pieces.put(building, allotment.path(path)));
-            towns.put(town.id(), new Known(pieces, Map.copyOf(allotment.lamps), territory.field));
+            towns.put(town.id(), new Known(pieces, Map.copyOf(allotment.lamps), territory.field, territory.layout.places().stream()
+                .filter(place -> place.spot() == Spot.ANLAGE).map(TownLayout.Place::area).toList()));
         }
 
         @Override
@@ -522,7 +528,7 @@ public final class GroundsModule implements Survey, Footprints.Watch {
                 return Optional.empty();
             }
             Parcel parcel = order.parcel();
-            Predicate<Piece.Tile> standing = tile -> isStanding(before, parcel, tile, known.field);
+            Predicate<Piece.Tile> standing = tile -> isStanding(before, parcel, tile, known);
             if (order.work().equals(Plots.LAMPS)) {
                 return Optional.ofNullable(known.lamps.get(parcel.building())).map(posts -> posts.stream().filter(standing.negate()).toList())
                     .filter(posts -> !posts.isEmpty()).map(posts -> RoadPlan.lamps(parcel, posts));
@@ -548,9 +554,11 @@ public final class GroundsModule implements Survey, Footprints.Watch {
         }
 
         /** Steht auf oder über diesem Feld etwas Gebautes? Das war noch nicht da, als der Ort den Weg geplant hat. Der eigene Steg zählt nicht. */
-        private boolean isStanding(Backup before, Parcel parcel, Piece.Tile tile, Field field) {
-            int first = tile.y() - parcel.floor() + (field.wet(tile.x(), tile.z()) ? 1 : 0);
-            for (int y = Math.max(first, before.bottom()); y <= before.top(); y++) {
+        private boolean isStanding(Backup before, Parcel parcel, Piece.Tile tile, Known known) {
+            int first = tile.y() - parcel.floor() + (known.field.wet(tile.x(), tile.z()) ? 1 : 0);
+            boolean under = known.stakes.stream().anyMatch(stake -> stake.has(tile.x(), tile.z()));
+            int last = under ? Math.min(before.top(), tile.y() - parcel.floor() + HEADROOM) : before.top();
+            for (int y = Math.max(first, before.bottom()); y <= last; y++) {
                 BlockData data = before.at(tile.x() - parcel.x(), y, tile.z() - parcel.z());
                 if (data != null && soil.of(data.getMaterial()) == Patch.Stuff.GEBAUT) {
                     return true;

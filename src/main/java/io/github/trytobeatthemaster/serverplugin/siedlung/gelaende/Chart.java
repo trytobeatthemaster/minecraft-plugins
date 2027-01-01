@@ -6,6 +6,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Place;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Point;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Street;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Piece.Tile;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
 import java.util.ArrayList;
@@ -18,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -59,6 +62,10 @@ final class Chart {
     /** So weit holt ein Umweg um ein Spielerhaus aus */
     private static final int DETOUR = 48;
     private static final int APPROACH_WIDTH = 2;
+    /** So viele Blöcke gleicht ein Platz aus */
+    private static final int MOST_UNEVEN = 4;
+    /** Ab einem Zehntel Wasser gehört ein Stück zum Hafen */
+    private static final int WADING = 10;
     /** Der Platz um die Glocke */
     static final int SQUARE = 5;
     static final String SQUARE_ID = "glockenplatz";
@@ -70,6 +77,8 @@ final class Chart {
     private final Mask closed;
     /** Bauplätze, in denen kein Weg verlaufen darf */
     private final Mask lots;
+    /** Hier steht oder kommt ein Stück einer Anlage. Nur Straßen führen hindurch */
+    private final Mask stakes;
     /** Alle Felder, die Weg sind oder werden */
     private final Mask roads;
     /** Dasselbe für die Zugänge zu den Häusern. Ein neuer Zugang führt nie nur zu einem anderen, den es noch nicht gibt */
@@ -108,6 +117,7 @@ final class Chart {
             }
         }
         lots = new Mask(area);
+        stakes = new Mask(area);
         roads = new Mask(area);
         approaches = new Mask(area);
         laid = new Mask(area);
@@ -120,16 +130,17 @@ final class Chart {
     // ----------------------------------------------------------------- Straßen
 
     private void markLots() {
-        survey.given.stream().filter(fit -> !isStaked(fit.lot())).forEach(fit -> lots.set(fit.area()));
-        survey.layout.places().stream().filter(place -> place.spot() != Spot.ANLAGE).filter(place -> !closed.any(place.area())).forEach(place -> lots.set(place.area()));
+        survey.given.forEach(fit -> (isStaked(fit.lot()) ? stakes : lots).set(fit.area()));
+        survey.layout.places().stream().filter(place -> !closed.any(place.area()))
+            .forEach(place -> (place.spot() == Spot.ANLAGE ? stakes : lots).set(place.area()));
     }
 
     private void drawStreets() {
         TownLayout layout = survey.layout;
         lines.add(new Line(SQUARE_ID, 2 * SQUARE + 1, 0, List.of(new Point(layout.bellX(), layout.bellZ()))));
         // Was früher dran ist, gibt den Ton an: Spätere Straßen schließen daran an
-        layout.streets().stream().sorted(Comparator.comparingInt(TownLayout.Street::phase)).forEach(street -> {
-            List<Point> nodes = Line.raster(street.points()).stream().filter(node -> area.has(node.x(), node.z())).toList();
+        layout.streets().stream().sorted(Comparator.comparingInt(Street::phase)).forEach(street -> {
+            List<Point> nodes = street.middle().stream().filter(node -> area.has(node.x(), node.z())).toList();
             repair(street, nodes).stream().filter(part -> part.size() > 1)
                 .forEach(part -> lines.add(new Line(street.id(), street.width(), street.phase(), part)));
         });
@@ -141,7 +152,7 @@ final class Chart {
     }
 
     /** Wohnt inzwischen jemand auf der Straße, führt sie um ihn herum. Findet sich kein Weg, bleibt eine Lücke. */
-    private List<List<Point>> repair(TownLayout.Street street, List<Point> nodes) {
+    private List<List<Point>> repair(Street street, List<Point> nodes) {
         List<List<Point>> parts = new ArrayList<>();
         List<Point> part = new ArrayList<>();
         for (int i = 0; i < nodes.size(); i++) {
@@ -215,8 +226,8 @@ final class Chart {
         int reach = width / 2 + 1;
         for (int dz = -reach; dz <= reach; dz++) {
             for (int dx = -reach; dx <= reach; dx++) {
-                if (Line.covers(width, dx, dz)) {
-                    brush.cell(new Point(node.x() + dx, node.z() + dz), Line.away(width, dx, dz));
+                if (Street.covers(width, dx, dz)) {
+                    brush.cell(new Point(node.x() + dx, node.z() + dz), Street.away(width, dx, dz));
                 }
             }
         }
@@ -363,7 +374,7 @@ final class Chart {
         }
         lines.add(new Line(approachId(fit), APPROACH_WIDTH, 0, path));
         path.forEach(node -> brush(APPROACH_WIDTH, node, (cell, away) -> {
-            if (paves(cell.x(), cell.z())) {
+            if (paves(cell.x(), cell.z()) && !stakes.get(cell.x(), cell.z())) {
                 approaches.set(cell.x(), cell.z());
             }
         }));
@@ -376,8 +387,8 @@ final class Chart {
         if (!frame.has(door.x(), door.z()) || !field.knows(door.x(), door.z())) {
             return List.of();
         }
-        return Router.find(field, frame, door, roads::get, (x, z) -> !closed.get(x, z) && !lots.get(x, z) && !field.wet(x, z)
-            && !isStanding(x, z) && !fit.area().has(x, z));
+        return Router.find(field, frame, door, roads::get, (x, z) -> !closed.get(x, z) && !lots.get(x, z) && !stakes.get(x, z)
+            && !field.wet(x, z) && !isStanding(x, z) && !fit.area().has(x, z));
     }
 
     /** Manche Plätze nennen als Tür die eigene Kante. Gemeint ist das Feld davor. */
@@ -391,7 +402,7 @@ final class Chart {
 
     /** Für einen Platz, den der Ort selbst gefunden hat: die Seite, von der es am kürzesten zur Straße ist. */
     Optional<Fit> free(Area place) {
-        if (lots.any(place) || crossesWay(place)) {
+        if (isPlanned(place) || crossesWay(place)) {
             return Optional.empty();
         }
         Fit best = null;
@@ -435,6 +446,7 @@ final class Chart {
             nodes.stream().filter(node -> Math.hypot(node.x() - bell.x(), node.z() - bell.z()) <= SQUARE + 1)
                 .forEach(node -> fixed.putIfAbsent(node, square));
         }
+        lines.stream().filter(Line::closes).forEach(line -> flatten(line.nodes(), fixed));
         nodes.addAll(fixed.keySet());
         List<Point> all = List.copyOf(nodes);
         int[] solved = new Slopes(all).solve(all.stream().mapToInt(this::wanted).toArray(),
@@ -449,14 +461,74 @@ final class Chart {
             for (int j = 0; j < line.nodes().size(); j++) {
                 Owner owner = new Owner(i, j, 0);
                 brush(line.width(), line.nodes().get(j), (cell, away) -> {
-                    if (paves(cell.x(), cell.z()) && heights.get(line.nodes().get(owner.node)) != Slopes.UNKNOWN) {
+                    if (paves(cell.x(), cell.z()) && !(line.isApproach() && stakes.get(cell.x(), cell.z()))
+                        && heights.get(line.nodes().get(owner.node)) != Slopes.UNKNOWN) {
                         owners.merge(cell, new Owner(owner.line, owner.node, away), (old, now) -> now.away < old.away ? now : old);
                     }
                 });
             }
         }
         cut(owners, heights);
-        fits.replaceAll((lot, fit) -> fit.works() ? fit.onFloor(floor(outside(fit), heights, owners)) : fit);
+        fits.replaceAll((lot, fit) -> !fit.works() ? fit
+            : fit.onFloor(isStaked(lot) ? stakedFloor(fit, heights, owners) : floor(outside(fit), heights, owners)));
+        joinAtTheWater();
+    }
+
+    /**
+     * Ein Platz ist eben, wenn das Gelände es hergibt. Sonst bekäme jede Seite ihre eigene Höhe, und der Markt in der Mitte läge zu keiner
+     * richtig.
+     */
+    private void flatten(List<Point> ring, Map<Point, Integer> fixed) {
+        int[] ground = ring.stream().mapToInt(this::wanted).filter(height -> height != Slopes.UNKNOWN).sorted().toArray();
+        if (ground.length == 0 || ground[ground.length - 1] - ground[0] > MOST_UNEVEN) {
+            return;
+        }
+        int height = ground[ground.length / 2];
+        // Liegt daneben schon ein Weg in anderer Höhe, gäbe es dort eine Kante
+        boolean reachable = fixed.entrySet().stream().allMatch(entry -> ring.stream().allMatch(node ->
+            Math.hypot(node.x() - entry.getKey().x(), node.z() - entry.getKey().z()) >= 2 * Math.abs(entry.getValue() - height)));
+        if (reachable) {
+            ring.forEach(node -> fixed.putIfAbsent(node, height));
+        }
+    }
+
+    /** Die Straße, die hindurchführt oder davor liegt, gibt die Höhe vor. Ohne Straße zählt der Boden. */
+    private int stakedFloor(Fit fit, Map<Point, Integer> heights, Map<Point, Owner> owners) {
+        List<Integer> crossing = new ArrayList<>();
+        fit.area().cells().filter(cell -> roads.get(cell.x(), cell.z())).forEach(cell -> crossing.add(floor(cell, heights, owners)));
+        Point front = outside(fit);
+        if (crossing.isEmpty() && roads.get(front.x(), front.z())) {
+            return floor(front, heights, owners);
+        }
+        int[] levels = crossing.isEmpty() ? fit.area().cells().mapToInt(cell -> field.walk(cell.x(), cell.z())).toArray()
+            : crossing.stream().mapToInt(Integer::intValue).toArray();
+        Arrays.sort(levels);
+        return levels[levels.length / 2];
+    }
+
+    /** Kai, Anleger und Mole gehen ineinander über, also liegt alles, was sich im Wasser berührt, auf einer Höhe. */
+    private void joinAtTheWater() {
+        List<Fit> open = new ArrayList<>(Stream.concat(survey.given.stream(), fits.values().stream())
+            .filter(fit -> fit.works() && isStaked(fit.lot()) && isInTheWater(fit.area())).toList());
+        while (!open.isEmpty()) {
+            List<Fit> group = new ArrayList<>(List.of(open.removeFirst()));
+            for (int i = 0; i < group.size(); i++) {
+                Area near = group.get(i).area().grown(1);
+                List<Fit> joined = open.stream().filter(fit -> fit.area().meets(near)).toList();
+                open.removeAll(joined);
+                group.addAll(joined);
+            }
+            // Was schon steht, gilt, sonst die Straße am Kai
+            List<Fit> leading = Stream.<Predicate<Fit>>of(fit -> !fits.containsKey(fit.lot()), fit -> isWay(outside(fit).x(), outside(fit).z()),
+                fit -> true).map(rule -> group.stream().filter(rule).toList()).filter(some -> !some.isEmpty()).findFirst().orElseThrow();
+            int[] floors = leading.stream().mapToInt(Fit::floor).sorted().toArray();
+            int floor = floors[(floors.length - 1) / 2];
+            group.stream().filter(fit -> fits.containsKey(fit.lot())).forEach(fit -> fits.put(fit.lot(), fit.onFloor(floor)));
+        }
+    }
+
+    private boolean isInTheWater(Area place) {
+        return place.cells().filter(cell -> field.wet(cell.x(), cell.z())).count() * WADING >= place.width() * place.depth();
     }
 
     /** Der Boden rund um eine Stelle, ohne Ausreißer. */
@@ -531,8 +603,9 @@ final class Chart {
         return closed;
     }
 
-    Mask lots() {
-        return lots;
+    /** Ist hier etwas Bestimmtes vorgesehen, ein Haus oder ein Stück einer Anlage? */
+    boolean isPlanned(Area place) {
+        return lots.any(place) || stakes.any(place);
     }
 
     /** Liegt hier ein Weg, oder kommt einer hin? */
@@ -588,16 +661,23 @@ final class Chart {
 
     /** Die Straße, an der dieser Platz liegt, und alle, die es braucht, um von dort zum Anfang des Orts zu kommen. */
     Set<String> streets(Fit fit) {
+        if (isStaked(fit.lot())) {
+            // Ein Stück Wall macht noch keine Gasse auf, ein Tor schon
+            Area near = fit.area().grown(1);
+            return lines.stream().filter(line -> !line.isApproach() && line.nodes().stream().anyMatch(node -> near.has(node.x(), node.z())))
+                .flatMap(line -> home(line.id()).stream()).collect(Collectors.toCollection(LinkedHashSet::new));
+        }
         Point end = lines.stream().filter(line -> line.id().equals(approachId(fit))).findFirst().map(line -> line.nodes().getLast())
             .orElseGet(() -> outside(fit));
+        return lines.stream().filter(line -> !line.isApproach()).min(Comparator.comparingDouble(line -> distance(line, List.of(end))))
+            .map(line -> home(line.id())).orElse(Set.of());
+    }
+
+    private Set<String> home(String street) {
         Set<String> found = new LinkedHashSet<>();
-        lines.stream().filter(line -> !line.isApproach()).min(Comparator.comparingDouble(line -> distance(line, List.of(end))))
-            .ifPresent(line -> {
-                String at = line.id();
-                while (at != null && found.add(at)) {
-                    at = toward.get(at);
-                }
-            });
+        for (String at = street; at != null && found.add(at); at = toward.get(at)) {
+            // Jede führt zur nächsten
+        }
         return found;
     }
 

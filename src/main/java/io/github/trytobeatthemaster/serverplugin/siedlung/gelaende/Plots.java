@@ -216,6 +216,10 @@ final class Plots {
         if (work == null) {
             return refuse(goal, "Diesen Bau kennt hier niemand");
         }
+        if (work.staked() && goal.lot() == 0) {
+            // Ein Stück Kai oder Wall irgendwo auf der Wiese wäre Unsinn
+            return refuse(goal, "Dafür sieht der Stadtplan keine Stelle vor");
+        }
         return switch (work.craft()) {
             case WEG -> pave(goal);
             case LATERNEN -> light(goal);
@@ -387,7 +391,7 @@ final class Plots {
         int x = way.x() + dx;
         int z = way.z() + dz;
         Field field = chart.field();
-        boolean free = field.knows(x, z) && !chart.closed().get(x, z) && !chart.lots().get(x, z) && !chart.isWay(x, z) && !field.built(x, z)
+        boolean free = field.knows(x, z) && !chart.closed().get(x, z) && !chart.isPlanned(new Area(x, z, x, z)) && !chart.isWay(x, z) && !field.built(x, z)
             && !field.wet(x, z) && Math.abs(field.ground(x, z) - way.y()) <= 1 && !isGiven(new Area(x, z, x, z));
         return free ? Optional.of(new Tile(x, field.ground(x, z), z)) : Optional.empty();
     }
@@ -400,7 +404,7 @@ final class Plots {
             for (int turn = 0; turn < 16; turn++) {
                 double angle = Math.PI * turn / 8;
                 Area area = square(bellX + (int) Math.round(Math.cos(angle) * ring), bellZ + (int) Math.round(Math.sin(angle) * ring), ORNAMENT);
-                if (chart.obstacle(area, false).isEmpty() && !chart.lots().any(area) && !chart.crossesWay(area) && !isGiven(area)
+                if (chart.obstacle(area, false).isEmpty() && !chart.isPlanned(area) && !chart.crossesWay(area) && !isGiven(area)
                     && !isSpoilt(area) && chart.isEven(area)) {
                     int floor = chart.field().ground((area.minX() + area.maxX()) / 2, (area.minZ() + area.maxZ()) / 2);
                     return Optional.of(parcel(goal.number(), area, toBell(area), floor));
