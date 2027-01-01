@@ -281,7 +281,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events, regions, foresters).all(), getLogger());
+                new ServerTools(this, config, events, regions, foresters, settlements).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

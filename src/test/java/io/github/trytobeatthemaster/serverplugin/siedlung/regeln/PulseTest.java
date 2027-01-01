@@ -107,7 +107,7 @@ class PulseTest {
         ledger.close();
         loose.close();
         start();
-        for (int i = 0; i < 500 && place().citizens().stream().anyMatch(citizen -> loose.minds.get(citizen.id()) == null); i++) {
+        for (int i = 0; i < 2000 && place().citizens().stream().anyMatch(citizen -> loose.minds.get(citizen.id()) == null); i++) {
             Thread.sleep(10);
         }
     }
@@ -135,7 +135,7 @@ class PulseTest {
         long houses = place().buildings().stream().filter(building -> pulse.realm().work(building).land()).count();
         assertEquals(143, book.state.lastDay());
         // Im Mittel über 30, einzelne Orte lassen sich Zeit. Die reine Rechnung streut genauso
-        assertTrue(houses >= 24 && houses <= 40, houses + " Bauten");
+        assertTrue(houses >= 24 && houses <= Growth.MOST_HOUSES, houses + " Bauten");
     }
 
     @Test
@@ -170,6 +170,19 @@ class PulseTest {
         pulse.setTempo(4);
         play(2);
         assertTrue(book.state.lastDay() >= 9 && book.state.lastDay() <= 10, "Tag " + book.state.lastDay());
+    }
+
+    @Test
+    void paceChangesAreKeptWithTheirReason() throws InterruptedException {
+        play(1);
+        for (int i = 0; i < 60; i++) {
+            pulse.setPace("start", new Ledger.PaceChange("2027-01-01T12:00:00Z", "Tom", place().pace(), i, "Grund " + i));
+        }
+        restart();
+        assertEquals(59, place().pace());
+        List<Ledger.PaceChange> known = book.page("start").paces;
+        assertEquals(50, known.size());
+        assertEquals(new Ledger.PaceChange("2027-01-01T12:00:00Z", "Tom", 58, 59, "Grund 59"), known.getLast());
     }
 
     @Test

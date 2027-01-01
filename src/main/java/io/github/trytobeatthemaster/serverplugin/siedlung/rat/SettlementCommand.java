@@ -6,6 +6,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.Township;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Works;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Building;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Bulletin;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Settlement;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +24,7 @@ import org.bukkit.entity.Player;
 public final class SettlementCommand implements TabExecutor {
 
     private static final String ADMIN = "siedlung.admin";
-    private static final List<String> ACTIONS = List.of("stand", "anhalten", "weiter", "tag", "tempo", "zurück", "gründen");
+    private static final List<String> ACTIONS = List.of("stand", "wachstum", "anhalten", "weiter", "tag", "tempo", "zurück", "gründen");
     /** Ab hier zählen die Wege, die es im Ort einfach gibt */
     private static final int PATHS = 1_000_000;
     private static final int MOST_DAYS = 12;
@@ -61,6 +62,7 @@ public final class SettlementCommand implements TabExecutor {
         }
         switch (action) {
             case "stand" -> module.towns().forEach(town -> report(sender, town, pulse));
+            case "wachstum" -> growth(sender, List.of(args).subList(1, args.length));
             case "anhalten" -> {
                 module.rest(true);
                 tell(sender, "Alle Orte halten an, auch nach einem Neustart. Weiter mit /siedlung weiter", NamedTextColor.GREEN);
@@ -114,6 +116,7 @@ public final class SettlementCommand implements TabExecutor {
         long ruins = settlement.buildings().stream().filter(Building::ruin).count();
         tell(sender, settlement.heads() + " Leute, " + settlement.buildings().size() + " Bauten, davon verfallen " + ruins
             + ". Vorrat für " + Math.round(settlement.foodDays()) + " Tage", NamedTextColor.GRAY);
+        tell(sender, GrowthDesk.line(town), settlement.pace() == Settlement.NORMAL_PACE ? NamedTextColor.GRAY : NamedTextColor.AQUA);
         String sites = module.works().sites(town.town()).stream().filter(site -> site.building() < PATHS)
             .filter(site -> site.state() != Works.State.WARTET || site.shown() < 1)
             .map(site -> Bulletin.name(pulse.realm(), settlement, site.building()) + " (" + site.building() + ") "
@@ -139,10 +142,48 @@ public final class SettlementCommand implements TabExecutor {
         tell(sender, done + (done == 1 ? " Tag" : " Tage") + " gerechnet. Zu sehen ist alles, sobald es gebaut ist.", NamedTextColor.GREEN);
     }
 
+    /** {@code [Ort] [Zahl] [Grund]}. Gibt es nur einen Ort, darf der Name fehlen. */
+    private void growth(CommandSender sender, List<String> words) {
+        List<Township> towns = List.copyOf(module.towns());
+        Township town = words.isEmpty() ? null : GrowthDesk.find(towns, words.getFirst()).orElse(null);
+        List<String> rest = town == null ? words : words.subList(1, words.size());
+        if (rest.isEmpty()) {
+            (town == null ? towns : List.of(town)).forEach(one ->
+                tell(sender, one.town().name() + ": " + GrowthDesk.line(one), NamedTextColor.GOLD));
+            tell(sender, "Ändern: /siedlung wachstum <Ort> <0 bis " + Settlement.FASTEST_PACE + "> [Grund], "
+                + Settlement.NORMAL_PACE + " ist normal, 0 hält den Ausbau an.", NamedTextColor.GRAY);
+            return;
+        }
+        Integer percent = GrowthDesk.percent(rest.getFirst());
+        town = town == null && percent != null && towns.size() == 1 ? towns.getFirst() : town;
+        if (town == null) {
+            tell(sender, "Welcher Ort? " + towns.stream().map(Township::id).collect(Collectors.joining(", ")), NamedTextColor.YELLOW);
+            return;
+        }
+        if (percent == null) {
+            tell(sender, "Das Wachstum geht von 0 bis " + Settlement.FASTEST_PACE + " Prozent, " + Settlement.NORMAL_PACE + " ist normal.",
+                NamedTextColor.YELLOW);
+            return;
+        }
+        int before = town.settlement().pace();
+        if (before == percent) {
+            tell(sender, town.town().name() + " wächst schon mit " + percent + " Prozent.", NamedTextColor.YELLOW);
+            return;
+        }
+        module.setPace(town, GrowthDesk.change(town, percent, sender instanceof Player ? sender.getName() : "Konsole",
+            String.join(" ", rest.subList(1, rest.size()))));
+        tell(sender, town.town().name() + " wächst jetzt mit " + percent + " statt " + before + " Prozent, auch nach einem Neustart.",
+            NamedTextColor.GREEN);
+        if (!GrowthDesk.meaning(percent).isEmpty()) {
+            tell(sender, GrowthDesk.meaning(percent), NamedTextColor.GRAY);
+        }
+    }
+
     private void tempo(CommandSender sender, String[] args, Pulse pulse) {
         Integer tempo = args.length < 2 ? null : number(args[1]);
         if (tempo == null || tempo < 1 || tempo > MOST_TEMPO) {
-            tell(sender, "Tempo 1 bis " + MOST_TEMPO + ", 1 ist normal. Gerade: " + pulse.tempo(), NamedTextColor.YELLOW);
+            tell(sender, "Tempo 1 bis " + MOST_TEMPO + ", 1 ist normal. Gerade: " + pulse.tempo()
+                + ". Das dreht die Uhr aller Orte und ist nur zum Testen. Schneller wachsen: /siedlung wachstum", NamedTextColor.YELLOW);
             return;
         }
         pulse.setTempo(tempo);
@@ -171,8 +212,10 @@ public final class SettlementCommand implements TabExecutor {
         if (!sender.hasPermission(ADMIN)) {
             return List.of();
         }
-        Stream<String> all = args.length == 1 ? ACTIONS.stream() : args.length != 2 ? Stream.of()
+        boolean growth = args.length == 3 && args[0].equalsIgnoreCase("wachstum");
+        Stream<String> all = args.length == 1 ? ACTIONS.stream() : growth ? Stream.of("100", "0", "50", "150", "200") : args.length != 2 ? Stream.of()
             : switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "wachstum" -> module.towns().stream().map(Township::id);
                 case "tag" -> Stream.of("1", "3", "12");
                 case "tempo" -> Stream.of("1", "5", "20");
                 case "gründen" -> module.unfounded().stream();

@@ -460,6 +460,8 @@ Ohne `MCP_TOKEN` ist er aus.
 | `read_area` | Blöcke in einem Bereich lesen |
 | `get_regions` | Gebiete der Insel mit Zustand, wer dort gebaut hat und wer dort ist |
 | `set_region` | Gebiet oder Etappe öffnen, sperren oder zur Baustelle machen, ohne `confirm` nur Vorschau |
+| `get_settlements` | Wachsende Orte mit Rang, Leuten, Baustellen und Wachstum in Prozent |
+| `set_settlement_growth` | Wie schnell ein Ort wächst, 0 bis 300 Prozent, mit Grund fürs Protokoll |
 | `send_message` | In den Chat schreiben, als `[KI Tom]` |
 | `run_command` | Befehle mit Konsolenrechten ausführen |
 | `set_forester_post`, `remove_forester_post` | Försterstelle setzen oder aufheben |

@@ -594,6 +594,14 @@ public final class SettlementModule implements Listener {
         ledger.save(book, false);
     }
 
+    /** Jede Änderung steht danach im Stand und im Serverlog. Nur aufrufen, wenn {@link #problem} nichts sagt. */
+    public void setPace(Township town, Ledger.PaceChange change) {
+        life.pulse.setPace(town.id(), change);
+        ledger.save(book, false);
+        logger.info("Wachstum von " + town.town().name() + ": " + change.to() + " Prozent, vorher " + change.from() + ", geändert von " + change.who()
+            + (change.why().isEmpty() ? "" : ", Grund: " + change.why()));
+    }
+
     /** Rechnet sofort so viele Tage. */
     public int advance(int days) {
         int before = book.state.lastDay();

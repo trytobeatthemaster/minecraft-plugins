@@ -60,6 +60,14 @@ public final class Ledger {
     public record Helped(int day, int loads) {
     }
 
+    /**
+     * Jemand hat geändert, wie schnell ein Ort wächst.
+     *
+     * @param when Zeitpunkt nach ISO 8601, in UTC
+     */
+    public record PaceChange(String when, String who, int from, int to, String why) {
+    }
+
     /** Was die Welt sich zu einem Ort merkt. */
     public static final class Page {
         public Shift shift = Shift.resting(List.of());
@@ -77,6 +85,8 @@ public final class Ledger {
         public Point board;
         /** Seit der Rechnung war jemand in der Nähe */
         public boolean visited;
+        /** Änderungen am Wachstum, die neueste zuletzt */
+        public List<PaceChange> paces = new ArrayList<>();
         /** Alles vom Anfang steht in der Welt */
         public boolean raised;
     }
