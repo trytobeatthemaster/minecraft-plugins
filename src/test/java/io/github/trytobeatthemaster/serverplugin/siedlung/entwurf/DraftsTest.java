@@ -11,7 +11,10 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -139,6 +142,69 @@ class DraftsTest {
         Loaded next = load();
         assertEquals(2, next.plan().orElseThrow().version(), next.notes().toString());
         assertTrue(next.plan().orElseThrow().layout().place(110).isPresent());
+    }
+
+    private static JsonObject shipped(String name, int version, String stand) {
+        JsonObject content = Example.object(name);
+        content.addProperty("fassung", version);
+        content.addProperty("stand", stand);
+        return content;
+    }
+
+    private int shipped(int version, String stand) {
+        return Drafts.load(folder, name -> shipped(name, version, stand), Catalog.standard(), Set.of(), Set.of()).plan().orElseThrow().version();
+    }
+
+    /** So kommen neue Stadtpläne mit dem Plugin, ohne dass jemand Dateien auf den Server legt. */
+    @Test
+    void thePluginBringsNewerPlans() throws IOException {
+        assertEquals(2, shipped(2, "Beispiel"));
+        found();
+        assertEquals(1, shipped(2, "andere Karte"));
+        assertEquals(2, shipped(2, "Beispiel"));
+        assertEquals(2, load().plan().orElseThrow().version(), "übernommen heißt auch eingefroren");
+        version(4);
+        assertEquals(4, shipped(3, "Beispiel"));
+    }
+
+    @Test
+    void aBadShippedPlanLeavesTheOneFromTheMap() {
+        Loaded loaded = Drafts.load(folder, name -> {
+            JsonObject content = shipped(name, 2, "Beispiel");
+            content.add("frei", new com.google.gson.JsonArray());
+            return content;
+        }, Catalog.standard(), Set.of(), Set.of());
+        assertEquals(1, loaded.plan().orElseThrow().version());
+        assertTrue(loaded.notes().stream().anyMatch(note -> note.startsWith("stadtentwurf.json aus dem Plugin: Abgelehnt")), loaded.notes().toString());
+    }
+
+    /** Ohne Ortsblatt, das liegt nur bei der Karte und nennt auch, wie viele Bauten der Ort haben darf. Der Rest muss hier schon stimmen. */
+    @Test
+    void shippedPlansAreSound() throws Exception {
+        Path places = Path.of(Drafts.class.getResource("/siedlung/orte").toURI());
+        try (Stream<Path> found = Files.list(places)) {
+            for (Path place : found.toList()) {
+                JsonObject draft = object(place.resolve(Drafts.DRAFT));
+                JsonObject target = object(place.resolve(Drafts.TARGET));
+                assertEquals(place.getFileName().toString(), draft.get("ort").getAsString());
+                for (String same : new String[] {"ort", "stand", "fassung"}) {
+                    assertEquals(draft.get(same), target.get(same), same);
+                }
+                List<String> refused = DraftCheck.check(draft, new DraftCheck.Setting(null, Catalog.standard(), Set.of(), Set.of())).lines().stream()
+                    .filter(line -> line.startsWith("Abgelehnt") && !line.contains("der Ort darf höchstens")).toList();
+                assertEquals(List.of(), refused);
+                assertTrue(LayoutCheck.accepts(LayoutCheck.check(TownLayout.read(target.toString()),
+                    TownDraft.read(draft.toString(), target.toString()).plan(), Catalog.standard())));
+                try (Stream<Path> files = Files.list(place)) {
+                    assertEquals(Set.of(Drafts.DRAFT, Drafts.TARGET), files.map(file -> file.getFileName().toString())
+                        .collect(Collectors.toSet()), "Mehr gehört nicht ins öffentliche Repo");
+                }
+            }
+        }
+    }
+
+    private static JsonObject object(Path file) throws IOException {
+        return com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
     }
 
     @Test

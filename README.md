@@ -418,17 +418,18 @@ Schneeballschlacht, Schlittenrennen und Rentierreiten gibt es nur in der Kreativ
 Eine fertige Karte, die Survival übernehmen kann. Die alte Welt bleibt dabei unberührt liegen, zurück geht es jederzeit.
 Alles läuft über `/insel` (Admins, `insel.verwalten`), ohne weitere Angabe sagt der Befehl den Stand und was noch fehlt.
 
-1. **Datei hinlegen:** `insel.zip` von Hand auf den Server laden, nach `plugins/ServerPlugin/karten/download/insel.zip`. Den Ordner
-   legt `/insel` an. Name und Ort müssen genau stimmen. Eine Datei, die nicht passt, bleibt liegen und wird nur gemeldet.
-2. **`/insel vorbereiten`:** prüft und packt aus, im Hintergrund. Danach wird `insel.zip` gelöscht. `/insel abbrechen` hält es an.
+1. **`/insel vorbereiten`:** lädt die Karte aus [minecraft-insel-karte](https://github.com/TimGrunert/minecraft-insel-karte) (1,9 GB), prüft sie
+   und packt sie aus, alles im Hintergrund. Nach einem Abbruch geht es an derselben Stelle weiter. `/insel abbrechen` hält es an.
+2. Kommt der Server nicht an GitHub heran, geht es auch von Hand: `insel.zip` nach `plugins/ServerPlugin/karten/download/insel.zip` legen, dann
+   Schritt 1. Nach dem Auspacken wird sie gelöscht.
 3. **Neustart**, falls `/insel` es sagt, siehe unten bei Klima.
 4. **`/insel ansehen`:** als Zuschauer darüber schweben, noch einmal bringt zurück.
 5. **`/insel umziehen`:** zeigt, was passiert, erst `/insel umziehen ja` macht es. Alle ziehen sofort um, wer gerade nicht da ist,
    beim nächsten Beitritt. Danach entsteht im Hintergrund die Kreativwelt neu, als Kopie der Insel.
 6. **`/insel zurueck`:** genauso zurück in die alte Welt.
 
-Prüfsumme und Größe der Karte stehen in `src/main/resources/insel.properties`. Sind sie leer, kennt diese Fassung noch keine Karte,
-dann sagt `/insel` das und ändert nichts. Auf dem Server braucht es vor dem Hochladen mindestens 6,5 GB, besser 8: für die Zip
+Adresse, Prüfsumme und Größe der Karte stehen in `src/main/resources/insel.properties`. Sind sie leer, kennt diese Fassung noch keine Karte,
+dann sagt `/insel` das und ändert nichts. Auf dem Server braucht es vorher mindestens 6,5 GB, besser 8: für die Zip
 (1,9 GB, wird nach dem Auspacken gelöscht), die ausgepackte Karte (2,7 GB), ihre Kopie für die Kreativwelt (noch einmal 2,7 GB) und
 1 GB Reserve. Reicht es nicht, sagen `/insel vorbereiten` und `/insel umziehen`, wie viel fehlt, und ändern nichts.
 
