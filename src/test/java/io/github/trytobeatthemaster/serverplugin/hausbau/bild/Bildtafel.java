@@ -455,7 +455,7 @@ public final class Bildtafel {
         int lowest = columns.stream().mapToInt(pos -> site.height(pos.x(), pos.z())).min().orElseThrow();
         for (int z = -reach; z <= reach; z++) {
             for (int x = -reach; x <= reach; x++) {
-                if (!site.owns(x, z) || !isNear(columns, x, z) && !house.gardenColumns().contains(new Pos(x, 0, z))) {
+                if (!site.owns(x, z) || house.gardenColumns().isEmpty() && !isNear(columns, x, z)) {
                     continue;
                 }
                 int height = site.height(x, z);
