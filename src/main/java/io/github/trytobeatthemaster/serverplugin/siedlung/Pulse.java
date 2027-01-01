@@ -26,8 +26,8 @@ import java.util.function.Function;
 public final class Pulse {
 
     static final int DAY = 24_000;
-    /** So lange dauert es, bis alles vom Tag in der Welt steht */
-    static final int WORK = 13_000;
+    /** So lange dauert es, bis alles vom Tag in der Welt steht. Danach ist Feierabend, im Dunkeln baut niemand vor Zuschauern */
+    static final int WORK = 11_000;
     private static final int MORNING = 3000;
     /** Wird es in der Welt nicht Morgen, etwa nach /time set, geht es spätestens dann trotzdem weiter */
     private static final int LATEST = 6000;

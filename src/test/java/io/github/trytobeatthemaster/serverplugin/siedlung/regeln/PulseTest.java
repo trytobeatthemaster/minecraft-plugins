@@ -145,10 +145,10 @@ class PulseTest {
         assertTrue(pulse.tick(loose.clock.time() - 1, 23_999).isEmpty());
         assertFalse(pulse.tick(loose.clock.time(), 0).isEmpty());
         assertEquals(0, pulse.share());
-        loose.pass(6500, 500);
-        assertTrue(pulse.tick(loose.clock.time(), 6500).isEmpty());
+        loose.pass(5500, 500);
+        assertTrue(pulse.tick(loose.clock.time(), 5500).isEmpty());
         assertEquals(0.5, pulse.share(), 0.001);
-        loose.pass(DAY - 6500, 500);
+        loose.pass(DAY - 5500, 500);
         // Nach /time set wird es in der Welt nicht Morgen
         assertTrue(pulse.tick(loose.clock.time(), 9000).isEmpty());
         assertEquals(1, pulse.share());

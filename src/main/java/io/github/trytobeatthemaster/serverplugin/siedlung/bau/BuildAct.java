@@ -11,6 +11,8 @@ import org.bukkit.Location;
 final class BuildAct implements Body.Act {
 
     private static final double AT_GATE = 3;
+    /** Ab hier gehen alle nach Hause, sonst stünden sie die ganze Nacht auf der Baustelle */
+    private static final long EVENING = 12_000;
     /** So weit neben dem Bauplatz gilt er noch als da. */
     private static final double BESIDE = 6;
 
@@ -36,7 +38,7 @@ final class BuildAct implements Body.Act {
         if (now == null) {
             return Body.Status.failed(Reason.TARGET_GONE);
         }
-        if (now.finished) {
+        if (now.finished || isEvening(stagehand.villager().getWorld().getTime())) {
             return Body.Status.DONE;
         }
         Yard yard = now.yard;
@@ -70,6 +72,10 @@ final class BuildAct implements Body.Act {
         hand.step();
         yard.join(hand);
         return Body.Status.RUNNING;
+    }
+
+    private static boolean isEvening(long time) {
+        return time >= EVENING;
     }
 
     private void leave() {
