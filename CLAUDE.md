@@ -86,7 +86,12 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Kleidung), `lager` das Lager, `rat` Aushang und Mithelfen. Was Spieler bewirken, geht nur durch `regeln/Hands`. Zum Ausprobieren
   `/siedlung tag <n>` und `/siedlung tempo <n>`, mit `/tick rate` dazu `/bewohner zeit`
 - Wie schnell ein Ort wächst, sagt `Settlement.pace` in Prozent, geändert nur über `SettlementModule.setPace` (Befehl und MCP). Es
-  gilt für Rat, Bauen, Baustoff und Zuzug, nie für Hunger, Winter oder Streit. 100 muss genau den gewöhnlichen Ablauf ergeben
+  gilt für Rat, Bauen, Baustoff und Zuzug, nie für Hunger, Winter oder Streit. 100 muss genau den gewöhnlichen Ablauf ergeben.
+  Wartezeiten zwischen Bauten nur über `Settlement.patience`
+- Was im Plan auf einem Platz mit Lage `anlage` steht (Mole, Leuchtfeuer, Wall), entsteht erst, wenn alles aus `nach` steht, dafür auch im
+  vollen Ort (`Intents`). Was ein Ort unbedingt fertig bauen soll, bekommt im Plan das Gewicht `kern`
+- Haustüren: `Parcel.curb` sagt dem Haus, wie hoch die Straße vor jedem Feld liegt (`Site.curbed`), die Treppe baut `Groundwork`. Vor der
+  Straßenseite bleibt ein Vorplatz frei (`Line.FORECOURT`), auf ihm nie pflastern oder Laternen stellen
 - In Siedlungen entstehen nachts keine Monster (`Township.guards`), sonst verliert ein Ort jede Nacht jemanden. Gegner für Ereignisse
   mit `SpawnReason.CUSTOM` setzen, die dürfen hinein
 - Ein Ort entsteht, sobald sein Plan in `siedlung/orte/<Kennung>` im Plugin-Ordner liegt. Bei der Insel kommt er mit der Karte, dafür gehört er
