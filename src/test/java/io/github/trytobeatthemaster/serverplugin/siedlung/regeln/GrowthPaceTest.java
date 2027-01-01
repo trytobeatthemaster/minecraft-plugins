@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.trytobeatthemaster.serverplugin.bewohner.TestActors;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,37 @@ class GrowthPaceTest {
         double normal = buildings(100, 96);
         assertTrue(buildings(50, 96) < normal - 1.5);
         assertTrue(buildings(200, 96) > normal + 3);
+    }
+
+    /** Auch wenn alles Wichtige steht, ändert die Zahl, wie oft noch etwas entsteht. */
+    @Test
+    void aFinishedTownStillFollowsTheNumber() {
+        int[] built = new int[3];
+        int[] paces = {50, 100, 200};
+        for (int seed = 0; seed < 12; seed++) {
+            for (int i = 0; i < paces.length; i++) {
+                World world = StateTest.advance(new World(seed, Player.ABWESEND, new Start(true, true)), 264);
+                world.near = true;
+                place(world).setPace(paces[i]);
+                for (int day = 0; day < 96; day++) {
+                    built[i] += (int) world.step(Nudges.NONE).stream().filter(Change.Finished.class::isInstance).count();
+                }
+            }
+        }
+        assertTrue(built[0] * 1.2 < built[1] && built[1] * 1.3 < built[2], "Fertig bei 50, 100 und 200 %: " + Arrays.toString(built));
+    }
+
+    @Test
+    void waitingIsDividedByTheNumber() {
+        Settlement place = place(world(1, 100));
+        for (int days = 0; days < 20; days++) {
+            assertEquals(days, place.patience(days));
+        }
+        place.setPace(200);
+        assertEquals(5, place.patience(10));
+        assertEquals(6, place.patience(11));
+        place.setPace(50);
+        assertEquals(20, place.patience(10));
     }
 
     @Test

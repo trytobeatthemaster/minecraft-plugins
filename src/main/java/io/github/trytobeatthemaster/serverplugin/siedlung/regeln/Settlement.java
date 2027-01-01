@@ -267,6 +267,11 @@ public final class Settlement {
         return pace <= NORMAL_PACE ? 0 : share(purpose, amount, pace - NORMAL_PACE);
     }
 
+    /** So lange wartet ein Ort dieses Wachstums darauf, wofür ein gewöhnlicher so viele Tage braucht. */
+    int patience(int days) {
+        return pace == 0 ? Integer.MAX_VALUE : Math.ceilDiv(days * NORMAL_PACE, pace);
+    }
+
     private int share(String purpose, int amount, int percent) {
         int hundredths = amount * percent + rests.getOrDefault(purpose, 0);
         if (hundredths % 100 == 0) {

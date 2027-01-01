@@ -70,7 +70,7 @@ final class Agenda {
         }
         fromStrokes(motions);
         if (motions.isEmpty() && (today.hurries()
-            || today.day - place.lastFinished >= Numbers.FREE_CHOICE_AFTER + 2 * place.rank.ordinal())) {
+            || today.day - place.lastFinished >= place.patience(Numbers.FREE_CHOICE_AFTER + 2 * place.rank.ordinal()))) {
             motion(wish(), null, 0, false, "").ifPresent(motions::add);
         }
         if (today.hurries() && motions.size() == 1 && today.small(motions.getFirst().work())) {
