@@ -1,0 +1,520 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Stadtentwurf",
+ "type": "object",
+ "properties": {
+  "format": {
+   "type": "integer",
+   "const": 2
+  },
+  "ort": {
+   "type": "string",
+   "description": "Kennung des Orts aus dem Ortsblatt"
+  },
+  "stand": {
+   "type": "string",
+   "description": "Feld stand des Ortsblatts, unverändert"
+  },
+  "fassung": {
+   "type": "integer",
+   "description": "Beginnt mit 1. Jeder Nachtrag zählt eins weiter, das macht der Planer"
+  },
+  "teil_von": {
+   "type": "string",
+   "description": "Nur für einen Stadtteil: Kennung der Stadt. Dann braucht er kein eigenes Backhaus, Lager, keinen Brunnen, Markt und keine Stube"
+  },
+  "lage": {
+   "type": "string",
+   "description": "Warum der Ort genau hier steht. Ein Satz, höchstens 160 Zeichen"
+  },
+  "charakter": {
+   "type": "object",
+   "properties": {
+    "satz": {
+     "type": "string",
+     "description": "Was man in Erinnerung behält. Ein Satz, höchstens 160 Zeichen"
+    },
+    "stil": {
+     "type": "string",
+     "enum": [
+      "raureifhafen",
+      "hohenlicht",
+      "neunfaden",
+      "kanalhafen",
+      "nachsend",
+      "fuenflicht"
+     ]
+    },
+    "dichte": {
+     "type": "string",
+     "enum": [
+      "locker",
+      "gemischt",
+      "eng"
+     ]
+    },
+    "hoehe": {
+     "type": "string",
+     "enum": [
+      "niedrig",
+      "mittel",
+      "hoch"
+     ]
+    },
+    "schmuck": {
+     "type": "string",
+     "enum": [
+      "sparsam",
+      "mittel",
+      "reich"
+     ]
+    }
+   },
+   "required": [
+    "satz",
+    "stil",
+    "dichte",
+    "hoehe",
+    "schmuck"
+   ],
+   "additionalProperties": false
+  },
+  "viertel": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Eigene Kennung, a bis z, Ziffern und _"
+     },
+     "teile": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Kennung eines Geländeteils aus dem Ortsblatt"
+      }
+     },
+     "dichte": {
+      "type": "string",
+      "enum": [
+       "locker",
+       "gemischt",
+       "eng"
+      ]
+     },
+     "satz": {
+      "type": "string",
+      "description": "Warum hier. Ein Satz, höchstens 160 Zeichen"
+     }
+    },
+    "required": [
+     "id",
+     "teile",
+     "dichte",
+     "satz"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Nur wo die Dichte vom Charakter abweicht, höchstens 5"
+  },
+  "plaetze": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Eigene Kennung, a bis z, Ziffern und _"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name im Spiel, höchstens 24 Zeichen"
+     },
+     "art": {
+      "type": "string",
+      "enum": [
+       "fischmarkt",
+       "markt",
+       "kirchplatz",
+       "anger"
+      ]
+     },
+     "teil": {
+      "type": "string",
+      "description": "Kennung eines Geländeteils aus dem Ortsblatt"
+     },
+     "nahe": {
+      "type": "string",
+      "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+     },
+     "groesse": {
+      "type": "string",
+      "enum": [
+       "klein",
+       "mittel",
+       "gross"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "art",
+     "teil",
+     "groesse"
+    ],
+    "additionalProperties": false
+   },
+   "description": "1 bis 3"
+  },
+  "strassen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Eigene Kennung, a bis z, Ziffern und _"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name im Spiel, höchstens 24 Zeichen"
+     },
+     "rang": {
+      "type": "string",
+      "enum": [
+       "haupt",
+       "strasse",
+       "gasse"
+      ]
+     },
+     "von": {
+      "type": "string",
+      "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+     },
+     "nach": {
+      "type": "string",
+      "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+     },
+     "ueber": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Kennung eines Geländeteils aus dem Ortsblatt"
+      }
+     },
+     "verlauf": {
+      "type": "string",
+      "enum": [
+       "kurz",
+       "am_ufer",
+       "sanft",
+       "am_hang"
+      ]
+     },
+     "etappe": {
+      "type": "string",
+      "enum": [
+       "anfang",
+       "dorf",
+       "staedtchen",
+       "stadt"
+      ],
+      "description": "Dieselben Stufen wie im Regelwerk: Weiler, Dorf, großes Dorf, Stadt. dorf heißt: gehört dazu, bis der Ort ein Dorf ist"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "rang",
+     "von",
+     "nach",
+     "verlauf",
+     "etappe"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Nur Rahmenwege, 3 bis 10. Gassen findet der Planer selbst"
+  },
+  "blickachsen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "von": {
+      "type": "string",
+      "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+     },
+     "nach": {
+      "type": "string",
+      "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+     },
+     "satz": {
+      "type": "string",
+      "description": "Was man sieht. Ein Satz, höchstens 160 Zeichen"
+     }
+    },
+    "required": [
+     "von",
+     "nach",
+     "satz"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Bleiben unverbaut, höchstens 3"
+  },
+  "etappen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "enum": [
+       "anfang",
+       "dorf",
+       "staedtchen",
+       "stadt"
+      ],
+      "description": "Dieselben Stufen wie im Regelwerk: Weiler, Dorf, großes Dorf, Stadt. dorf heißt: gehört dazu, bis der Ort ein Dorf ist"
+     },
+     "ziel": {
+      "type": "string",
+      "description": "Woran man sie erkennt. Ein Satz, höchstens 160 Zeichen"
+     }
+    },
+    "required": [
+     "id",
+     "ziel"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Alle vier, der Reihe nach"
+  },
+  "vorhaben": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Eigene Kennung, a bis z, Ziffern und _"
+     },
+     "etappe": {
+      "type": "string",
+      "enum": [
+       "anfang",
+       "dorf",
+       "staedtchen",
+       "stadt"
+      ],
+      "description": "Dieselben Stufen wie im Regelwerk: Weiler, Dorf, großes Dorf, Stadt. dorf heißt: gehört dazu, bis der Ort ein Dorf ist"
+     },
+     "art": {
+      "type": "string",
+      "enum": [
+       "alt_bewohnt",
+       "alt_verfallen",
+       "baustelle",
+       "kulisse",
+       "neubau",
+       "ausbau"
+      ],
+      "description": "Die ersten vier nur in der Etappe anfang. kulisse: verschlossenes altes Haus ohne Bewohner und Wirkung. ausbau: herrichten oder nächste Stufe eines Hauses"
+     },
+     "bau": {
+      "type": "string",
+      "description": "Kennung aus dem Katalog. Unbekanntes ist erlaubt und ruht, bis es den Bau gibt"
+     },
+     "wo": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+      },
+      "description": "Bester Ort, danach Ausweichort, 1 bis 2. Bei ausbau das Vorhaben, dessen Haus wächst"
+     },
+     "warum": {
+      "type": "string",
+      "description": "Grund für Bewohner und Aushang. Ein Satz, höchstens 160 Zeichen"
+     },
+     "anzahl": {
+      "type": "integer",
+      "description": "1 bis 6, Stücke einer Anlage wie Kai oder Wall bis 12. Fehlt es: 1"
+     },
+     "nach": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Vorhaben, die vorher stehen. Fehlt es: keins"
+      }
+     },
+     "wenn": {
+      "type": "string",
+      "enum": [
+       "immer",
+       "bedarf",
+       "nachbar"
+      ],
+      "description": "bedarf: nur wenn im Ort etwas fehlt. nachbar: erst wenn es andere Orte gibt. Fehlt es: immer"
+     },
+     "gewicht": {
+      "type": "string",
+      "enum": [
+       "kern",
+       "gut",
+       "kuer"
+      ],
+      "description": "Fehlt es: gut"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name im Spiel, höchstens 24 Zeichen"
+     },
+     "lage": {
+      "type": "string",
+      "enum": [
+       "wasserkante",
+       "platzfront",
+       "ecke",
+       "zeile",
+       "locker",
+       "rand",
+       "hoehe",
+       "anlage"
+      ],
+      "description": "Fehlt es: wie im Katalog"
+     },
+     "aussehen": {
+      "type": "string",
+      "description": "Zweck für den Hausgenerator. Fehlt es: wie im Katalog"
+     }
+    },
+    "required": [
+     "id",
+     "etappe",
+     "art",
+     "bau",
+     "wo",
+     "warum"
+    ],
+    "additionalProperties": false
+   },
+   "description": "15 bis 45, dazu bis 24 Anlagen wie Kai, Mole und Wall"
+  },
+  "frei": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "teil": {
+      "type": "string",
+      "description": "Kennung eines Geländeteils aus dem Ortsblatt"
+     },
+     "wofuer": {
+      "type": "string",
+      "enum": [
+       "blick",
+       "weide",
+       "wiese",
+       "hain",
+       "ufer",
+       "festplatz",
+       "bauland_spieler"
+      ]
+     },
+     "bis": {
+      "type": "string",
+      "enum": [
+       "immer",
+       "stadt"
+      ]
+     },
+     "satz": {
+      "type": "string",
+      "description": "Warum leer. Ein Satz, höchstens 160 Zeichen"
+     }
+    },
+    "required": [
+     "teil",
+     "wofuer",
+     "bis",
+     "satz"
+    ],
+    "additionalProperties": false
+   },
+   "description": "2 bis 6"
+  },
+  "rand": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "teil": {
+      "type": "string",
+      "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+     },
+     "uebergang": {
+      "type": "string",
+      "enum": [
+       "ausduennen",
+       "weide",
+       "hain",
+       "zaun_und_tor",
+       "steg",
+       "offen"
+      ]
+     },
+     "satz": {
+      "type": "string",
+      "description": "Wie der Ort aufhört. Ein Satz, höchstens 160 Zeichen"
+     }
+    },
+    "required": [
+     "teil",
+     "uebergang",
+     "satz"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Höchstens 5"
+  },
+  "fehlt": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "was": {
+      "type": "string",
+      "description": "Bau, den es im Katalog nicht gibt"
+     },
+     "wofuer": {
+      "type": "string",
+      "description": "Wozu. Ein Satz, höchstens 160 Zeichen"
+     }
+    },
+    "required": [
+     "was",
+     "wofuer"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Wünsche an den Katalog, höchstens 6"
+  }
+ },
+ "required": [
+  "format",
+  "ort",
+  "stand",
+  "fassung",
+  "lage",
+  "charakter",
+  "plaetze",
+  "strassen",
+  "etappen",
+  "vorhaben",
+  "frei"
+ ],
+ "additionalProperties": false
+}

@@ -35,7 +35,7 @@ record ResidentPerformer(Residents residents, Resident resident) implements Perf
         Assignment order = resident.agenda.current();
         return new Sheet(mind.key(), resident.villager().getUniqueId(), Portrait.plain(mind.name()), role,
             mind.mood(residents.clock().time()).title(), doing(order), new Spot(at.getWorld().getName(), at.x(), at.y(), at.z()),
-            OrderBody.SKILLS, Portrait.of(mind, residents.clock().time(), residents::nameOf, residents::describe),
+            residents.skills(), Portrait.of(mind, residents.clock().time(), residents::nameOf, residents::describe),
             resident.villager().isSleeping() || residents.inEvent(resident) || order != null && order.rank() != Rank.EVERYDAY);
     }
 
@@ -91,7 +91,7 @@ record ResidentPerformer(Residents residents, Resident resident) implements Perf
             resident.hand().sound(Sound.ENTITY_VILLAGER_NO, 0.5f, 1);
             return new Refusal(Reason.REFUSES, objection);
         }
-        Refusal refusal = resident.agenda.accept(assignment, OrderBody.SKILLS, crew, report -> {
+        Refusal refusal = resident.agenda.accept(assignment, residents.skills(), crew, report -> {
             reports.accept(report);
             if (report.last()) {
                 residents.released(resident, report);

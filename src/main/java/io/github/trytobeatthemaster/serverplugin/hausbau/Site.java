@@ -1,9 +1,12 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Ein Grundstück beliebiger Form. Koordinaten sind relativ zur Mitte wie im Bauplan, y = 0 ist die Straße vor der Tür.
@@ -40,6 +43,14 @@ public final class Site {
         default boolean street(int x, int z) {
             return false;
         }
+
+        /**
+         * Nennt {@link #height} vor dem Grundstück die Höhe der Straße? Dann führt der Weg von der Haustür mit Stufen genau dorthin, auch wenn
+         * das Gelände höher oder tiefer liegt. Ohne die Angabe endet er am Boden des Grundstücks, so wie bei allen Häusern von früher.
+         */
+        default boolean curbed() {
+            return false;
+        }
     }
 
     private final int extent;
@@ -47,6 +58,7 @@ public final class Site {
     private final Side street;
     private final Cell[] cells;
     private final int[] heights;
+    private final boolean curbed;
 
     /** street ist die Seite, an der die Straße liegt. */
     public Site(int extent, Side street, Survey survey) {
@@ -55,6 +67,7 @@ public final class Site {
         }
         this.extent = extent;
         this.street = street;
+        curbed = survey.curbed();
         size = 2 * extent + 3;
         cells = new Cell[size * size];
         heights = new int[size * size];
@@ -78,9 +91,22 @@ public final class Site {
     }
 
     /** Dasselbe Grundstück, so gedreht, dass die Straße im Süden liegt. */
-    Site facingSouth() {
-        int turns = turns();
-        return turns == 0 ? this : new Site(extent, Side.SOUTH, new Survey() {
+    public Site facingSouth() {
+        return turns() == 0 ? this : view(Side.SOUTH, turns(), cell -> true, Map.of());
+    }
+
+    /** Dasselbe Gelände, aber von den eigenen Spalten nur die, die bleiben sollen. Nur mit der Straße im Süden. */
+    Site only(Predicate<Pos> keep) {
+        return view(street, 0, keep, Map.of());
+    }
+
+    /** Dasselbe Grundstück mit neuen Höhen in diesen Spalten (y = 0). Nur mit der Straße im Süden. */
+    Site graded(Map<Pos, Integer> levels) {
+        return levels.isEmpty() ? this : view(street, 0, cell -> true, levels);
+    }
+
+    private Site view(Side newStreet, int turns, Predicate<Pos> keep, Map<Pos, Integer> levels) {
+        return new Site(extent, newStreet, new Survey() {
             private int from(int x, int z) {
                 var pos = Blueprint.turn(x, 0, z, turns);
                 return at(pos.x(), pos.z());
@@ -89,12 +115,13 @@ public final class Site {
             @Override
             public boolean owns(int x, int z) {
                 Cell cell = cells[from(x, z)];
-                return cell == Cell.FREE || cell == Cell.WATER;
+                return (cell == Cell.FREE || cell == Cell.WATER) && keep.test(new Pos(x, 0, z));
             }
 
             @Override
             public int height(int x, int z) {
-                return heights[from(x, z)];
+                Integer level = levels.get(new Pos(x, 0, z));
+                return level != null ? level : heights[from(x, z)];
             }
 
             @Override
@@ -111,11 +138,16 @@ public final class Site {
             public boolean street(int x, int z) {
                 return cells[from(x, z)] == Cell.STREET;
             }
+
+            @Override
+            public boolean curbed() {
+                return curbed;
+            }
         });
     }
 
     /** Vierteldrehungen von der Südansicht zur wirklichen Lage. */
-    int turns() {
+    public int turns() {
         return Math.floorMod(street.ordinal() - Side.SOUTH.ordinal(), 4);
     }
 
@@ -146,6 +178,20 @@ public final class Site {
 
     public boolean neighbour(int x, int z) {
         return cell(x, z) == Cell.NEIGHBOUR;
+    }
+
+    /** Die Höhe der Straße ist bekannt, siehe {@link Survey#curbed}. */
+    boolean curbed() {
+        return curbed;
+    }
+
+    /** So viele eigene Felder liegen ab hier bis zur Straße. Nur mit der Straße im Süden. */
+    int toStreet(int x, int z) {
+        int count = 0;
+        while (owns(x, z + count)) {
+            count++;
+        }
+        return count;
     }
 
     /** An der Ecke die Seite mit der zweiten Straße, sonst null. Nur sinnvoll mit der Haustür im Süden. */

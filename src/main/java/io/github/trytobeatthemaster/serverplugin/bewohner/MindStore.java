@@ -30,7 +30,7 @@ import java.util.stream.Stream;
  * Ablage der Bewohner, eine Datei je Person. Alle Zugriffe laufen der Reihe nach in einem eigenen Thread, deshalb sieht
  * Laden immer, was vorher gespeichert wurde.
  */
-final class MindStore {
+final class MindStore implements Minds.Shelf {
 
     private static final Duration KEEP = Duration.ofDays(30);
     private static final int CLOSE_SECONDS = 3;
@@ -114,7 +114,8 @@ final class MindStore {
         write("dorf", MindFile.write(world));
     }
 
-    void save(Mind mind) {
+    @Override
+    public void save(Mind mind) {
         // Hier entsteht die Kopie, geschrieben wird später
         write(mind.id().toString(), MindFile.write(mind));
     }
@@ -130,7 +131,8 @@ final class MindStore {
     }
 
     /** Leer, wenn es noch keine Datei gibt oder sie defekt ist. Das Ergebnis kommt in einem fremden Thread an. */
-    CompletableFuture<Optional<Mind>> load(UUID id) {
+    @Override
+    public CompletableFuture<Optional<Mind>> load(UUID id) {
         return CompletableFuture.supplyAsync(() -> {
             Path file = file(id);
             try {

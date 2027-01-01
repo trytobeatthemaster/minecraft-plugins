@@ -1,0 +1,259 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Nachtrag zum Stadtentwurf",
+ "type": "object",
+ "properties": {
+  "format": {
+   "type": "integer",
+   "const": 2
+  },
+  "ort": {
+   "type": "string",
+   "description": "Kennung des Orts aus dem Ortsblatt"
+  },
+  "stand": {
+   "type": "string",
+   "description": "Feld stand des Ortsblatts, unverändert"
+  },
+  "zu_fassung": {
+   "type": "integer",
+   "description": "Fassung, auf die er sich bezieht"
+  },
+  "grund": {
+   "type": "string",
+   "description": "Warum der Plan sich ändert. Ein Satz, höchstens 160 Zeichen"
+  },
+  "neu": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Eigene Kennung, a bis z, Ziffern und _"
+     },
+     "etappe": {
+      "type": "string",
+      "enum": [
+       "anfang",
+       "dorf",
+       "staedtchen",
+       "stadt"
+      ],
+      "description": "Dieselben Stufen wie im Regelwerk: Weiler, Dorf, großes Dorf, Stadt. dorf heißt: gehört dazu, bis der Ort ein Dorf ist"
+     },
+     "art": {
+      "type": "string",
+      "enum": [
+       "alt_bewohnt",
+       "alt_verfallen",
+       "baustelle",
+       "kulisse",
+       "neubau",
+       "ausbau"
+      ],
+      "description": "Die ersten vier nur in der Etappe anfang. kulisse: verschlossenes altes Haus ohne Bewohner und Wirkung. ausbau: herrichten oder nächste Stufe eines Hauses"
+     },
+     "bau": {
+      "type": "string",
+      "description": "Kennung aus dem Katalog. Unbekanntes ist erlaubt und ruht, bis es den Bau gibt"
+     },
+     "wo": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+      },
+      "description": "Bester Ort, danach Ausweichort, 1 bis 2. Bei ausbau das Vorhaben, dessen Haus wächst"
+     },
+     "warum": {
+      "type": "string",
+      "description": "Grund für Bewohner und Aushang. Ein Satz, höchstens 160 Zeichen"
+     },
+     "anzahl": {
+      "type": "integer",
+      "description": "1 bis 6, Stücke einer Anlage wie Kai oder Wall bis 12. Fehlt es: 1"
+     },
+     "nach": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Vorhaben, die vorher stehen. Fehlt es: keins"
+      }
+     },
+     "wenn": {
+      "type": "string",
+      "enum": [
+       "immer",
+       "bedarf",
+       "nachbar"
+      ],
+      "description": "bedarf: nur wenn im Ort etwas fehlt. nachbar: erst wenn es andere Orte gibt. Fehlt es: immer"
+     },
+     "gewicht": {
+      "type": "string",
+      "enum": [
+       "kern",
+       "gut",
+       "kuer"
+      ],
+      "description": "Fehlt es: gut"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name im Spiel, höchstens 24 Zeichen"
+     },
+     "lage": {
+      "type": "string",
+      "enum": [
+       "wasserkante",
+       "platzfront",
+       "ecke",
+       "zeile",
+       "locker",
+       "rand",
+       "hoehe",
+       "anlage"
+      ],
+      "description": "Fehlt es: wie im Katalog"
+     },
+     "aussehen": {
+      "type": "string",
+      "description": "Zweck für den Hausgenerator. Fehlt es: wie im Katalog"
+     }
+    },
+    "required": [
+     "id",
+     "etappe",
+     "art",
+     "bau",
+     "wo",
+     "warum"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Zusätzliche Vorhaben, höchstens 6"
+  },
+  "aendern": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Eigene Kennung, a bis z, Ziffern und _"
+     },
+     "etappe": {
+      "type": "string",
+      "enum": [
+       "anfang",
+       "dorf",
+       "staedtchen",
+       "stadt"
+      ],
+      "description": "Dieselben Stufen wie im Regelwerk: Weiler, Dorf, großes Dorf, Stadt. dorf heißt: gehört dazu, bis der Ort ein Dorf ist"
+     },
+     "art": {
+      "type": "string",
+      "enum": [
+       "alt_bewohnt",
+       "alt_verfallen",
+       "baustelle",
+       "kulisse",
+       "neubau",
+       "ausbau"
+      ],
+      "description": "Die ersten vier nur in der Etappe anfang. kulisse: verschlossenes altes Haus ohne Bewohner und Wirkung. ausbau: herrichten oder nächste Stufe eines Hauses"
+     },
+     "bau": {
+      "type": "string",
+      "description": "Kennung aus dem Katalog. Unbekanntes ist erlaubt und ruht, bis es den Bau gibt"
+     },
+     "wo": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Kennung aus dem Ortsblatt (Geländeteil, Straße) oder aus diesem Entwurf (Platz, Straße, Vorhaben)"
+      },
+      "description": "Bester Ort, danach Ausweichort, 1 bis 2. Bei ausbau das Vorhaben, dessen Haus wächst"
+     },
+     "warum": {
+      "type": "string",
+      "description": "Grund für Bewohner und Aushang. Ein Satz, höchstens 160 Zeichen"
+     },
+     "anzahl": {
+      "type": "integer",
+      "description": "1 bis 6, Stücke einer Anlage wie Kai oder Wall bis 12. Fehlt es: 1"
+     },
+     "nach": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "Vorhaben, die vorher stehen. Fehlt es: keins"
+      }
+     },
+     "wenn": {
+      "type": "string",
+      "enum": [
+       "immer",
+       "bedarf",
+       "nachbar"
+      ],
+      "description": "bedarf: nur wenn im Ort etwas fehlt. nachbar: erst wenn es andere Orte gibt. Fehlt es: immer"
+     },
+     "gewicht": {
+      "type": "string",
+      "enum": [
+       "kern",
+       "gut",
+       "kuer"
+      ],
+      "description": "Fehlt es: gut"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name im Spiel, höchstens 24 Zeichen"
+     },
+     "lage": {
+      "type": "string",
+      "enum": [
+       "wasserkante",
+       "platzfront",
+       "ecke",
+       "zeile",
+       "locker",
+       "rand",
+       "hoehe",
+       "anlage"
+      ],
+      "description": "Fehlt es: wie im Katalog"
+     },
+     "aussehen": {
+      "type": "string",
+      "description": "Zweck für den Hausgenerator. Fehlt es: wie im Katalog"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Nur offene Vorhaben. Genannt wird die Kennung und was anders wird"
+  },
+  "streichen": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "description": "Kennung eines offenen Vorhabens"
+   }
+  }
+ },
+ "required": [
+  "format",
+  "ort",
+  "stand",
+  "zu_fassung",
+  "grund"
+ ],
+ "additionalProperties": false
+}

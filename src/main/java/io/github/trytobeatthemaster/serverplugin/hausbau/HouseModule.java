@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Premises;
 import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Lot.Work;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Worksite.Design;
@@ -56,7 +57,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class HouseModule implements Listener {
 
     private static final double AUDIENCE = 60;
-    private static final double DEN_DISTANCE = 200;
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
@@ -267,8 +267,8 @@ public final class HouseModule implements Listener {
 
     /** Steht in der Umgebung schon ein Pokerraum? Mehr als einer im Ort wäre nichts Besonderes mehr. */
     boolean hasDenNear(Location spot) {
-        return !dens.near(spot, DEN_DISTANCE).isEmpty()
-            || lots.values().stream().anyMatch(lot -> lot.den() && Worksite.distance(lot, spot) < DEN_DISTANCE);
+        return !dens.near(spot, Dens.SPACING).isEmpty()
+            || lots.values().stream().anyMatch(lot -> lot.den() && Worksite.distance(lot, spot) < Dens.SPACING);
     }
 
     private static Terrain.Unfit noDen(House house) {
@@ -280,9 +280,10 @@ public final class HouseModule implements Listener {
     /**
      * Die Höhe steht in lot noch nicht fest. Alles Weitere erfährt sender über Nachrichten.
      *
-     * @param needsDen lieber gar nicht bauen als ohne Pokerraum
+     * @param needsDen    lieber gar nicht bauen als ohne Pokerraum
+     * @param needsGarden oder ohne den bestellten Garten
      */
-    void start(CommandSender sender, Lot lot, boolean needsDen) {
+    void start(CommandSender sender, Lot lot, boolean needsDen, boolean needsGarden) {
         if (isBusy(sender)) {
             return;
         }
@@ -305,6 +306,9 @@ public final class HouseModule implements Listener {
             Design design = Worksite.design(placed, survey.getValue(), marks);
             if (needsDen && design.house().den().isEmpty()) {
                 throw noDen(design.house());
+            }
+            if (needsGarden && design.house().gardenColumns().isEmpty()) {
+                throw new Terrain.Unfit("Neben oder hinter dieses Haus passt kein Garten, versuch es mit mehr Breite, einem anderen Seed oder ebenerem Boden");
             }
             try {
                 design.before().write(before(placed));
@@ -368,7 +372,7 @@ public final class HouseModule implements Listener {
 
     /** Eine Wand aus Stämmen sieht für {@link Terrain} aus wie Wald. Wer sie gesetzt hat, will sie behalten. */
     private Block placedLog(World world, Design design) {
-        return Worksite.rememberedLogs(logs, world, design.lot().place(), design.plan()).stream()
+        return Premises.rememberedLogs(logs, Worksite.spot(world, design.lot().place()), design.plan()).stream()
             .filter(log -> Tag.LOGS.isTagged(log.getType())).findFirst().orElse(null);
     }
 

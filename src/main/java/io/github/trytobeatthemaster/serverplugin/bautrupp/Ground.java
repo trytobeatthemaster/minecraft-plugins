@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.bautrupp;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Part;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -36,6 +37,20 @@ public interface Ground {
     /** Bleibt hier stehen, was gerade da ist, statt next zu setzen? Etwa weil es jemand anders gebaut hat. */
     default boolean spares(Pos pos, BlockData next) {
         return false;
+    }
+
+    /** Was beim Abtragen zurückbleibt: Luft, oder der Boden, der dort vorher war. */
+    default BlockData beneath(Pos pos) {
+        return Material.AIR.createBlockData();
+    }
+
+    /** Steht dort gerade jemand, den der Block einklemmen würde? Dann kommt er später. Gilt nicht für {@link Builder#rush}. */
+    default boolean isOccupied(Pos pos, BlockData next) {
+        return false;
+    }
+
+    /** Wird gerufen, kurz bevor next an die Stelle von block kommt, etwa um eine Truhe zu leeren. */
+    default void replacing(Pos pos, Block block, BlockData next) {
     }
 
     /** Wird gerufen, sobald ein Abschnitt steht, nach einem Neustart auch für schon fertige noch einmal. */

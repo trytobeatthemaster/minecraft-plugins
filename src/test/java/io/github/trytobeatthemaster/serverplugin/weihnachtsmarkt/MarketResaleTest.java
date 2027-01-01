@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Haggling;
 import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Wares;
 import io.github.trytobeatthemaster.serverplugin.geld.Resale;
+import io.github.trytobeatthemaster.serverplugin.siedlung.lager.Donated;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,6 +50,8 @@ class MarketResaleTest {
                 }).min().orElseThrow();
             for (Treats.Ware ware : Treats.WARES.get(goods)) {
                 double worth = ware.amount() * Resale.taler(ware.material());
+                double donated = ware.amount() * Donated.taler(ware.material());
+                assertTrue(donated < cheapest, ware + " bringt geschenkt " + donated);
                 assertTrue(worth < cheapest, ware + " bringt " + worth + " und kostet mindestens " + cheapest);
             }
         }

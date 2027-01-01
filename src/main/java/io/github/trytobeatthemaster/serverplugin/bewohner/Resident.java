@@ -114,6 +114,11 @@ public final class Resident {
         return handling;
     }
 
+    /** Ein Spieler ist so nah, dass er ihm zusehen kann. */
+    public boolean near() {
+        return near;
+    }
+
     public boolean alive() {
         return mind != null && handling == Handling.BEWOHNER && villager.isValid();
     }

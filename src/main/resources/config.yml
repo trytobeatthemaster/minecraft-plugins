@@ -73,6 +73,10 @@ bewohner:
   # Sie hängen Laternen an ihre Türen und bauen bei Schnee Schneemänner. Nur Anzeige, nach ein bis zwei Tagen weg
   deko: true
 
+# Orte, die von selbst wachsen. Ihre Pläne kommen mit der Karte, ohne sie passiert nichts
+siedlungen:
+  aktiv: true
+
 # Freie Antworten von Dorfbewohnern über das Sprachmodell. Braucht ANTHROPIC_API_KEY.
 # Ohne ihn und über den Grenzen antworten sie aus ihrem Antwortbuch. Den Verbrauch zeigt /ki
 ki:

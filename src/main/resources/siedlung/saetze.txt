@@ -1,0 +1,1198 @@
+# Satzvorlagen der Siedlungen. Je Zeile ein Satz, die Art steht in eckigen Klammern darüber.
+# {a} erste Person, {b} zweite. [er|sie] richtet sich nach {a}, [2:er|sie] nach {b}. Ein ! vorn heißt Pointe.
+# [gegner:er|sie] richtet sich nach {gegner}. {Bau} ist {bau} mit großem Anfang, etwa hinter einem Doppelpunkt.
+# Fehlt eine Angabe, wird die Vorlage übersprungen. Namen nur im Nominativ oder nach "von" und "bei".
+
+[pfusch]
+die Tür sitzt einen Block zu hoch
+der Schornstein steht im Vorgarten
+ein Fenster schaut genau auf eine Wand
+die Treppe endet vor einem Balken
+das Vordach hängt auf Kinnhöhe
+die Rückwand ist breiter als die Vorderseite
+die Klinke sitzt auf der Seite mit den Scharnieren
+das Dach hat eine Ecke zu viel
+
+[name.katze]
+Frau Krümel
+Schnurzel
+Frau Bürgermeister
+Mitternacht
+Pfötchen Müller
+Der Graue
+
+[name.ziege]
+Meckerlotte
+Giesela
+Hörnchen
+Frau Doktor
+Kletterliese
+
+# ---------------------------------------------------------------- Gründe, immer als Nebensatz mit "weil"
+
+[weil.selbst.satt]
+weil der Teller zuletzt halb leer blieb
+weil [er|sie] hungrig ins Bett ging
+[weil.selbst.kalt]
+weil es in der Stube zu kalt ist
+weil [er|sie] nachts friert
+[weil.selbst.bett]
+weil [er|sie] noch immer {schlaf} schläft
+weil [er|sie] kein eigenes Bett hat
+[weil.selbst.werkzeug]
+weil [er|sie] mit bloßen Händen arbeitet
+weil gutes Werkzeug fehlt
+[weil.selbst.lager]
+weil das Lager überquillt
+weil [er|sie] nicht mehr weiß, wohin mit den Vorräten
+[weil.selbst.baustoff]
+weil es an {ware} fehlt
+weil ohne {ware} nichts vorangeht
+[weil.selbst.angst]
+weil [er|sie] sich abends nicht mehr hinaustraut
+weil die Spuren am Rand noch frisch sind
+[weil.selbst.langeweile]
+weil abends nichts los ist
+weil [er|sie] sich langweilt
+[weil.selbst.brot]
+weil es hier kein Brot gibt
+weil [er|sie] keinen Brei mehr sehen kann
+[weil.selbst.dunkel]
+weil [er|sie] im Dunkeln heimgehen muss
+weil der Heimweg stockfinster ist
+[weil.selbst.weg]
+weil der Weg zur Arbeit so weit ist
+weil [er|sie] jeden Tag Umwege läuft
+[weil.selbst.wasser]
+weil [er|sie] mit den Eimern zum Bach musste
+weil Wasserschleppen niemandem Freude macht
+
+[weil.alle.satt]
+weil alle satt werden sollen
+[weil.alle.kalt]
+weil niemand frieren soll
+[weil.alle.bett]
+weil andere {schlaf} schlafen
+[weil.alle.werkzeug]
+weil andere ohne Werkzeug dastehen
+[weil.alle.lager]
+weil das Lager voll ist
+[weil.alle.baustoff]
+weil der Baustoff fehlt
+[weil.alle.angst]
+weil sich halb {ort} fürchtet
+[weil.alle.langeweile]
+weil sich halb {ort} langweilt
+[weil.alle.brot]
+weil alle von Brot reden
+[weil.alle.dunkel]
+weil der Platz abends zu dunkel ist
+[weil.alle.weg]
+weil alle über die Wege klagen
+[weil.alle.wasser]
+weil alle Wasser brauchen
+[weil.selbst.arbeit]
+weil [er|sie] nicht länger nur Kisten tragen will
+weil [er|sie] ein Handwerk kann und keine Werkbank hat
+weil [er|sie] morgens nicht weiß, wohin mit den Händen
+[weil.alle.arbeit]
+weil zu viele am Kai herumstehen
+weil Leute mit zwei Händen auch zwei Hände voll brauchen
+
+[weil.wesen]
+weil [er|sie] nun einmal {art} ist
+weil das zu [ihm|ihr] passt, {art} wie [er|sie] ist
+[weil.gegen_wesen]
+weil [er|sie] dafür viel zu {art} ist
+weil [er|sie] darin keinen Sinn sieht, {art} wie [er|sie] ist
+[weil.wesen.fleißig]
+weil [er|sie] nicht stillsitzen kann
+weil Arbeit für [ihn|sie] die beste Erholung ist
+weil [er|sie] schon die Ärmel hochgekrempelt hatte
+[weil.wesen.gemütlich]
+weil es danach bequemer wird
+[weil.wesen.großzügig]
+weil [er|sie] gern teilt, auch die Kosten
+weil [er|sie] nie nachrechnet
+[weil.wesen.sparsam]
+weil es sich auf Dauer rechnet
+weil [er|sie] nichts verkommen lassen will
+[weil.wesen.gesellig]
+weil [er|sie] überall Leute um sich braucht
+weil man sich dort treffen kann
+[weil.wesen.eigenbrötlerisch]
+weil dann endlich mehr Platz ist
+[weil.wesen.ängstlich]
+weil [er|sie] dann ruhiger schläft
+weil [er|sie] hinter jedem Baum etwas sieht
+[weil.wesen.mutig]
+weil [er|sie] nichts von halben Sachen hält
+[weil.wesen.albern]
+weil es [ihn|sie] zum Lachen bringt
+weil [er|sie] es lustig findet
+[weil.wesen.ernst]
+weil es sich so gehört
+[weil.gegen_wesen.sparsam]
+weil [er|sie] jede Last zweimal zählt
+weil es auch ohne geht
+weil das alles wieder Material kostet
+weil [er|sie] das Lager lieber voll sieht
+weil gespart ist, was man nicht baut
+weil [er|sie] schon beim Wort Baustelle die Hand auf den Holzstapel legt
+weil das alte Zeug noch völlig in Ordnung ist
+weil [er|sie] ausgerechnet hat, was das in Suppe wäre
+[weil.gegen_wesen.großzügig]
+weil [er|sie] nichts hortet
+weil man Vorräte lieber verschenken sollte
+weil volle Regale niemanden glücklich machen
+[weil.gegen_wesen.gemütlich]
+weil es dann wieder nach Arbeit klingt
+weil [er|sie] gerade erst die Füße hochgelegt hatte
+weil es bis zum Frühjahr Zeit hat
+weil [er|sie] den alten Zustand ganz bequem findet
+weil das Hämmern in die Mittagsruhe fällt
+weil man darüber auch morgen noch reden kann
+[weil.gegen_wesen.mutig]
+weil [er|sie] im Dunkeln bestens zurechtkommt
+weil [er|sie] sich vor nichts fürchtet
+weil das nur etwas für Ängstliche ist
+[weil.gegen_wesen.eigenbrötlerisch]
+weil dann noch mehr Leute herumstehen
+weil [er|sie] abends lieber allein ist
+weil es [ihm|ihr] jetzt schon zu laut ist
+[weil.gegen_wesen.ernst]
+weil es Wichtigeres gibt
+weil [er|sie] keinen Nutzen erkennt
+[weil.gegen_wesen.ängstlich]
+weil dabei bestimmt etwas passiert
+weil [er|sie] schon beim Zuhören Herzklopfen bekam
+[weil.gegen_wesen.fleißig]
+weil [er|sie] zuerst Angefangenes fertig machen will
+weil man das auch selbst in die Hand nehmen kann
+weil [er|sie] für so etwas keine Zeit eingeplant hat
+[weil.gegen_wesen.gesellig]
+weil [er|sie] sich lieber mit anderen wärmt
+weil dabei niemand zusammenkommt
+[weil.gegen_wesen.albern]
+weil es [ihm|ihr] zu ernst zugeht
+weil ein Schneemann denselben Zweck erfüllt und lustiger aussieht
+
+[weil.kuer]
+weil {ort} etwas zum Vorzeigen braucht
+weil es einfach schön wird
+weil gerade nichts Dringendes ansteht
+weil [er|sie] es den anderen längst versprochen hat
+weil das Werkzeug gerade sauber ist
+[weil.kuer.alt]
+weil man Altes nicht einfach umfallen lässt
+weil [er|sie] die leeren Fenster nicht mehr sehen kann
+weil gute Mauern nicht leer stehen sollen
+weil es lange genug hineingeschneit hat
+[weil.kuer.wahrzeichen]
+weil man {ort} schon von weitem erkennen soll
+weil [er|sie] beim Abendessen von nichts anderem mehr spricht
+weil so etwas sonst niemand hat
+[weil.kuer.mauer]
+weil [er|sie] dann ruhiger schläft
+weil man sehen soll, wo {ort} anfängt
+weil [er|sie] gern weiß, wer nachts kommt und geht
+[weil.kuer.schmuck]
+weil der Platz so kahl aussieht
+weil auch die Krähen etwas zum Anschauen brauchen
+weil es einfach schön wird
+[weil.kuer.besonderes]
+weil {ort} so etwas noch nie hatte
+weil [er|sie] schon lange davon redet
+weil die Abende lang sind
+weil {ort} etwas zum Vorzeigen braucht
+[weil.kuer.gewerbe]
+weil ein Handwerk ein eigenes Dach verdient
+weil man so etwas bisher übers Wasser holen musste
+weil [er|sie] es leid ist, dafür jedes Mal zu tauschen
+[weil.kuer.ausbau]
+weil {ort} noch wachsen will
+weil das in einem richtigen Ort nicht fehlen darf
+weil man es früher oder später ohnehin braucht
+[weil.stillstand]
+weil seit {art} Tagen niemand mehr gehämmert hat
+weil {ort} lange genug stillgestanden hat
+weil endlich wieder ein Richtfest fällig ist
+[weil.neu_gefasst]
+weil {b} diesmal einen kleineren Plan mitgebracht hat
+weil {b} es dieses Mal besser erklärt hat
+weil {b} die alten Einwände Punkt für Punkt beantwortet hat
+weil man dasselbe nicht ewig ablehnen kann
+[weil.freund]
+weil es von {b} kam
+weil [er|sie] {b} vertraut
+[weil.feind]
+weil es von {b} kam
+weil [er|sie] nichts gutheißt, was {b} vorschlägt
+[weil.nachbar]
+weil es genau neben [seinem|ihrem] Haus stünde
+weil [er|sie] die Baustelle direkt vor der Tür hätte
+weil [ihm|ihr] dann die Aussicht fehlt
+weil der Lärm direkt vor [seinem|ihrem] Fenster wäre
+[weil.ware]
+weil [er|sie] {ware} mühsam herangeschafft hat und nun alles draufgeht
+weil [er|sie] {ware} lieber für die eigene Arbeit behält
+[weil.heizholz]
+weil das Holz zum Heizen fehlen könnte
+weil [er|sie] zuerst an den Winter denkt
+[weil.schon_wieder]
+weil das doch gerade erst dran war
+weil es letztes Mal schon dasselbe war
+[weil.ueberredet]
+weil {b} [ihn|sie] am Abend vorher überredet hat
+weil {b} nicht lockerließ
+[weil.spieler]
+weil ein gutes Wort eingelegt wurde
+
+# ---------------------------------------------------------------- Rat
+
+[rat.abgelehnt]
+{a} hat für {bau.den} geworben, mit Kuchen. Der Kuchen kam gut an.
+!{b} hat {a} zugehört, genickt und dann dagegen gestimmt.
+Für {bau.den} gingen ein paar Hände hoch, eine davon wollte nur nach der Uhrzeit fragen. {a} versucht es später noch einmal.
+{bau} muss warten. {b} hat {a} zum Trost mit der Laterne heimgebracht.
+Der Rat war kurz: {a} wollte {bau.den}, {ort} wollte Suppe.
+!{a} hatte ein Modell von {bau.dem} dabei, aus Brot. Nach der Abstimmung wurde es gegessen.
+{b} fragte, wer {bau.den} später fegen soll. Danach war die Sache entschieden.
+Auf {bau.den} muss {ort} noch warten. {a} hat die Pflöcke selbst wieder herausgezogen und sauber gemacht.
+{a} wollte {bau.ein}. {b} hat es verhindert, {weil}.
+{bau} ist abgelehnt. {a} hatte schon das Maßband dabei.
+Kein Glück für {a}: {Bau} fällt durch, {b} war am lautesten dagegen.
+{b} fand vier Gründe gegen {bau.den}. {a} hatte nur einen dafür.
+{ort} stimmt gegen {bau.den}. {a} ging als [Erster|Erste] nach Hause.
+!{a} hat {bau.den} schon gezeichnet. Die Zeichnung hängt jetzt bei {a} über dem Bett.
+{a} und {b} sind sich über {bau.den} nicht einig geworden. Der Rat auch nicht.
+!Über {bau.den} wurde abgestimmt. {b} hat danach zufrieden die Bank abgewischt.
+{bau} kommt vorerst nicht. {a} sagt, [er|sie] habe Zeit.
+Für {bau.den} fehlten die Stimmen. {b} sagt, das liege nicht an {a}, sondern an der Sache.
+
+[muster.dritter_korb]
+{a} hat drei Reden über {bau.den} gehalten. Die dritte war die kürzeste, das Ergebnis blieb gleich.
+Dreimal gefragt, dreimal nein: {a} legt den Plan für {bau.den} erst einmal in die Schublade.
+Zum dritten Mal ging es im Rat um {bau.den}. {ort} hat zum dritten Mal nein gesagt.
+!Dritter Anlauf, drittes Nein: {Bau} kommt nicht. {a} führt jetzt eine Liste.
+[muster.noch_ein_nein]
+{bau} fällt wieder durch. {a} und {b} sind danach gemeinsam heimgegangen, man kennt den Weg.
+Schon {mal}mal hat {ort} über {bau.den} abgestimmt. Das Ergebnis kennen inzwischen auch die Hühner.
+{a} hat es noch einmal mit {bau.dem} versucht. {b} musste die Hand gar nicht mehr heben, man wusste es.
+!Für {bau.den} gab es das übliche Nein. {a} sagt, es sei diesmal ein freundlicheres gewesen.
+Wieder kein Glück mit {bau.dem}. {b} hat vorsorglich schon beim Aushang den Kopf geschüttelt.
+
+[muster.umkehr]
+{a} war gegen {bau.den} und stimmt jetzt dafür. {b} hat nicht gefragt, warum.
+!Neulich noch dagegen, heute dafür: {a} sagt, [er|sie] habe {bau.den} schon immer gewollt.
+{bau} wird doch gebaut. Den Ausschlag gab, dass {a} die Seite gewechselt hat.
+{a} hat [seine|ihre] Meinung geändert. {ort} bekommt {bau.den}, und {b} hat nichts dazu gesagt.
+Beim ersten Mal hob {a} die Hand dagegen, diesmal dafür. {bau} ist beschlossen.
+
+[muster.knapp]
+{dafuer} zu {dagegen}: {Bau} kommt. Ohne {a} hätte es nicht gereicht.
+Eine einzige Stimme entschied über {bau.den}. Sie kam von {a}.
+!{b} hat {a} am Abend vorher auf einen Tee besucht. Heute gewann {bau} mit einer Stimme.
+Knapper geht es nicht: {dafuer} zu {dagegen} für {bau.den}. {a} war bis zuletzt unentschlossen.
+{bau} ist beschlossen, weil {b} mit {a} geredet hat. {dafuer} zu {dagegen}.
+
+[muster.ironie]
+{a} hatte gegen {bau.den} gestimmt. {a} hat beim Aufräumen kein Wort gesagt.
+!Hätte {ort} {bau.ein}, wäre das nicht passiert. {b} hat es nur einmal erwähnt. Laut.
+{b} wollte {bau.ein}, {a} war dagegen. Heute standen beide nebeneinander und räumten auf.
+{a} denkt jetzt anders über {bau.den}.
+
+[muster.ruhe]
+{zahl} Tage ohne Vorfall. {a} findet das verdächtig.
+Seit {zahl} Tagen ist nichts passiert. {a} hat die Schaufeln nach Größe sortiert.
+!{zahl} ruhige Tage. {a} hat angefangen, sie mit Kreide an die Tür zu schreiben.
+Es war so still, dass man abends das Feuer hören konnte. {a} hat es allen erzählt.
+In {ort} war {zahl} Tage nichts los. Das Holz ist gestapelt, die Wege sind gefegt.
+!{a} hat gezählt: {zahl} Tage Ruhe, vier Krähen, ein verlorener Handschuh.
+
+[versoehnt]
+Nach {zahl} Tagen ist {sache} vergessen. {a} und {b} saßen heute auf derselben Bank.
+{a} und {b} haben sich vertragen. {sache} hat {zahl} Tage gedauert.
+!{sache} ist beigelegt. {b} sagt, [2:er|sie] habe von Anfang an recht gehabt. {a} auch.
+{a} hat {b} die Hand gegeben. Über {sache} redet jetzt nur noch das übrige Dorf.
+{b} hat bei {a} geklopft und ist lange geblieben. {sache} ist vom Tisch.
+{zahl} Tage lang gingen {a} und {b} auf verschiedenen Seiten der Straße. Seit heute nicht mehr.
+
+# ---------------------------------------------------------------- Kommen und Gehen
+
+[gast]
+{a} ist neu in {ort} und schläft vorerst {schlaf}, neben dem eigenen Koffer.
+Mit einem Bündel und kalten Füßen kam heute {a} an. {b} hat Suppe hingestellt.
+{ort} hat Zuwachs: {a}. {b} hat gleich gefragt, ob [er|sie] kochen kann.
+{a} wollte nur eine Nacht bleiben. Das war gestern.
+!{a} ist angekommen und hat als Erstes gefragt, wer hier das Sagen hat. Es gab drei Antworten.
+{b} hat {a} am Weg getroffen und mitgebracht.
+{a} zieht nach {ort}. [Sein|Ihr] Gepäck besteht aus einer Decke und einer sehr schweren Kiste.
+!{a} ist neu. {b} hat [ihm|ihr] alles gezeigt, auch das, was man nicht zeigt.
+Heute kam {a} über den Hügel. {ort} zählt jetzt eine Schüssel mehr.
+{a} bleibt. [Er|Sie] sagt, hier rieche es nach Holz und Ruhe.
+
+[gast.boot]
+Mit dem Boot kam {a}. {b} hat das Tau gefangen, beim zweiten Wurf.
+{a} ist vom Boot gestiegen und wollte wissen, ob hier noch jemand wohnt. Jetzt einer mehr.
+{a} kam über den Sund, mit einer Kiste und roter Nase. Im Gasthaus ist noch ein Strohsack frei.
+!Das Boot sollte nur Salz bringen. Gebracht hat es {a}.
+{a} zieht nach {ort}. Die Überfahrt war ruhig, sagt [er|sie] und setzt sich trotzdem erst einmal.
+{b} stand zufällig am Steg, als {a} ankam. {b} steht seit Tagen zufällig am Steg.
+Neu in {ort}: {a}. Das Gepäck passt unter einen Arm, die Geschichte dazu nicht.
+{a} hat vom Wasser aus Licht gesehen und ist ausgestiegen.
+!{a} kam mit dem Boot und zwei Hühnern. Die Hühner waren zuerst an Land.
+Das Boot legte mit {a} an und ohne [ihn|sie] wieder ab.
+[gast.verwaist]
+{a} kam nach {ort} und fand niemanden, der Feuer machte. Jetzt macht [er|sie] es.
+In {ort} brennt wieder ein Licht. {a} hat es angezündet und die Tür offen gelassen.
+{a} ist nach {ort} gekommen, weil von dort kein Rauch mehr aufstieg. Die Suppe steht schon auf dem Herd.
+[gast.kind]
+{a} ist neu in {ort} und hat {kind} mitgebracht. {b} hat zwei Schüsseln hingestellt, eine davon klein.
+{a} und {kind} sind angekommen. {kind} hat als Erstes den Schlitten gefunden, der niemandem gehört.
+{ort} hat zweifachen Zuwachs: {a} mit {kind}. Beide schlafen vorerst {schlaf}.
+!{a} wollte nach dem Weg fragen. {kind} hatte da schon entschieden, dass sie bleiben.
+
+[kind]
+Bei {b} ist ein Kind da. Es heißt {a} und hat eine kräftige Stimme.
+{ort} hat ein neues Kind: {a}. {b} schläft jetzt weniger.
+{b} hat ein Kind bekommen, {a}. Vor der Tür stehen elf Paar Schuhe.
+!{a} ist geboren. Nach Meinung von {b} das schönste Kind von {ort}. Es wurde nicht abgestimmt.
+
+[erwachsen]
+{a} ist groß genug, um mitzuarbeiten. {b} hat [ihm|ihr] die alten Handschuhe gegeben.
+Seit heute darf {a} im Rat mitstimmen. [Er|Sie] hat vorsichtshalber schon geübt.
+!{a} ist erwachsen. [Er|Sie] hat es dreimal gesagt.
+{a} hat [seine|ihre] erste Schicht hinter sich und schläft am Tisch.
+
+[fort.streit]
+{a} hat den Koffer genommen und ist nach {ziel} gezogen. {b} stand am Fenster.
+Mit {b} ging es nicht mehr. {a} wohnt jetzt in {ziel}.
+{a} ist fort, nach {ziel}. {b} hat gefragt, ob jemand etwas gehört hat.
+
+[fort.bett]
+{a} hat zu lange {schlaf} geschlafen und ist nach {ziel} gezogen. Dort gibt es ein Bett.
+{ziel} hatte ein Bett frei. {a} hat nicht lange überlegt.
+{a} ist nach {ziel} gegangen. Die Decke {schlaf} liegt noch da, ordentlich gefaltet.
+
+[fort.laune]
+{a} ist nach {ziel} gezogen. [Er|Sie] wollte etwas anderes sehen.
+Vor zwei Tagen stand der Koffer vor der Tür, heute ist {a} nach {ziel} aufgebrochen.
+{a} lebt jetzt in {ziel}. {ort} hat [ihm|ihr] einen Laib Brot mitgegeben.
+
+[koffer.bleibt]
+Der Koffer von {a} ist wieder ausgepackt. Es war fast nur Käse darin.
+{a} bleibt. {b} hat den Koffer hineingetragen und nichts dazu gesagt.
+Vor der Tür von {a} steht kein Koffer mehr, nur noch der Abdruck im Schnee.
+!{a} hat den Koffer wieder hineingestellt. [Er|Sie] sagt, [er|sie] habe ihn nur gelüftet.
+{b} hat {a} zum Bleiben überredet. Es soll um Kekse gegangen sein.
+
+[stufe.dorf]
+{ort} ist jetzt ein Dorf: Lager, Backhaus, Brunnen und {zahl} Leute, die alle davon wissen.
+!Aus dem Weiler {ort} ist ein Dorf geworden. Die Schilder waren schon fertig.
+{zahl} Bewohner, {haeuser} Häuser: {ort} nennt sich ab heute Dorf.
+
+[stufe.grosses_dorf]
+{ort} ist ein großes Dorf. Man kennt noch alle, aber nicht mehr alle Geschichten.
+{zahl} Leute, ein Markt und eine Stube: {ort} ist kein kleines Dorf mehr.
+!{ort} ist gewachsen. Zum ersten Mal hat sich jemand auf dem Heimweg verlaufen.
+
+[stufe.stadt]
+{ort} ist eine Stadt. {zahl} Leute, eine Wehr am Rand und ein Wahrzeichen, das man von weitem sieht.
+Seit heute ist {ort} Stadt. Am Tor stehen zwei, die das jedem sagen.
+
+[ueberland]
+{a} war über Land und hat {ware} mitgebracht. {bau.den} kann man jetzt bauen, sagt [er|sie], zuerst aber sitzen.
+Für {bau.den} fehlte {ware}. {a} ging morgens los und kam im Dunkeln wieder, mit vollem Rucksack und einer Geschichte.
+{a} hat über Land {ware} aufgetrieben. Woher genau, erzählt [er|sie] jedes Mal anders.
+!Zwei Tagesmärsche, sagt {a}. Es war einer, aber der Rucksack mit {ware} zählt doppelt.
+Weit hinter dem Hügel gab es noch {ware}. {a} hat dafür getauscht, gehandelt und am Ende Holz gehackt.
+{ware} gibt es in {ort} nicht, hinter dem Moor schon. {a} kennt jetzt den Weg.
+{a} ist mit {ware} zurück. [Seine|Ihre] Stiefel stehen seitdem am Ofen und dampfen.
+!{ware} ist da. {a} hat den Sack über drei Hügel getragen und erwähnt jeden einzeln.
+[strecke.1]
+Zum {zahl}. Mal ging jemand aus {ort} nach {ziel}, diesmal {a}. Auf halbem Weg steht jetzt eine Bank.
+Der Weg nach {ziel} ist ausgetreten. An der Gabelung steht jetzt ein Schild.
+{ort} und {ziel} haben auf halber Strecke einen Rastplatz angelegt. {a} hat ihn eingeweiht, im Sitzen.
+[strecke.2]
+Am Weg nach {ziel} hängen jetzt Laternen. {zahl} Reisen lang ging es im Dunkeln.
+{ort} und {ziel} haben ihren Weg beleuchtet. Man sieht einander jetzt abends.
+[strecke.3]
+Der Weg nach {ziel} ist befestigt, mit Brücke und Geländer. Vor {zahl} Reisen war hier Gras.
+Zwischen {ort} und {ziel} liegt jetzt eine richtige Straße.
+
+# ---------------------------------------------------------------- Bauten
+
+[bau.neu]
+{bau} ist fertig. {a} hat {zahl} Tage gebraucht und nur einmal geflucht.
+Nach {zahl} Tagen steht {bau}. {b} hatte es vorgeschlagen und ging dreimal darum herum.
+{ort} hat {bau.ein}. {gegner} war dagegen und kam trotzdem zum Richtfest.
+{a} hat den letzten Nagel eingeschlagen. {bau} steht.
+!{bau} ist fertig. {a} hat noch zwei Bretter übrig und keine Erklärung.
+Heute Richtfest: {bau}. {a} hielt eine Rede von vier Wörtern.
+{b} hat bekommen, was [2:er|sie] wollte: {bau.den}. Gebaut hat {a}.
+!{gegner} hat {bau.den} am Richttag vermessen. Es stimmt alles. {gegner} misst morgen noch einmal.
+{bau} steht. Das Gerüst brachte {a} noch am selben Abend zurück.
+{ort} hat jetzt {bau.ein} und {haeuser} Häuser.
+Unter der Leitung von {a} ist {bau} fertig geworden, nach {zahl} Tagen.
+!Alle standen vor {bau.dem} und nickten. {gegner} nickte langsamer.
+{a} und {b} haben {bau.den} eingeweiht.
+{bau} ist fertig, und {a} schläft heute sehr gut.
+Das Richtfest für {bau.den} dauerte länger als der letzte Bautag. {a} hat bis zum Schluss aufgeräumt.
+
+[bau.geholfen]
+{bau} ist fertig. {spieler} hat geholfen, und {a} hat es allen erzählt.
+Ohne {spieler} hätte {ort} auf {bau.den} länger gewartet.
+{a} und {spieler} haben {bau.den} zu Ende gebracht.
+{spieler} brachte, was fehlte. Nach {zahl} Tagen steht {bau}.
+!{bau} steht. {spieler} hat mitgebaut und die Brotzeit von {a} gegessen.
+{ort} dankt {spieler}: {Bau} ist fertig.
+Beim Richtfest saß {spieler} zwischen {a} und {b}. {bau} war das Thema.
+{a} sagt, {spieler} könne einen Hammer halten. Das sagt [er|sie] nicht oft. {bau} steht.
+{spieler} hat angepackt, und {bau} ist nach {zahl} Tagen fertig.
+Auf dem Balken über der Tür steht jetzt auch {spieler}. {bau} ist eingeweiht.
+
+[bau.pfusch]
+{bau} ist fertig. Nur eins: {Fehler}. {a} sagt, das sei Absicht.
+{a} hat {bau.den} gebaut. Jeder sieht es sofort: {Fehler}.
+!{bau} steht, aber {fehler}. {a} nennt es Charakter.
+Richtfest für {bau.den}. Erst beim Anstoßen fiel es auf: {Fehler}.
+{a} hat nach Gefühl gebaut: {Fehler}. Sonst ist {bau} tadellos.
+!{b} ging dreimal um {bau.den} herum und sagte nichts. Dann doch: {Fehler}.
+{bau} ist fertig geworden, wenn auch anders als geplant: {Fehler}.
+
+[bau.haus]
+{bau} ist fertig. Eine Schlafstelle {schlaf} wird frei.
+In {ort} brennt ein Licht mehr: {Bau} ist bezogen.
+!{bau} steht. Der erste Gast war eine Krähe.
+{a} hat {bau.den} in {zahl} Tagen gebaut. Vor der Tür steht schon eine Bank.
+{bau} ist fertig. {b} hat den Kamin angefeuert und zu früh das Fenster geschlossen.
+{Betten} neue Betten für {ort}: {Bau} steht.
+{bau} hat eine Tür, {betten} Betten und bereits zwei Meinungen über die Farbe der Läden.
+Wer jetzt noch {schlaf} schläft, tut es freiwillig. {bau} ist fertig.
+{bau} riecht noch nach Harz. {a} hat zur Probe alle Betten ausprobiert.
+!{gegner} war gegen {bau.den} und hat als [gegner:Erster|Erste] geklopft, um hineinzusehen.
+[bau.haus.2]
+{haus} ist höher geworden. {b} sagt, man habe es kommen hören.
+Oben auf {haus.dem} wohnt jetzt noch jemand. {a} hat die Treppe gebaut und zählt die Stufen beim Hinaufgehen mit.
+!{haus} reicht jetzt näher an die Sterne. {a} hat zuerst nach Spinnweben gesehen.
+{haus} hat jetzt ein Obergeschoss. Oben hört man das Dorf, unten hört man oben.
+Mehr Betten unter demselben Dach: {Haus} ist gewachsen.
+!{haus} hat ein Obergeschoss. Wer unten schläft, kennt jetzt die Schritte von oben.
+{a} hat {haus.dem} ein Stockwerk aufgesetzt. Die Aussicht reicht bis zum Rand von {ort}.
+[bau.haus.3]
+{haus} hat einen Giebel aus Stein bekommen. Schnee darf kommen.
+{a} hat {haus.den} in Stein gefasst. Es steht jetzt da, als wäre es schon immer so gewesen.
+Aus Holz wird Stein: {Haus} trägt ab sofort jede Schneelast.
+{haus} hat dicke Mauern bekommen. Drinnen ist es still.
+
+[bau.feldhof]
+Das Feld ist umgegraben. {a} hat drei Steine und einen alten Löffel gefunden.
+{ort} hat {bau.ein}. {b} zählt ab jetzt Halme.
+[bau.feldhof.2]
+{ort} hat einen zweiten Acker. {b} hat die Vogelscheuche angezogen.
+Noch ein Feld für {ort}. Die Furche von {a} ist fast gerade.
+!Der zweite Acker ist angelegt. Die Vogelscheuche trägt einen Hut von {a}, der [ihn|sie] seitdem sucht.
+Mehr Feld, weniger Sorgen: {a} hat den zweiten Acker umgegraben.
+[bau.feldhof.3]
+Die Scheune steht. Das Korn liegt trocken, die Kinder haben ein neues Versteck.
+{ort} hat eine Scheune. {a} hat das Tor zweimal eingehängt, einmal davon richtig.
+Vor dem Feldhof steht jetzt eine Scheune, größer als der Feldhof.
+[bau.steg]
+{ort} hat {bau.ein}. {a} hat als [Erster|Erste] die Beine ins Wasser gehängt.
+[bau.steg.2]
+Der Steg ist jetzt lang genug, dass am Ende niemand mehr zuhört.
+{a} hat den Steg verlängert. Die Fische sind noch unentschlossen.
+Am langen Steg ist Platz für zwei Boote und einen Streit darüber, wem welches gehört.
+[bau.steg.3]
+Die Räucherhütte am Steg raucht. Man weiß jetzt immer, woher der Wind kommt.
+{ort} räuchert seinen Fisch selbst. {a} riecht seitdem danach.
+[bau.schaeferei]
+{ort} hat Schafe. {b} hat ihnen Namen gegeben, {a} kann sie nicht auseinanderhalten.
+Die Schäferei steht. Es gibt jetzt Wolle, Milch und einen Grund, früh aufzustehen.
+!Die Schäferei ist fertig. Eines der Schafe war schneller drin als {a}.
+Seit heute blökt es in {ort}. {a} hat den Zaun gebaut, die Schafe haben ihn geprüft.
+[bau.schaeferei.2]
+Die Schafe haben eine Winterweide. Sie stehen trotzdem alle in derselben Ecke.
+{a} hat die Winterweide eingezäunt. Mehr Wolle, mehr Geblök.
+[bau.holzplatz]
+{ort} hat {bau.ein}. Für jeden gefällten Baum wird einer gepflanzt, {b} führt Buch.
+Der Holzplatz ist eingerichtet. {a} hat den ersten Setzling selbst gesetzt.
+[bau.holzplatz.2]
+Die Sägegrube ist fertig. Einer sägt oben, einer unten, beide haben Späne im Haar.
+In {ort} wird jetzt zu zweit gesägt. Es klingt fast wie Musik.
+[bau.holzplatz.3]
+Das Holz liegt jetzt trocken. {a} hat den Schuppen gebaut, {b} hat ihn eingeräumt, nach Länge.
+Unter dem neuen Dach trocknet Holz für den ganzen Winter.
+[bau.steinbruch]
+{ort} hat {bau.ein}. Man hört ihn, bevor man ihn sieht.
+Am Hang wird jetzt Stein gebrochen. {a} hat den ersten Block nach Hause getragen.
+{bau} ist eröffnet. {b} sagt, es werde einmal ein schöner Teich.
+[bau.steinbruch.2]
+Im Steinbruch geht es eine Sohle tiefer. Der Stein ist dort besser und das Echo auch.
+{a} arbeitet jetzt eine Etage tiefer. Zum Mittagessen wird gerufen, laut.
+[bau.steinbruch.3]
+Der Steinbruch hat einen Kran. {a} hat zuerst den eigenen Hut hochgezogen.
+Mit dem Hebekran kommt der Stein von allein nach oben, fast.
+[bau.stollen]
+{ort} hat {bau.ein}. {a} ist weiter hineingegangen als nötig und schneller wieder heraus.
+Vor dem Berg steht jetzt eine Tür. {b} hat eine Laterne danebengehängt.
+[bau.stollen.2]
+Der Stollen hat einen Seitengang. {a} hat ein Schild aufgestellt, damit alle wieder herausfinden.
+Im Berg geht es jetzt auch nach links. {a} hält das für die bessere Richtung.
+[bau.backhaus]
+{ort} hat ein Backhaus. Seit heute riecht der Morgen anders.
+Der Ofen ist an. Das erste Brot war schwarz, das zweite schon verteilt.
+!Das Backhaus steht. {gegner} war dagegen und stand als [gegner:Erster|Erste] in der Schlange.
+Es gibt Brot in {ort}. {b} hat das erste Stück bekommen, mit Butter.
+[bau.backhaus.2]
+Der Ofen hat jetzt zwei Türen: eine für Brot, eine für Kekse. Verwechselt wurden sie nur am ersten Tag.
+Das Backhaus hat einen größeren Ofen, aus Stein. Es gibt mehr Kekse, und niemand fragt, warum.
+[bau.backhaus.3]
+Im Backhaus kann man jetzt sitzen. {b} sitzt.
+Das Backhaus hat einen Laden mit Bänken. Seitdem dauert Brotholen eine Stunde.
+[bau.schmiede]
+{ort} hat eine Schmiede. Wer daneben wohnt, weiß jetzt genau, wann es Morgen ist.
+In {ort} wird geschmiedet. {a} hat das Tor gebaut und sich die erste Schaufel gesichert.
+Die Schmiede steht. Mit richtigem Werkzeug geht alles schneller, sogar das Reden darüber.
+!Die Schmiede ist fertig. {gegner} sagt, man höre sie. {b} sagt, das sei der Sinn.
+[bau.schmiede.2]
+Die Schmiede hat eine große Esse aus Stein. Die Schaufeln halten jetzt länger als die Stiele.
+Seit die neue Esse brennt, hält das Werkzeug fast doppelt so lange.
+[bau.lager]
+{ort} hat ein Lagerhaus. Alles hat jetzt einen Platz, und {b} weiß, welchen.
+Das Lagerhaus steht. {a} hat die Regale beschriftet, {b} hat die Schilder berichtigt.
+!Das Lagerhaus ist fertig. Zum ersten Mal weiß {ort}, wie viele Eimer es wirklich hat.
+Nichts steht mehr im Regen: {ort} hat ein Lagerhaus.
+[bau.lager.2]
+Das Lager hat einen Speicherboden. Das Korn liegt oben, die Säcke unten, {b} dazwischen.
+Unter dem Dach vom Lager ist jetzt Platz für einen zweiten Winter.
+[bau.lager.3]
+Unter dem Lager liegt jetzt ein Keller. {a} fand beim Graben einen alten Schuh und hat ihn ausgestellt.
+Das Lager reicht nun drei Stockwerke hoch und eins tief.
+[bau.markt]
+{ort} hat einen Markt. Verkauft wird, was da ist, geredet wird über den Rest.
+Auf dem Platz stehen Stände. {b} hat zuerst eine Rübe gekauft, die vom eigenen Feld kam.
+Der Markt ist eröffnet. Alle drei Tage geht jemand mit vollem Karren los.
+[bau.markt.2]
+Der Markt hat einen Stall für Karren und Tiere. Die Händler nehmen jetzt mehr mit.
+Neben dem Markt steht ein Karrenstall. {a} hat ihn nach dem größten Karren bemessen, zum Glück.
+[bau.markt.3]
+{ort} hat ein Waaghaus. Seitdem wird über Gewichte nicht mehr gestritten, nur noch über Preise.
+Im Waaghaus wird jetzt alles gewogen, auch die Kinder, einmal im Jahr.
+[bau.stube]
+{ort} hat eine Stube mit Kamin. Am ersten Abend waren mehr Leute drin als Stühle.
+Die Stube ist offen. {b} hat den Platz am Kamin, seit heute und vermutlich für immer.
+!Die Stube steht. {gegner} hielt sie für überflüssig und ging gestern als [gegner:Letzter|Letzte].
+Abends brennt jetzt Licht in der Stube. In den Häusern ist es seitdem stiller.
+[bau.stube.2]
+Die Stube hat eine kleine Bühne. {a} hat ein Gedicht vorgetragen, alle Strophen.
+Auf der neuen Bühne wurde ein Stück gespielt. {b} war der Baum.
+[bau.stube.3]
+Über der Stube gibt es eine Gästekammer. Das Bett knarrt freundlich.
+Wer nach {ort} kommt, muss nicht mehr im Lager schlafen: Die Gästekammer ist fertig.
+[bau.brunnen]
+{ort} hat einen Brunnen. Der Eimer für den Bach hängt jetzt bei {a} an der Wand.
+Niemand geht mehr zum Bach. Der Brunnen steht, und {b} hat den ersten Eimer hochgezogen.
+!Der Brunnen ist fertig. Schon am ersten Tag liegt ein Handschuh darin.
+Am neuen Brunnen trifft man morgens alle, auch die, die kein Wasser brauchen.
+[bau.brunnen.2]
+Neben dem Brunnen liegt ein Löschteich. Die Enten waren schneller da als die Eimer.
+{ort} hat einen Löschteich. {b} schläft seitdem besser.
+[bau.laternen]
+{b} hat bei der neuen Laternenreihe das erste Mal seit Tagen ein Gesicht erkannt. Es war {a}.
+Vor den Häusern hängen neue Laternen. {a} hat sie so gestellt, dass niemand mehr eine Ausrede hat.
+Eine Reihe Laternen brennt jetzt am Heimweg. {b} geht trotzdem in der Mitte.
+{a} hat Laternen aufgestellt. Von weitem sieht {ort} jetzt aus wie ein Ort.
+Es ist heller geworden in {ort}. {b} hat gesehen, wer nachts Kekse holt.
+Fünf neue Laternen. Die Kinder zählen sie jeden Abend nach.
+Zwischen den Häusern brennt Licht. {a} zündet es an, {b} löscht es, so ist es abgemacht.
+!Neue Laternen in {ort}. Der erste Falter kam nach einer Minute.
+[bau.weg]
+Zwischen zwei Türen von {ort} liegt jetzt Stein statt Schlamm. {b} hat die Stiefel trotzdem ausgezogen.
+{a} hat ein Wegstück gelegt, ein Stein davon wackelt. Alle wissen inzwischen, welcher.
+{ort} hat ein Stück Weg mehr. Die Schuhe danken es.
+{a} hat Steine gelegt. Der Weg ist jetzt trocken, auch wenn es nicht so aussieht.
+Wo {b} jeden Tag durch den Matsch ging, liegt jetzt Stein.
+Ein neues Wegstück ist fertig. {a} hat es selbst zuerst gefegt.
+!Der Weg ist gepflastert. {b} nimmt aus Gewohnheit weiter den Umweg.
+[bau.wachturm]
+{ort} hat einen Wachturm. {b} war oben und hat vor allem Wald gesehen.
+Vom Wachturm sieht man weit. {a} hat zuerst das eigene Haus gesucht.
+Der Turm steht. Wer Wache hat, sieht jetzt auch, wer zu spät zur Arbeit kommt.
+[bau.wachturm.2]
+Der Wachturm hat eine Glocke. Einmal für Gefahr, zweimal für Essen. {b} hat es umgekehrt gelernt.
+Oben im Turm hängt jetzt eine Glocke. Man hört sie bis zum letzten Acker.
+[bau.mauer]
+{a} hat das erste Stück Wall gesetzt, {b} das zweite, etwas gerader.
+Das erste Stück Mauer steht. Noch kann man bequem darum herumgehen.
+{ort} beginnt eine Mauer. {b} hat gefragt, auf welcher Seite man dann wohnt.
+[bau.mauer.2]
+Das Nordtor steht. {b} hat einmal angeklopft, der Ordnung halber.
+!Die Mauer hat jetzt ein Tor. Vorher kam man leichter hinein.
+Die Mauer hat ein Tor. {a} hat es zugemacht, um es aufmachen zu können.
+[bau.mauer.3]
+Im Westen steht Mauer. Der Wind muss sich jetzt einen anderen Weg nach {ort} suchen.
+Die Mauer wächst nach Westen. {b} hat eine Stelle zum Anlehnen gefunden.
+[bau.mauer.4]
+An der Mauer steht ein Eckturm. {a} war oben und hat {ort} gewinkt.
+Die Mauer hat einen Eckturm. Er ist ein wenig höher geworden als besprochen.
+[bau.mauer.5]
+Im Osten steht jetzt auch Mauer. Die Sonne kommt trotzdem herüber.
+[bau.mauer.6]
+Das Südtor ist fertig. {ort} hat jetzt zwei Tore und die Frage, welches das wichtigere ist.
+[bau.mauer.7]
+Auf der Mauer kann man jetzt gehen. {a} und {b} waren zuerst oben, in verschiedene Richtungen.
+[bau.mauer.8]
+Die Mauer um {ort} ist geschlossen. Es hat lange gedauert, und keiner weiß mehr, wer dagegen war.
+[bau.bank]
+Unter dem Baum steht jetzt eine Bank. {b} hat sich gesetzt und ist geblieben.
+!{ort} hat eine neue Bank. Es wird bereits darüber geredet, wer zu lange darauf sitzt.
+[bau.lichterbaum]
+Auf dem Platz steht ein Lichterbaum. Abends bleiben die Leute länger, auch bei Frost.
+{ort} hat einen Lichterbaum. {a} hat die Lichter gezählt, {b} hat sie anders gezählt.
+[bau.schneemann]
+Am Platz steht ein Schneemann mit Zylinder. Der Zylinder gehörte {a}, bis heute.
+!{ort} hat einen Schneemann mit Zylinder. {b} grüßt ihn.
+[bau.vogelhaus]
+{ort} hat ein Vogelhaus. {b} führt eine Liste, wer kommt.
+Das Vogelhaus ist fertig und hat mehr Giebel als manches Haus.
+[bau.sonnenuhr]
+{ort} hat eine Sonnenuhr. Bei Schneetreiben ist es offiziell keine Zeit.
+Die Sonnenuhr steht. {a} kommt seitdem pünktlich zu spät.
+[bau.teppichleine]
+Zwischen zwei Pfosten hängen jetzt Teppiche. {ort} ist bunter und viel sauberer.
+[bau.kraeutergarten]
+Hinter der Glocke wächst jetzt ein Kräutergarten. {b} hat alles beschriftet, auch das Unkraut.
+[bau.tor]
+Am Weg steht ein Tor mit Tannenkranz. Man geht jetzt nicht mehr nach {ort}, man tritt ein.
+[bau.badehaus]
+{ort} hat ein Badehaus. {a} kam mit roten Wangen heraus und wollte sofort das nächste bauen.
+Aus dem Badehaus steigt Dampf. Zwei, die sich nicht leiden können, saßen lange im selben Becken.
+[bau.badehaus.2]
+Das Badehaus hat einen Dampfraum. Man sieht dort niemanden und erfährt alles.
+[bau.glockenhaus]
+{ort} hat ein Glockenhaus. Abends läutet es einmal, dann ist es für einen Moment ganz still.
+[bau.wichtelpost]
+{ort} hat eine Wichtelpost. Briefe kommen an, wenn auch nicht immer bei denen, die gemeint waren.
+[bau.schlittenbahn]
+Die Schlittenbahn ist fertig. {a} ist zuerst gefahren und zuletzt aufgestanden.
+!{ort} hat eine Schlittenbahn. {b} wollte nur zusehen und fuhr elfmal.
+[bau.laternenturm]
+Am Ufer brennt ein Leuchtfeuer. Jeden Abend trägt jemand Holz hinauf.
+[bau.laternenturm.2]
+Der Laternenturm ist fertig. Sein Licht reicht weiter, als {b} rudern kann.
+[bau.buecherstube]
+{ort} hat eine Bücherstube. Es gibt siebzehn Bücher, drei davon handeln von Rüben.
+[bau.kapelle]
+Die Kapelle steht. Beim ersten Mal sagte niemand etwas, und das war richtig so.
+[bau.werft]
+{ort} baut seine Werft. Die Halle steht, das Schiff fehlt noch.
+[bau.werft.2]
+Die Helling ist fertig. {a} ist zur Probe selbst hinuntergerutscht.
+[bau.werft.3]
+Das Dock von {ort} ist fertig. Das Wasser war sofort einverstanden.
+[bau.werft.4]
+Das Leuchtfeuer der Werft brennt. Von See aus ist {ort} jetzt nicht mehr zu übersehen.
+[bau.grosser_stollen]
+Vor dem Berg steht ein Tor, dreimal so hoch wie {a}. Dahinter ist es noch dunkel.
+[bau.grosser_stollen.2]
+Hinter dem Tor liegt jetzt eine Halle mit Pfeilern. Wer hineinruft, bekommt vier Antworten.
+[bau.grosser_stollen.3]
+Das Förderrad dreht sich. Man hört es bis zur Glocke, und es wird langsam zum Takt von {ort}.
+[bau.grosser_stollen.4]
+Der Große Stollen ist fertig. In der Galerie hängen so viele Laternen, dass man die Decke sieht.
+[bau.saegewerk]
+Am Bach dreht sich ein Wasserrad. Noch treibt es nichts an, aber alle sehen gern zu.
+[bau.saegewerk.2]
+Die Sägehalle steht. {a} hat den ersten Stamm zersägt und den Kopf geschüttelt, so glatt war er.
+[bau.saegewerk.3]
+Neben der Säge steht das Stapelhaus. Es riecht dort nach Harz und nach Ordnung.
+[bau.saegewerk.4]
+Das Sägewerk ist fertig, und davor leuchtet der größte Baum weit und breit.
+[bau.burg]
+Auf dem Burgplatz steht ein Torbau. Man kann hindurchgehen und ist dann draußen auf der anderen Seite.
+[bau.burg.2]
+Die Burg hat einen Palas. {b} wollte wissen, wer darin wohnen soll. Es wurde still.
+[bau.burg.3]
+Der Bergfried steht. Von oben sieht {ort} klein aus, sagt {a}, aber ordentlich.
+[bau.burg.4]
+Die Ringmauer schließt sich, die Burg ist fertig. Vier Abschnitte, viele Hände, kein König.
+[bau.muehle]
+Der Mühlenberg ist aufgeschüttet. Die Kinder benutzen ihn schon.
+[bau.muehle.2]
+Der Mühlenturm steht. Ohne Flügel sieht er aus wie ein sehr großer Eierbecher.
+[bau.muehle.3]
+Die Mühle hat Flügel. Beim ersten Wind stand halb {ort} davor und hielt die Mützen fest.
+[bau.muehle.4]
+Der Kornspeicher ist fertig, und die Mühle mahlt. In {ort} ist das Brot jetzt heller.
+
+[bau.alt]
+In {bau.dem} brennt wieder Licht. {a} hat {zahl} Tage gehämmert und eine Maus umgesiedelt.
+{bau} hat wieder ein Dach. {b} hat darunter gestanden, bis es regnete, nur um sicherzugehen.
+Jahrelang schneite es in {bau.den} hinein. Damit ist seit heute Schluss.
+!{a} hat {bau.den} hergerichtet und dabei einen Schlüssel gefunden. Er passt nirgends.
+{bau} steht wieder gerade. Die alten Balken sind geblieben, nur der Wind musste gehen.
+{ort} hat {bau.den} zurück. {b} hat zuerst die Fensterläden geöffnet, alle.
+Unter dem Schnee kam {bau} wieder zum Vorschein. {a} hat {zahl} Tage gebraucht.
+[bau.lager.alt]
+Das alte Lager ist wieder dicht. {b} hat einen Eimer Wasser aufs Dach gegossen und drinnen gewartet.
+[bau.schmiede.alt]
+In der alten Schmiede glüht es wieder. Der Amboss stand noch genau da, wo ihn jemand vergessen hatte.
+[bau.kapelle.alt]
+In der Kapelle auf der Kuppe brennt wieder ein Licht. Man sieht es vom Boot aus.
+[bau.werft.alt]
+Die Werfthalle hat wieder Tore. Der halbe Rumpf darin wartet auf seine andere Hälfte.
+[bau.kramladen]
+{ort} hat einen Kramladen. Es gibt Nägel, Knöpfe und auf alles eine Antwort.
+!Der Kramladen ist offen. {b} ging wegen eines Knopfs hinein und kam mit einem Eimer heraus.
+[bau.kramladen.2]
+Der Kramladen hat ein Schaufenster. Davor stehen jetzt mehr Leute als drinnen.
+[bau.seilerei]
+Die Seilerei steht. {a} hat das erste Seil gedreht, {b} hat daran gezogen, es hielt.
+In {ort} werden jetzt Seile gedreht. Die Boote liegen seitdem fester, die Kinder springen höher.
+[bau.seilerei.2]
+Die Seilerei hat einen langen Seilgang. Wer am Ende steht, muss rufen.
+[bau.boettcherei]
+Die Böttcherei ist fertig. Das erste Fass war dicht, das zweite ist jetzt ein Blumenkübel.
+{ort} macht seine Fässer selbst. {b} hat in einem gesessen und es für groß genug befunden.
+[bau.boettcherei.2]
+Hinter der Böttcherei steht ein Fassschuppen. Darin rollt nachts manchmal etwas.
+[bau.segelmacherei]
+Die Segelmacherei ist fertig. Das erste Segel hängt über drei Tische und zur Tür hinaus.
+In {ort} werden jetzt Segel genäht. {b} hat gefragt, ob es das auch als Vorhang gibt.
+[bau.segelmacherei.2]
+Über der Segelmacherei liegt ein Trockenboden. Bei Wind klingt er wie ein Schiff.
+[bau.schreinerei]
+Die Schreinerei steht. {a} hat den ersten Stuhl gebaut, {b} hat ihn geprüft und ist sitzen geblieben.
+In {ort} gibt es jetzt eine Schreinerei. Drei wacklige Tische sind schon weniger wacklig.
+[bau.schreinerei.2]
+Die Schreinerei hat einen Holzboden für gute Bretter. Die schlechten stehen weiter im Weg.
+[bau.korbflechterei]
+Die Korbflechterei ist offen. {b} hat einen Korb bekommen und trägt ihn seitdem leer spazieren.
+!In {ort} werden Körbe geflochten. Der erste hat einen Boden, der zweite auch, fast.
+[bau.korbflechterei.2]
+Hinter der Korbflechterei steht ein Weidenschuppen. Es raschelt darin, sagt {b}.
+[bau.lebkuchenkueche]
+Die Lebkuchenküche ist fertig. {ort} riecht seitdem nach Fest, auch an gewöhnlichen Tagen.
+!Seit heute gibt es in {ort} Lebkuchen. {b} hat nur die Kanten probiert, alle.
+[bau.lebkuchenkueche.2]
+Die Lebkuchenküche hat eine Gewürzkammer. Wer hineingeht, niest und kommt gern wieder.
+[bau.kerzenzieherei]
+Die Kerzenzieherei ist eingerichtet. Ganz {ort} riecht nach Honig.
+!In {ort} werden Kerzen gezogen. {a} hat bereits ein sauberes Paar Ärmel weniger.
+[bau.kerzenzieherei.2]
+Die Kerzenzieherei hat eine Wachskammer. Die Bienen wissen noch nichts davon.
+[bau.spielzeugwerkstatt]
+Die Spielzeugwerkstatt steht. {b} hat das erste Holzpferd geprüft, länger als nötig.
+!Seit heute wird in {ort} Spielzeug gebaut. Die Kinder kommen zum Helfen, die Erwachsenen auch.
+[bau.spielzeugwerkstatt.2]
+Unter dem Dach der Spielzeugwerkstatt wird jetzt gemalt. Alles, was stillhält, ist rot.
+[bau.naehstube]
+Die Nähstube ist offen. {a} hat die erste Mütze bekommen, sie passt {b}.
+In der Nähstube brennt Licht bis spät. {ort} hat ab jetzt weniger Löcher.
+[bau.naehstube.2]
+Die Nähstube hat eine Stoffkammer. {b} hat sie nach Farben sortiert, {a} nach Wärme.
+[bau.wartehalle]
+Die Wartehalle am Gleis steht. Man wartet jetzt im Trockenen, worauf auch immer.
+[bau.rathaus]
+{ort} hat ein Rathaus. Der Rat tagt trotzdem lieber an der Glocke, da gibt es mehr Platz zum Streiten.
+[bau.kaimauer]
+Ein Stück Kaimauer ist fertig. {b} hat eine Münze in die Fuge gelegt und sucht sie seitdem.
+Am Hafen von {ort} endet das Land jetzt gerade. Die Möwen haben es sofort in Besitz genommen.
+[bau.kaimauer.2]
+Der Kai ist gepflastert und hat Poller. {b} hat sich auf jeden einmal gesetzt.
+[bau.hafenkran]
+Am Kai steht ein Kran. Als Erstes hat er {b} gehoben, freiwillig, sagt {a}.
+[bau.hafenkran.2]
+Der Kran hat ein Tretrad bekommen. {a} läuft darin und kommt trotzdem nicht voran.
+[bau.netzplatz]
+Am Ufer hängen Netze zum Trocknen. {b} hat sich nur einmal darin verfangen.
+[bau.mole]
+Die Mole reicht ein Stück weiter ins Wasser. Dahinter ist es jetzt ruhiger als am Stammtisch.
+[bau.speicher]
+Der Speicher am Wasser steht. Er ist noch leer und klingt auch so.
+[bau.speicher.2]
+Der Speicher hat einen Boden mit Ladebalken. Säcke kommen jetzt von oben, man sollte nicht darunter stehen.
+[bau.wachfeuer]
+Vor dem Ort brennt jetzt nachts ein Wachfeuer. {a} passt auf das Feuer auf, {b} auf die Würste.
+[bau.landtor]
+{ort} hat ein Landtor. Es steht immer offen, aber man kommt jetzt richtig an.
+[bau.landtor.2]
+Über dem Tor steht ein Turm. {b} war als Erstes oben und hat allen gewinkt, auch denen, die nicht hinsahen.
+[bau.landtor.3]
+Das Tor steht jetzt auf Stein. {a} hat daran geklopft und nickt.
+[bau.wallstueck]
+Wieder steht ein Stück Palisade. {a} hat die Pfähle gespitzt, {b} die Späne eingesammelt.
+Hinter dem Erdwall stehen neue Pfähle. Der Wind sucht sich seitdem einen anderen Weg.
+Die Palisade ist ein Stück länger. {b} hat die Pfähle gezählt und sich zweimal verzählt.
+[bau.wallstueck.2]
+Auf einem Stück der Palisade kann man jetzt entlanggehen. Man sieht von dort vor allem Schnee.
+[bau.wallstueck.3]
+Ein Stück der Palisade hat einen steinernen Fuß. Nasse Pfähle waren gestern.
+[bau.wehrturm]
+An der Palisade steht ein Wachgerüst. Es schwankt nur, wenn man daran denkt.
+[bau.wehrturm.2]
+Aus dem Gerüst ist ein Turm geworden. {a} hat oben eine Decke vergessen, {b} bewacht sie.
+[bau.innenhof]
+Hinter den Häusern ist ein Hof entstanden, mit Baum und Bank. {b} saß schon, bevor sie fertig war.
+[bau.palisade]
+An der Landstraße steht ein Tor. {b} hat es dreimal auf- und zugemacht, es knarrt jedes Mal anders.
+[bau.palisade.2]
+Am Waldrand steht jetzt eine Palisade. {a} hat die Pfähle gespitzt, {b} hat darauf geachtet, welche Seite oben ist.
+[bau.palisade.3]
+Auch die zweite Straße hat ein Tor. {ort} kann jetzt abschließen und tut es nie.
+[bau.stufe]
+{haus} ist gewachsen: {Bau} ist fertig.
+{a} hat weitergebaut. {haus} hat jetzt {bau.ein}.
+Nach {zahl} Tagen ist {bau} fertig, und {haus} sieht aus wie neu.
+{b} hatte es angeregt: {Haus} hat {bau.ein} bekommen.
+
+# ---------------------------------------------------------------- Vorzeichen
+
+[zeichen.schneelast]
+Der Schnee liegt hoch auf dem Dach, und ein Balken knackt.
+Auf einem Dach hat sich eine Wechte gebildet. Zwei stehen davor und schauen hinauf.
+{a} klopft mit dem Besen gegen die Dachrinne. Es antwortet ein sehr tiefes Knarren.
+[zeichen.maeuse]
+Im Lager liegen Krümel, wo keine sein sollten.
+Jemand hört nachts ein Rascheln zwischen den Säcken.
+Ein Sack im Lager hat ein Loch, genau so groß wie eine Maus.
+[zeichen.feuer]
+Aus dem Schornstein kommen Funken. {a} wollte ihn schon letzte Woche fegen.
+Es riecht verbrannt, und niemand will es gewesen sein.
+{a} hat Ruß auf der Nase und behauptet, das sei immer so.
+[zeichen.karawane]
+{a} ist noch nicht aus {ziel} zurück. {b} steht am Weg.
+Abends brennt am Weg nach {ziel} eine Laterne für {a}.
+Die Suppe für {a} wird zum dritten Mal aufgewärmt. Aus {ziel} kommt niemand.
+[zeichen.spuren]
+Am Rand vom Feld sind Spuren im Schnee. {a} hat sie gezählt und dann noch einmal.
+Der Hofhund bellt in Richtung Wald. Morgens fehlt ein Zaunbrett.
+{a} hat etwas im Wald gesehen und beschreibt es jedes Mal größer.
+[zeichen.schnupfen]
+{a} niest, seit drei Tagen.
+In der Schlafecke hustet jemand, dann noch jemand.
+{a} hat drei Schals an und friert trotzdem.
+[zeichen.schief]
+Vor {haus.dem} bleiben Leute stehen und legen den Kopf schief.
+Eine Murmel rollt durch {haus.den}, ganz von allein.
+{a} hängt ein Bild gerade. Danach hängt es schiefer als vorher.
+[zeichen.suppenkrieg]
+Zwei Töpfe stehen am selben Feuer. Die Löffel zeigen in verschiedene Richtungen.
+{a} hat gesagt, die Suppe von {b} sei interessant.
+{a} hat bei {b} nachgesalzen, vor aller Augen.
+[zeichen.preiskrach]
+{a} kam aus {ziel} zurück und hat den Karren sehr laut abgestellt.
+An der Glocke wird gerechnet. Es fällt der Name {ziel}.
+{a} zählt die Säcke aus {ziel} zum zweiten Mal und kommt wieder auf einen zu wenig.
+[zeichen.nachbar]
+Ein Bote aus {ziel} war da und hat zwei Teller Suppe gegessen.
+Aus {ziel} heißt es, die Teller seien dort halb voll.
+Von {ziel} her steigt kaum noch Rauch auf. {a} schaut öfter hinüber als sonst.
+[zeichen.wettbacken]
+{a} backt nachts. Man riecht es.
+Aus {ziel} kam ein Brief. Darin lag ein Keks und das Wort "Traut ihr euch".
+{a} sucht seit gestern den guten Schneebesen und verdächtigt {ziel}.
+[zeichen.lieferung]
+Am Weg stehen Säcke. Viele Säcke.
+{a} hat für {ort} etwas bestellt und ist sich jetzt nicht mehr sicher, was.
+Ein Karren steht vor {ort}, und es riecht nach Karotten.
+[zeichen.fremde]
+Am Rand von {ort} brennt ein kleines Feuer, das niemand angezündet hat.
+Jemand mit großem Rucksack hat am Brunnen nach dem Weg gefragt, zu langsam für einen Eiligen.
+Am Weg nach {ort} sitzt jemand auf einem Koffer und zählt die Schornsteine.
+[zeichen.lehre]
+{b} schaut {a} beim Arbeiten zu und glaubt, es merke niemand.
+{a} hat ein zweites Paar Handschuhe bereitgelegt.
+Bei {a} fehlt der gute Hammer. {b} pfeift auffällig unauffällig.
+[zeichen.ziege]
+Im Gehege fehlt eine Ziege. Von oben kommt ein Meckern.
+Auf {haus.dem} sind Hufspuren, oben.
+Es rieselt Schnee vom Dach, dabei schneit es gar nicht.
+[zeichen.rutsche]
+Am Hang ist der Schnee ganz glatt getreten. {a} reibt sich das Knie.
+Vor der Glocke liegt eine Eisfläche, die gestern noch kleiner war.
+Drei Kinder tragen ein Brett den Hang hinauf und sagen, es sei für nichts.
+[zeichen.wichtel]
+Morgens stehen sehr kleine Fußspuren vor der Tür.
+Bei {a} sind alle Löffel nach Größe sortiert. Es war niemand.
+Der Keks auf der Fensterbank von {a} ist weg. Daneben liegt ein geputzter Knopf.
+[zeichen.strasse]
+Unter der Schaufel von {a} klingt es nach Pflaster.
+Der Regen hat eine Reihe behauener Steine freigelegt, schnurgerade.
+{a} ist über einen Stein gestolpert, der viel zu eben ist.
+
+# ---------------------------------------------------------------- Fäden
+
+[faden.schneelast.abgewehrt]
+Der Schnee lag eine Elle hoch auf {haus.dem}. Das Dach hat gehalten.
+{a} hat {haus.den} rechtzeitig freigeschaufelt. {b} hielt die Leiter und den Tee.
+!Viel Schnee, kein Schaden. {a} ist fast ein wenig enttäuscht.
+Der Balken {haus.im} hat geknackt und dann doch nicht. {a} hat ihn trotzdem gestützt.
+[faden.schneelast.glimpflich]
+Der Schnee hat {haus.dem} zwei Bretter abgenommen. {a} und {b} haben das Dach am selben Tag geflickt.
+Ein Loch im Dach, {lasten} Holz, ein nasser Teppich. {haus} steht noch.
+{a} wachte mit Schnee auf der Decke auf. Das Dach ist geflickt, die Decke hängt am Ofen.
+[faden.schneelast.teuer]
+Das Dach {haus.vom} hat nachgegeben. Vier Tage lang schläft dort niemand, das Dorf rückt zusammen.
+{lasten} Holz und vier Tage kostet das Dach {haus.vom}. {b} hat {a} so lange aufgenommen.
+Der Schnee war schwerer als die Balken. {haus} ist zu, bis das Dach wieder dicht ist.
+[faden.maeuse.katze]
+Mäuse im Lager. Seit gestern wohnt dort auch eine Katze. {a} nennt sie {katze}.
+{ort} hat eine Katze: {katze}. Eingestellt wurde sie von {a}, bezahlt wird in Fisch.
+Eine Katze ist den Mäusen nachgezogen und geblieben. Sie heißt {katze} und gehört allen, sagt {a}.
+[faden.maeuse.abgewehrt]
+Die Mäuse kamen, {katze} war schon da.
+!{katze} hat drei Mäuse auf die Schwelle vom Lager gelegt, der Größe nach.
+Im Lager raschelte es eine Nacht lang. {katze} schläft seitdem ausgiebig.
+[faden.maeuse.glimpflich]
+Die Mäuse haben {lasten} Nahrung geholt. {katze} hat alles gesehen und nichts gesagt.
+Ein angenagter Sack, sonst nichts. {katze} bekam ihn von {a} gezeigt, mit Nachdruck.
+[faden.maeuse.teuer]
+{lasten} Nahrung sind weg. {katze} war in der fraglichen Nacht bei {a} auf dem Ofen.
+Die Mäuse hatten ein besseres Jahr als {ort}. Es fehlen {lasten} Nahrung.
+[faden.feuer.abgewehrt]
+{haus.im} hat es gebrannt, kurz. Der Eimer stand daneben.
+Ein Funke, ein Eimer, ein nasser Schuh: Mehr war nicht {haus.im}. {a} fegt den Kamin jetzt jede Woche.
+Aus {haus.dem} kam Rauch. {b} war mit Wasser da, bevor {a} rufen konnte.
+[faden.feuer.glimpflich]
+{haus.im} hat es gebrannt, {lasten} Vorrat sind hin. {a} sah {b} schief an, zwei Tage lang. Es war aber {c}.
+Ein kleines Feuer {haus.im}. Der Verdacht fiel auf {b}, bis {c} zugab, die Pfanne vergessen zu haben.
+Nach dem Feuer {haus.im} hieß es, {b} sei zuletzt dort gewesen. {c} hat sich am zweiten Tag gemeldet.
+[faden.feuer.teuer]
+{haus} hat gebrannt, {lasten} Vorrat sind verloren. Alle dachten an {b}. Dann sagte {c} die Wahrheit.
+Das Feuer {haus.im} hat {lasten} Vorrat gekostet und {b} zwei Nächte Schlaf. {c} war es und hat sich entschuldigt.
+Es fehlen {lasten} Vorrat nach dem Feuer. {a} hat {b} beschuldigt, zu Unrecht. {c} hatte die Glut nicht abgedeckt.
+[faden.karawane.abgewehrt]
+{a} kam zwei Tage zu spät aus {ziel}. Es lag am Wetter und an einer sehr guten Suppe.
+Alle sorgten sich um {a}. {a} hatte nur in {ziel} auf besseres Licht gewartet.
+{b} ging los, um {a} zu suchen, und traf [ihn|sie] an der ersten Biegung.
+[faden.karawane.glimpflich]
+{b} fand {a} am zweiten Abend neben einem gebrochenen Rad. Es fehlen {lasten} {ware}.
+{a} hatte sich zwischen {ziel} und {ort} verlaufen. {b} hat [ihn|sie] am Rauch gefunden.
+Der Karren aus {ziel} lag im Graben. {b} hat {a} herausgezogen, dann {a} den Karren.
+[faden.karawane.teuer]
+Drei Tage war {a} fort. {b} fand [ihn|sie] im Schneetreiben hinter {ziel}, ohne Karren. {lasten} {ware} sind verloren.
+{b} hat {a} zurückgebracht. Der Karren blieb im Moor, mit {lasten} {ware}.
+[faden.spuren.abgewehrt]
+{b} hat vom Rand her Licht gesehen und gerufen. Wer immer es war, ging wieder.
+Nachts war jemand am Zaun. {b} hatte Wache, am Morgen fehlte nichts.
+Die Spuren am Rand endeten vor der ersten Laterne. {a} hat trotzdem schlecht geschlafen.
+[faden.spuren.glimpflich]
+Nachts war jemand am Lager, es fehlen {lasten} Nahrung. {b} ging den Spuren nach, bis sie im Bach endeten.
+{a} hörte Schritte und weckte {b}. Weg waren {lasten} Nahrung und ein Eimer.
+[faden.spuren.teuer]
+{lasten} Nahrung sind in einer Nacht verschwunden. {a} schläft jetzt bei Licht.
+Am Morgen stand das Lager offen. Es fehlen {lasten} Nahrung, und {b} hat den Riegel verdoppelt.
+[faden.schnupfen.abgewehrt]
+{a} hat drei Tage geniest. In der warmen Stube hat sich niemand angesteckt.
+Der Schnupfen von {a} blieb bei {a}. Es gab genug Suppe und genug Abstand.
+[faden.schnupfen.glimpflich]
+Der große Schnupfen ging um. {a} lag drei Tage und ließ sich vorlesen.
+{a} hatte Schnupfen und eine Glocke am Bett. Die Glocke wurde am zweiten Tag entfernt.
+[faden.schnupfen.teuer]
+Der große Schnupfen: {zahl} lagen drei Tage im Bett. {a} hat angefangen und bestreitet es.
+Halb {ort} hustet. {zahl} fallen aus, die übrigen kochen Tee.
+[faden.schief.behalten]
+{fehler}: So bleibt es jetzt. {b} hatte nachgemessen, aber {ort} mag {haus.den} genau so.
+!Über {haus.den} wurde lange geredet. {fehler}, und dabei bleibt es. {a} verlangt noch keinen Eintritt.
+{b} wollte {haus.den} richten. Zu spät: Die Kinder führen schon Fremde hin.
+[faden.schief.gerichtet]
+{haus} ist wieder gerade. {b} hat den Hammer gehalten, {a} den Mund.
+{a} hat {haus.den} gerichtet, zwei Lasten Holz und ein langer Nachmittag. {b} hat zugesehen und nur zweimal genickt.
+Es ließ {b} keine Ruhe. Jetzt ist {haus} gerade, und {a} vermisst etwas.
+[faden.suppenkrieg.vertragen]
+Zwei Töpfe, zwei Lager, ein Abend. Am Ende haben {a} und {b} die Suppen zusammengeschüttet. Sie war gut.
+{a} kocht mit Kümmel, {b} ohne. Seit gestern gibt es dienstags mit und freitags ohne.
+Der Suppenstreit ist vorbei. {b} hat bei {a} um das Rezept gebeten, sehr leise.
+!{ort} war zwei Tage in Kümmel und kein Kümmel geteilt. Dann war die Suppe alle.
+[faden.suppenkrieg.gespalten]
+{a} und {b} kochen jetzt an getrennten Feuern. Wer wo isst, wird bemerkt.
+Der Streit um die Suppe hat {ort} geteilt. Zwischen den Töpfen von {a} und {b} liegen elf Schritte.
+!{b} hat die Suppe von {a} probiert und Salz geholt. Seitdem wird nicht mehr gesprochen.
+[faden.preiskrach.kuchen]
+{ziel} fand die Preise frech. {a} brachte Kekse hin und kam mit einem Handschlag zurück.
+Der Streit mit {ziel} ist aus der Welt. Es brauchte vier Lasten Kekse und eine Entschuldigung von {a}.
+!{a} hat sich in {ziel} entschuldigt, mit Keksen. Es ist nicht klar, wofür, aber es half.
+[faden.preiskrach.umweg]
+{a} zahlt die Preise in {ziel} nicht mehr und geht lieber den langen Weg.
+{ort} und {ziel} reden gerade nur schriftlich. Es geht um den Preis von Wolle und um den Ton.
+{ziel} hat aufgeschlagen, {a} hat umgedreht. Nun ist es auf dem Weg dorthin sehr ruhig.
+[faden.nachbar.geholfen]
+{ziel} hatte kaum noch etwas im Topf. {a} hat einen Karren gepackt, {b} hat mitgezählt.
+{ort} hat {ziel} mit Nahrung geholfen. {a} sagt, das schreibe man nicht auf. {b} hat es aufgeschrieben.
+Aus {ort} ging Essen nach {ziel}. Der Karren kam leer zurück, mit einem Zettel: danke.
+[faden.nachbar.beglichen]
+{ziel} hatte {ort} einmal ausgeholfen. Heute fuhr {a} mit einem vollen Karren zurück.
+Eine alte Schuld ist beglichen: {ort} hat {ziel} Nahrung gebracht, ohne dass jemand fragen musste.
+[faden.wettbacken.gewonnen]
+Beim Wettbacken lag {ort} vorn, mit einem Keks Abstand. {a} hat den Löffel zuerst abgewaschen.
+Wettbacken gegen {ziel}: Der Wanderlöffel hängt jetzt in {ort}. {a} hat geweint und es auf die Zwiebeln geschoben.
+{ort} schlägt {ziel} beim Backen. {a} trägt den Wanderlöffel am Gürtel.
+!{a} hat gewonnen, mit einem Rezept von [seiner|ihrer] Großmutter und dem Ofen von allen. {ziel} verlangt Revanche.
+[faden.wettbacken.verteidigt]
+Der Wanderlöffel bleibt in {ort}. {ziel} hat sich höflich bedankt und die Tür etwas fest geschlossen.
+{a} hat den Wanderlöffel verteidigt. Er bekommt jetzt einen eigenen Haken.
+[faden.wettbacken.verloren]
+{ziel} hat das Wettbacken gewonnen. {a} sagt, der Ofen sei schuld gewesen. Der Ofen war [sein|ihr] eigener.
+Der Wanderlöffel hängt in {ziel}. In {ort} zeigt ein leerer Haken, wo er hingehört.
+Knapp verloren gegen {ziel}. {a} übt wieder nachts.
+[faden.lieferung.suppe]
+{ziel} schickt Karotten, {a} schickt Grüße zurück. Der Speiseplan von {ort} steht damit fest, bis zum Tauwetter.
+!Vierzig Säcke Karotten. {a} nennt es einen Schreibfehler, {ort} nennt es Mittagessen.
+Ein ganzer Karren Karotten aus {ziel}. {a} hat sie nach Größe sortiert, eine sieht aus wie der Bürgermeister von nebenan.
+Statt vier Säcken Wolle kamen vierzig Säcke Karotten aus {ziel}. {ort} isst Suppe. Orange Suppe.
+{a} hat sich verschrieben: vierzig Säcke Karotten. Es gab Karotten morgens, mittags und als Kuchen.
+Vierzig Säcke Karotten sind angekommen. {ziel} nimmt sie nicht zurück, das Lager ist voll, alle sind satt.
+[faden.lieferung.schneemaenner]
+{ziel} hat Karotten geschickt, {ort} hat Schnee. {a} sagt, den Rest habe niemand geplant.
+Vierzig Säcke Karotten aus {ziel}, viel Schnee und ein freier Nachmittag: {ort} hat jetzt mehr Schneemänner als Bewohner.
+{a} hatte Wolle bestellt und bekam Karotten. Um {ort} stehen seitdem einundfünfzig Schneemänner, alle mit Nase.
+[faden.fremde.bleibt]
+Am Tor stand jemand mit Rucksack: {gast}. {a} hat Platz am Feuer gemacht, und dabei blieb es.
+{gast} kam aus dem Nebel und fragte nach Arbeit. {b} war misstrauisch, {a} hat Tee gekocht. {gast} bleibt.
+!{gast} wollte nur den Weg wissen. {a} hat ihn erklärt, sehr lange. {gast} wohnt jetzt hier.
+[faden.fremde.weiter]
+Eine Fremde blieb eine Nacht, erzählte von einem Schiff mit zwei Türen und ging vor dem Frühstück.
+Ein Fremder saß bei {a} am Feuer. Er war weit gelaufen und wollte noch weiter. {b} hat die Löffel gezählt, alle da.
+Jemand klopfte, aß, bedankte sich und ging. {a} denkt noch darüber nach, was mit dem Berg gemeint war.
+[faden.lehre.gelernt]
+{a} hat {b} gezeigt, wie man es richtig macht. {b} hat gezeigt, dass es auch anders geht.
+{b} geht bei {a} in die Lehre. Am dritten Tag durfte [2:er|sie] den guten Hammer halten.
+{a} hat {b} einen Kniff verraten, den sonst niemand kennt. Bis zum Abend kannten ihn vier.
+{b} hat bei {a} ein halbes Handwerk gelernt. Die andere Hälfte kommt mit den Jahren.
+[faden.ziege.dachgarten]
+{ziege} stand auf {haus.dem} und wollte nicht herunter. Jetzt wächst dort oben Gras, und alle sind zufrieden.
+!Drei Leute und eine Leiter konnten {ziege} nicht vom Dach holen. {b} hat vorgeschlagen, es Dachgarten zu nennen.
+{ziege} wohnt neuerdings auf {haus.dem}. {a} bringt ihr das Heu hinauf.
+[faden.ziege.leiter]
+{ziege} war auf {haus.dem}. {a} hat sie heruntergetragen, {b} hat Wetten angenommen.
+{a} hat {ziege} vom Dach geholt. Es brauchte eine Leiter, zwei Karotten und sehr viel Zureden.
+!{ziege} ist wieder unten. {a} auch, aber schneller.
+[faden.rutsche.bahn]
+{a} ist am Hang ausgerutscht und unten lachend aufgestanden. Seitdem stehen dort alle an, außer {b}.
+Aus einem Sturz von {a} ist eine Rutschbahn geworden. {b} hat eine Decke hingelegt, zur Sicherheit.
+!Die Eisbahn am Hang hat jetzt Regeln: Kinder zuerst, dann {a}.
+[faden.rutsche.schild]
+Nach dem dritten Sturz steht am Hang ein Schild von {b}: "Nicht rutschen." {a} liest es jeden Morgen im Vorbeirutschen.
+{b} hat Asche auf das Eis gestreut. {a} humpelt noch und ist dankbar, mit Abstrichen.
+[faden.wichtel.repariert]
+Über Nacht hat jemand {haus.den} in Ordnung gebracht. Die Leiter, die dort lehnt, reicht {a} bis zum Knie.
+!Es hieß immer: {Fehler}. Seit heute Morgen nicht mehr. Vor der Tür liegt eine sehr kleine Rechnung über einen Keks.
+[faden.wichtel.umgeraeumt]
+Ein Wichtel hat sich verlaufen und bei {a} übernachtet. Morgens lag neues Werkzeug da, und die Socken waren gestopft.
+Jemand Kleines war im Lager. Es fehlt ein Keks, dafür liegen zwei Werkzeuge mehr da.
+!{a} hat einen Wichtel gesehen. Er hat {a} auch gesehen. Beide haben beschlossen, nichts zu sagen. {a} hat es nicht durchgehalten.
+[faden.strasse.abkuerzung]
+Der alte Weg war die ganze Zeit da. {a} hat ihn freigekehrt, und nach {ziel} spart man einen halben Vormittag.
+{a} hat unter dem Gras eine alte Straße gefunden. Sie führt schnurgerade nach {ziel}.
+Unter der Schaufel von {a} lag Pflaster, älter als {ort}. Nach {ziel} ist es jetzt kürzer.
+[faden.strasse.fund]
+{a} hat unter dem Schnee Pflaster gefunden, sehr altes. Zwei Steine davon liegen jetzt vor der Glocke.
+{a} stieß auf eine alte Straße. Sie endet im Hang. Die Steine kann {ort} gut gebrauchen.
+Behauene Steine, eine Rinne, ein Meilenstein ohne Zahl: {a} hat ein Stück der alten Straße freigelegt.
+Eine alte Straße lag unter {ort}. Niemand weiß, wohin sie ging. {a} hat einen Stein davon ans Bett gestellt.
+
+# ---------------------------------------------------------------- Lichterfest
+
+[fest]
+Lichterfest in {ort}. Es gab Suppe, Lieder und drei verschiedene Fassungen derselben Geschichte.
+{ort} hat Lichter aufgestellt, für jeden eins. Am Ende blieb keins übrig.
+!Beim Lichterfest hat der Chor dreimal angefangen. Der dritte Anfang war sehr schön.
+Alle Fenster von {ort} waren hell, und wer Streit hatte, stand trotzdem im selben Kreis.
+[fest.fehde]
+Beim Lichterfest saßen {a} und {b} an zwei Enden derselben Bank. Es war eine kurze Bank.
+Das Lichterfest handelte von {a} und {b}, auch wenn es niemand so genannt hat. Beide haben gelacht.
+In diesem Jahr trugen beim Lichterfest alle zwei verschiedene Handschuhe, für {a} und {b}.
+[fest.brand]
+Das Lichterfest leuchtete aus Laternen, nicht aus Kerzen. {a} fand das beruhigend.
+Beim Lichterfest stand neben jeder Kerze ein Eimer. {a} hat selbst darum gebeten.
+{ort} hat Lichter aufgestellt und an das Feuer gedacht. {a} hielt die erste Kerze, sehr weit weg.
+[fest.dach]
+Beim Lichterfest hing an jedem Dach eine Laterne, zur Probe, ob es hält.
+!Zum Lichterfest erzählte {a} die Geschichte vom Schnee auf dem Dach. Der Schnee wird jedes Mal höher.
+Zum Lichterfest gab es Kuchen in Form von Dächern. Der erste ist eingestürzt.
+[fest.ziege]
+Zum Lichterfest bekam die Ziege den Ehrenplatz. Er lag auf dem Dach.
+Beim Lichterfest trug die Ziege eine Laterne. Sie führte den Zug an, wohin sie wollte.
+[fest.loeffel]
+Beim Lichterfest wurde der Wanderlöffel besungen, in allen Strophen, auch in denen über Suppe.
+Zum Lichterfest hingen Löffel in den Bäumen. Bei Wind klang es fast wie Glocken.
+Zum Lichterfest brachten alle einen Löffel mit. Es ging um den einen, der hier hängt oder hängen sollte.
+[fest.karotten]
+Zum Lichterfest gab es Karottenkuchen, Karottensuppe und eine kurze Rede ohne Karotten.
+Das Lichterfest leuchtete orange: Die Laternen waren aus Karotten geschnitzt.
+[fest.spuren]
+Beim Lichterfest stand Licht in jedem Fenster, das zum Wald zeigt. {a} hat zweimal nachgesehen.
+Zum Lichterfest gingen alle gemeinsam einmal um {ort} herum, mit Licht. {a} ging in der Mitte.
+[fest.fremde]
+Zum Lichterfest erzählte jeder, woher er kommt. Die meisten kamen von nebenan.
+Beim Lichterfest blieb ein Platz am Tisch frei, für die, die noch unterwegs sind.
+[fest.suppe]
+Beim Lichterfest gab es zwei Suppen und eine Abstimmung. Das Ergebnis wird geheim gehalten.
+[fest.karawane]
+Beim Lichterfest stand ein leerer Karren in der Mitte, voll mit Lichtern. {a} hat ihn hineingeschoben.
+{ort} feierte das Lichterfest am Wegrand. Wer vorbeikam, bekam eine Schüssel. Es kam niemand, aber es war warm.
+Zum Lichterfest stellte {ort} Laternen an den Weg, damit alle heimfinden. {a} zündete die erste an.
+[fest.gast]
+Beim Lichterfest bekam {a} die erste Schüssel. So ist das hier, wenn man neu ist.
+Das Lichterfest galt allen, die neu sind. {a} musste dreimal erzählen, woher [er|sie] kommt.
+[fest.wichtel]
+Zum Lichterfest stand vor jeder Tür ein sehr kleiner Teller. Morgens waren alle leer.
+[fest.fortgang]
+Beim Lichterfest haben sie auf {a} angestoßen. Weit weg ist es ja nicht.
+[fest.schnupfen]
+Zum Lichterfest bekam jeder ein gesäumtes Taschentuch. {a} bekam zwei.
+[fest.versoehnt]
+Zum Lichterfest gab es einen Kuchen mit zwei Hälften, eine von {a}, eine von {b}. Man schmeckte den Unterschied.
+Beim Lichterfest haben {a} und {b} gemeinsam die größte Laterne getragen. Sie waren sich fast einig, wohin.
+
+[brauch]
+Zum dritten Mal dasselbe Motto beim Lichterfest. Damit ist es in {ort} ein Brauch.
+[brauch.loeffel]
+Zum dritten Mal drehte sich das Lichterfest um einen Löffel. In {ort} bringt man ihn jetzt einfach mit.
+[brauch.karawane]
+Zum dritten Mal standen beim Lichterfest Laternen am Weg. In {ort} räumt man sie gar nicht mehr weg.
+[brauch.fremde]
+Zum dritten Mal blieb beim Lichterfest ein Platz frei. In {ort} deckt man ihn jetzt jeden Abend mit.
+[brauch.ziege]
+Zum dritten Mal führte die Ziege das Lichterfest an. In {ort} fragt niemand mehr, wer vorausgeht.
+[brauch.karotten]
+Zum dritten Mal leuchtete das Lichterfest orange. In {ort} werden die Karotten dafür jetzt extra angebaut.
+[brauch.suppe]
+Zum dritten Mal gab es beim Lichterfest zwei Suppen. In {ort} nimmt man inzwischen von beiden.
+[brauch.gast]
+Zum dritten Mal galt das Lichterfest den Neuen. Seitdem hängt in {ort} immer eine Schüssel zu viel am Haken.
+[brauch.fehde]
+Zum dritten Mal trug {ort} beim Lichterfest verschiedene Handschuhe. Kinder halten das inzwischen für normal.
+[brauch.brand]
+Zum dritten Mal stand neben jeder Kerze ein Eimer. In {ort} gehört das jetzt so.
+[brauch.dach]
+Zum dritten Mal gab es Dächerkuchen. In {ort} fragt niemand mehr, warum.
+[brauch.spuren]
+Zum dritten Mal gingen alle mit Licht um {ort} herum. Der Rundgang bleibt.
+
+# ---------------------------------------------------------------- Grundsatzfragen
+
+[grundsatz.steile_daecher]
+{ort} baut ab jetzt steile Dächer, {dafuer} zu {dagegen}. {b} findet sie spitz.
+Nach zwei Schneeschäden ist es beschlossen: steile Dächer. {a} hat dazu einen Winkel gezeigt.
+[grundsatz.flache_daecher]
+{ort} bleibt bei flachen Dächern, {dafuer} zu {dagegen}. Schaufeln seien billiger, sagt {a}.
+[grundsatz.mauer]
+{ort} will eine Mauer, {dafuer} zu {dagegen}. {b} fragt, wen man damit eigentlich einsperrt.
+[grundsatz.offene_tore]
+{ort} baut keine Mauer. Wer klopft, bekommt Suppe, hat {a} gesagt, und {dafuer} waren dafür.
+[grundsatz.bund]
+{ort} und {ziel} haben einen Bund geschlossen. {a} hat unterschrieben, {b} hat die Kleckse gezählt.
+[grundsatz.kein_bund]
+{ort} mag {ziel}, aber einen Bund gibt es nicht. {a} sagt, Freunde bräuchten kein Papier.
+[grundsatz.zoll]
+{ort} erhebt jetzt Zoll. Gemeint ist vor allem {ziel}. {b} schämt sich ein wenig.
+[grundsatz.kein_zoll]
+Zoll gegen {ziel}? {ort} hat nein gesagt, {dafuer} zu {dagegen}. {a} sagte: Wir sind doch keine Brücke.
+[grundsatz.stadtrecht]
+{ort} hat sich das Stadtrecht gegeben. Es ist zwei Seiten lang, eine davon handelt von Schnee vor der Tür.
+[grundsatz.dorf_im_herzen]
+{ort} ist Stadt, will aber nicht so genannt werden. {a} hat das Schild wieder abgehängt.

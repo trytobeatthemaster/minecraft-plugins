@@ -20,7 +20,13 @@ public enum Topic {
     TOD(90, 40, 0, 0, null),
     /** Ein Spieler hat einen Bewohner getötet. Betroffen ist die Familie, alle anderen sind Augenzeugen */
     TOETUNG(90, 40, -60, -30, BondReason.VERBRECHEN),
-    VERSOEHNUNG(35, 4, 0, 0, null);
+    VERSOEHNUNG(35, 4, 0, 0, null),
+    /** Ab hier Vorfälle einer Siedlung, Gewichte wie in {@code Folk.Moment} */
+    RAT(30, 6, 0, 0, null),
+    BAU(55, 10, 0, 0, null),
+    RUECKSCHLAG(60, 12, 0, 0, null),
+    FEST(50, 10, 0, 0, null),
+    NEUIGKEIT(35, 6, 0, 0, null);
 
     /** Ab dieser Stärke erzählt man es weiter. */
     public static final double NEWS = 25;
@@ -63,6 +69,6 @@ public enum Topic {
     }
 
     public boolean bad() {
-        return bond < 0 || this == TOD || this == STREIT;
+        return bond < 0 || this == TOD || this == STREIT || this == RUECKSCHLAG;
     }
 }

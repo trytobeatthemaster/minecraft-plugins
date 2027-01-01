@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /** Grobe Eigenschaften der Blöcke, abgeleitet aus ihrem Namen. Bewusst ohne Bukkit. */
-final class Blocks {
+public final class Blocks {
 
     private static final Pattern FULL = Pattern.compile(".*(_planks|_log|_wood|_wool|_concrete|bricks|_terracotta|_tiles"
         + "|_deepslate|stone|_block|_andesite|_granite|_diorite|_tuff|_bookshelf)|terracotta|deepslate|andesite|diorite|granite|tuff"
@@ -21,17 +21,17 @@ final class Blocks {
     }
 
     /** Voller Block zu einer Art, von der es Treppen und Stufen gibt: brick wird bricks, spruce wird spruce_planks. */
-    static String full(String kind) {
+    public static String full(String kind) {
         return kind.endsWith("brick") || kind.endsWith("tile") ? kind + "s"
             : kind.matches(".*(stone|deepslate|andesite|granite|diorite|tuff|_wool|_concrete)") ? kind : kind + "_planks";
     }
 
-    static String name(String block) {
+    public static String name(String block) {
         int bracket = block.indexOf('[');
         return bracket < 0 ? block : block.substring(0, bracket);
     }
 
-    static boolean has(String block, String property) {
+    public static boolean has(String block, String property) {
         return block.contains("[" + property) || block.contains("," + property);
     }
 
@@ -87,12 +87,12 @@ final class Blocks {
         return traits(block).slab;
     }
 
-    static boolean isFull(String block) {
+    public static boolean isFull(String block) {
         return traits(block).full;
     }
 
     /** Oben eine volle Fläche, darauf hält Schnee und man kann darauf stehen. */
-    static boolean isFlatOnTop(String block) {
+    public static boolean isFlatOnTop(String block) {
         return traits(block).flat;
     }
 
@@ -102,7 +102,7 @@ final class Blocks {
     }
 
     /** Man kann hindurchlaufen, Türen zählen als offen. */
-    static boolean isPassable(String block) {
+    public static boolean isPassable(String block) {
         return traits(block).passable;
     }
 

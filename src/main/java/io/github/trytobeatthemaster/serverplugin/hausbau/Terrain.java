@@ -1,10 +1,13 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.weihnachten.Area;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.bukkit.ChunkSnapshot;
@@ -15,33 +18,105 @@ import org.bukkit.World;
  * Macht aus einem Stück Welt ein {@link Site Grundstück}. Arbeitet auf Momentaufnahmen, gehört also in einen eigenen
  * Thread. Das Ergebnis hängt nur an der Aufnahme von vorher, nach einem Neustart kommt also dasselbe heraus.
  */
-final class Terrain {
+public final class Terrain {
 
     /** Auf diesem Platz geht es nicht, die Nachricht ist für den Spieler. */
-    static final class Unfit extends RuntimeException {
+    public static final class Unfit extends RuntimeException {
         Unfit(String message) {
             super(message);
         }
     }
 
-    private static final int BOTTOM = -Site.MAX_SLOPE - 8;
+    public static final int BOTTOM = -Site.MAX_SLOPE - 8;
     /** Höher wird kein Haus. */
-    private static final int TOP = 50;
+    public static final int TOP = 50;
     /** So tief unter der Oberfläche darf nichts Gebautes liegen, mindestens aber so tief, wie der Bautrupp auffüllt. */
     private static final int UNDERGROUND = 6;
     /** Weniger Wasser ist eine Pfütze und wird überbaut. */
     private static final int POND = 6;
     /** So viel höher als das Wasser liegt die Straße am Ufer höchstens. */
     private static final int SHORE = 3;
+    /** Tiefer fällt kein Hang ab, an dem gebaut wird. Dann ist es ein Loch, und alles ab dem Rand gehört dazu. */
+    private static final int CRACK = -8;
+    private static final int CRACK_EDGE = -3;
     private static final Set<Material> PAVED = EnumSet.of(Material.DIRT_PATH, Material.COBBLESTONE, Material.STONE_BRICKS,
         Material.BRICKS, Material.POLISHED_ANDESITE, Material.MOSSY_COBBLESTONE, Material.MOSSY_STONE_BRICKS);
 
-    private final Backup before;
-    private final Lot.Place place;
+    /** Wem welche Spalte gehört, relativ zur Mitte. */
+    public interface Plot {
 
-    private Terrain(Backup before, Lot.Place place) {
+        int extent();
+
+        /** Dort liegt die Straße. */
+        Side street();
+
+        boolean owns(int dx, int dz);
+
+        /** Die Stelle in Koordinaten der Welt, für Meldungen. */
+        String name(int dx, int dy, int dz);
+
+        /** Werden Löcher im Boden vor dem Bauen zugeschüttet? Sonst rückt das Haus zur Seite. */
+        default boolean closesCracks() {
+            return false;
+        }
+
+        /** Höhe der Straße auf diesem Feld vor dem Platz, von der Mitte aus gerechnet wie alle Höhen. null, wenn sie niemand kennt. */
+        default Integer curb(int dx, int dz) {
+            return null;
+        }
+    }
+
+    private final Backup before;
+    private final Plot place;
+    /** Spalten mit y = 0, die vorher zugeschüttet werden */
+    private final Set<Pos> cracks = new HashSet<>();
+
+    private Terrain(Backup before, Plot place) {
         this.before = before;
         this.place = place;
+        if (place.closesCracks()) {
+            findCracks();
+        }
+    }
+
+    private void findCracks() {
+        boolean deep = false;
+        for (int z = -place.extent(); z <= place.extent(); z++) {
+            for (int x = -place.extent(); x <= place.extent(); x++) {
+                int y = place.owns(x, z) && !isWet(x, z) ? ground(x, z) : 0;
+                deep |= y <= CRACK;
+                if (y <= CRACK_EDGE) {
+                    cracks.add(new Pos(x, 0, z));
+                }
+            }
+        }
+        if (!deep) {
+            cracks.clear();
+        }
+    }
+
+    /** Was in die Löcher auf diesem Platz kommt, damit man nicht hineinfällt: Boden wie nebenan. Darunter füllt der Bautrupp auf. */
+    public static Map<Pos, String> cover(Backup before, Plot place) {
+        Terrain terrain = new Terrain(before, place);
+        Map<Pos, String> cover = new HashMap<>();
+        for (Pos crack : terrain.cracks) {
+            Pos beside = null;
+            double least = Double.MAX_VALUE;
+            for (int z = -place.extent(); z <= place.extent(); z++) {
+                for (int x = -place.extent(); x <= place.extent(); x++) {
+                    double away = Math.hypot(x - crack.x(), z - crack.z());
+                    if (away < least && place.owns(x, z) && terrain.ground(x, z) == 0) {
+                        least = away;
+                        beside = new Pos(x, 0, z);
+                    }
+                }
+            }
+            cover.put(crack, beside == null ? "dirt" : terrain.state(beside.x(), 0, beside.z()));
+            if (beside != null && terrain.type(beside.x(), 1, beside.z()) == Material.SNOW) {
+                cover.put(new Pos(crack.x(), 1, crack.z()), terrain.state(beside.x(), 1, beside.z()));
+            }
+        }
+        return cover;
     }
 
     /** Nimmt den Platz mit einem Block Rand auf. Die Höhe in place wird erst hier bestimmt. */
@@ -110,7 +185,7 @@ final class Terrain {
     }
 
     /** Wirft {@link Unfit}, wenn dort schon etwas steht. */
-    static void check(Backup before, Lot.Place place) {
+    public static void check(Backup before, Plot place) {
         Terrain terrain = new Terrain(before, place);
         for (int z = -place.extent(); z <= place.extent(); z++) {
             for (int x = -place.extent(); x <= place.extent(); x++) {
@@ -123,7 +198,7 @@ final class Terrain {
 
     /** Schluchten, Gipfel und tiefes Wasser bleiben frei, das Haus rückt zur Seite. */
     private boolean isUsable(int x, int z) {
-        return place.owns(x, z) && Math.abs(ground(x, z)) <= Site.MAX_SLOPE;
+        return place.owns(x, z) && (Math.abs(ground(x, z)) <= Site.MAX_SLOPE || cracks.contains(new Pos(x, 0, z)));
     }
 
     private void checkColumn(int x, int z) {
@@ -139,7 +214,7 @@ final class Terrain {
     }
 
     private String spot(int x, int y, int z) {
-        return " (" + (place.x() + x) + " " + (place.floor() + y) + " " + (place.z() + z) + ")";
+        return " (" + place.name(x, y, z) + ")";
     }
 
     private static boolean isNatural(Material material) {
@@ -154,7 +229,7 @@ final class Terrain {
             };
     }
 
-    static Site site(Backup before, Lot.Place place) {
+    public static Site site(Backup before, Plot place) {
         Terrain terrain = new Terrain(before, place);
         int water = 0;
         for (int z = -place.extent(); z <= place.extent(); z++) {
@@ -163,6 +238,7 @@ final class Terrain {
             }
         }
         boolean pond = water >= POND;
+        boolean curbed = isCurbed(place);
         return new Site(place.extent(), place.street(), new Site.Survey() {
             @Override
             public boolean owns(int x, int z) {
@@ -170,7 +246,19 @@ final class Terrain {
             }
 
             @Override
+            public boolean curbed() {
+                return curbed;
+            }
+
+            @Override
             public int height(int x, int z) {
+                Integer curb = place.curb(x, z);
+                if (curb != null) {
+                    return curb;
+                }
+                if (terrain.cracks.contains(new Pos(x, 0, z))) {
+                    return 0;
+                }
                 // Neben dem Grundstück zählt der Boden, nicht das Dach des Nachbarn
                 int y = terrain.ground(x, z);
                 return !place.owns(x, z) && !Area.isRock(terrain.type(x, y, z)) && Math.abs(y) > 1 ? 0 : y;
@@ -198,6 +286,28 @@ final class Terrain {
                 return Math.abs(y) <= 1 && PAVED.contains(terrain.type(x, y, z));
             }
         });
+    }
+
+    /** Vor jedem eigenen Feld an der Straße muss ihre Höhe bekannt sein. */
+    private static boolean isCurbed(Plot place) {
+        boolean known = false;
+        for (int z = -place.extent(); z <= place.extent(); z++) {
+            for (int x = -place.extent(); x <= place.extent(); x++) {
+                int outX = x + place.street().dx;
+                int outZ = z + place.street().dz;
+                if (place.owns(x, z) && !place.owns(outX, outZ)) {
+                    if (place.curb(outX, outZ) == null) {
+                        return false;
+                    }
+                    known = true;
+                }
+            }
+        }
+        return known;
+    }
+
+    private String state(int x, int y, int z) {
+        return before.at(x, y, z).getAsString().replace("minecraft:", "");
     }
 
     private Material type(int x, int y, int z) {

@@ -73,6 +73,11 @@ public final class Bonds {
         return bond != null && bond.metDay == day;
     }
 
+    /** Hat an diesem Tag schon mit einem Bewohner geredet. */
+    boolean metResident(int day) {
+        return map.values().stream().anyMatch(bond -> !bond.player && bond.metDay == day);
+    }
+
     void met(UUID id, int day) {
         Bond bond = bond(id, false);
         bond.metDay = day;
@@ -108,6 +113,14 @@ public final class Bonds {
         bond.family = true;
         bond.friend = true;
         bond.value = Math.max(bond.value, value);
+    }
+
+    /** Kennt ihn schon so lange, dass es keinen Anlass mehr braucht. */
+    void acquaint(UUID id, double value, int day) {
+        Bond bond = bond(id, false);
+        bond.friend |= value >= Standing.BEFREUNDET.from();
+        bond.value = Math.clamp(value, -100, 100);
+        bond.contactDay = day;
     }
 
     /** Hält die Tagesgrenze des Grundes ein. false, wenn sie schon erreicht war. */

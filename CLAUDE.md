@@ -81,6 +81,30 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   die nie dazugehören. Ob ein Bewohner abkömmlich ist, sagt `Residents.spares`. Dauerhafte neue Kennung an einem Villager:
   danach `CreatureModule.changed`, dann ist er kein Bewohner mehr. Andere Kennungen, die daran nichts ändern, in
   `Residents` bei `new Handlings(...)` eintragen
+- Siedlungen: `siedlung/regeln` rechnet ohne Bukkit einen Dorftag und ist die Wahrheit, die Welt zieht dem Soll aus `Realm.goals`
+  nach. Regeln nie woanders nachbauen, Felder in `State` nie umbenennen. Die Teile kennen sich nur über `siedlung/Grounds`,
+  `Works`, `Draftsman` und `bewohner/Labour`
+- Bauen in Siedlungen: `siedlung/bau`. Neue Gebäudeart: Zeile in `anleitung/Instructions`, gezeichnet über `Sheet` je Stufe. Jeder
+  Stand wird als `Drawing` abgelegt, jede Änderung ist der Unterschied zweier Zeichnungen (`Rework`). Den Stand je Chunk merkt sich
+  `Marks`, danach wird nach einem Absturz weitergebaut. Wie sichtbar gebaut wird, entscheidet nur `Audience`: unter 48 Blöcken
+  bauen nur Bewohner. Bewegt werden sie über `bautrupp/Hand`, was Spieler gesetzt haben, erkennt `Premises`. Ob ein Haus einen
+  Pokerraum bekommt, wird einmal vor dem ersten Spatenstich gefragt und steht in `Deed.den`. Gärten (`State.garden`) bessert niemand aus
+- Leben in Siedlungen: `SettlementModule` gründet von selbst und rechnet jeden Dorftag, `siedlung/leute` zeigt die Bürger (Ankunft, Arbeit,
+  Kleidung), `lager` das Lager, `rat` Aushang und Mithelfen. Was Spieler bewirken, geht nur durch `regeln/Hands`. Zum Ausprobieren
+  `/siedlung tag <n>` und `/siedlung tempo <n>`, mit `/tick rate` dazu `/bewohner zeit`
+- Wie schnell ein Ort wächst, sagt `Settlement.pace` in Prozent, geändert nur über `SettlementModule.setPace` (Befehl und MCP). Es
+  gilt für Rat, Bauen, Baustoff und Zuzug, nie für Hunger, Winter oder Streit. 100 muss genau den gewöhnlichen Ablauf ergeben.
+  Wartezeiten zwischen Bauten nur über `Settlement.patience`
+- Was im Plan auf einem Platz mit Lage `anlage` steht (Mole, Leuchtfeuer, Wall), entsteht erst, wenn alles aus `nach` steht, dafür auch im
+  vollen Ort (`Intents`). Was ein Ort unbedingt fertig bauen soll, bekommt im Plan das Gewicht `kern`
+- Haustüren: `Parcel.curb` sagt dem Haus, wie hoch die Straße vor jedem Feld liegt (`Site.curbed`), die Treppe baut `Groundwork`. Vor der
+  Straßenseite bleibt ein Vorplatz frei (`Line.FORECOURT`), auf ihm nie pflastern oder Laternen stellen
+- In Siedlungen entstehen nachts keine Monster (`Township.guards`), sonst verliert ein Ort jede Nacht jemanden. Gegner für Ereignisse
+  mit `SpawnReason.CUSTOM` setzen, die dürfen hinein
+- Ein Ort entsteht, sobald sein Plan in `siedlung/orte/<Kennung>` im Plugin-Ordner liegt. Bei der Insel kommt er mit der Karte, dafür gehört er
+  in der Zip nach `stand/siedlung/orte/<Kennung>/`
+- Stadtpläne echter Orte nie ins Repo, das ist öffentlich und verrät Geheimnisse der Karte. Für Tests gibt es den erfundenen Ort in
+  `src/test/resources/siedlung/beispiel`, echte misst man mit `gradle test -Dsiedlung.plan=<Ordner>`
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
   `Sketch`, beides ohne Bukkit. Laub höchstens 6 Schritte vom Stamm, sonst zerfällt es (`TreePlanTest`). In der
   Weltgenerierung nur über `Planting` setzen, stückweise je Chunk. Wo Bäume wachsen dürfen, sagt `Surroundings`

@@ -5,6 +5,7 @@ import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,18 +30,21 @@ public final class House {
     private final List<Step> steps;
     private final Map<Pos, String> blocks = new LinkedHashMap<>();
     private final Set<Pos> columns = new HashSet<>();
+    /** Neue Höhe des Bodens vor der Tür, Spalten mit y = 0 */
+    private final Map<Pos, Integer> graded = new HashMap<>();
     private final Street.Front front;
     private final List<Pos> beds;
     private final List<Pos> work;
     private final List<Pos> stores;
     private final List<Pos> doors;
     private final Den den;
+    private final Set<Pos> garden;
     final List<Pos> standing;
     final Layout layout;
     /** Der Plan in Südansicht, für Prüfungen. */
     final Grid grid;
 
-    private House(Commission order, Layout layout, Grid grid, Rooms rooms, Street.Front front) {
+    private House(Commission order, Layout layout, Grid grid, Rooms rooms, Street.Front front, Set<Pos> yard, Map<Pos, Integer> way) {
         this.front = front;
         this.order = order;
         this.layout = layout;
@@ -51,7 +55,7 @@ public final class House {
             String block = grid.at(cell);
             if (block != null) {
                 Pos pos = Blueprint.turn(grid.x(cell), grid.y(cell), grid.z(cell), turns);
-                found.add(new Step(grid.phaseAt(cell), title(layout.bodies.get(grid.ownerAt(cell))), pos,
+                found.add(new Step(grid.phaseAt(cell), grid.ownerAt(cell) == Gardener.OWNER ? "Garten" : title(layout.bodies.get(grid.ownerAt(cell))), pos,
                     Blueprint.turnState(block, turns)));
             }
         }
@@ -62,6 +66,8 @@ public final class House {
             blocks.put(step.pos(), step.block());
             columns.add(new Pos(step.pos().x(), 0, step.pos().z()));
         }
+        way.forEach((pos, level) -> graded.put(Blueprint.turn(pos.x(), 0, pos.z(), turns), level));
+        columns.addAll(graded.keySet());
         beds = turned(rooms.beds, turns);
         work = turned(rooms.work, turns);
         stores = turned(rooms.stores, turns);
@@ -75,6 +81,7 @@ public final class House {
         }
         doors = turned(all, turns);
         den = rooms.den == null ? null : rooms.den.turned(turns);
+        garden = Set.copyOf(turned(List.copyOf(yard), turns));
     }
 
     private static List<Pos> turned(List<Pos> spots, int turns) {
@@ -99,8 +106,15 @@ public final class House {
 
     /** Leer, wenn auf dem Grundstück kein Haus Platz hat. */
     public static Optional<House> plan(Commission order) {
-        Site site = order.site().facingSouth();
-        Layout layout = Layout.create(order, site);
+        Site whole = order.site().facingSouth();
+        Plot plot = Plot.of(order.garden(), whole);
+        Layout layout = plot == null ? null : Layout.create(order, plot.rest(), plot);
+        if (layout == null) {
+            // Reicht der Platz nicht für beides, geht das Haus vor
+            plot = null;
+            layout = Layout.create(order, whole, null);
+        }
+        Site site = plot == null ? whole : plot.rest();
         Habit habit = order.style().habit;
         if (layout == null) {
             return Optional.empty();
@@ -110,7 +124,7 @@ public final class House {
         Grid grid = new Grid(site.extent());
         Roofing roofing = new Roofing(site, look, habit, dice, grid, layout.bodies);
         new Walls(order, site, look, dice, grid, layout, roofing).build();
-        new Groundwork(habit, order.purpose(), site, look, dice, grid, layout, roofing).build();
+        Map<Pos, Integer> way = new Groundwork(habit, order.purpose(), site, look, dice, grid, layout, roofing).build();
         roofing.build();
         Rooms rooms = new Rooms(order, look, dice, grid, layout);
         rooms.build();
@@ -120,15 +134,18 @@ public final class House {
         if (habit.moss > 0) {
             roofing.moss(habit.moss);
         }
-        new Trade(order, site, look, dice, grid, layout, roofing).build();
-        Trimmings trimmings = new Trimmings(order, site, look, dice, grid, layout, roofing);
+        // Was jetzt noch vors Haus kommt, steht auf dem neuen Boden
+        Site outside = site.graded(way);
+        new Trade(order, outside, look, dice, grid, layout, roofing).build();
+        Trimmings trimmings = new Trimmings(order, outside, look, dice, grid, layout, roofing);
         trimmings.build();
         if (order.festive()) {
-            new Festive(order, site, look, dice, grid, layout).build();
+            new Festive(order, outside, look, dice, grid, layout).build();
         }
         Joints.apply(grid);
         roofing.seal();
         trimmings.lamps();
+        Set<Pos> yard = plot == null ? Set.of() : new Gardener(order, plot, look, dice, layout, grid).build();
         Body main = layout.main();
         int door = main.ground().x1() + layout.door;
         int street = main.ground().z2();
@@ -137,7 +154,7 @@ public final class House {
         }
         Street.Front front = new Street.Front(roofing.ridge(main), look.roof + (look.tiling == Look.Tiling.STRIPED ? "+" + look.roof2 : ""),
             look.facade(main), main.isGable(Side.SOUTH), street - main.ground().z2(), layout.front() > main.ground().z2());
-        return Optional.of(new House(order, layout, grid, rooms, front));
+        return Optional.of(new House(order, layout, grid, rooms, front, yard, way));
     }
 
     /** Die Ansicht von der Straße, damit die Nachbarn anders aussehen können. */
@@ -221,14 +238,23 @@ public final class House {
             : plan(order.festive(festive)).map(after -> Extension.between(this, after));
     }
 
-    /** Höhe des Bodens unter dem Haus, leer daneben und unter Pfahlhäusern. Koordinaten wie in {@link Site}. */
+    /** Höhe des Bodens unter dem Haus und auf dem Weg von der Tür zur Straße, sonst leer, auch unter Pfahlhäusern. Koordinaten wie in {@link Site}. */
     OptionalInt floorAt(int x, int z) {
+        Integer level = graded.get(new Pos(x, 0, z));
+        if (level != null) {
+            return OptionalInt.of(level);
+        }
         if (layout.stilts) {
             return OptionalInt.empty();
         }
         Pos local = Blueprint.turn(x, 0, z, -order.site().turns());
         return layout.bodies.stream().filter(body -> body.hasRooms() && body.ground().contains(local.x(), local.z()))
             .mapToInt(body -> body.floor() - 1).min();
+    }
+
+    /** Neue Höhe des Bodens vor der Tür, Spalten mit y = 0. Nur wenn die Höhe der Straße bekannt ist. */
+    Map<Pos, Integer> graded() {
+        return graded;
     }
 
     /** Fußenden der Betten. */
@@ -249,12 +275,20 @@ public final class House {
         return Optional.ofNullable(den);
     }
 
+    /**
+     * Spalten mit y = 0, die zum Garten gehören, auch die Wiese. Dort räumen die Bewohner um, also beim Instandhalten und Umbauen nichts
+     * anfassen. Leer ohne Garten, auch wenn für den bestellten kein Platz war.
+     */
+    public Set<Pos> gardenColumns() {
+        return garden;
+    }
+
     /** Mitte des Haupthauses in z, gerechnet mit der Straße im Süden. Für Schnittbilder. */
     public int cut() {
         return (layout.main().ground().z1() + layout.main().ground().z2()) / 2 + 1;
     }
 
-    /** Zuerst die Haustür, dann Keller, Steg und Balkon. */
+    /** Zuerst die Haustür, dann Gartentür, Keller, Steg und Balkon. */
     public List<Pos> doors() {
         return doors;
     }

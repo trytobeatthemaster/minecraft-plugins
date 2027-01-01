@@ -24,6 +24,10 @@ import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.roulette.RouletteModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.bau.WorksModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.GroundsModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
@@ -76,6 +80,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private AiModule ai;
     private HouseModule houses;
     private SmokeModule smoking;
+    private GroundsModule grounds;
+    private WorksModule works;
+    private SettlementModule settlements;
     private PokerModule poker;
     private RouletteModule roulette;
 
@@ -143,6 +150,11 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         Dens dens = new Dens(this);
         houses = new HouseModule(this, placedLogs, regions, dens);
         poker = new PokerModule(this, dens, residents, smoking);
+        grounds = new GroundsModule(this, Catalog::standard);
+        works = new WorksModule(this, placedLogs, dens, Catalog.standard(), grounds, grounds::look, List.of(grounds.draftsman()));
+        grounds.setHelp(works::isHelping);
+        settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
+            geld.purse());
         roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
         new AbortCommand(this, games);
         new StatusCommand(this);
@@ -205,6 +217,16 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         // Solange die Bewohner noch da sind, sonst bliebe das Tuch auf dem Tisch
         if (poker != null) {
             poker.disable();
+        }
+        // Vor den Bewohnern, die Bürger gehören beiden
+        if (settlements != null) {
+            settlements.disable();
+        }
+        if (works != null) {
+            works.disable();
+        }
+        if (grounds != null) {
+            grounds.disable();
         }
         if (residents != null) {
             residents.disable();
@@ -273,7 +295,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events, regions, foresters).all(), getLogger());
+                new ServerTools(this, config, events, regions, foresters, settlements).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

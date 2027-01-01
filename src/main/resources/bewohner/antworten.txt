@@ -191,6 +191,9 @@ weil.versoehnung | | Ich hab mich mit {mit} vertragen. Seitdem ist mir leichter.
 weil.geschenk | | {wer} hat mir etwas geschenkt. Einfach so!
 weil.bitte_erfuellt | | {wer} hat mir geholfen. Das vergesse ich nicht.
 weil.ereignis | | {tat} Das war was!
+weil.bau | | {tat} Der Ort wird langsam was.
+weil.rueckschlag | | {tat} Das steckt uns noch in den Knochen.
+weil.fest | | Vom Fest zehre ich noch eine Weile.
 
 # ------------------------------------------------------- Was gibt es Neues?
 
@@ -246,6 +249,15 @@ klatsch.bitte_erfuellt | | {wen} hatte eine Bitte. {wer} hat sie erfüllt.
 klatsch.versprechen_gebrochen | | {wer} hat {wen} etwas versprochen. Und dann nichts.
 klatsch.versprechen_gebrochen | selbst | {wer} wollte mir helfen. Ich warte noch.
 klatsch.ereignis | | {tat}
+klatsch.bau | | {tat}
+klatsch.bau | fleißig | {tat} Ich hab mitgezählt.
+klatsch.bau | selbst | {tat} Meine Hände merken es noch.
+klatsch.rueckschlag | | {tat}
+klatsch.rueckschlag | ernst | {tat} Es wird schon wieder.
+klatsch.fest | | {tat}
+klatsch.fest | gesellig | {tat} Ich war als Letztes da!
+klatsch.neuigkeit | | {tat}
+klatsch.rat | | {tat}
 
 # Dem Täter selbst ins Gesicht. gehoert: Er weiß es nur von anderen.
 dich.hilfe | | Das Monster neulich, das warst du. Danke noch mal.

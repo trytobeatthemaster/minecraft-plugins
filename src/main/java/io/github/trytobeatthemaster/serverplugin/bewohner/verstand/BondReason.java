@@ -9,7 +9,9 @@ public enum BondReason {
     SCHADEN(30),
     VERBRECHEN(60),
     EREIGNIS(20),
-    ENTSCHULDIGUNG(15);
+    ENTSCHULDIGUNG(15),
+    /** Rat, Streit und Versöhnung in einer Siedlung */
+    RAT(20);
 
     private final int perDay;
 

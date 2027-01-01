@@ -9,6 +9,13 @@ final class Lots {
     }
 
     static Site random(Random random) {
+        return random(random, false);
+    }
+
+    /**
+     * @param curbed die Höhe der Straße ist bekannt: Sie steigt oder fällt ein wenig, und der Grund dahinter liegt mal höher, mal tiefer
+     */
+    static Site random(Random random, boolean curbed) {
         Side street = Side.values()[random.nextInt(4)];
         int extent = 8 + random.nextInt(8);
         double tilt = random.nextInt(3) == 0 ? (random.nextDouble() - 0.5) * 0.9 : 0;
@@ -24,6 +31,8 @@ final class Lots {
         int edge = 1 + random.nextInt(4);
         boolean corner = random.nextInt(5) == 0;
         int across = random.nextBoolean() ? 1 : -1;
+        int lift = curbed ? random.nextInt(6) - 2 : 0;
+        double climb = curbed ? (random.nextDouble() - 0.5) * 0.4 : 0;
         return new Site(extent, street, new Site.Survey() {
             @Override
             public boolean owns(int x, int z) {
@@ -31,9 +40,19 @@ final class Lots {
             }
 
             @Override
+            public boolean curbed() {
+                return curbed;
+            }
+
+            @Override
             public int height(int x, int z) {
+                boolean outside = Math.max(Math.abs(x), Math.abs(z)) > extent || !owns(x, z);
+                if (curbed && outside && owns(x - street.dx, z - street.dz)) {
+                    int level = (int) Math.round(climb * (x * street.dz - z * street.dx));
+                    return moor ? Math.max(0, level) : level;
+                }
                 boolean behind = x * street.dx + z * street.dz < -edge;
-                return water(x, z) ? moor ? -3 : -4 : (int) Math.round(slopeX * x + slopeZ * z) + (behind ? step : 0);
+                return water(x, z) ? moor ? -3 : -4 : (int) Math.round(slopeX * x + slopeZ * z) + lift + (behind ? step : 0);
             }
 
             @Override

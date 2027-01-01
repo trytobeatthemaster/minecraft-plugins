@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import io.github.trytobeatthemaster.serverplugin.Distance;
 import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.CrewWorkEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,9 +18,11 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -308,11 +311,24 @@ final class ChristmasCommand implements TabExecutor, Listener {
                 return;
             }
             site.build(floor);
+            report(target, shape, x, floor, z);
             module.built(sender, target, shape, x, z);
             liftPlayers(target, shape, x, floor, z);
             module.finds().add(new FindLog.Find(building.id(), target.getName(), x, floor, z));
             tell(sender, building.title() + " steht bei " + x + " " + (floor + 1) + " " + z + ".");
         }, plugin.getServer().getScheduler().getMainThreadExecutor(plugin));
+    }
+
+    /** Hier war kein Bautrupp, trotzdem gehört es jetzt jemandem. */
+    private static void report(World world, Building.Shape shape, int x, int floor, int z) {
+        for (Building.Column column : shape.columns()) {
+            for (int y = floor + 1; y <= floor + shape.height(); y++) {
+                Block block = world.getBlockAt(x + column.x(), y, z + column.z());
+                if (!block.getType().isAir()) {
+                    Bukkit.getPluginManager().callEvent(new CrewWorkEvent(block, false));
+                }
+            }
+        }
     }
 
     /** Wer im Weg stand, soll nicht in einer Wand stecken. */

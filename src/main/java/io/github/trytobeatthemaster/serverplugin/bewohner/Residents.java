@@ -1,11 +1,13 @@
 package io.github.trytobeatthemaster.serverplugin.bewohner;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Agenda;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Assignment;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Body;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Reason;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Report;
+import io.github.trytobeatthemaster.serverplugin.auftrag.Skill;
 import io.github.trytobeatthemaster.serverplugin.bewohner.handel.TradeBook;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Acts;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.AttendAct;
@@ -30,7 +32,6 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Gathering;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Manner;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Memory;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
-import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Names;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Pace;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Objections;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Point;
@@ -39,7 +40,6 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Remark;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Section;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Situation;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Told;
-import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Traits;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Trinkets;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Venture;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Village;
@@ -54,8 +54,8 @@ import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -66,6 +66,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -121,6 +122,7 @@ public final class Residents implements Dwellers, Scene.Company {
     private final CreatureModule creatures;
     private final MindStore store;
     private final MindStore.World shared;
+    private final Minds minds;
     private final NamespacedKey markKey;
     private final VillageClock clock;
     private final Chronicle chronicle;
@@ -136,6 +138,8 @@ public final class Residents implements Dwellers, Scene.Company {
     private final Landmarks landmarks;
     private final Lookout lookout;
     private Dwellers.Manners manners = Dwellers.Manners.NONE;
+    private Labour labour = Labour.NONE;
+    private BiPredicate<UUID, Location> ownTown = (citizen, place) -> false;
     private final Map<UUID, Resident> byEntity = new LinkedHashMap<>();
     private final Map<UUID, Resident> byMind = new HashMap<>();
     private final Map<String, Village> villages = new HashMap<>();
@@ -160,6 +164,11 @@ public final class Residents implements Dwellers, Scene.Company {
         markKey = new NamespacedKey(plugin, "bewohner");
         clock = new VillageClock(shared.time);
         chronicle = new Chronicle(clock, shared.nextIncident, shared.runs);
+        minds = new Minds(shared, store, chronicle, task -> {
+            if (!closed && plugin.isEnabled()) {
+                Bukkit.getScheduler().runTask(plugin, task);
+            }
+        });
         handlings = new Handlings(markKey, SmokeModule.marks(plugin));
         talks = new Talks(creatures.bubbles(), byMind::get);
         Words words = new Words(Phrasebook.load(ThreadLocalRandom.current()), this::nameOf, this::surroundings, clock::time);
@@ -194,9 +203,8 @@ public final class Residents implements Dwellers, Scene.Company {
         Resident resident = byEntity.remove(entity.getUniqueId());
         if (resident != null) {
             retire(resident, entity.isDead() ? Reason.DIED : Reason.LOST);
-            if (resident.mind != null) {
-                store.save(resident.mind);
-                byMind.remove(resident.mind.id(), resident);
+            if (resident.mind != null && byMind.remove(resident.mind.id(), resident)) {
+                minds.sleep(resident.mind);
             }
         }
     }
@@ -213,8 +221,8 @@ public final class Residents implements Dwellers, Scene.Company {
         resident.near = false;
     }
 
-    /** Kennung am Villager, null wenn er noch keine hat. */
-    UUID mark(Entity entity) {
+    /** Kennung am Villager, dieselbe wie in seinem {@link Mind}. null, wenn er noch keine hat. */
+    public UUID mark(Entity entity) {
         String mark = entity.getPersistentDataContainer().get(markKey, PersistentDataType.STRING);
         try {
             return mark == null ? null : UUID.fromString(mark);
@@ -227,8 +235,13 @@ public final class Residents implements Dwellers, Scene.Company {
     void moveMark(Entity from, Entity to) {
         UUID mark = mark(from);
         if (mark != null) {
-            to.getPersistentDataContainer().set(markKey, PersistentDataType.STRING, mark.toString());
+            mark(to, mark);
         }
+    }
+
+    /** Dieser Villager ist ab jetzt der Körper dieser Person. Bevor er in die Welt kommt, sonst ist er schon jemand anderes. */
+    public void mark(Entity entity, UUID person) {
+        entity.getPersistentDataContainer().set(markKey, PersistentDataType.STRING, person.toString());
     }
 
     void bred(Entity child, Entity mother, Entity father) {
@@ -307,6 +320,10 @@ public final class Residents implements Dwellers, Scene.Company {
         if (handling != null) {
             resident.verdict = handling == Handling.FREMD ? "ohne KI oder mit eigener Markierung"
                 : "angebunden, im Fahrzeug oder so benannt";
+        } else if (minds.isCitizen(mark(resident.villager()))) {
+            // Hinter einer geschlossenen Haustür sähe er sonst eingesperrt aus
+            resident.verdict = "gehört zu einer Siedlung";
+            return Handling.BEWOHNER;
         }
         return handling;
     }
@@ -345,6 +362,12 @@ public final class Residents implements Dwellers, Scene.Company {
         UUID mark = mark(resident.villager());
         // Die Welt speichert die Kennung erst nach Minuten. Mit der des Villagers bleibt er auch nach einem Absturz derselbe
         UUID id = mark != null ? mark : resident.villager().getUniqueId();
+        if (byMind.containsKey(id) && minds.isCitizen(id)) {
+            // Nach einem Absturz kam er noch einmal an, und jetzt taucht auch der alte Körper wieder auf
+            plugin.getLogger().info(minds.get(id).title() + " war doppelt da, einer von beiden verschwindet");
+            Bukkit.getScheduler().runTask(plugin, resident.villager()::remove);
+            return;
+        }
         if (byMind.containsKey(id)) {
             // Eine Kopie desselben Villagers bekommt ein eigenes Leben
             id = UUID.randomUUID();
@@ -354,50 +377,24 @@ public final class Residents implements Dwellers, Scene.Company {
 
     private void awaken(Resident resident, UUID id) {
         resident.loading = true;
-        store.load(id).whenComplete((found, problem) -> {
-            if (!closed && plugin.isEnabled()) {
-                Bukkit.getScheduler().runTask(plugin, () -> {
-                    resident.loading = false;
-                    if (problem != null) {
-                        plugin.getLogger().log(Level.WARNING, "Bewohner nicht geladen: " + id, problem);
-                    } else if (!closed && byEntity.get(resident.villager().getUniqueId()) == resident
-                        && !byMind.containsKey(id)) {
-                        settle(resident, found.orElseGet(() -> create(id, resident.villager())));
-                        if (found.isEmpty()) {
-                            // Name und Kennung gehören zusammen auf die Platte, sonst heißt er nach einem Absturz anders
-                            store.save(resident.mind);
-                            saveShared();
-                        }
-                    }
-                });
+        minds.fetch(id).whenComplete((found, problem) -> {
+            resident.loading = false;
+            if (problem != null) {
+                plugin.getLogger().log(Level.WARNING, "Bewohner nicht geladen: " + id, problem);
+            } else if (byEntity.get(resident.villager().getUniqueId()) == resident && !byMind.containsKey(id)) {
+                settle(resident, found.orElseGet(() -> create(id, resident.villager())));
+                if (found.isEmpty()) {
+                    // Name und Kennung gehören zusammen auf die Platte, sonst heißt er nach einem Absturz anders
+                    store.save(resident.mind);
+                    saveShared();
+                }
             }
         });
     }
 
     private Mind create(UUID id, Villager villager) {
-        boolean female = ThreadLocalRandom.current().nextBoolean();
-        // Bei hundert und mehr Bewohnern wiederholen sich Namen, dann unterscheidet sie die Kennung
-        String name = Names.pick(id, female, new HashSet<>(usedNames()));
-        String key = name.toLowerCase(Locale.ROOT);
-        for (int i = 2; shared.keys.containsKey(key); i++) {
-            key = name.toLowerCase(Locale.ROOT) + "-" + i;
-        }
-        shared.keys.put(key, id);
         Parents family = parents.remove(villager.getUniqueId());
-        Resident mother = family == null ? null : byMind.get(family.mother());
-        Resident father = family == null ? null : byMind.get(family.father());
-        if (mother == null || father == null) {
-            return new Mind(id, key, name, female, Traits.of(id));
-        }
-        Mind child = new Mind(id, key, name, female, Traits.child(mother.mind.traits(), father.mind.traits(), id));
-        chronicle.born(child, mother.mind, father.mind);
-        return child;
-    }
-
-    private List<String> usedNames() {
-        // Namen von Toten werden wieder frei, ihre lesbare Kennung bleibt für die Erinnerungen an sie
-        return shared.keys.entrySet().stream().filter(entry -> !shared.dead.containsKey(entry.getValue()))
-            .map(entry -> spoken(entry.getKey())).toList();
+        return minds.create(id, family == null ? null : minds.get(family.mother()), family == null ? null : minds.get(family.father()));
     }
 
     private void settle(Resident resident, Mind mind) {
@@ -405,13 +402,14 @@ public final class Residents implements Dwellers, Scene.Company {
         resident.body = new OrderBody(this, resident);
         resident.agenda = new Agenda(mind.key(), resident.body);
         byMind.put(mind.id(), resident);
+        minds.wake(mind);
         if (shared.dead.remove(mind.id()) != null) {
             // Zurückgeholt oder nach einem Absturz wieder da: Niemand trauert um einen Lebenden
             byMind.values().forEach(other -> chronicle.lives(other.mind, mind.id()::equals));
             saveShared();
         }
         chronicle.lives(mind, id -> !shared.dead.containsKey(id));
-        resident.villager().getPersistentDataContainer().set(markKey, PersistentDataType.STRING, mind.id().toString());
+        mark(resident.villager(), mind.id());
         observe(resident);
         mind.pass(clock.time(), Senses.lodging(resident.villager()));
         // Damit nicht alle gleichzeitig loslegen
@@ -422,8 +420,21 @@ public final class Residents implements Dwellers, Scene.Company {
         Villager villager = resident.villager();
         String given = villager.customName() == null ? null
             : PlainTextComponentSerializer.plainText().serialize(villager.customName());
+        if (minds.isCitizen(resident.mind.id())) {
+            grow(villager, resident.mind.adult());
+        }
         resident.mind.observe(villager.getProfession().getKey().getKey(), villager.isAdult(), given);
         resident.village = villageOf(resident);
+    }
+
+    /** Bürger werden nach der Rechnung ihrer Siedlung groß, auch wenn sie dabei nicht geladen sind. */
+    private static void grow(Villager villager, boolean adult) {
+        villager.setAgeLock(!adult);
+        if (adult && !villager.isAdult()) {
+            villager.setAdult();
+        } else if (!adult && villager.isAdult()) {
+            villager.setBaby();
+        }
     }
 
     /** Gleiche Glocke, gleiches Dorf. Ohne Glocke zählt der nächste Bewohner. */
@@ -475,6 +486,7 @@ public final class Residents implements Dwellers, Scene.Company {
             ornaments.tick();
         }
         villages.values().forEach(village -> village.tick(now, this::begin));
+        minds.live(now, FAR_TICKS, clock.time(), (int) SurvivalWorld.world().getTime());
         talks.tick(now);
         int index = 0;
         for (Resident resident : List.copyOf(byMind.values())) {
@@ -890,6 +902,16 @@ public final class Residents implements Dwellers, Scene.Company {
         return byMind.values().stream().filter(Resident::alive).toList();
     }
 
+    /** Seine Seite für Auftraggeber. */
+    public Performer performer(Resident resident) {
+        return new ResidentPerformer(this, resident);
+    }
+
+    /** Alle Personen, auch Bürger, die nicht geladen sind. */
+    public Minds minds() {
+        return minds;
+    }
+
     public Chronicle chronicle() {
         return chronicle;
     }
@@ -951,6 +973,30 @@ public final class Residents implements Dwellers, Scene.Company {
         this.manners = manners;
     }
 
+    /** @param ownTown Liegt diese Stelle in dem Ort, zu dem er gehört? Dort ist ihm kein Weg zu weit */
+    public void setOwnTown(BiPredicate<UUID, Location> ownTown) {
+        this.ownTown = ownTown;
+    }
+
+    boolean ownTown(Mind mind, Location place) {
+        return mind.adult() && ownTown.test(mind.id(), place);
+    }
+
+    void setLabour(Labour labour) {
+        this.labour = labour;
+    }
+
+    Labour labour() {
+        return labour;
+    }
+
+    /** Was sie im Auftrag alles können. */
+    Set<Skill> skills() {
+        Set<Skill> all = EnumSet.copyOf(OrderBody.SKILLS);
+        all.addAll(labour.skills());
+        return all;
+    }
+
     @Override
     public String reply(Villager villager, Occasion occasion, Player player) {
         return of(villager).filter(Resident::alive).map(resident -> manners.reply(villager, occasion, player)).orElse(null);
@@ -992,16 +1038,8 @@ public final class Residents implements Dwellers, Scene.Company {
 
     /** null, wenn ihn hier niemand mehr kennt. */
     public String nameOf(UUID id) {
-        Resident resident = byMind.get(id);
-        return resident != null ? resident.mind.name() : shared.keys.entrySet().stream()
-            .filter(entry -> entry.getValue().equals(id)).map(entry -> spoken(entry.getKey())).findFirst()
-            .orElseGet(() -> Bukkit.getOfflinePlayer(id).getName());
-    }
-
-    /** Aus der Kennung "berta-2" wird wieder "Berta". */
-    private static String spoken(String key) {
-        String name = key.replaceFirst("-\\d+$", "");
-        return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+        String name = minds.nameOf(id);
+        return name != null ? name : Bukkit.getOfflinePlayer(id).getName();
     }
 
     /** Eine Erinnerung in einem Satz mit Alter und Quelle. */
@@ -1014,6 +1052,7 @@ public final class Residents implements Dwellers, Scene.Company {
         Mind mind = resident.mind;
         // Erst abmelden, sonst speichert farewell die Datei noch einmal
         byMind.remove(mind.id(), resident);
+        minds.forget(mind.id());
         retire(resident, Reason.DIED);
         resident.mind = null;
         if (!tried) {
@@ -1024,8 +1063,20 @@ public final class Residents implements Dwellers, Scene.Company {
         saveShared();
     }
 
+    /** Starb, ohne gerade ein Villager zu sein, etwa als Zombie. */
+    public void lost(UUID id) {
+        Mind mind = minds.get(id);
+        if (mind != null) {
+            minds.forget(id);
+            shared.favors.drop(id);
+            shared.dead.put(id, System.currentTimeMillis());
+            store.bury(mind, null, false);
+            saveShared();
+        }
+    }
+
     /** Steht schon wieder in der Welt, auch wenn er noch nicht aufgelebt ist. */
-    boolean stands(UUID mind) {
+    public boolean stands(UUID mind) {
         return byMind.containsKey(mind) || byEntity.values().stream().anyMatch(resident -> mind.equals(mark(resident.villager())));
     }
 
@@ -1083,6 +1134,7 @@ public final class Residents implements Dwellers, Scene.Company {
                 store.save(resident.mind);
             }
         }
+        minds.saveCitizens();
         talks.clear();
         doors.closeAll();
         ornaments.clear();

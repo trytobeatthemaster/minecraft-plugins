@@ -1,0 +1,75 @@
+# Wortschatz für Texte, die ein Sprachmodell vorschlägt. Großgeschriebenes darf nur vorkommen, wenn es hier, in den
+# Satzvorlagen oder in den Tatsachen steht. Keine Vornamen eintragen, die ein Mensch tragen könnte. Zusammengesetztes gilt,
+# wenn beide Hälften bekannt sind.
+
+# Am Satzanfang
+ab aber abends alle allen alles als also am an andere anderen anders auch auf aus außerdem bald bei beide beiden beim bis da dabei
+dafür dagegen daheim damals damit danach daneben dann daran darauf daraufhin darin darüber darum das dass davon davor dazu dein
+dem den denn dennoch der des deshalb dessen die dies diese diesem diesen dieser dieses diesmal doch dort draußen drinnen drüben
+durch ehrlich eigentlich ein eine einem einen einer eines einfach einige einigen einmal endlich er erst es etwas euer fast
+für ganz gar gegen gemeinsam genau gern gerade gestern gewiss gleich hat hatte hatten heute hier hin hinten hinter ihr ihre im
+immer immerhin in inzwischen irgendwann irgendwer irgendwo ist ja jede jedem jeden jeder jedes jemand jetzt kaum kein keine keiner
+kurz lange langsam leise lieber man manche mancher manchmal mehr mein meist mit mittags morgen morgens nach nachdem nachher nachts
+natürlich neben neu neue neuerdings neulich nicht nichts nie niemand noch nun nur ob oben obwohl oder offenbar oft ohne plötzlich
+schließlich schon sehr seit seitdem seither selbst selten sie sind so sobald sogar solange somit sonst still stolz tatsächlich
+tagsüber trotzdem über überall übrigens um und uns unter unterwegs unten viel viele vielen vielleicht vom von vor vorerst vorher
+vorhin vorne während wann warum was weder weil weiter weiterhin welche wem wenig wenige wenn wer wieder wie wir wird wo wohl
+womöglich worauf wurde zu zuerst zuletzt zum zumindest zur zurück zusammen zwar zwischen
+
+# Leute und Umgang
+abschied alltag angst anfang ansicht antwort applaus arbeit art aufregung auge augen ausrede ausreden ärger bewohner blick
+bürgermeister dank dorf dörfer eltern ende entscheidung erfahrung erinnerung ernst familie feier feierabend feind fest feste
+finger frage fragen frau frauen freude freund freunde freundin freundschaft frieden füße gast gäste gedanke gedanken gedicht
+geduld gefallen gefühl gelächter gemeinschaft gerücht gerüchte gesang geschichte geschichten geschmack gesicht gesichter gespräch
+gespräche glück grund gründe gruß hand hände hausherr haustür heimat herz herzen hilfe hoffnung humor idee ideen jahr jahre jugend
+kind kinder kopf köpfe kummer lachen lächeln laune leben lehrling leute lied lieder lob lust mann männer meinung meister mensch
+menschen mühe mut mutter nachbar nachbarin nachbarn nachbarschaft nachricht nachtruhe name namen nase neugier neuigkeit
+neuigkeiten ohren ordnung pause pausen plan pläne rat ratschlag recht rede reden ruhe scherz schlaf schluss schritt schritte
+schulter schultern sorge sorgen spaß stille stimme stimmen stimmung stolz stolpern streit stück stunde stunden tag tage tanz
+tradition traum träume treffen überraschung unordnung vater verdacht vergnügen versöhnung vertrauen verwandtschaft vorfreude
+vorschlag weile weisheit wette wetten witz witze woche wochen wort worte wunder wunsch wünsche zeit zeiten zufriedenheit zukunft
+zuversicht
+
+absicht amt anblick angebot anlass antrag aufgabe auftritt ausblick bedenken beschluss besuch besucher bitte ehre ehrgeiz eile
+eindruck erfolg ergebnis fehler fleiß form fortschritt gegend gegenteil gelegenheit gerechtigkeit geräusch geruch gewohnheit
+irrtum kleinigkeit klang lage länge lärm laut leistung mal maß menge mitleid nachmittag nähe not nutzen ort orte pech pflicht
+preis probe raum regel reihenfolge respekt schaden schuld seite sinn stand teil tempo titel ton trost unsinn ursache verstand
+versuch vorsicht vorteil weitblick werk wert wirkung wohl zahl zeichen ziel zufall zweck zweifel
+
+# Haus, Werkstatt, Vorrat
+acker amboss apfel äpfel axt bäcker backstube balken bank bänke bauch bauer baum bäume baustelle becher becken besen besteck bett
+betten bier birne blech bohle brennholz brett bretter brief briefe brot brote brücke brunnen buch bücher bude butter dach dächer
+decke decken deckel diele duft ecke eimer eintopf eisen ernte essen esse faden farbe farben faß fass fässer fels fenster feuer
+fisch fische flamme flasche funke funken garten gebäck gebälk geländer gemüse gerüst geschirr getreide giebel glas gläser glocke
+glut griff hafen hammer handschuhe handwerk hase haus häuser heim herd heu hobel hocker hof holz honig hose huhn hühner hut hütte
+kaffee kakao kamin kammer karotte karotten karren käse kasten katze kelle keller kerze kerzen kessel kette kiste kisten klinke
+knopf koch koffer korb körbe korn kräuter krug kübel küche kuchen lager lampe laterne laternen leiter licht lichter löffel lohn
+lose markt mauer mauern mehl messer metall milch möbel mühle müller mütze nagel nägel nadel nahrung nest nuss nüsse obst ofen öfen
+papier pfad pfanne pfeife pfeifen pfosten pinsel platz plätze rad räder rauch regal regale reihe rezept riegel ring rinne ruß sack
+säcke salz säge sägespäne schaf schafe schal schatten schaufel schaufeln schemel scheune schild schilder schlafplatz schloss
+schlüssel schmied schmiede schornstein schrank schuh schuhe schuppen schüssel schwelle seil speck speise spiegel stall stamm stange
+stapel stein steine stiefel stiel stoff stube stühle stuhl suppe suppen tasche tasse tassen tee teig teller teppich tisch tische
+topf töpfe tor treppe truhe tuch tür türen turm türme uhr vorrat vorräte wagen wand wände wäsche wasser weg wege werkstatt werkzeug
+winkel wohnung wolle zange zaun zelt ziege ziegen ziegel zimmer zwiebel zwiebeln
+
+# Winter, Wetter, Landschaft
+abend abende abendlicht advent anhöhe bach berg berge biegung bucht christbaum dämmerung eis eisblume eisblumen eiszapfen erde
+feld felder ferne fest festtag feuerstelle fichte fichten flocke flocken fluss frost frühling gasse gebirge gipfel hang heimweg
+herbst himmel höhe höhle hügel kälte kranz krippe luft matsch mittag mitte mitternacht mond moor morgen morgendämmerung mütterchen
+nacht nächte nebel norden osten pfütze platz raureif regen reif richtung rodel rodeln rutschbahn schatten schlitten schnee
+schneeball schneebälle schneeflocke schneeflocken schneemann schneemänner schneetreiben schneewehe see sommer sonne sonnenaufgang
+sonnenuntergang stern sterne straße sturm süden tal tanne tannen tannenbaum tannenzweig tannenzweige tauwetter ufer umweg wald
+wälder wärme weihnacht weihnachten weihnachtsbaum welle wellen welt westen wetter wiese wind winde winter winterabend wolke wolken
+zapfen zimt zimtstern zimtsterne zweig zweige
+
+# Festliches und Kleinigkeiten
+bäckerei bescherung bratapfel bratäpfel brezel girlande geschenk geschenke glöckchen glühwein glanz kapelle keks kekse krümel
+lebkuchen leckerei lichterfest lichterkette mandel mandeln musik nikolaus nussknacker plätzchen punsch richtfest schleife
+schokolade singen socken spekulatius spieluhr stiefel stollen strohstern strohsterne süßigkeit süßigkeiten trommel wichtel wunschzettel
+zuckerstange zuckerstangen
+
+# Eigenschaftswörter in Namen, etwa „Zur warmen Stube“
+alte alten altes blaue blauen bunte bunten eisige eisigen frohe frohen gemütliche gemütlichen glückliche glücklichen goldene
+goldenen große großen grüne grünen gute guten helle hellen hohe hohen kalte kalten kleine kleinen krumme krummen kühle kühlen
+lange langen letzte letzten lustige lustigen müde müden rote roten satte satten schiefe schiefen schläfrige schläfrigen schöne
+schönen silberne silbernen stille stillen süße süßen tiefe tiefen verschneite verschneiten volle vollen warme warmen weiße weißen

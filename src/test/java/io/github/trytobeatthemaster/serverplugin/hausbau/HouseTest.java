@@ -36,18 +36,32 @@ class HouseTest {
     }
 
     static Commission commission(long seed) {
+        return commission(seed, false);
+    }
+
+    private static Commission commission(long seed, boolean curbed) {
         Random random = new Random(seed * 7919);
-        return new Commission(Lots.random(random), Purpose.values()[random.nextInt(Purpose.values().length)],
+        return new Commission(Lots.random(random, curbed), Purpose.values()[random.nextInt(Purpose.values().length)],
             Style.values()[random.nextInt(Style.values().length)], 1 + random.nextInt(5), 1 + random.nextInt(5), seed, random.nextInt(3) == 0);
     }
 
     @Test
     void everyHouseKeepsTheRules() {
+        keepTheRules(false);
+    }
+
+    /** Die Straße liegt selten genau so hoch wie der Grund dahinter. Trotzdem kommt man von ihr aus in jedes Zimmer. */
+    @Test
+    void everyHouseIsReachedFromTheStreet() {
+        keepTheRules(true);
+    }
+
+    private static void keepTheRules(boolean curbed) {
         List<String> faults = new ArrayList<>();
         Map<String, Integer> kinds = new HashMap<>();
         int built = 0;
         for (long seed = 0; seed < HOUSES; seed++) {
-            var house = House.plan(commission(seed));
+            var house = House.plan(commission(seed, curbed));
             if (house.isEmpty()) {
                 continue;
             }

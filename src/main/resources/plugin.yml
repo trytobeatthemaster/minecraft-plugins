@@ -135,6 +135,10 @@ commands:
     description: Zeigt, was Dorfbewohner vorhaben und warum, und schaltet ihr eigenes Leben an und aus
     usage: /<command> [info|steckbrief|liste|an|aus|tu|holen|zeit|auftrag|beispiel|beenden|marke|sag] [Name] oder /<command> ki [an|aus]
     permission: bewohner.reden
+  siedlung:
+    description: Aushang des Orts, was gebaut wird und warum. Für Admins auch Stand, Wachstum, Pause und Zeitraffer
+    usage: /<command> [stand|wachstum|anhalten|weiter|tag|tempo|zurück|gründen] [Wert]
+    aliases: [ort, aushang]
   bitten:
     description: Zeigt, was du Dorfbewohnern versprochen hast
     usage: /<command>
@@ -164,6 +168,9 @@ permissions:
     default: true
   bewohner.admin:
     description: Darf in die Köpfe der Dorfbewohner sehen und ihr eigenes Leben an- und ausschalten
+    default: op
+  siedlung.admin:
+    description: Darf Orte anhalten, schneller wachsen lassen, vorspulen, gründen und Bauten zurücknehmen
     default: op
   gebiet.verwalten:
     description: Darf Gebiete der Insel öffnen und sperren und dort mit /gebiet bauen selbst bauen

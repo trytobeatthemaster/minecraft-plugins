@@ -1,0 +1,44 @@
+{
+"format":1,
+"ort":"beispiel",
+"name":"Beispielhafen",
+"stand":"Beispiel",
+"kern":[400,200],
+"ausschnitt":[160,0,480,300],
+"wasserspiegel":62,
+"klima":{"landschaft":"Schneeland","schnee":true,"wasser_friert":true},
+"geeignet":{"charakter":"hafen","stark":"nahrung","schwach":"stein","wahrzeichen":"werft"},
+"gelaende":[
+ {"id":"ufer_mitte","art":"bucht","lage":[0,16],"masse":[100,16],"hoehe":[63,63],"neigung":"eben","plaetze":8,"neben":["ebene_mitte","ufer_west","ufer_ost"],"wasser_4_tief_ab":20,"kai":"gut"},
+ {"id":"ebene_mitte","art":"ebene","lage":[0,-24],"masse":[120,80],"hoehe":[63,66],"neigung":"eben","plaetze":18,"neben":["ufer_mitte","ebene_west","ebene_ost","ebene_nord"],"blick":"Sund"},
+ {"id":"ufer_west","art":"ufer","lage":[-84,16],"masse":[70,16],"hoehe":[63,63],"neigung":"eben","plaetze":6,"neben":["ufer_mitte","ebene_west"],"wasser_4_tief_ab":20,"kai":"gut"},
+ {"id":"ufer_ost","art":"ufer","lage":[90,16],"masse":[70,16],"hoehe":[63,63],"neigung":"eben","plaetze":6,"neben":["ufer_mitte","ebene_ost"],"wasser_4_tief_ab":20,"kai":"gut"},
+ {"id":"ebene_west","art":"ebene","lage":[-100,-50],"masse":[90,120],"hoehe":[63,67],"neigung":"eben","plaetze":22,"neben":["ebene_mitte","ufer_west","ebene_nord"]},
+ {"id":"ebene_ost","art":"ebene","lage":[100,-50],"masse":[90,120],"hoehe":[63,67],"neigung":"eben","plaetze":22,"neben":["ebene_mitte","ufer_ost","ebene_nord","ebene_suedost"]},
+ {"id":"ebene_nord","art":"ebene","lage":[0,-100],"masse":[120,60],"hoehe":[66,68],"neigung":"eben","plaetze":20,"neben":["ebene_mitte","huegel","ebene_west","ebene_ost"],"strassen":["Landstraße"]},
+ {"id":"huegel","art":"kuppe","lage":[0,-150],"masse":[40,40],"hoehe":[69,72],"neigung":"eben","plaetze":3,"neben":["ebene_nord","hain"],"blick":"Sund"},
+ {"id":"hain","art":"kuppe","lage":[60,-160],"masse":[40,30],"hoehe":[69,71],"neigung":"eben","plaetze":3,"neben":["huegel"]},
+ {"id":"ebene_suedost","art":"ebene","lage":[140,-10],"masse":[40,40],"hoehe":[63,64],"neigung":"eben","plaetze":5,"neben":["ebene_ost","ufer_ost"]},
+ {"id":"ebene_fern","art":"ebene","lage":[-190,-60],"masse":[60,100],"hoehe":[63,67],"neigung":"eben","plaetze":14,"neben":["ebene_west"]}],
+"startpunkt":{"wo":"ufer_mitte","was":"Spieler kommen am Kai an"},
+"linien":[
+ {"id":"rutsche","art":"rinne","verlauf":"von den Hügeln im Westen zum Ufer","jenseits":["ebene_fern"]},
+ {"id":"weststrasse","art":"strasse","nach":"Ackerdorf, 900 Blöcke nach Westen","endet_in":"ebene_nord"},
+ {"id":"oststrasse","art":"pfad","nach":"Walddorf, 700 Blöcke nach Osten","endet_in":"ebene_nord"},
+ {"id":"feldbahn","art":"bahn","nach":"Wald im Osten","beginnt_bei":[540,150]},
+ {"id":"bootslinie","art":"faehre","nach":"Süden: Gegenufer, Inseln"}],
+"rohstoffe":[
+ {"gut":"nahrung","woher":"Fisch vor dem Kai"},
+ {"gut":"holz","woher":"mit der Feldbahn aus dem Wald"},
+ {"gut":"stein","woher":"erst weit im Norden"},
+ {"gut":"wolle","woher":"Schafe nur mit Weide"}],
+"nachbarn":[
+ {"name":"Ackerdorf","art":"dorf","lage":"900 Westen","rolle":"baut Korn an"},
+ {"name":"Walddorf","art":"dorf","lage":"700 Osten","rolle":"schlägt Holz"}],
+"bestand":[],
+"grundstuecke":[],
+"sperren":[
+ {"id":"rutsche","regel":"frei halten"},
+ {"id":"feldbahn","regel":"frei halten"}],
+"grenzen":{"weltetappe":1,"bauplaetze":60,"staedtchen_bauten":[30,40],"hoechstens":40,"startort":true,"anfang":{"bewohnt":6,"alt":6,"baustelle":3},"mauer":"keine"}
+}

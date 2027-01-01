@@ -47,7 +47,7 @@ import org.bukkit.util.Vector;
 /** So führt ein Bewohner die Schritte eines Auftrags aus. Wege, Tempo und Haltung sind seine Sache, siehe {@link Manner}. */
 final class OrderBody implements Body {
 
-    /** Kämpfen kann kein Dorfbewohner. Sammeln, Bringen und Bauen kommen mit den Siedlungen dazu. */
+    /** Kämpfen kann kein Dorfbewohner. Sammeln, Bringen und Bauen kommen mit den Siedlungen dazu, siehe {@link Labour}. */
     static final Set<Skill> SKILLS = Set.of(Skill.GO, Skill.FOLLOW, Skill.LEAD, Skill.GUARD, Skill.STAY, Skill.SAY, Skill.SHOW,
         Skill.GESTURE, Skill.LOOK, Skill.SEARCH, Skill.HIDE, Skill.FLEE, Skill.GATHER, Skill.MARK);
     /** Dabei ist er unterwegs und bleibt stehen, wenn ihn jemand anspricht. */
@@ -135,12 +135,16 @@ final class OrderBody implements Body {
             case Action.Hide(Target from) -> new Hiding(from);
             case Action.Flee(Target from) -> new Fleeing(from);
             case Action.Gather(Target around) -> new Circle(around);
-            default -> () -> Status.failed(Reason.UNABLE);
+            default -> work(action);
         };
+        // Wer arbeitet, trägt sein Material selbst
+        boolean carries = residents.labour().skills().contains(action.skill());
         return new Act() {
             @Override
             public Status tick() {
-                hand.hold(prop);
+                if (!carries) {
+                    hand.hold(prop);
+                }
                 return act.tick();
             }
 
@@ -152,6 +156,11 @@ final class OrderBody implements Body {
                 hand.look(null);
             }
         };
+    }
+
+    private Act work(Action action) {
+        Act act = residents.labour().begin(action, resident);
+        return act == null ? () -> Status.failed(Reason.UNABLE) : act;
     }
 
     /** Geht gerade, würde für ein Gespräch also anhalten müssen. */
@@ -757,7 +766,8 @@ final class OrderBody implements Body {
                 if (spot == null || !MOVING.contains(skill) && skill != Skill.GATHER) {
                     continue;
                 }
-                far = Math.max(far, spot.distance(home));
+                // Bürger sind im ganzen eigenen Ort zu Hause
+                far = Math.max(far, residents.ownTown(resident.mind(), spot) ? 0 : spot.distance(home));
                 if (target instanceof Target.Place && spot.isChunkLoaded()) {
                     Material ground = spot.getBlock().getType();
                     if (ground == Material.LAVA || ground == Material.FIRE || ground == Material.SOUL_FIRE) {

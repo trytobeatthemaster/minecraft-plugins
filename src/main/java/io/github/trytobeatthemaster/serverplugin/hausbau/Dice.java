@@ -6,18 +6,18 @@ import java.util.List;
  * Zufall, der sich wiederholen lässt. Jede Entscheidung würfelt mit eigenem Schlüssel, deshalb ändert eine neue
  * Entscheidung keine andere und ein Haus sieht nach dem Ausbau an den alten Stellen genauso aus wie vorher.
  */
-final class Dice {
+public final class Dice {
 
     private final long seed;
     private long state;
 
-    Dice(long seed) {
+    public Dice(long seed) {
         this.seed = seed;
         state = mix(seed);
     }
 
     /** Eigener Würfel für eine Entscheidung, unabhängig davon, wie oft hier schon gewürfelt wurde. */
-    Dice of(String key, int... more) {
+    public Dice of(String key, int... more) {
         long hash = seed;
         for (int i = 0; i < key.length(); i++) {
             hash = mix(hash + key.charAt(i));
@@ -35,30 +35,30 @@ final class Dice {
         return hash ^ hash >>> 31;
     }
 
-    double next() {
+    public double next() {
         state = mix(state);
         return (state >>> 11) * 0x1.0p-53;
     }
 
     /** 0 bis bound - 1. */
-    int next(int bound) {
+    public int next(int bound) {
         return (int) (next() * bound);
     }
 
-    int between(int from, int to) {
+    public int between(int from, int to) {
         return from + next(to - from + 1);
     }
 
-    boolean chance(double share) {
+    public boolean chance(double share) {
         return next() < share;
     }
 
-    <T> T pick(List<T> choices) {
+    public <T> T pick(List<T> choices) {
         return choices.get(next(choices.size()));
     }
 
     /** Weiches Rauschen von 0 bis 1 mit Flecken von etwa scale Blöcken. */
-    double patch(int x, int z, double scale) {
+    public double patch(int x, int z, double scale) {
         double fx = x / scale;
         double fz = z / scale;
         int x0 = (int) Math.floor(fx);

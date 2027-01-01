@@ -49,9 +49,11 @@ final class Layout {
     final List<Body> future;
     /** Hinterzimmer mit Pokertisch, null solange es keines gibt */
     final BackRoom backRoom;
+    /** Weg zum Garten, von der Gartentür oder am Haus vorbei bis auf die erste Spalte darin. Null ohne beides. */
+    final Area way;
 
     private Layout(List<Body> bodies, List<Body> future, int door, boolean wideDoor, Chimney chimney, Stairs stairs,
-                   List<Exit> exits, boolean stilts, BackRoom backRoom) {
+                   List<Exit> exits, boolean stilts, BackRoom backRoom, Area way) {
         this.bodies = List.copyOf(bodies);
         this.future = List.copyOf(future);
         this.exits = List.copyOf(exits);
@@ -61,6 +63,7 @@ final class Layout {
         this.chimney = chimney;
         this.stairs = stairs;
         this.backRoom = backRoom;
+        this.way = way;
     }
 
     /**
@@ -125,26 +128,31 @@ final class Layout {
         return bodies.stream().filter(Body::isEntrance).mapToInt(body -> body.ground().z2()).max().orElse(main().ground().z2());
     }
 
-    /** Null, wenn auf dem Grundstück kein Haus Platz hat. */
-    static Layout create(Commission order, Site site) {
-        Layout plain = new Planner(order, site, false).plan();
+    /**
+     * Null, wenn auf dem Grundstück kein Haus Platz hat oder man nicht in den Garten käme.
+     *
+     * @param site nur das Bauland, ohne den Garten
+     * @param plot der Garten, null wenn es keinen gibt
+     */
+    static Layout create(Commission order, Site site, Plot plot) {
+        Layout plain = new Planner(order, site, plot, false).plan();
         if (plain == null || !order.den()) {
             return plain;
         }
         // Welcher Raum es wird, darf nicht von der Stufe abhängen, sonst zöge er beim Ausbau um
-        BackRoom wing = BackRoom.inWing(plain, new Planner(order.at(EARLY), site, false).plan().bodies, site.corner());
+        BackRoom wing = BackRoom.inWing(plain, new Planner(order.at(EARLY), site, plot, false).plan().bodies, site.corner());
         if (wing != null && new Dice(order.seed()).of("hinterzimmer").chance(0.6)) {
             return plain.with(wing);
         }
-        Layout dug = new Planner(order, site, true).plan();
-        BackRoom cellar = BackRoom.inCellar(dug);
+        Layout dug = new Planner(order, site, plot, true).plan();
+        BackRoom cellar = dug == null ? null : BackRoom.inCellar(dug);
         return cellar != null ? dug.with(cellar) : plain.with(wing != null ? wing : BackRoom.inWing(plain, plain.future, site.corner()));
     }
 
     /** Ein Flügel, der erst später angebaut wird, zählt noch nicht. */
     private Layout with(BackRoom room) {
         boolean stands = room != null && bodies.stream().anyMatch(body -> body.id() == room.body().id());
-        return new Layout(bodies, future, door, wideDoor, chimney, stairs, exits, stilts, stands ? room : null);
+        return new Layout(bodies, future, door, wideDoor, chimney, stairs, exits, stilts, stands ? room : null, way);
     }
 
     /** Gibt es einen Flügel zum Wohnen? */
@@ -181,9 +189,14 @@ final class Layout {
         private int setback;
         /** Auch ohne Hang einen Keller graben */
         private final boolean dig;
+        /** Der Garten, null wenn es keinen gibt */
+        private final Plot plot;
+        private Exit gardenDoor;
+        private Area way;
 
-        Planner(Commission order, Site site, boolean dig) {
+        Planner(Commission order, Site site, Plot plot, boolean dig) {
             this.order = order;
+            this.plot = plot;
             this.dig = dig;
             habit = order.style().habit;
             corner = site.corner();
@@ -202,6 +215,9 @@ final class Layout {
             addCellar(main);
             addVeranda(main);
             addShed(main);
+            if (plot != null && !openGarden(main)) {
+                return null;
+            }
             jettied = dice.of("auskragung").chance(order.purpose() == Purpose.LAGER ? habit.jetty / 3 : habit.jetty)
                 && owns(main.ground().grow(Side.SOUTH, 3)) && !order.purpose().isHall();
             List<List<Growth>> stages = growth(dice.of("wachsen"));
@@ -227,7 +243,7 @@ final class Layout {
             List<Exit> exits = placeExits();
             Body now = wanted.getFirst();
             return new Layout(wanted, bodies, door, wideDoor, placeChimney(exits), stairs,
-                exits.stream().filter(exit -> exit.storey() < now.storeys()).toList(), stilts, null);
+                exits.stream().filter(exit -> exit.storey() < now.storeys()).toList(), stilts, null, way);
         }
 
         // -------------------------------------------------------------- Haupthaus
@@ -248,7 +264,7 @@ final class Layout {
             if (row) {
                 // In der Zeile füllt das Haus die Lücke
                 int gap = frontage();
-                gableFront = gap <= 11 && pick.chance(habit.gableRow);
+                gableFront = gap <= 11 && pick.chance(habit.gableRow) && (plot == null || hasDepth(9));
                 if (gableFront) {
                     length = Math.max(length, gap + 2);
                     span = Math.max(5, gap);
@@ -291,6 +307,20 @@ final class Layout {
                 least = width == 0 ? least : Math.min(least, width);
             }
             return least;
+        }
+
+        /** Ist das Bauland vor dem Garten irgendwo so tief? Flachere Häuser stehen mit der Traufe zur Straße. */
+        private boolean hasDepth(int wanted) {
+            for (int x = -site.extent(); x <= site.extent(); x++) {
+                int depth = 0;
+                for (int z = -site.extent(); z <= site.extent(); z++) {
+                    depth += site.owns(x, z) ? 1 : 0;
+                }
+                if (depth >= wanted) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** Steht links oder rechts schon ein Haus? */
@@ -405,6 +435,26 @@ final class Layout {
 
         /** Einen Block über der Straße, am Hang höher, soweit davor Platz für Stufen ist. */
         private int floorFor(Area area) {
+            int floor = floorByGround(area);
+            return site.curbed() ? reaching(area, floor) : floor;
+        }
+
+        /** So hoch, dass die Stufen bis zur Straße reichen, und nie tiefer als sie. */
+        private int reaching(Area area, int floor) {
+            int x = area.x1() + door;
+            int z = area.z2() + 1 + (stilts && veranda ? 2 : 0);
+            int most = Integer.MAX_VALUE;
+            int least = Integer.MIN_VALUE;
+            for (int column = x; column <= x + (wideDoor ? 1 : 0); column++) {
+                int way = site.toStreet(column, z);
+                int street = site.height(column, z + way);
+                most = Math.min(most, street + way);
+                least = Math.max(least, street + 1);
+            }
+            return Math.min(Math.max(floor, least), most);
+        }
+
+        private int floorByGround(Area area) {
             int x = area.x1() + door;
             int street = ground(x, area.z2() + 1);
             int highest = -99;
@@ -446,6 +496,10 @@ final class Layout {
 
         /** Kommt eine gerade Treppe aus der Tür noch auf eigenem Grund unten an? */
         private boolean stepsFit(int x, int z, int floor) {
+            if (site.curbed()) {
+                int way = site.toStreet(x, z);
+                return way > 0 && floor <= site.height(x, z + way) + way;
+            }
             int y = floor;
             for (int at = z; site.owns(x, at); at++, y--) {
                 if (Math.abs(ground(x, at) - ground(x, z)) > 1) {
@@ -564,7 +618,7 @@ final class Layout {
         }
 
         private boolean isFree(Area area, Side side) {
-            if (area.touches(entrance) || !hasRoom(area) || side == Side.SOUTH && bodies.getFirst().jetty()) {
+            if (area.touches(entrance) || isGardenWay(area.grow(1)) || !hasRoom(area) || side == Side.SOUTH && bodies.getFirst().jetty()) {
                 return false;
             }
             for (int i = 1; i < bodies.size(); i++) {
@@ -715,7 +769,7 @@ final class Layout {
             Area around = new Area(x - 2, main.ground().z2() + 1, right + 1, main.ground().z2() + 3);
             Dice pick = dice.of("vordach");
             boolean wanted = pick.chance(order.purpose().isHall() ? habit.porch + 0.3 : habit.porch);
-            if (!wanted || main.jetty() || has(Kind.PORCH) || !owns(around) || !stilts && (water(around) || unevenness(around) > 0)
+            if (!wanted || isGardenWay(around) || main.jetty() || has(Kind.PORCH) || !owns(around) || !stilts && (water(around) || unevenness(around) > 0)
                 || !stepsFit(x, around.z2(), main.floor()) || wideDoor && !stepsFit(x + 1, around.z2(), main.floor())
                 || bodies.stream().skip(1).anyMatch(body -> body.kind() != Kind.CELLAR && body.ground().touches(around))) {
                 return false;
@@ -754,7 +808,8 @@ final class Layout {
             if (!main.alongX() || main.span() < 7 || has(Kind.GABLE) || has(Kind.ORIEL) || has(Kind.DORMER)) {
                 return false;
             }
-            Area spot = frontSpot(main, 1, pick);
+            // Füllt der Giebel die ganze Traufe, hängt deren Rest lose darunter. Häuser ohne Garten bleiben, wie sie immer waren
+            Area spot = plot != null && main.roofed().width() < 8 ? null : frontSpot(main, 1, pick);
             if (spot == null) {
                 return false;
             }
@@ -798,6 +853,114 @@ final class Layout {
                 }
             }
             return has(Kind.DORMER);
+        }
+
+        // ---------------------------------------------------------------------- Garten
+
+        /**
+         * Entscheidet vor allem Wachstum, wie man in den Garten kommt, damit es auf jeder Stufe gleich bleibt. Liefert false, wenn es
+         * nicht geht. Neben dem Haus hat der Garten ein Tor zur Straße, dahinter braucht er eine Hintertür oder einen Durchgang.
+         */
+        private boolean openGarden(Body main) {
+            boolean behind = plot.side() == Side.NORTH;
+            if (!stilts && (behind || dice.of("gartentür").chance(0.6))) {
+                addGardenDoor(main);
+            }
+            if (behind && way == null) {
+                findPassage(main.ground());
+            }
+            return !behind || way != null;
+        }
+
+        private boolean isGardenWay(Area area) {
+            return way != null && way.touches(area);
+        }
+
+        private void addGardenDoor(Body main) {
+            Area house = main.ground();
+            Side side = plot.side();
+            Dice pick = dice.of("gartentür", 1);
+            double bestScore = -1e9;
+            for (Bay bay : bays(dice, main, side).fields()) {
+                for (int u = bay.from(); u <= bay.to(); u++) {
+                    int x = house.wallX(side, u);
+                    int z = house.wallZ(side, u);
+                    int length = doorway(x, z, side, main.floor());
+                    if (length < 0 || isCramped(x - side.dx, z - side.dz)) {
+                        continue;
+                    }
+                    Area path = strip(x, z, side, length);
+                    double score = pick.next() * 2 - Math.abs(2 * u - house.length(side) + 1) * 0.2
+                        - (isTaken(x - side.dx, z - side.dz, stairs, null) || !isLanding(x - side.dx, z - side.dz) ? 4 : 0);
+                    if (score > bestScore && bodies.stream().skip(1).noneMatch(body -> body.kind() != Kind.CELLAR && body.ground().grow(1).touches(path))) {
+                        bestScore = score;
+                        gardenDoor = new Exit(0, 0, side, u, null);
+                        way = path;
+                    }
+                }
+            }
+        }
+
+        /** Kann man hinter einer Tür an dieser Stelle nicht stehen? Unter dem oberen Teil der Treppe ist Platz, außer sie führt auch in den Keller. */
+        private boolean isCramped(int x, int z) {
+            if (x == inner.x() && z == inner.z()) {
+                return true;
+            }
+            for (int i = 0; stairs != null && i < (has(Kind.CELLAR) ? Body.STOREY : 2); i++) {
+                if (x == stairs.x() + i * stairs.up().dx && z == stairs.z() + i * stairs.up().dz) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** So viele Blöcke sind es von der Wand bis auf den Boden des Gartens, erst über höchstens drei Stufen. -1, wenn es nicht geht. */
+        private int doorway(int x, int z, Side side, int floor) {
+            boolean down = false;
+            for (int i = 1; i <= 2 * site.extent(); i++) {
+                int atX = x + i * side.dx;
+                int atZ = z + i * side.dz;
+                int height = plot.whole().height(atX, atZ);
+                if (!plot.whole().owns(atX, atZ) || plot.whole().water(atX, atZ)) {
+                    return -1;
+                }
+                if (!down) {
+                    int step = floor - i + 1;
+                    if (height > step || i == 4 && height < step) {
+                        return -1;
+                    }
+                    down = height == step;
+                } else if (Math.abs(height - plot.whole().height(atX - side.dx, atZ - side.dz)) > 1) {
+                    return -1;
+                }
+                if (down && plot.holds(atX, atZ)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** Ein Durchgang neben dem Haus, von der Straße bis in den Garten dahinter. Ist Platz, liegt er nicht unter der Traufe. */
+        private void findPassage(Area house) {
+            double bestScore = -1e9;
+            for (Side side : List.of(Side.EAST, Side.WEST)) {
+                for (int off = 1; off <= site.extent(); off++) {
+                    int x = (side == Side.EAST ? house.x2() : house.x1()) + off * side.dx;
+                    int z = plot.strip().z2();
+                    int last = z;
+                    while (plot.whole().owns(x, last + 1) && !plot.whole().water(x, last + 1)
+                        && Math.abs(plot.whole().height(x, last + 1) - plot.whole().height(x, last)) <= 1) {
+                        last++;
+                    }
+                    Area path = new Area(x, z, x, last);
+                    double score = (off == 2 ? 2 : -off) + dice.of("durchgang", off, side.ordinal()).next();
+                    if (score > bestScore && plot.holds(x, z) && last > house.z2() && !plot.whole().owns(x, last + 1)
+                        && bodies.stream().noneMatch(body -> body.ground().touches(path))) {
+                        bestScore = score;
+                        way = path;
+                    }
+                }
+            }
         }
 
         // ----------------------------------------------- Keller, Laube und Hintertüren
@@ -906,7 +1069,7 @@ final class Layout {
             boolean harbour = order.purpose() == Purpose.LAGER || order.purpose() == Purpose.HAFENHAUS;
             if (exits.isEmpty() && !stilts && pick.chance(harbour ? 1 : 0.75)) {
                 for (Side side : List.of(Side.NORTH, Side.EAST, Side.WEST)) {
-                    if (exits.isEmpty()) {
+                    if (exits.isEmpty() && (gardenDoor == null || gardenDoor.side() != side)) {
                         platform(main, 0, side, 3, 4, 99, true, pick, exits);
                     }
                 }
@@ -919,6 +1082,9 @@ final class Layout {
                     }
                 }
             }
+            if (gardenDoor != null) {
+                exits.addFirst(gardenDoor);
+            }
             return exits;
         }
 
@@ -929,10 +1095,8 @@ final class Layout {
                 int u = bay.from() + (bay.width() - 1) / 2;
                 int x = area.wallX(side, u);
                 int z = area.wallZ(side, u);
-                Area foot = new Area(x + side.dx, z + side.dz, x + 2 * side.dx, z + 2 * side.dz);
-                foot = new Area(Math.min(foot.x1(), foot.x2()), Math.min(foot.z1(), foot.z2()), Math.max(foot.x1(), foot.x2()), Math.max(foot.z1(), foot.z2()));
-                Area clear = foot;
-                if (owns(clear) && !water(clear) && !isTaken(x - side.dx, z - side.dz, stairs, null) && isLanding(x - side.dx, z - side.dz)
+                Area clear = strip(x, z, side, 2);
+                if (owns(clear) && !isGardenWay(clear.grow(1)) && !water(clear) && !isTaken(x - side.dx, z - side.dz, stairs, null) && isLanding(x - side.dx, z - side.dz)
                     && isDownhill(x, z, side, cellar.floor())
                     && bodies.stream().skip(1).noneMatch(body -> body.kind() != Kind.CELLAR && body.ground().grow(1).touches(clear))) {
                     exits.add(new Exit(cellar.id(), 0, side, u, null));
@@ -974,7 +1138,7 @@ final class Layout {
             for (int from = 0; from + shortest <= wall; from++) {
                 for (int to = from + shortest - 1; to < Math.min(wall, from + longest); to++) {
                     Area strip = strip(house, side, from, to, depth);
-                    if (!owns(strip) || bodies.stream().skip(1).anyMatch(body -> body.kind() != Kind.CELLAR && body.kind() != Kind.DORMER
+                    if (!owns(strip) || storey == 0 && isGardenWay(strip.grow(1)) || bodies.stream().skip(1).anyMatch(body -> body.kind() != Kind.CELLAR && body.kind() != Kind.DORMER
                         && body.kind() != Kind.GABLE && body.ground().grow(1).touches(strip))) {
                         break;
                     }
@@ -1000,6 +1164,12 @@ final class Layout {
             if (best != null) {
                 exits.add(new Exit(0, storey, side, bestDoor, best));
             }
+        }
+
+        /** Ein Block breit von einer Stelle in der Wand nach draußen, ohne die Wand selbst. */
+        private static Area strip(int x, int z, Side side, int length) {
+            return new Area(Math.min(x + side.dx, x + length * side.dx), Math.min(z + side.dz, z + length * side.dz),
+                Math.max(x + side.dx, x + length * side.dx), Math.max(z + side.dz, z + length * side.dz));
         }
 
         /** Streifen vor der Wand, ohne die Wand selbst. */
@@ -1052,7 +1222,7 @@ final class Layout {
                     int x = main.ground().wallX(side, u) + side.dx;
                     int z = main.ground().wallZ(side, u) + side.dz;
                     Area foot = side.wallAlongX() ? new Area(x - 1, z, x + 1, z) : new Area(x, z - 1, x, z + 1);
-                    if (owns(foot) && !water(foot) && Math.abs(2 * u - wall + 1) <= 3
+                    if (owns(foot) && !isGardenWay(foot) && !water(foot) && Math.abs(2 * u - wall + 1) <= 3
                         && bodies.stream().skip(1).noneMatch(body -> body.kind() != Kind.CELLAR && body.ground().touches(foot))
                         && exits.stream().noneMatch(exit -> exit.side() == side && touches(exit, main.ground(), foot))) {
                         outside.add(new Chimney(x, z, side));

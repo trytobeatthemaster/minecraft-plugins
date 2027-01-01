@@ -1,7 +1,13 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
+import java.util.List;
+
 /** Bauweise eines Stils in Zahlen. Anteile gehen von 0 bis 1. Was ein Stil nicht nennt, bleibt beim Üblichen. */
 final class Habit {
+
+    /** Was man im Winter auf einem Beet sieht: Schnee, Laub und Tücher gegen den Frost. */
+    static final List<String> WINTER_BEDS = List.of("snow[layers=1]", "snow[layers=2]", "snow[layers=3]", "brown_carpet",
+        "leaf_litter[facing=north,segment_amount=4]", "leaf_litter[facing=east,segment_amount=3]");
 
     /** Giebel zur Straße statt Traufe. */
     double gableFront = 0.42;
@@ -51,4 +57,17 @@ final class Habit {
     String bush = "spruce_leaves[persistent=true]";
     /** Kübel unter den Fenstern. */
     double boxes = 0;
+    /** Zaun um den Garten zur Auswahl, geschrieben wie im {@link GardenProgram}. {a} ist die Holzart der Haustür. */
+    List<String> fences = List.of("{w}_fence", "{a}_fence");
+    /** Was in den Beeten steht. */
+    List<String> plants = List.of("short_grass", "fern", "poppy", "cornflower", "oxeye_daisy", "azure_bluet");
+    String soil = "coarse_dirt";
+    /** Boden unter Blumen in der Wiese. */
+    String turf = "grass_block";
+    String leaves = "oak_leaves[persistent=true]";
+
+    /** Liegt meistens Schnee? Dann sind die Beete abgedeckt und nichts blüht. */
+    boolean isWintry() {
+        return snow > 0.5;
+    }
 }
