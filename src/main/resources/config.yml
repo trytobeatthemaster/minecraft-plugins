@@ -83,10 +83,10 @@ ki:
   gespraeche:
     aktiv: true
     # Antworten am Tag, gezählt wird jede Anfrage
-    je-spieler: 80
-    je-server: 300
-    # Betrag in US-Dollar. Mit Haiku reicht er für über 1000 Antworten, mit Opus nur für etwa 35
-    dollar-am-tag: 0.25
+    antworten-je-spieler: 800
+    antworten-je-server: 3000
+    # Betrag in US-Dollar am Tag. Mit Haiku kosten 1000 Antworten rund 0.25, mit Opus reicht er für etwa 560
+    hoechstens-dollar: 4.0
 
 # Wald
 wald:
@@ -126,7 +126,8 @@ rauchen:
   dorfbewohner: true
   # So viele Minuten liegen in einem Dorf im Schnitt zwischen zwei Pausen
   pause-minuten: 20
-  # Adresse der Raucherpause.zip mit den Stimmen, "" für ohne, dann gibt es nur Sprechblasen und Brummeln.
+  # Raucherpause.zip mit Stimmen, Winterhimmel und eigenen Gegenständen. "" schaltet das ganze Paket ab.
+  # /rauchen ton schaltet bei geladenem Paket nur die Stimmen um.
   # Der Inhalt muss zur Jar passen, sonst wird das Paket nicht angeboten
   stimmenpaket: https://raw.githubusercontent.com/trytobeatthemaster/minecraft-plugins/main/ressourcenpaket/Raucherpause.zip
 

@@ -32,8 +32,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Bietet das Ressourcenpaket mit den Stimmen an, freiwillig und zusätzlich zu anderen Paketen. Gefragt wird jeder nur
- * einmal. Vorher lädt der Server die Datei selbst und vergleicht die Prüfsumme, damit niemand eine Fehlermeldung sieht.
+ * Bietet das freiwillige Ressourcenpaket zusätzlich zu anderen Paketen an.
+ * Vorher lädt der Server die Datei selbst und vergleicht die Prüfsumme.
  */
 final class VoicePack implements Listener {
 
@@ -44,14 +44,17 @@ final class VoicePack implements Listener {
     private static final int RETRY = 5 * 60 * 20;
     /** Danach könnte unter der Adresse schon etwas anderes liegen */
     private static final int GOOD_FOR = 10 * 60 * 20;
-    private static final String SILENT = "Die Stimmen sind gerade nicht zu laden. Geraucht wird trotzdem, nur ohne Ton.";
+    private static final String UNAVAILABLE = "Das Ressourcenpaket ist gerade nicht verfügbar. "
+        + "Du siehst den gewohnten Himmel und die normalen Gegenstände. Die Dorfbewohner brummeln.";
 
     private enum State { UNKNOWN, CHECKING, GOOD, BAD }
 
     private final JavaPlugin plugin;
     private final Voice voice;
-    /** Fehlt, solange der Spieler nicht gefragt wurde */
+    /** Wer früher das Stimmenpaket abgelehnt hat, behält hier den ausgeschalteten Ton */
     private final NamespacedKey wishKey;
+    /** Fehlt, solange das Paket mit den Texturen noch nicht angeboten wurde */
+    private final NamespacedKey allowedKey;
     /** Prüfsumme des Pakets, das der Client gerade geladen hat. Daran erkennt es auch das neu geladene Plugin */
     private final NamespacedKey loadedKey;
     private final String hash;
@@ -70,6 +73,7 @@ final class VoicePack implements Listener {
         this.plugin = plugin;
         this.voice = voice;
         wishKey = new NamespacedKey(plugin, "rauchen_ton");
+        allowedKey = new NamespacedKey(plugin, "rauchen_paket_erlaubt");
         loadedKey = new NamespacedKey(plugin, "rauchen_paket");
         hash = readHash();
         address = readAddress(plugin.getConfig().getString("rauchen.stimmenpaket"));
@@ -85,7 +89,7 @@ final class VoicePack implements Listener {
         try (InputStream in = plugin.getResource("rauchen/paket.sha1")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
         } catch (IOException | RuntimeException e) {
-            plugin.getLogger().warning("Prüfsumme der Stimmen nicht lesbar, es bleibt bei Sprechblasen: " + e.getMessage());
+            plugin.getLogger().warning("Prüfsumme des Ressourcenpakets nicht lesbar: " + e.getMessage());
             return "";
         }
     }
@@ -102,7 +106,7 @@ final class VoicePack implements Listener {
         } catch (IllegalArgumentException e) {
             // Meldung steht unten
         }
-        plugin.getLogger().warning("rauchen.stimmenpaket in der config.yml ist keine Adresse, es bleibt bei Sprechblasen");
+        plugin.getLogger().warning("rauchen.stimmenpaket in der config.yml ist keine gültige Adresse");
         return null;
     }
 
@@ -115,11 +119,12 @@ final class VoicePack implements Listener {
             boolean on = !wish(player);
             wish(player, on);
             voice.pack(player, on);
-            say(player, on ? "Die Stimmen sind an." : "Die Stimmen sind aus. Noch einmal /rauchen ton schaltet sie ein.");
+            say(player, on ? "Die Stimmen sind an." : "Die Stimmen sind aus. Winterhimmel und Gegenstände bleiben. "
+                + "Mit /rauchen ton schaltest du die Stimmen wieder ein.");
             return;
         }
         if (!isOffered()) {
-            say(player, "Stimmen zum Anhören gibt es gerade nicht. Bis dahin hörst du sie brummeln und siehst Sprechblasen.");
+            say(player, UNAVAILABLE);
             return;
         }
         curious.add(player.getUniqueId());
@@ -136,11 +141,9 @@ final class VoicePack implements Listener {
         Player player = event.getPlayer();
         // Beim Verbinden hat der Client nie ein Paket von uns
         player.getPersistentDataContainer().remove(loadedKey);
-        if (player.getPersistentDataContainer().has(wishKey) && !wish(player)) {
-            return;
-        }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline() && !loaded(player)) {
+            if (player.isOnline() && !loaded(player) && !curious.contains(player.getUniqueId())
+                    && player.getPersistentDataContainer().getOrDefault(allowedKey, PersistentDataType.BOOLEAN, true)) {
                 offer(player);
             }
         }, JOIN_DELAY);
@@ -162,25 +165,29 @@ final class VoicePack implements Listener {
         }
         Player player = event.getPlayer();
         switch (event.getStatus()) {
-            case ACCEPTED -> wish(player, true);
+            case ACCEPTED -> player.getPersistentDataContainer().set(allowedKey, PersistentDataType.BOOLEAN, true);
             case SUCCESSFULLY_LOADED -> {
                 player.getPersistentDataContainer().set(loadedKey, PersistentDataType.STRING, hash);
+                // Nur /rauchen ton schaltet die Stimmen wieder ein.
+                if (curious.contains(player.getUniqueId())) {
+                    wish(player, true);
+                }
                 voice.pack(player, wish(player));
-                answer(player, "Die Stimmen sind an.");
+                answer(player, "Das Ressourcenpaket ist geladen. Die Stimmen sind an.");
             }
             case DECLINED -> {
-                wish(player, false);
+                player.getPersistentDataContainer().set(allowedKey, PersistentDataType.BOOLEAN, false);
                 unloaded(player);
-                answer(player, "Dein Minecraft lehnt das Paket ab. Ändern kannst du das in der Serverliste: Server auswählen, "
-                    + "Bearbeiten, Ressourcenpakete auf Nachfragen stellen. Danach noch einmal /rauchen ton.");
+                answer(player, "Minecraft lehnt das Ressourcenpaket ab. Wähle den Server in der Serverliste aus, "
+                    + "klicke auf Bearbeiten und stelle Ressourcenpakete auf Nachfragen. Danach noch einmal /rauchen ton.");
             }
             case DISCARDED -> unloaded(player);
             case FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL -> {
                 unloaded(player);
-                plugin.getLogger().info("Stimmen kamen bei " + player.getName() + " nicht an: " + event.getStatus());
+                plugin.getLogger().info("Ressourcenpaket kam bei " + player.getName() + " nicht an: " + event.getStatus());
                 // Vielleicht liegt dort inzwischen etwas anderes, vor dem nächsten also neu prüfen
                 state = State.UNKNOWN;
-                answer(player, SILENT);
+                answer(player, UNAVAILABLE);
             }
             default -> { }
         }
@@ -196,7 +203,7 @@ final class VoicePack implements Listener {
     }
 
     private boolean wish(Player player) {
-        return player.getPersistentDataContainer().getOrDefault(wishKey, PersistentDataType.BOOLEAN, false);
+        return player.getPersistentDataContainer().getOrDefault(wishKey, PersistentDataType.BOOLEAN, true);
     }
 
     private void wish(Player player, boolean on) {
@@ -221,7 +228,7 @@ final class VoicePack implements Listener {
         if (state == State.GOOD && valid) {
             send(player);
         } else if (address == null || state == State.BAD && valid) {
-            answer(player, SILENT);
+            answer(player, UNAVAILABLE);
         } else {
             waiting.add(player.getUniqueId());
             if (state != State.CHECKING) {
@@ -231,14 +238,14 @@ final class VoicePack implements Listener {
     }
 
     private void send(Player player) {
-        if (!player.getPersistentDataContainer().has(wishKey)) {
+        if (!player.getPersistentDataContainer().has(allowedKey)) {
             // Gilt als gefragt, auch wenn er ohne Antwort geht
-            wish(player, false);
+            player.getPersistentDataContainer().set(allowedKey, PersistentDataType.BOOLEAN, false);
         }
         player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
             .packs(ResourcePackInfo.resourcePackInfo(ID, address, hash)).replace(false).required(false)
-            .prompt(Component.text("Stimmen für die Raucherpausen der Dorfbewohner, 2,5 MB. Freiwillig: Ohne gibt es "
-                + "Sprechblasen. Umschalten geht mit /rauchen ton.")));
+            .prompt(Component.text("Stimmen der rauchenden Dorfbewohner, Winterhimmel und eigene Gegenstände. "
+                + "Das Paket ist freiwillig. Mit /rauchen ton schaltest du nur die Stimmen um.")));
     }
 
     private void check() {
@@ -263,7 +270,7 @@ final class VoicePack implements Listener {
         state = problem.isEmpty() ? State.GOOD : State.BAD;
         validUntil = Bukkit.getCurrentTick() + (state == State.GOOD ? GOOD_FOR : RETRY);
         if (state == State.BAD) {
-            plugin.getLogger().warning("Stimmen unter " + address + " nicht zu haben, es bleibt bei Sprechblasen: " + problem);
+            plugin.getLogger().warning("Ressourcenpaket unter " + address + " nicht zu haben: " + problem);
         }
         List<UUID> players = List.copyOf(waiting);
         waiting.clear();

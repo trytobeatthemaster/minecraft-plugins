@@ -49,7 +49,7 @@ tasks {
         // Fester Dateiname, damit die Download-URL des Releases stabil bleibt
         archiveFileName.set("ServerPlugin.jar")
     }
-    // Die Zip liegt im Repo, damit Spieler sie dort laden können. Nur nach geänderten Klängen neu packen und einchecken
+    // Spieler laden die Zip aus dem Repo. Nach Änderungen am Paket neu packen und einchecken
     val ressourcenpaket by registering(Zip::class) {
         from("ressourcenpaket/paket")
         archiveFileName.set("Raucherpause.zip")

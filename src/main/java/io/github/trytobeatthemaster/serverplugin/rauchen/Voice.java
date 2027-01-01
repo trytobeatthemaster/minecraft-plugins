@@ -15,6 +15,6 @@ public interface Voice {
     /** Bricht ab, was diese Figur gerade sagt. */
     void hush(LivingEntity speaker);
 
-    /** Dieser Spieler hat das Ressourcenpaket mit den Stimmen geladen oder nicht mehr. */
+    /** Dieser Spieler hat das Paket geladen und möchte die Stimmen hören. */
     void pack(Player player, boolean loaded);
 }

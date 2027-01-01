@@ -1,0 +1,54 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "heisser_kakao",
+        "model": {
+          "type": "minecraft:model",
+          "model": "serverplugin:item/heisser_kakao"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:condition",
+      "property": "minecraft:component",
+      "predicate": "minecraft:custom_data",
+      "value": {
+        "PublicBukkitValues": {
+          "serverplugin:markt_getraenk": "gluehwein"
+        }
+      },
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "serverplugin:item/glutwein_becher"
+      },
+      "on_false": {
+        "type": "minecraft:condition",
+        "property": "minecraft:component",
+        "predicate": "minecraft:custom_data",
+        "value": {
+          "PublicBukkitValues": {
+            "serverplugin:markt_getraenk": "kakao"
+          }
+        },
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "serverplugin:item/heisser_kakao"
+        },
+        "on_false": {
+          "type": "minecraft:model",
+          "model": "minecraft:item/potion",
+          "tints": [
+            {
+              "type": "minecraft:potion",
+              "default": -13083194
+            }
+          ]
+        }
+      }
+    }
+  }
+}

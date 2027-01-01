@@ -318,19 +318,24 @@ drehen sich Zigaretten aus Papier und Laub oder bauen eine Schachtel (3 Papier, 
 Anzünden geht mit Feuerzeug in der Tasche, Fackel, Lagerfeuer oder bei jemandem, der schon raucht. Rechtsklick halten
 zieht, Schleichen macht Rauchringe. Vorteile gibt es keine, zu viele hintereinander machen schwindlig.
 
-Dazu gibt es Stimmen zum Anhören. Minecraft fragt jeden beim Beitreten einmal nach dem Paket dafür. Wer es ablehnt, sieht
-Sprechblasen und hört Dorfbewohner-Laute. Woher das Paket kommt, steht in der `config.yml` unter `rauchen.stimmenpaket`.
+Das freiwillige Ressourcenpaket bringt die Stimmen der rauchenden Dorfbewohner, einen Winterhimmel und eigene Bilder
+für Fundstücke, Glühwein, Kakao, Zigaretten und Schachteln. Wer es ablehnt, behält das gewohnte Aussehen, sieht
+Sprechblasen und hört Dorfbewohner-Laute. Die Adresse steht in der `config.yml` unter `rauchen.stimmenpaket`.
+
+Wer das frühere Stimmenpaket abgelehnt oder den Ton ausgeschaltet hat, bekommt das erweiterte Paket beim Beitreten
+einmal angeboten. Der Ton bleibt aus. Nach einer Ablehnung lässt sich das Paket mit `/rauchen ton` erneut anfordern.
+Wer nur die Stimmen ausschaltet, behält die Texturen auch beim nächsten Beitritt.
 
 | Befehl | Wirkung |
 |---|---|
-| `/rauchen ton` | Stimmen ein- oder ausschalten, für alle |
+| `/rauchen ton` | Stimmen für dich ein- oder ausschalten oder das fehlende Paket anfordern |
 | `/rauchen` | Schachtel Zigaretten (Admins, auch alle folgenden) |
 | `/rauchen pause`, `/rauchen allein` | Dorfbewohner in der Nähe zur Pause schicken, wenn möglich zu zweit, oder nur einen |
 | `/rauchen mit` | Einer stellt sich mit seiner Zigarette zu dir |
 | `/rauchen ende` | Alle Pausen beenden |
 
 Häufigkeit und Abschalten stehen in der `config.yml` unter `rauchen`. Die Sprüche stehen in
-`src/main/resources/rauchen/sprueche.csv`, die Stimmen mit Anleitung in `ressourcenpaket/`.
+`src/main/resources/rauchen/sprueche.csv`, Stimmen und Texturen mit [Anleitung](ressourcenpaket/ANLEITUNG.md) in `ressourcenpaket/`.
 
 ## Räume, über die niemand spricht
 
