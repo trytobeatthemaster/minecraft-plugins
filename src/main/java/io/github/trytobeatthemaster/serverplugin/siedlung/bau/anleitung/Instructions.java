@@ -38,7 +38,7 @@ public final class Instructions {
         add("feldhof", Fields::farm, 10, 11, 3);
         add("schaeferei", Fields::sheepfold, 9, 9, 2);
         add("lichterbaum", Ornaments::lightTree, 5, 5, 1);
-        add("innenhof", Plaza::courtyard, 9, 9, 1);
+        add("innenhof", Plaza::courtyard, 8, 8, 1);
         add("bank", Ornaments::bench, 5, 4, 1);
         add("schneemann", Ornaments::snowman, 3, 3, 1);
         add("vogelhaus", Ornaments::birdhouse, 3, 3, 1);

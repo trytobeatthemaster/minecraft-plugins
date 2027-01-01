@@ -71,7 +71,7 @@ final class StandardWorks {
         Work.of("laternen", Craft.LATERNEN, 0,
             stage("die Laternenreihe", 3, 2, 0, 1, NONE.effect(Effect.LICHT, 1), Rank.WEILER)).most(8, Work.MANY),
         Work.of("weg", Craft.WEG, 0,
-            stage("das Wegstück", 0, 10, 0, 0, NONE.effect(Effect.WEG, 1), Rank.WEILER)).most(8, Work.MANY),
+            stage("das Wegstück", 0, 10, 0, 0, NONE.effect(Effect.WEG, 1), Rank.WEILER)).most(16, Work.MANY),
         Work.of("wachturm", Craft.WACHTURM, 7,
             stage("der Wachturm", 10, 14, 0, 0, NONE.effect(Effect.WARNUNG, 1), Rank.WEILER),
             stage("die Glockenstube", 6, 14, 0, 2, NONE.mood(1).effect(Effect.WARNUNG, 2).effect(Effect.FEST, 1),
