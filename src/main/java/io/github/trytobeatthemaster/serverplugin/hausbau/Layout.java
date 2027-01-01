@@ -435,6 +435,26 @@ final class Layout {
 
         /** Einen Block über der Straße, am Hang höher, soweit davor Platz für Stufen ist. */
         private int floorFor(Area area) {
+            int floor = floorByGround(area);
+            return site.curbed() ? reaching(area, floor) : floor;
+        }
+
+        /** So hoch, dass die Stufen bis zur Straße reichen, und nie tiefer als sie. */
+        private int reaching(Area area, int floor) {
+            int x = area.x1() + door;
+            int z = area.z2() + 1 + (stilts && veranda ? 2 : 0);
+            int most = Integer.MAX_VALUE;
+            int least = Integer.MIN_VALUE;
+            for (int column = x; column <= x + (wideDoor ? 1 : 0); column++) {
+                int way = site.toStreet(column, z);
+                int street = site.height(column, z + way);
+                most = Math.min(most, street + way);
+                least = Math.max(least, street + 1);
+            }
+            return Math.min(Math.max(floor, least), most);
+        }
+
+        private int floorByGround(Area area) {
             int x = area.x1() + door;
             int street = ground(x, area.z2() + 1);
             int highest = -99;
@@ -476,6 +496,10 @@ final class Layout {
 
         /** Kommt eine gerade Treppe aus der Tür noch auf eigenem Grund unten an? */
         private boolean stepsFit(int x, int z, int floor) {
+            if (site.curbed()) {
+                int way = site.toStreet(x, z);
+                return way > 0 && floor <= site.height(x, z + way) + way;
+            }
             int y = floor;
             for (int at = z; site.owns(x, at); at++, y--) {
                 if (Math.abs(ground(x, at) - ground(x, z)) > 1) {

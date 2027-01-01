@@ -1,6 +1,9 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Body.Kind;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Alles unter und vor dem Haus: Sockel bis zum Gelände, Pfähle, Stufen, Stege, Balkone und der Kamin. */
 final class Groundwork {
@@ -13,6 +16,7 @@ final class Groundwork {
     private final Grid grid;
     private final Layout layout;
     private final Roofing roofing;
+    private final Map<Pos, Integer> graded = new HashMap<>();
 
     Groundwork(Habit habit, Purpose purpose, Site site, Look look, Dice dice, Grid grid, Layout layout, Roofing roofing) {
         this.habit = habit;
@@ -25,7 +29,8 @@ final class Groundwork {
         this.roofing = roofing;
     }
 
-    void build() {
+    /** Liefert die Spalten (y = 0) vor der Tür, in denen das Gelände eine neue Höhe bekommt. */
+    Map<Pos, Integer> build() {
         for (Body body : layout.bodies) {
             // Unter dem Haupthaus steht schon der Keller auf dem Boden
             if ((body.hasRooms() || body.isOpen()) && !(body.kind() == Kind.MAIN && layout.has(Kind.CELLAR))) {
@@ -42,8 +47,13 @@ final class Groundwork {
         if (layout.stilts) {
             lampsBelow();
         }
-        steps();
+        if (site.curbed()) {
+            stepsToStreet();
+        } else {
+            steps();
+        }
         chimney();
+        return graded;
     }
 
     private void foundation(Body body) {
@@ -160,6 +170,39 @@ final class Groundwork {
                 for (int below = site.height(x, z) + 1; below < y; below++) {
                     grid.put(x, below, z, look.footing(dice, x, below, z));
                 }
+            }
+        }
+    }
+
+    /**
+     * Von der Tür bis zur Straße, auch durch eine Böschung oder über eine Mulde: höchstens eine Stufe je Feld, und das letzte Feld liegt so hoch
+     * wie die Straße. Dazwischen bleibt der Boden, wie er ist, soweit es geht.
+     */
+    private void stepsToStreet() {
+        Body main = layout.main();
+        int left = main.ground().x1() + layout.door;
+        String stairs = look.stone.contains("cobblestone") ? "cobblestone" : look.trimStone;
+        for (int x = left; x <= left + (layout.wideDoor ? 1 : 0); x++) {
+            int from = layout.front() + 1;
+            int way = site.toStreet(x, from);
+            int street = Math.clamp(site.height(x, from + way), main.floor() - way, main.floor());
+            int before = main.floor();
+            for (int i = 0; i < way; i++) {
+                int z = from + i;
+                int ground = site.walkway(x, z);
+                int level = Math.clamp(ground, Math.max(before - 1, street), Math.min(before, street + way - 1 - i));
+                boolean wooden = layout.stilts || site.water(x, z);
+                grid.work(Phase.FUNDAMENT, 0);
+                if (level < before) {
+                    grid.put(x, before, z, look.stairs(wooden ? look.wood : stairs, Side.NORTH));
+                }
+                if (level != ground) {
+                    grid.put(x, level, z, wooden ? look.boards : look.footing(dice, x, level, z));
+                }
+                if (!site.water(x, z)) {
+                    graded.put(new Pos(x, 0, z), level);
+                }
+                before = level;
             }
         }
     }

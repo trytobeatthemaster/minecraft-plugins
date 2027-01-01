@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -32,7 +33,10 @@ final class HouseRules {
     private HouseRules(House house) {
         this.house = house;
         grid = house.grid;
-        site = house.order().site().facingSouth();
+        // Vor der Tür liegt der Boden so hoch, wie ihn der Bau haben will
+        Map<Pos, Integer> way = new HashMap<>();
+        house.graded().forEach((pos, level) -> way.put(local(pos), level));
+        site = house.order().site().facingSouth().graded(way);
         for (int cell = 0; cell < grid.length(); cell++) {
             if (grid.at(cell) != null && !grid.at(cell).equals(Grid.AIR)) {
                 int[] at = {grid.x(cell), grid.y(cell), grid.z(cell)};
@@ -272,12 +276,13 @@ final class HouseRules {
             z++;
         }
         // Auf der Straße davor steht man auf dem Boden, von dort geht es höchstens einen Block hinauf
-        int road = site.water(x, z) ? 0 : Math.max(site.height(x, z + 1), site.height(x, z));
+        int road = site.curbed() ? site.height(x, z + 1) : site.water(x, z) ? 0 : Math.max(site.height(x, z + 1), site.height(x, z));
         int y = road + 2;
         while (!isStand(x, y, z) && y > road) {
             y--;
         }
-        if (!isStand(x, y, z)) {
+        // Auf eine ganze Stufe, die selbst schon einen Block höher liegt, kommt niemand mehr
+        if (!isStand(x, y, z) || site.curbed() && y > road + 1 && !Blocks.isStep(below(x, y, z))) {
             fault("Kein Zugang von der Straße", x, y, z);
             return;
         }
@@ -328,7 +333,7 @@ final class HouseRules {
                     continue;
                 }
                 for (int ny = at[1] + 1; ny >= at[1] - 1; ny--) {
-                    boolean room = ny <= at[1] || isFree(at[0], at[1] + 2, at[2]);
+                    boolean room = ny <= at[1] || isFree(at[0], at[1] + 2, at[2]) || isLow(at, nx, ny, nz);
                     boolean below = ny >= at[1] || isFree(nx, at[1] + 1, nz);
                     if (room && below && isStand(nx, ny, nz) && !seen.get(cell(nx, ny, nz))) {
                         seen.set(cell(nx, ny, nz));
@@ -338,6 +343,13 @@ final class HouseRules {
             }
         }
         return seen;
+    }
+
+    /** Von Treppe zu Treppe geht es ohne Sprung, da stört eine Markise über dem Kopf nicht. */
+    private boolean isLow(int[] at, int nx, int ny, int nz) {
+        String above = grid.get(at[0], at[1] + 2, at[2]);
+        return Blocks.isStairs(below(at[0], at[1], at[2])) && Blocks.isStairs(below(nx, ny, nz)) && Blocks.has(above, "half=top")
+            && Blocks.has(above, "open=false");
     }
 
     /** Wo man überall von der Straße auf das Grundstück treten kann. */
