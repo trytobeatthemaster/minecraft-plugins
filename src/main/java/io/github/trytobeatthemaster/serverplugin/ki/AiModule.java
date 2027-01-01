@@ -46,8 +46,8 @@ public final class AiModule implements TabExecutor {
         chat = new AiChat(plugin, key, this::model, this::client);
         var config = plugin.getConfig();
         talks = new AiTalks(plugin, key, this::model, this::client, new AiBudget(plugin.getDataPath().resolve("ki-verbrauch.json"),
-            new AiBudget.Limits(config.getInt(TALKS + "je-spieler"), config.getInt(TALKS + "je-server"),
-                config.getDouble(TALKS + "dollar-am-tag")), LocalDate::now, plugin.getLogger()),
+            new AiBudget.Limits(config.getInt(TALKS + "antworten-je-spieler"), config.getInt(TALKS + "antworten-je-server"),
+                config.getDouble(TALKS + "hoechstens-dollar")), LocalDate::now, plugin.getLogger()),
             () -> plugin.getConfig().getBoolean(TALKS_ON));
         var command = plugin.getCommand("ki");
         command.setExecutor(this);
