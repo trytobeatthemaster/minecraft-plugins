@@ -12,6 +12,10 @@ commands:
     description: Zeigt, ob das Plugin läuft und in welcher Version
     usage: /<command>
     aliases: [sp, plugintest]
+  free:
+    description: Zeigt freien Arbeitsspeicher, CPU-Auslastung und TPS des Servers
+    usage: /<command>
+    aliases: [leistung, ram]
   spiel:
     description: Zeigt alle Spiele und startet eins mit ausgewählten Spielern
     usage: /<command>
