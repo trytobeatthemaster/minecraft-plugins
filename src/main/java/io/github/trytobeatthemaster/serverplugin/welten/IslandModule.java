@@ -100,7 +100,14 @@ public final class IslandModule implements TabExecutor, Listener {
 
     /** Vor allen anderen Modulen, damit jedes die richtige Survival-Welt vorfindet. */
     public static void openCurrent(JavaPlugin plugin) {
-        Maps.load(plugin);
+        try {
+            Maps.load(plugin);
+        } catch (IOException | RuntimeException e) {
+            // Halb getauscht darf niemand spielen, sonst vermischen sich die beiden Karten
+            Bukkit.shutdown();
+            throw new IllegalStateException("Ein abgebrochener Umzug ließ sich nicht beenden, der Server fährt deshalb herunter. Was wohin "
+                + "gehört, steht in plugins/ServerPlugin/karten/umzug.txt", e);
+        }
         boolean written = writeClimates(plugin);
         if (!Maps.current().equals(Maps.ISLAND)) {
             return;
@@ -405,15 +412,8 @@ public final class IslandModule implements TabExecutor, Listener {
         boolean[] done = {false};
         restart.around(() -> {
             try {
-                WorldModule.swapCreative(previous, next);
-                try {
-                    Maps.swap(plugin, next);
-                } catch (IOException e) {
-                    WorldModule.swapCreative(next, previous);
-                    throw e;
-                }
-                Maps.setOpen(plugin, World.Environment.NETHER, !toIsland);
-                Maps.setOpen(plugin, World.Environment.THE_END, !toIsland);
+                WorldModule.unloadCreative();
+                Maps.swap(plugin, next);
                 Bukkit.getServer().setRespawnWorld(target);
                 done[0] = true;
             } catch (IOException e) {

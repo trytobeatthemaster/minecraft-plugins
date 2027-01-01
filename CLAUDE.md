@@ -15,9 +15,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   die erste Welt des Servers. Das Inventar wird in `WorldModule.onWorldChange` getauscht, außer es liegt gerade eine
   Spielsicherung (`SnapshotStore`) vor
 - Umzug auf eine andere Karte: `Maps` tauscht den ganzen Ordner des Plugins. Was zum Server oder zu Personen gehört, steht in
-  `Maps.SHARED`, Werte am Spieler, die an der Karte hängen, bekommen ihren Schlüssel über `Maps.key`. Alle Module gehen dabei aus und
-  wieder an, ohne dass `plugin.isEnabled()` falsch wird: Was nach dem Abschalten noch aus dem Hintergrund zurückkommt, muss jedes
-  Modul selbst verwerfen. Was in `Maps.isResting` lebt, nicht anfassen
+  `Maps.SHARED`, Werte am Spieler, die an der Karte hängen, bekommen ihren Schlüssel über `Maps.key`. Ordner verschiebt dabei nur
+  `MapSwap`, sonst ist ein Absturz mittendrin nicht mehr zu beheben. Alle Module gehen aus und wieder an, ohne dass
+  `plugin.isEnabled()` falsch wird: Was nach dem Abschalten noch aus dem Hintergrund zurückkommt, muss jedes Modul selbst
+  verwerfen. Was in `Maps.isResting` lebt, nicht anfassen
 - Effekte liegen in `effekte/`: neue Show als Klasse, die `Effect` erweitert, und Zeile in `Show`. Nie echte Blöcke
   ändern, Entities nur über `box(...)`/`cube(...)`, damit sie am Ende verschwinden
 - Kreaturen und Ereignisse liegen in `kreaturen/`: Abläufe in `gruppe/Plans`, Figuren bewegt nur der `Director`, was sie nie

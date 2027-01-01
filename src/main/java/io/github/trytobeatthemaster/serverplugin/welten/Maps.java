@@ -3,7 +3,6 @@ package io.github.trytobeatthemaster.serverplugin.welten;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +25,8 @@ public final class Maps {
     static final String OLD = "alt";
     private static final String FILE = "karte.yml";
     private static final String STORE = "karten";
+    /** Liegt nur da, während getauscht wird, siehe {@link MapSwap}. */
+    private static final String JOURNAL = "umzug.txt";
     /** Gehört zum Server oder zu Personen, nicht zu einer Karte. */
     private static final Set<String> SHARED = Set.of(FILE, STORE, "config.yml", "ki-modell.txt", "ki-verbrauch.json",
         "rennrekorde.yml", "schneeball-sicherungen");
@@ -39,8 +40,8 @@ public final class Maps {
     private Maps() {
     }
 
-    /** Muss vor allen Modulen laufen. */
-    public static void load(Plugin plugin) {
+    /** Muss vor allen Modulen laufen. Wirft nur, wenn ein abgebrochener Umzug sich nicht beenden lässt, dann darf niemand spielen. */
+    static void load(Plugin plugin) throws IOException {
         YamlConfiguration yaml = new YamlConfiguration();
         Path file = plugin.getDataFolder().toPath().resolve(FILE);
         try {
@@ -53,6 +54,7 @@ public final class Maps {
         current = yaml.getString("karte", OLD);
         nether = yaml.getBoolean("nether", true);
         end = yaml.getBoolean("ende", true);
+        finishSwap(plugin);
     }
 
     private static void save(Path folder) throws IOException {
@@ -60,10 +62,7 @@ public final class Maps {
         yaml.set("karte", current);
         yaml.set("nether", nether);
         yaml.set("ende", end);
-        Files.createDirectories(folder);
-        Path temp = folder.resolve(FILE + ".tmp");
-        Files.writeString(temp, yaml.saveToString());
-        Files.move(temp, folder.resolve(FILE), StandardCopyOption.REPLACE_EXISTING);
+        MapSwap.write(folder.resolve(FILE), yaml.saveToString());
     }
 
     static String current() {
@@ -116,6 +115,11 @@ public final class Maps {
         return WorldModule.folder(Bukkit.getWorlds().getFirst()).resolveSibling(ISLAND);
     }
 
+    /** Ordner der Kreativwelt. Die der anderen Karte liegt als kreativ-alt oder kreativ-insel daneben. */
+    static Path creative() {
+        return island().resolveSibling(Mode.CREATIVE_WORLD);
+    }
+
     /** Angaben zur Karte, sie kommen mit dem Paket: Klimagebiete, Landschaften und Bauwerke. */
     public static Path card() {
         return island().resolve("karte.json");
@@ -136,57 +140,86 @@ public final class Maps {
         return Files.isDirectory(store(plugin, map).resolve(ProfileStore.FOLDER));
     }
 
-    /** Legt den Stand der jetzigen Karte beiseite und holt den der anderen. Läuft, während alle Module aus sind. */
+    private static Path journal(Plugin plugin) {
+        return plugin.getDataFolder().toPath().resolve(STORE).resolve(JOURNAL);
+    }
+
+    /**
+     * Legt den Stand der jetzigen Karte samt Kreativwelt beiseite und holt den der anderen. Läuft, während alle Module aus sind und
+     * die Kreativwelt entladen ist. Geht etwas schief, liegt danach alles wieder, wo es war.
+     */
     static void swap(Plugin plugin, String next) throws IOException {
         String previous = current;
+        boolean netherBefore = nether;
+        boolean endBefore = end;
         Path folder = plugin.getDataFolder().toPath();
-        exchange(folder, store(plugin, previous), store(plugin, next));
-        current = next;
+        MapSwap swap = plan(folder, creative(), previous, next);
+        swap.check();
+        swap.save(journal(plugin));
         try {
-            save(folder);
+            swap.run();
+            arrive(folder, next);
         } catch (IOException e) {
             current = previous;
-            exchange(folder, store(plugin, next), store(plugin, previous));
+            nether = netherBefore;
+            end = endBefore;
+            swap.undo();
+            Files.delete(journal(plugin));
             throw e;
         }
+        Files.delete(journal(plugin));
     }
 
-    /** Alles oder nichts: Geht unterwegs etwas schief, liegt danach alles wieder, wo es war. */
-    static void exchange(Path folder, Path old, Path fresh) throws IOException {
+    /** Was ein Absturz mitten im Umzug übrig gelassen hat. Die Spieler sind da schon für die neue Karte gespeichert. */
+    private static void finishSwap(Plugin plugin) throws IOException {
+        if (!Files.exists(journal(plugin))) {
+            return;
+        }
+        MapSwap swap = MapSwap.read(journal(plugin));
+        plugin.getLogger().warning("Der Server ist mitten im Umzug stehen geblieben, der Umzug nach " + swap.next() + " wird jetzt beendet");
+        swap.run();
+        arrive(plugin.getDataFolder().toPath(), swap.next());
+        Files.delete(journal(plugin));
+    }
+
+    private static void arrive(Path folder, String next) throws IOException {
+        current = next;
+        nether = next.equals(OLD);
+        end = next.equals(OLD);
+        save(folder);
+    }
+
+    static MapSwap plan(Path folder, Path creative, String previous, String next) throws IOException {
+        Path old = folder.resolve(STORE).resolve(previous);
+        Path fresh = folder.resolve(STORE).resolve(next);
         Files.createDirectories(old);
         Files.createDirectories(fresh);
-        List<Path[]> moved = new ArrayList<>();
-        try {
-            for (Path entry : entries(folder)) {
-                if (!SHARED.contains(entry.getFileName().toString())) {
-                    move(entry, old.resolve(entry.getFileName()), moved);
-                }
-            }
-            for (Path entry : entries(fresh)) {
-                move(entry, folder.resolve(entry.getFileName()), moved);
-            }
-        } catch (IOException e) {
-            for (Path[] step : moved.reversed()) {
-                Files.move(step[1], step[0]);
-            }
-            throw e;
+        copyTemplates(folder.resolve(TEMPLATES), fresh.resolve(TEMPLATES));
+        List<MapSwap.Step> steps = new ArrayList<>();
+        Path creativeBefore = creative.resolveSibling(Mode.CREATIVE_WORLD + "-" + next);
+        if (Files.isDirectory(creative)) {
+            steps.add(new MapSwap.Step(creative, creative.resolveSibling(Mode.CREATIVE_WORLD + "-" + previous)));
         }
-        if (Files.isDirectory(old.resolve(TEMPLATES)) && !Files.exists(folder.resolve(TEMPLATES))) {
-            Files.createDirectories(folder.resolve(TEMPLATES));
-            for (Path file : entries(old.resolve(TEMPLATES))) {
-                Files.copy(file, folder.resolve(TEMPLATES).resolve(file.getFileName()));
-            }
+        if (Files.isDirectory(creativeBefore)) {
+            steps.add(new MapSwap.Step(creativeBefore, creative));
         }
+        steps.addAll(MapSwap.contents(folder, old, SHARED));
+        steps.addAll(MapSwap.contents(fresh, folder, Set.of()));
+        return new MapSwap(next, steps);
     }
 
-    private static void move(Path from, Path to, List<Path[]> moved) throws IOException {
-        Files.move(from, to);
-        moved.add(new Path[] {from, to});
-    }
-
-    private static List<Path> entries(Path folder) throws IOException {
-        try (Stream<Path> found = Files.list(folder)) {
-            return found.toList();
+    private static void copyTemplates(Path from, Path to) throws IOException {
+        if (!Files.isDirectory(from) || Files.exists(to)) {
+            return;
         }
+        Path temp = to.resolveSibling(to.getFileName() + ".tmp");
+        WorldCopy.delete(temp);
+        Files.createDirectories(temp);
+        try (Stream<Path> found = Files.list(from)) {
+            for (Path file : found.toList()) {
+                Files.copy(file, temp.resolve(file.getFileName()));
+            }
+        }
+        Files.move(temp, to);
     }
 }

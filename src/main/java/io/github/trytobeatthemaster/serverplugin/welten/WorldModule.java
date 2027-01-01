@@ -78,7 +78,7 @@ public final class WorldModule implements TabExecutor, Listener {
             command.setExecutor(this);
             command.setTabCompleter(this);
         }
-        if (Files.isDirectory(folder(survival()).resolveSibling(Mode.CREATIVE_WORLD))) {
+        if (Files.isDirectory(Maps.creative())) {
             open(false);
         } else {
             copy();
@@ -170,19 +170,11 @@ public final class WorldModule implements TabExecutor, Listener {
         }
     }
 
-    /** Legt die Kreativwelt der einen Karte beiseite und holt die der anderen zurück. Es darf niemand mehr dort sein. */
-    static void swapCreative(String previous, String next) throws IOException {
+    /** Vor dem Umzug, denn ihr Ordner kommt dabei beiseite. Es darf niemand mehr dort sein. */
+    static void unloadCreative() throws IOException {
         World world = Bukkit.getWorld(Mode.CREATIVE_WORLD);
         if (world != null && !Bukkit.unloadWorld(world, true)) {
             throw new IOException("Die Kreativwelt ließ sich nicht entladen");
-        }
-        Path folder = folder(Bukkit.getWorlds().getFirst()).resolveSibling(Mode.CREATIVE_WORLD);
-        Path other = folder.resolveSibling(Mode.CREATIVE_WORLD + "-" + next);
-        if (Files.isDirectory(folder)) {
-            Files.move(folder, folder.resolveSibling(Mode.CREATIVE_WORLD + "-" + previous));
-        }
-        if (Files.isDirectory(other)) {
-            Files.move(other, folder);
         }
     }
 

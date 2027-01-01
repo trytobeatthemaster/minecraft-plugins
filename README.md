@@ -367,6 +367,9 @@ Prüfsumme und Größe der Karte stehen in `src/main/resources/insel.properties`
 dann sagt `/insel` das und ändert nichts. Auf dem Server braucht es Platz für die Zip, die ausgepackte Karte, ihre Kopie für die
 Kreativwelt und 1 GB Reserve.
 
+Vor dem Umzug den Server sichern. Bleibt er genau beim Umziehen stehen, beendet der nächste Start den Umzug: Was wohin gehört, steht
+so lange in `plugins/ServerPlugin/karten/umzug.txt`. Lässt er sich nicht beenden, fährt der Server herunter und nennt den Grund im Log.
+
 Auf der Insel fängt alles bei null an: Inventar, Endertruhe, Level, Fortschritte, Taler, Entdeckungen, Punkte, Häuser, Bewohner mit
 ihrem Gedächtnis, Förster, Weihnachtsmarkt und Kreativwelt. Der Stand der anderen Karte liegt so lange in
 `plugins/ServerPlugin/karten` und kommt beim Zurückziehen genauso wieder. Gemeinsam bleiben Einstellungen, Nick und Skin, Rennrekorde,
