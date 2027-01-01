@@ -13,6 +13,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +32,7 @@ class VoicePackTest {
     private static final Path ZIP = Path.of("ressourcenpaket/Raucherpause.zip");
     private static final String ASSETS = "assets/serverplugin/";
     private static final long MAX_BYTES = 5_000_000;
-    private static final double LONGEST = 6;
+    private static final double LONGEST = 12;
 
     private final Map<String, Saying> sayings = Sayings.load().all().stream()
         .collect(Collectors.toMap(Saying::id, Function.identity()));
@@ -91,6 +92,24 @@ class VoicePackTest {
         }
     }
 
+    @Test
+    void everySayingHasOneSpokenText() throws IOException {
+        List<String> lines = Files.readAllLines(Path.of("ressourcenpaket/aussprache.csv")).stream()
+            .filter(line -> !line.isBlank() && !line.startsWith("#")).toList();
+        assertEquals("Kennung;Sprechtext", lines.getFirst());
+        Set<String> ids = new HashSet<>();
+        for (String line : lines.subList(1, lines.size())) {
+            String[] parts = line.split(";", -1);
+            assertEquals(2, parts.length, line);
+            String id = parts[0];
+            assertTrue(sayings.containsKey(id) && ids.add(id), id);
+            String words = parts[1].replaceAll("\\[(pause [0-9]+(?:\\.[0-9]+)?|zieht|pustet|seufzt|hustet)\\]", "");
+            assertTrue(!words.isBlank() && !words.contains("[") && !words.contains("]"), line);
+            assertEquals(sayings.get(id).text().contains(Speech.HUST), parts[1].contains("[hustet]"), id);
+        }
+        assertEquals(sayings.keySet(), ids);
+    }
+
     /** Stereo hätte im Spiel keinen Raumklang. */
     @Test
     void soundsAreMonoVorbisAndShortEnough() {
@@ -109,7 +128,9 @@ class VoicePackTest {
 
     /** Danach bewegt sich der Kopf. stimmen.py schreibt die Zeiten zusammen mit den Klängen. */
     @Test
-    void headMovesOnlyWhileThereIsSound() {
+    void headMovesOnlyWhileThereIsSound() throws IOException {
+        List<String> times = Files.readAllLines(Path.of("src/main/resources/rauchen/stimmen.csv"));
+        assertEquals(sayings.keySet(), Speech.parse(times).keySet());
         for (Saying saying : sayings.values()) {
             byte[] file = files.get(path(saying.id()));
             ByteBuffer data = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
@@ -119,6 +140,9 @@ class VoicePackTest {
             assertTrue(speech.end() <= ticks + 1 && speech.end() > ticks - 8, saying.id() + " endet bei " + speech.end() + " statt "
                 + ticks + ". Klänge geändert? Dann stimmen.py --eigene ausführen");
             assertEquals(saying.text().contains(Speech.HUST), saying.coughs(), saying.id());
+            if (saying.coughs()) {
+                assertTrue(speech.talks().contains(speech.cough()), saying.id());
+            }
             assertEquals(0, speech.nod(speech.end()), saying.id());
             assertTrue(saying.coughs() || speech.nod(4) > 2 || speech.talks().getFirst().to() <= 4, saying.id());
         }

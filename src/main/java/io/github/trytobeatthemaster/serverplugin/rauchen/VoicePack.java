@@ -72,7 +72,7 @@ final class VoicePack implements Listener {
         wishKey = new NamespacedKey(plugin, "rauchen_ton");
         loadedKey = new NamespacedKey(plugin, "rauchen_paket");
         hash = readHash();
-        address = readAddress(plugin.getConfig().getString("rauchen.paket"));
+        address = readAddress(plugin.getConfig().getString("rauchen.stimmenpaket"));
         // Beim Neuladen haben die Clients das Paket noch
         for (Player player : Bukkit.getOnlinePlayers()) {
             voice.pack(player, loaded(player) && wish(player));
@@ -102,7 +102,7 @@ final class VoicePack implements Listener {
         } catch (IllegalArgumentException e) {
             // Meldung steht unten
         }
-        plugin.getLogger().warning("rauchen.paket in der config.yml ist keine Adresse, es bleibt bei Sprechblasen");
+        plugin.getLogger().warning("rauchen.stimmenpaket in der config.yml ist keine Adresse, es bleibt bei Sprechblasen");
         return null;
     }
 

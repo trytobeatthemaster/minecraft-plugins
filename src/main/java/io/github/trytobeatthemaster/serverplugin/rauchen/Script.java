@@ -13,7 +13,8 @@ final class Script {
     static final int MIN_TICKS = 20 * 20;
     static final int MAX_TICKS = 40 * 20;
     /** Länger darf ein Wortwechsel nicht dauern, sonst passt der Rest nicht mehr dazu */
-    static final int MAX_TALK = 15 * 20;
+    static final int MAX_TALK = 20 * 20;
+    private static final int BREATHER = 22;
 
     private static final int TAKE = 26;
     private static final int LIGHT = 26;
@@ -29,18 +30,21 @@ final class Script {
     private static final double COUGH_CHANCE = 0.35;
 
     private final RandomGenerator random;
+    private final boolean brisk;
     private final List<Beat> beats = new ArrayList<>();
     /** Bis wann jeder beschäftigt ist */
     private final int[] free;
 
-    private Script(int smokers, RandomGenerator random) {
+    private Script(int smokers, List<Saying> lines, RandomGenerator random) {
         this.random = random;
+        // Bei langen Texten kürzere Züge und Pausen, damit noch Zeit zum Austreten bleibt.
+        brisk = lines.stream().mapToInt(line -> line.ticks() + BREATHER).sum() > 14 * 20;
         free = new int[smokers];
     }
 
     /** Einer allein, höchstens zwei Sprüche. */
     static List<Beat> solo(List<Saying> sayings, RandomGenerator random) {
-        Script script = new Script(1, random);
+        Script script = new Script(1, sayings, random);
         script.add(0, Act.TAKE, TAKE);
         script.wait(0, 4, 8);
         script.add(0, Act.LIGHT, LIGHT);
@@ -51,6 +55,9 @@ final class Script {
             if (i < sayings.size()) {
                 script.say(0, sayings.get(i));
             }
+            if (i == 1 && script.brisk) {
+                break;
+            }
             script.wait(0, 16, 34);
             script.puff(0);
         }
@@ -60,7 +67,7 @@ final class Script {
 
     /** Zu zweit: Einer gibt Feuer, dann reden sie abwechselnd. Wer zuhört, raucht. Oder erst wird um Feuer gebeten. */
     static List<Beat> pair(List<Saying> dialogue, int opener, RandomGenerator random) {
-        Script script = new Script(2, random);
+        Script script = new Script(2, dialogue, random);
         int other = 1 - opener;
         boolean asks = !dialogue.isEmpty() && dialogue.getFirst().occasion() == Occasion.FEUER;
         int giver = asks ? other : opener;
@@ -120,7 +127,7 @@ final class Script {
     }
 
     private void wait(int who, int min, int max) {
-        free[who] += random.nextInt(min, max + 1);
+        free[who] += brisk ? min : random.nextInt(min, max + 1);
     }
 
     /** Der zweite kommt ein bis zwei Sekunden später dran, sonst sieht es einstudiert aus. */
@@ -131,7 +138,7 @@ final class Script {
     /** Alle fertig, dann ein kurzer Moment Ruhe. */
     private void breather() {
         sync();
-        wait(0, 10, 22);
+        wait(0, 10, BREATHER);
         sync();
     }
 
@@ -147,13 +154,13 @@ final class Script {
 
     /** Wie lange ein Zug dieses Mal dauert. */
     private int[] puff() {
-        double pace = random.nextDouble(1 - SPREAD, 1 + SPREAD);
+        double pace = random.nextDouble(1 - SPREAD, brisk ? 0.9 : 1 + SPREAD);
         return new int[] {(int) Math.round(DRAW * pace), (int) Math.round(HOLD * pace), (int) Math.round(EXHALE * pace)};
     }
 
     /** Hustet nachher ohnehin jemand mit Ansage, nähme das hier die Pointe weg. */
     private void maybeCough(int who, List<Saying> sayings) {
-        if (sayings.stream().noneMatch(Saying::coughs) && random.nextDouble() < COUGH_CHANCE) {
+        if (!brisk && sayings.stream().noneMatch(Saying::coughs) && random.nextDouble() < COUGH_CHANCE) {
             add(who, Act.COUGH, COUGH);
         }
     }
@@ -170,7 +177,10 @@ final class Script {
     /** Letzte Züge, so viele die Zeit verlangt oder erlaubt, dann austreten. */
     private void finish() {
         int limit = MAX_TICKS - LONGEST_PUFF - STAMP - 90;
-        for (int round = 0; latest() < limit && (round == 0 || latest() + STAMP < MIN_TICKS); round++) {
+        // Zu zweit braucht auch derjenige einen zweiten Zug, der beim Zuhören nicht gezogen hat.
+        boolean lastPuff = free.length == 2 || latest() < limit;
+        while (lastPuff || latest() + STAMP < MIN_TICKS) {
+            lastPuff = false;
             breather();
             for (int who = 0; who < free.length; who++) {
                 if (who > 0) {
