@@ -24,12 +24,17 @@ class SmallDraftsmanTest {
 
     private static final SmallDraftsman SMALL = new SmallDraftsman();
     private static final int VISIBLE = 8;
-    private static final Set<String> AT_THE_SHORE = Set.of("steg", "werft");
+    private static final Set<String> AT_THE_SHORE = Set.of("steg", "werft", "kaimauer", "hafenkran", "mole");
+    /** Ab einer gewissen Größe wird aus diesen Bauten etwas Eigenes. */
+    private static final Map<String, int[]> GRAND = Map.of("steg", new int[] {12, 28}, "werft", new int[] {20, 20}, "markt", new int[] {27, 19},
+        "kaimauer", new int[] {27, 11}, "hafenkran", new int[] {13, 15}, "mole", new int[] {5, 24}, "wallstueck", new int[] {30, 5},
+        "innenhof", new int[] {15, 13});
 
     private static List<Parcel> parcels(String work, Instructions.Entry entry) {
         int more = work.equals("steg") ? 0 : 3;
-        return Arrays.stream(Side.values()).flatMap(street -> Stream.of(
-            Places.parcel(entry.width(), entry.depth(), street), Places.parcel(entry.width() + more, entry.depth() + 4, street))).toList();
+        int[] grand = GRAND.getOrDefault(work, new int[] {entry.width(), entry.depth() + 2});
+        return Arrays.stream(Side.values()).flatMap(street -> Stream.of(Places.parcel(entry.width(), entry.depth(), street),
+            Places.parcel(entry.width() + more, entry.depth() + 4, street), Places.parcel(grand[0], grand[1], street))).toList();
     }
 
     private static List<Site> sites(String work, Parcel parcel) {
