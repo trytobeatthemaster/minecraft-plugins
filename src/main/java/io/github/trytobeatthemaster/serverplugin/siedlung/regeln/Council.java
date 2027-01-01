@@ -19,7 +19,7 @@ final class Council {
     }
 
     void run() {
-        if (busy() || !today.open || place.foodDays() < 1 || resting()) {
+        if (busy() || !today.open || !place.grows() || place.foodDays() < 1 || resting()) {
             return;
         }
         if (!place.agenda.isEmpty()) {

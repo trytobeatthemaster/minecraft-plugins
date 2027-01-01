@@ -104,6 +104,9 @@ public final class NoticeBoard {
     // ------------------------------------------------------------------ Text
 
     private String headline(Township town) {
+        if (!town.settlement().grows()) {
+            return "Gerade ist Baupause.";
+        }
         return Bulletin.underway(realm, town.id()).stream().findFirst().map(NoticeBoard::progress)
             .orElse("Gerade wird nichts gebaut.");
     }
@@ -121,6 +124,9 @@ public final class NoticeBoard {
     public List<Section> sections(Township town) {
         List<Section> sections = new ArrayList<>();
         List<String> building = new ArrayList<>();
+        if (!town.settlement().grows()) {
+            building.add("Gerade ist Baupause, der Alltag geht weiter.");
+        }
         for (Bulletin.Building site : Bulletin.underway(realm, town.id())) {
             building.add(progress(site) + "." + (site.why().isEmpty() ? "" : " " + site.why()));
         }

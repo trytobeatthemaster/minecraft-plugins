@@ -43,6 +43,8 @@ public final class Settlement {
     Growth growth = Growth.RUHIG;
     /** Wie schnell der Ort wächst, in Prozent, siehe {@link #setPace} */
     private int pace = NORMAL_PACE;
+    /** Angefangene Hundertstel daraus, je Zweck. Ohne sie täten 110 Prozent nichts */
+    private Map<String, Integer> rests = new LinkedHashMap<>();
     /** Vorhaben und Bauplätze aus dem Stadtentwurf */
     TownPlan plan = TownPlan.NONE;
     /** Vom Rat gestrichene Vorhaben */
@@ -247,6 +249,43 @@ public final class Settlement {
             throw new IllegalArgumentException("Wachstum geht von 0 bis " + FASTEST_PACE + " Prozent, gefunden: " + percent);
         }
         pace = percent;
+    }
+
+    public boolean grows() {
+        return pace > 0;
+    }
+
+    /** So viel wird beim jetzigen Wachstum daraus. Was nicht aufgeht, zählt beim nächsten Mal mit. */
+    int paced(String purpose, int amount) {
+        return share(purpose, amount, pace);
+    }
+
+    /** Was ein schneller Ort davon zusätzlich bekommt. */
+    int bonus(String purpose, int amount) {
+        return pace <= NORMAL_PACE ? 0 : share(purpose, amount, pace - NORMAL_PACE);
+    }
+
+    private int share(String purpose, int amount, int percent) {
+        int hundredths = amount * percent + rests.getOrDefault(purpose, 0);
+        if (hundredths % 100 == 0) {
+            rests.remove(purpose);
+        } else {
+            rests.put(purpose, hundredths % 100);
+        }
+        return hundredths / 100;
+    }
+
+    /**
+     * Jeden Morgen: Wie viele Tage die Wartezeiten auf Rat und Zuzug weiterrücken. Wächst der Ort schneller, sind es mehr als einer. Steht er
+     * still, rückt nichts weiter, auch nicht die Frist, nach der ein Vorhaben ohne Material aufgegeben wird.
+     */
+    void passWaiting() {
+        int ahead = paced("warten", 1) - 1;
+        nextCouncil -= ahead;
+        lastGuest -= ahead;
+        if (ahead < 0) {
+            underway().forEach(project -> project.since -= ahead);
+        }
     }
 
     public Growth growth() {

@@ -76,7 +76,7 @@ public final class Hands {
     /** Mitgebaut, je 10 richtige Blöcke eine Last. */
     public int build(String place, Actor player, int loads) {
         Project project = project(place, player);
-        if (project == null || project.phase != Project.Phase.BAU) {
+        if (project == null || project.phase != Project.Phase.BAU || !realm.find(place).grows()) {
             return 0;
         }
         // Das Richtfest bleibt den Bewohnern

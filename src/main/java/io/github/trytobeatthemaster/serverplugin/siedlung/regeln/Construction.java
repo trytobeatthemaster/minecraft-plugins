@@ -27,7 +27,7 @@ final class Construction {
 
     /** Morgens: Wer baut, fehlt an seiner Aufgabe. */
     void callCrew() {
-        if (project == null || project.phase != Project.Phase.BAU || place.foodDays() < 1 || paused()) {
+        if (project == null || project.phase != Project.Phase.BAU || place.foodDays() < 1 || paused() || !place.grows()) {
             return;
         }
         if (today.person(project.master) == null) {
@@ -67,7 +67,7 @@ final class Construction {
     }
 
     void run() {
-        if (project == null) {
+        if (project == null || !place.grows()) {
             return;
         }
         if (project.phase == Project.Phase.SAMMELN) {
@@ -112,6 +112,22 @@ final class Construction {
         }
     }
 
+    /** Wächst der Ort schneller, kommt von allem, worauf ein Bau wartet, mehr herein als sonst. Für Essen und Werkzeug gilt das nicht. */
+    void fetchMore() {
+        Project next = place.gathering();
+        if (next == null) {
+            return;
+        }
+        Cost cost = cost(today, next);
+        for (Good good : Cost.GOODS) {
+            int extra = place.bonus("baustoff " + good.name(), today.gained(good));
+            if (!supplied(cost, next, good)) {
+                int missing = cost.of(good) - next.donated(good) + (good == Good.HOLZ ? today.reserve() : 0) - place.store.get(good);
+                today.add(good, Math.min(extra, missing), "eilig geholt");
+            }
+        }
+    }
+
     private void pay(Project project) {
         if (project.phase == Project.Phase.BAU) {
             return;
@@ -135,11 +151,12 @@ final class Construction {
     }
 
     private void build() {
-        int loads = 0;
+        int hauled = 0;
         for (UUID id : today.crew) {
             boolean grudging = project.against.contains(id) && !id.equals(project.master);
-            loads += grudging ? Numbers.GRUDGING_LOADS : Numbers.LOADS_PER_DAY;
+            hauled += grudging ? Numbers.GRUDGING_LOADS : Numbers.LOADS_PER_DAY;
         }
+        int loads = place.paced("bau", hauled);
         project.left -= loads;
         today.changes.add(new Change.Built(place.id(), loads, Math.max(0, project.left), List.copyOf(today.crew)));
         if (project.left <= 0) {

@@ -215,7 +215,7 @@ public final class Helping {
     /** Der Bau, an dem gerade gearbeitet wird und wo noch etwas zu tun ist, sonst null. */
     private Goal site(Township town) {
         Project project = town.settlement().project();
-        if (project == null || project.phase() != Project.Phase.BAU || project.left() < 2) {
+        if (project == null || project.phase() != Project.Phase.BAU || project.left() < 2 || !town.settlement().grows()) {
             return null;
         }
         boolean blocked = works.sites(town.town()).stream()

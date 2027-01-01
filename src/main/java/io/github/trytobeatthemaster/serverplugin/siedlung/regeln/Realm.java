@@ -90,6 +90,7 @@ public final class Realm {
         if (place.foodDays() < 1) {
             today.realm.counters().add(Counters.What.SUPPENTAGE);
         }
+        place.passWaiting();
         place.nextProject();
         new Jobs(today).run();
         boolean feast = Feast.run(today);
@@ -102,6 +103,7 @@ public final class Realm {
         construction.run();
         Quarrels.heal(today);
         new Trade(today).run();
+        construction.fetchMore();
         new Council(today).run();
         Principles.run(today);
         new Strands(today).run();
