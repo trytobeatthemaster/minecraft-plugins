@@ -35,9 +35,9 @@ class ScriptTest {
     void pairIsComplete() {
         for (int run = 0; run < RUNS; run++) {
             Random random = new Random(run);
-            // So lang, wie LinesTest höchstens erlaubt
+            // Mit oder ohne Frage nach Feuer
             boolean asks = run % 3 == 0;
-            List<Saying> lines = lines(run % 5, 50, asks ? Occasion.FEUER : Occasion.ZU_ZWEIT, random);
+            List<Saying> lines = lines(run % 6, 50, asks ? Occasion.FEUER : Occasion.ZU_ZWEIT, random);
             int opener = run % 2;
             int giver = asks && !lines.isEmpty() ? 1 - opener : opener;
             List<Beat> script = Script.pair(lines, opener, random);
@@ -52,6 +52,27 @@ class ScriptTest {
             assertTrue(talks.stream().allMatch(talk -> giver == opener ? talk.at() > offer.at() : talk.at() < offer.at()));
             for (int i = 0; i < talks.size(); i++) {
                 assertEquals(i % 2 == 0 ? opener : 1 - opener, talks.get(i).who());
+            }
+        }
+    }
+
+    @Test
+    void longRecordingsFit() {
+        Speech full = new Speech(List.of(new Speech.Span(0, 12 * 20)), null);
+        Saying line = new Saying("lang", 1, Occasion.ALLEIN, "", "Lang.", full);
+        assertTrue(line.ticks() >= 12 * 20);
+        List<Saying> solo = List.of(line, line);
+        for (int run = 0; run < RUNS; run++) {
+            Random random = new Random(run);
+            check(Script.solo(solo, random), 1, solo, "zwei lange Sprüche");
+            for (Occasion occasion : List.of(Occasion.FEUER, Occasion.ZU_ZWEIT)) {
+                Speech part = new Speech(List.of(new Speech.Span(0, 62)), null);
+                List<Saying> pair = new ArrayList<>();
+                for (int i = 0; i < 5; i++) {
+                    pair.add(new Saying("s" + i, i % 2 + 1, occasion, "", "Kurz.", part));
+                }
+                assertEquals(Script.MAX_TALK, pair.stream().mapToInt(Saying::ticks).sum());
+                check(Script.pair(pair, run % 2, random), 2, pair, "fünf Beiträge");
             }
         }
     }

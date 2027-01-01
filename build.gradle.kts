@@ -62,7 +62,7 @@ tasks {
     }
     test {
         mustRunAfter(ressourcenpaket)
-        inputs.files(fileTree("ressourcenpaket/paket"), voicePack)
+        inputs.files(fileTree("ressourcenpaket/paket"), voicePack, file("ressourcenpaket/aussprache.csv"))
         useJUnitPlatform()
         // Dauerlauf für den Hausgenerator: gradle test -Dhaeuser=1000
         providers.systemProperty("haeuser").orNull?.let { systemProperty("haeuser", it) }

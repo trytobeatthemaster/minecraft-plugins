@@ -87,7 +87,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   `resources/rauchen/sprueche.csv`, Kennungen nie ändern, daran hängen die Klänge. In Wortwechseln niemanden mit Namen
   anreden, wer wen trifft, ist Zufall. Welche Figur zu welchem Beruf passt, steht in `Figures`
 - Stimmen zu den Sprüchen liegen in `ressourcenpaket/` (Anleitung dort): Zu jeder Zeile in `rauchen/sprueche.csv` gehören eine
-  Zeile in `aussprache.csv` und ein Klang aus `stimmen.py` (schreibt auch `rauchen/stimmen.csv`), sonst schlägt
+  Zeile in `aussprache.csv`, eine Aufnahme aus `sprechen.py` und ein Klang aus `stimmen.py` (schreibt auch
+  `rauchen/stimmen.csv`), sonst schlägt
   `VoicePackTest` fehl. Danach
   `gradle ressourcenpaket` und die Zip mit einchecken, Spieler laden sie direkt aus dem Repo (`VoicePack`). Keine
   Sprachmodelle einchecken

@@ -21,7 +21,7 @@ final class Sayings {
 
     static final String FILE = "/rauchen/sprueche.csv";
     private static final String HEADER = "Kennung;";
-    private static final int MAX_CHAIN = 4;
+    private static final int MAX_CHAIN = 5;
 
     private final List<Saying> all;
     private final Deque<String> recent = new ArrayDeque<>();

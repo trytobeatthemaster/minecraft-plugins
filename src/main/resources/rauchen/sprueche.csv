@@ -1,140 +1,156 @@
 Kennung;Figur;Anlass;Antwort auf;Text
 # Figur 1: Gerold, Handwerker, sächselt. Verschiebt alles auf Dienstag, ist aber stolz auf jeden Nagel.
-g_keller;1;ALLEIN;;Nachbar wollte 'n Keller. Hab'm 'n Creeper empfohlen.
-g_dienstag;1;ALLEIN;;Nu, isch fang ja an. Isch sag bloß nich, an welchem Dienstag.
-g_amboss;1;ALLEIN;;Hab mein' Amboss verliehen. Wer den zurückbringt, den stell isch ein.
-g_tuer;1;ALLEIN;;Die Tür geht von alleene uff. Der Kunde denkt, das is Redstone.
-g_lava;1;ALLEIN;;Lava uffm Holzboden abgestellt. Nu hammer Fußbodenheizung.
-g_mass;1;ALLEIN;;Drei Mal gemessen, drei Zahlen gekriegt. Isch nehm de schönste.
-g_golem;1;ALLEIN;;Der Golem sagt nischt, fragt nischt, weeß nischt. Der wird mal Chef.
-g_blasebalg;1;ALLEIN;;*hust* Das is nich de Lunge. Das is der Blasebalg.
-g_meinung;1;SPIELER;;Du guckst so. Haste Zeit oder haste 'ne Meinung?
-g_selber;1;SPIELER;;Das Haus haste selber gebaut? Nu ... da haftet wenigstens keener.
-g_kurz;1;SPIELER;;Nur mal kurz? Das letzte Nur-mal-kurz steht da drüben und hat drei Etagen.
-g_dazu;1;SPIELER;;Stell dich ruhig dazu. Zu zweet nischt machen geht schneller.
-g_kiste;1;SPIELER;;Warste an meiner Kiste? Da war nischt drin. Aber nu fehlt's mir.
-g_smaragd;1;SPIELER;;Nur eenen Smaragd? Dafür guck isch mir das an. Von hier aus.
-g_hacke;1;SPIELER;;Diamantspitzhacke. Aber keene Zeit für 'ne Pause. Arm dran.
-g_regen;1;REGEN;;Regen. Ausgerechnet. Isch hatte den Hammer schon fast gesehn.
-g_nacht;1;NACHT;;Dunkel. Wieder 'n ganzen Tag fast angefangen.
-g_schritt;1;BAU;;So. Das hält. Geh trotzdem mal eenen Schritt zurück.
-g_schief;1;BAU;;Schief? Das Dorf is schief. Das Haus is gerade.
+g_asche;1;ALLEIN;;Wer ascht'n hier in mei... Ach.
+g_holz;1;ALLEIN;;Früher, da haste de Fichte am Geruch... *hust* Naja. Isch riech ooch nischt mehr.
+g_luft;1;ALLEIN;;*hust* Nu. Bis an de Treppe wärsch erst ma. Jetzt noch nuff.
+g_lohn;1;ALLEIN;;Wegen dem een Smaragd fahr isch ni noch ma... Wo wohnt'n der?
+g_brett;1;ALLEIN;;Der Kunde wollt zuguggen. Hab den ma das Brett hier halten lassen. Wie isch vom Mittag wiederkomm, steht der noch so.
+g_aus;1;ALLEIN;;Wart ma, die is noch... Nee.
+g_hecke;1;ALLEIN;;Der Golem latscht jeden Früh durch de Hecke. Hab ihm extra e Tor eingebaut. Nu geht er een Block weiter links durch de Hecke.
+g_klick;1;SPIELER;;Isch hör, wie de klickst.
+g_dort;1;SPIELER;;Da, wo de stehst, da müsst isch... Ach, bleib ruhig. Da kann isch ni weiter.
+g_steen;1;SPIELER;;Stell ma den Steen wieder hin. Da war mei Schatten.
+g_lager;1;SPIELER;;Du sortierst mir ni noch ma de Kisten. Drei Tage habsch gesucht, eh isch off de Idee kam, bei Holz zu guggen. Wegen dem Holz.
+g_niesel;1;REGEN;;Wegen dem bissel Niesel mach isch doch ni... Nu. Jetzt ja.
+g_aermel;1;REGEN;;Nu qualmt bloß noch der Ärmel.
+g_morgen;1;NACHT;;Nu isses... war das de Nacht?
+g_latte;1;BAU;;*hust* Halt ma de Latte ruhig. Ach, das bin ja isch.
+g_zisch;1;BAU;;Hör isch noch den Creeper... Jedenfalls steht der Kunde, wie der Staub weg is, am Rand und fragt, ob das mit im Preis is.
+g_strebe;1;BAU;;Die Strebe habsch im Mai bloß druntergeklemmt, bis isch mit Roochen fertsch bin. Jetzt is Lametta drum.
+g_unten;1;BAU;;Nee, nee. Das war vor mir. Isch war da zwar ooch schon da, aber unten.
+g_taxi;1;ALLEIN;;Das Lungentaxi hier? Drei Züge noch, dann is Endstation.
+g_feier;1;BAU;;Wenn der Feierabendstab brennt, is Feierabend. Nu. Der brennt seit um neune.
+g_pappe;1;BAU;;Riecht gut, ne? Baustellenräucherstäbchen. Sorte Dachpappe.
+g_nagel;1;BAU;;Een Nagel schaff isch heite noch. Den Sargnagel hier.
+g_schnulli;1;BAU;;Wo is'n mei Schachtmeisterschnuller? Isch fang glei an zu brüllen.
+g_kranz;1;ALLEIN;;De Adventskerze zum Ziehen... eemal gehustet, war der ganze Kranz aus.
+g_ofen;1;ALLEIN;;Nu ma de andre Hand an'n Handofen. Links taut's schon.
+g_senf;1;SPIELER;;Mach ma de Kiste off. Wo is'n der Senf fürs Kaminwürstchen?
+g_glimm;1;ALLEIN;;Kommt e Creeper rein, sieht mei Glimmstängel... und geht rückwärts wieder raus.
+g_giess;1;REGEN;;Mei Qualmstängel lässt'n Kopp hängen. Zu viel gegossen.
+g_hahn;1;NACHT;;*hust* Mei Hustenwecker geht vor. Der Hahn schläft noch.
+g_zwanzig;1;SPIELER;;Das is keene Kippe. Das is ne Pausenverlängerung. Gibt's im Zwanzigerpack.
 
 # Figur 2: Rosel, Krämerin mit Fensterplatz, berlinert. Schreibt alles auf, mit Seitenzahl.
-r_fenster;2;ALLEIN;;Ick rooche nich jern. Aber hier draußen sieht man eenfach mehr.
-r_hose;2;ALLEIN;;Kommt in Diamanthosen rin und will Rabatt uff een Brot.
-r_deckel;2;ALLEIN;;Kiste leer, aber Deckel zu. Ick sag ja, Erziehung is allet.
-r_lama;2;ALLEIN;;Der Händler hat zwee Lamas dabei. Dit linke macht die Preise.
-r_nebenan;2;ALLEIN;;Hier nebenan wird wat frei. Der Creeper war heute zur Besichtigung.
-r_licht;2;ALLEIN;;Beim Nachbarn brennt noch Licht. Nee, warte. Brennt nur.
-r_wunsch;2;ALLEIN;;Zu Weihnachten nüscht jekriegt. Hab ick uffjeschrieben. Mit Namen.
-r_alphabet;2;ALLEIN;;*hust* Husten, Knie, Rücken. Ick sortier dit nach Alphabet.
-r_akte;2;SPIELER;;Ach, du bist dit! Für dich hab ick een zweetet Buch anjefangen.
-r_bett;2;SPIELER;;Na, jut jeschlafen? Ick frag nur. War ja mein Bett.
-r_feld;2;SPIELER;;Kiek nich so. Icke rooche, du hüpfst uff Feldern. Jeder hat wat.
-r_tuer;2;SPIELER;;Von Kopp bis Fuß Diamant. Und wer hat die Tür uffjelassen?
+r_kasse;2;ALLEIN;;Ick jeh vor de Tür eene roochen. Komm ick wieder rin, steht an meener Kasse eener und verkooft mir meen Brot. Hab zwee jenommen.
+r_tinte;2;ALLEIN;;Wer schuldet mir denn hier noch... *hust* Ach, ick mir.
 r_weg;2;SPIELER;;Zwee Tage warste weg. Ick frag ja nich. Also, wo warste?
-r_preis;2;SPIELER;;Für dich mach ick 'n Sonderpreis. Der is höher.
-r_regen;2;REGEN;;Regen! Und dit erfahr ick als Letzte.
-r_nacht;2;NACHT;;Ick jeh jetz rin. Wer nachts noch draußen is, stöhnt oder klappert.
-r_ausblick;2;BAU;;Schönet Haus. Und die Fenster alle zu mir raus.
+r_leise;2;SPIELER;;Ick bin nich da. Wat brauchste?
+r_tropf;2;REGEN;;Die drei Striche da warn ma fünf. Wenn et weiterrejnet, biste schuldenfrei.
+r_zeit;2;NACHT;;Ick hab dir nich jesehn. Ick hab bloß de Uhrzeit notiert.
+r_offen;2;NACHT;;Jetz is zu. Ooch für Eier.
+r_sicht;2;BAU;;Ick hab dem jesacht, dit Fenster tiefer. Ick kann doch nich jeden Tach uff de Kasse steijen.
+r_butter;2;ALLEIN;;Zwee Smaragde für een Lungenbrötchen. Und denn is nich ma Butter druff.
+r_bonbon;2;SPIELER;;Een Smaragd fürs Hustenbonbon. Den Husten hattste ja schon.
+r_stiel;2;SPIELER;;Den Lungenlolli willste zurückjeben? Dit is ja bloß noch der Stiel.
+r_essen;2;ALLEIN;;Die Verdauungsfluppe... buch ick die noch uffs Essen?
+r_blume;2;REGEN;;Den Glimmstängel verkoof ick jetz als Schnittblume. Steht ja schon im Wasser.
+r_tarif;2;NACHT;;Eene Lulle, nachts um drei. Dit is Nachttarif, meen Lieber.
 
 # Figur 3: Hinnerk, Angler von der Küste. Fängt nie etwas und findet das in Ordnung.
-h_treu;3;ALLEIN;;Heute hat nix gebissen. Gestern auch nich. Man bleibt sich treu.
-h_sattel;3;ALLEIN;;Drei Stunden geangelt. Ein Sattel. Jetzt wart ich auf dat Pferd.
-h_eis;3;ALLEIN;;Der Fluss is zu. Jetzt kann ich den Fisch sehen, wie er nich beißt.
-h_nix;3;ALLEIN;;Ich sag ja nix. Und dat sag ich seit dreißig Jahren.
-h_stiefel;3;ALLEIN;;Hab die Angel verzaubern lassen. Jetzt glänzt der Stiefel auch.
-h_karpfen;3;ALLEIN;;Weihnachten gibt's Karpfen. Dat muss nur noch einer dem Karpfen sagen.
-h_schneeball;3;ALLEIN;;Schneeball an'n Kopf gekriegt. Dat war heute dat Gespräch.
-h_husten;3;ALLEIN;;*hust* So. Jetzt is der Fisch weg.
-h_moin;3;SPIELER;;Moin. Wenn du Fisch willst: Ich auch.
-h_boden;3;SPIELER;;Du rennst, du springst, du gräbst. Wat hat dir der Boden getan?
-h_trubel;3;SPIELER;;Wat 'n Trubel hier. Erst kommst du, und denn auch noch Wetter.
-h_eile;3;SPIELER;;Du hast dat eilig, wat? Hatt ich auch mal. War nix.
-h_stehn;3;SPIELER;;Bleib ruhig stehn. Musst auch nix sagen. Dat wär mir sogar lieber.
-h_drache;3;SPIELER;;Zum Drachen willst du? Denn nimm 'ne Jacke mit.
-h_regen;3;REGEN;;Regen. Endlich kommt der Fluss mal zu mir.
-h_nacht;3;NACHT;;Dunkel. Wenn jetzt wat beißt, is dat kein Fisch.
-h_hoch;3;BAU;;Ganz schön hoch, dat Haus. Wat wollt ihr da oben? Da is kein Fisch.
+h_eisloch;3;ALLEIN;;Loch im Eis. Mütze drin.
+h_gruss;3;SPIELER;;Moin reicht.
+h_ufer;3;SPIELER;;Is drüben ook noch Ufer.
+h_sprung;3;SPIELER;;Spring man. Bin erst seit vier da.
+h_unter;3;REGEN;;Unterm Steg is trocken. Sitzt aber schon wer. Mit'm Dreizack.
+h_schnur;3;NACHT;;Dat Huhn schwimmt im Dunkeln schon um de Angelschnur rum.
+h_brett;3;BAU;;Dat Brett knarrt? Laat man. Denn hör ik, wenn einer kommt.
+h_ebbe;3;ALLEIN;;Der Lungentorpedo sitzt fest. Ebbe.
+h_koeder;3;ALLEIN;;Op den Qualmköder beißt bloß einer. Ik.
+h_halm;3;REGEN;;Mit'm Hustenhalm krieg ik dat Boot nich leer.
+h_leucht;3;SPIELER;;Halt nich auf mich zu. Is nur'n Mundleuchtturm.
+h_steg;3;NACHT;;Zichte is aus. Nu find ik den Steg nich mehr.
 
 # Figur 4: Albrecht, Nachtwächter, spricht Amtsdeutsch. Meldet, beantragt und genehmigt, meistens sich selbst.
-a_zombie;4;ALLEIN;;Zombie kontrolliert. Kein Ausweis, kein Wohnsitz, kein Unterkiefer.
-a_betten;4;ALLEIN;;Drei Betten gestohlen. Die Täter sind vermutlich ausgeschlafen.
-a_brand;4;ALLEIN;;Ich leite hier den Brandschutz. Darum rauche ich persönlich.
-a_schlitten;4;ALLEIN;;Schlitten ohne Landeerlaubnis. Bestechungsversuch mit Lebkuchen. Erfolgreich.
-a_husten;4;ALLEIN;;Husten ist hier meldepflichtig. *hust* Gemeldet.
-a_hebel;4;ALLEIN;;Am Hebel stand: Nicht ziehen. Jetzt steht da gar nichts mehr.
-a_schwein;4;ALLEIN;;Schwein auf der Straße. Halter unbekannt. Schwein geständig.
-a_hoehle;4;ALLEIN;;Geräusch in der Höhle. Ich habe zurückgegrüßt. Wir siezen uns jetzt.
-a_schlaf;4;SPIELER;;Sie schlafen, und zack, ist Morgen. Wer bezahlt mir jetzt die Nacht?
-a_umzug;4;SPIELER;;Eine Kiste, zwei Betten, ein Schaf. Umzug oder Einbruch?
-a_weiter;4;SPIELER;;Gehen Sie weiter, hier gibt es nichts zu sehen. Ich schaue seit heute früh.
-a_tnt;4;SPIELER;;Sie haben TNT dabei. Ist das beruflich oder privat?
-a_loch;4;SPIELER;;Ist das Ihr Loch da hinten? Ich frage für ein Schaf.
-a_erlaubnis;4;SPIELER;;Haben Sie eine Raucherlaubnis? Ich auch nicht. Dann bleibt das unter uns.
-a_regen;4;REGEN;;Regen. Die Pause wird nicht beendet. Sie wird verlegt.
-a_nacht;4;NACHT;;Mein Dienst beginnt. Ich bitte um Ruhe.
-a_abnahme;4;BAU;;Bau abgenommen. Mängel: siehe Haus.
-a_genehmigung;4;BAU;;Die Genehmigung liegt vor. Also, sie lag. Das Haus steht jetzt drauf.
+a_gruss;4;SPIELER;;Könnten Sie bitte noch einmal von draußen kommen? Ich war mit der Begrüßung noch nicht so weit.
+a_zulage;4;SPIELER;;Moment, bevor Sie sich hinlegen, ich muss noch die Nachtzulage... Guten Morgen.
+a_geraeusch;4;ALLEIN;;*hust* Ich bitte, das letzte Geräusch zu streichen. Das kam von mir.
+a_blatt;4;REGEN;;Den Regen trage ich nach. Ich hab nur noch dieses eine trockene Blatt.
+a_glocke;4;NACHT;;Wer hat um zwei geläutet? Ich müsste die Uhr danach stellen.
+a_abend;4;NACHT;;Heiligabend ist die Wache besetzt. Wenn Sie kurz klopfen würden, wir singen hinten.
+a_stuhl;4;BAU;;Die Umleitung endet hier bei mir am Stuhl. Wohin schicke ich die denn jetzt?
+a_ware;4;ALLEIN;;Rauchware, stabförmig, eine. Schwund: eine.
+a_beet;4;SPIELER;;Für den Qualmstängel in Ihrem Beet fehlt mir die Pflanzgenehmigung.
+a_antrag;4;SPIELER;;Die Gerüstkerze ist beantragt und genehmigt. Beides von mir. Haben Sie Feuer?
+a_kehr;4;ALLEIN;;Als kleinster Schornstein der Stadt unterliege ich der Kehrpflicht. *hust* Erledigt.
+a_first;4;BAU;;Der Mundkamin bleibt unter der vorgeschriebenen Firsthöhe. Auch im Stehen.
+a_loesch;4;REGEN;;Die Löschübung am Stiel entfällt. Der Regen kam uns zuvor.
 
-# Wortwechsel. Ohne Namen und Berufe in der Anrede, denn wer wen trifft, ist Zufall. FEUER kommt vor dem Anzünden,
-# der Gefragte gibt dann Feuer.
-hammer1;1;ZU_ZWEIT;;Haste mein' Hammer gesehn?
-hammer2;2;ZU_ZWEIT;hammer1;Seite zwölf. Dienstag, halb drei. Da haste jearbeitet.
-hammer3;1;ZU_ZWEIT;hammer2;Nu. Vor Schreck fallen gelassen.
-dach1;2;ZU_ZWEIT;;Du, dit Dach tropft.
-dach2;1;ZU_ZWEIT;dach1;Das tropft bloß, wenn's regnet.
-dach3;2;ZU_ZWEIT;dach2;Dit regnet seit Oktober.
-dach4;1;ZU_ZWEIT;dach3;Da siehste mal, wie lange das schon hält.
-feuer1;3;FEUER;;Hast mal Feuer?
-feuer2;1;FEUER;feuer1;Nu. Isch hab ooch Lava.
-feuer3;3;FEUER;feuer2;Büschen weniger tut's auch.
-beisst1;1;ZU_ZWEIT;;Und, beißt was?
-beisst2;3;ZU_ZWEIT;beisst1;Nö.
-beisst3;1;ZU_ZWEIT;beisst2;Soll isch dir helfen?
-beisst4;3;ZU_ZWEIT;beisst3;Nö. Nix fangen kann ich alleine.
-zaun1;4;ZU_ZWEIT;;Der Zaun sollte im Mai fertig sein.
-zaun2;1;ZU_ZWEIT;zaun1;Nu. Dienstag.
-zaun3;4;ZU_ZWEIT;zaun2;Das haben Sie im Juni auch gesagt.
-zaun4;1;ZU_ZWEIT;zaun3;Da sehn Sie mal, wie zuverlässig isch bin.
-abriss1;1;ZU_ZWEIT;;Bei mir im Vorgarten steht 'n Creeper.
-abriss2;4;ZU_ZWEIT;abriss1;Hat der eine Baugenehmigung?
-abriss3;1;ZU_ZWEIT;abriss2;Nee. Der macht Abriss.
-schnee1;4;ZU_ZWEIT;;Vor Ihrer Tür liegt noch der ganze Schnee.
-schnee2;1;ZU_ZWEIT;schnee1;Nu. Und wie ordentlich der liegt.
-erzaehl1;2;ZU_ZWEIT;;Erzähl doch ooch mal wat.
-erzaehl2;3;ZU_ZWEIT;erzaehl1;Moin.
-erzaehl3;2;ZU_ZWEIT;erzaehl2;Langsam! Ick komm ja mit'm Schreiben nich nach.
-buch1;3;ZU_ZWEIT;;Wat schreibst du da?
-buch2;2;ZU_ZWEIT;buch1;Wer hier wen beklaut.
-buch3;3;ZU_ZWEIT;buch2;Steh ich auch drin?
-buch4;2;ZU_ZWEIT;buch3;Du stehst unter Deko.
-becher1;2;ZU_ZWEIT;;Ick trink noch den Glühwein aus, denn jeh ick.
-becher2;3;ZU_ZWEIT;becher1;Dat is mein Becher.
-becher3;2;ZU_ZWEIT;becher2;Denn bleib ick.
-dieb1;4;ZU_ZWEIT;;Fürs Protokoll: Wie sah der Bettendieb aus?
-dieb2;2;ZU_ZWEIT;dieb1;Zwee Meter, Diamanthelm, hüpft beim Loofen.
-dieb3;4;ZU_ZWEIT;dieb2;So sehen die alle aus.
-dieb4;2;ZU_ZWEIT;dieb3;Ick hab ja ooch alle uffjeschrieben.
-sirene1;2;ZU_ZWEIT;;Du hast heute Nacht im Dienst jeschnarcht.
-sirene2;4;ZU_ZWEIT;sirene1;Zur Abschreckung. Es kam ja auch keiner.
-schein1;4;ZU_ZWEIT;;Ihren Angelschein, bitte.
-schein2;3;ZU_ZWEIT;schein1;Ich fang doch gar nix.
-schein3;4;ZU_ZWEIT;schein2;Dann ist das kein Angeln. Dann ist das Herumstehen.
-schein4;3;ZU_ZWEIT;schein3;Jo. Den Schein hab ich.
-steg1;3;ZU_ZWEIT;;Heute Nacht stand 'n Ertrunkener auf'm Steg.
-steg2;4;ZU_ZWEIT;steg1;Und was haben Sie unternommen?
-steg3;3;ZU_ZWEIT;steg2;Hab Platz gemacht.
-leiter1;1;ZU_ZWEIT;;Haste mal 'ne Leiter?
-leiter2;2;ZU_ZWEIT;leiter1;Wofür'n dit?
-leiter3;1;ZU_ZWEIT;leiter2;Zum Anlehnen.
-boot1;3;ZU_ZWEIT;;Mein Boot hat 'n Loch.
-boot2;1;ZU_ZWEIT;boot1;Isch mach noch eens rein. Da looft's wieder raus.
-boot3;3;ZU_ZWEIT;boot2;Jo. Klingt nach Handwerk.
-verdacht1;4;ZU_ZWEIT;;Haben Sie hier etwas Verdächtiges beobachtet?
-verdacht2;2;ZU_ZWEIT;verdacht1;Wie lange haste denn Zeit?
-verbot1;3;ZU_ZWEIT;;Is hier nich Rauchverbot?
-verbot2;4;ZU_ZWEIT;verbot1;Doch. Ich kontrolliere das.
-verbot3;3;ZU_ZWEIT;verbot2;Und?
-verbot4;4;ZU_ZWEIT;verbot3;Es wird geraucht.
+# Wortwechsel. Ohne Namen und Berufe in der Anrede, denn wer wen trifft, ist Zufall.
+massband1;2;ZU_ZWEIT;;Wie viel kriegste denn nu für de Küche?
+massband2;1;ZU_ZWEIT;massband1;Zwee Meter achtunvierzsch.
+massband3;2;ZU_ZWEIT;massband2;Ick meen in Smaragden.
+massband4;1;ZU_ZWEIT;massband3;Ach so. Hab isch gar ni gefragt.
+klappe1;1;ZU_ZWEIT;;Mach ma de Kiste off. Und wieder zu.
+klappe2;2;ZU_ZWEIT;klappe1;Quietscht se noch?
+klappe3;1;ZU_ZWEIT;klappe2;Nu, so klang das. Isch dachte schon, isch wär's.
+krippe1;2;ZU_ZWEIT;;So, de Krippe kann ick abholn?
+krippe2;1;ZU_ZWEIT;krippe1;Bis off de Figuren.
+krippe3;2;ZU_ZWEIT;krippe2;Und der Stall?
+krippe4;1;ZU_ZWEIT;krippe3;Naja, weeßte... wie weit muss'n der sein?
+krippe5;2;ZU_ZWEIT;krippe4;Ick komm Ostern.
+zettel1;1;ZU_ZWEIT;;Schreibste mir de Pause mit off?
+zettel2;2;ZU_ZWEIT;zettel1;Ick hab hier noch keen Anfang von dir.
+boje1;3;ZU_ZWEIT;;Du, dat glimmt.
+boje2;1;ZU_ZWEIT;boje1;Nu, die drück isch glei aus.
+boje3;3;ZU_ZWEIT;boje2;Nee. Dein Boot.
+kaffee1;1;ZU_ZWEIT;;Halt ma kurz mein Kaffee.
+kaffee2;3;ZU_ZWEIT;kaffee1;Wie lang is kurz?
+kaffee3;1;ZU_ZWEIT;kaffee2;Bis isch de Handschuhe... wo habsch'n de Handschuhe?
+kaffee4;3;ZU_ZWEIT;kaffee3;Melk is da nich in, ne?
+pfosten1;3;ZU_ZWEIT;;Kann ik hier anlegen?
+pfosten2;1;ZU_ZWEIT;pfosten1;Fahr noch een Pfosten weiter. Den hier halt isch bloß mitm Knie.
+frost1;1;ZU_ZWEIT;;Isch hab gestreut. Bis dort, wo de Schippe liegt.
+frost2;4;ZU_ZWEIT;frost1;Und das Stück von dort bis zum Brunnen?
+frost3;1;ZU_ZWEIT;frost2;Das bin isch gerutscht.
+warten1;4;ZU_ZWEIT;;Arbeitsbeginn?
+warten2;1;ZU_ZWEIT;warten1;Wenn isch die hier aus hab.
+warten3;4;ZU_ZWEIT;warten2;Ich bräuchte das in Uhrzeit.
+warten4;1;ZU_ZWEIT;warten3;Nu, wo habsch denn... haste ma Feuer?
+kelle1;4;ZU_ZWEIT;;Ist das hier schon begehbar?
+kelle2;1;ZU_ZWEIT;kelle1;Mit was?
+kelle3;4;ZU_ZWEIT;kelle2;Dienststiefel.
+kelle4;1;ZU_ZWEIT;kelle3;Geh ma rückwärts raus. Isch will ma das Muster sehn.
+wind1;2;ZU_ZWEIT;;Halt dit fest, halt dit fest, dit is der janze Dezember!
+wind2;3;ZU_ZWEIT;wind1;Geiht Richtung Hafen.
+kohle1;4;ZU_ZWEIT;;Hätten Sie etwas zum Schreiben?
+kohle2;2;ZU_ZWEIT;kohle1;Wat willste denn uffschreiben?
+kohle3;4;ZU_ZWEIT;kohle2;Dass Sie hier im Eingang rauchen.
+kohle4;2;ZU_ZWEIT;kohle3;Hab ick schon. Hier, kannste drunter.
+schild1;2;ZU_ZWEIT;;Sag ma, gilt dit Halteverbot ooch für Loren?
+schild2;4;ZU_ZWEIT;schild1;Steht da eine?
+schild3;2;ZU_ZWEIT;schild2;Nee, die kommt immer wieder vorbei. Mit meener Kasse.
+nebel1;3;ZU_ZWEIT;;Büschen weiter links.
+nebel2;4;ZU_ZWEIT;nebel1;Bin ich dann auf dem Weg?
+nebel3;3;ZU_ZWEIT;nebel2;Denn schnackst du mit mir. Dat da is'n Baum.
+wache1;4;ZU_ZWEIT;;Falls ich kurz die Augen zumache, würden Sie mich bei einer verdächtigen Bewegung wecken?
+wache2;3;ZU_ZWEIT;wache1;Siehst du dat Rote da?
+wache3;4;ZU_ZWEIT;wache2;Ja, das sehe ich.
+wache4;3;ZU_ZWEIT;wache3;Wenn dat weg is, weckst du mi.
+taxi1;2;ZU_ZWEIT;;Wo fährt'n dein Lungentaxi heute hin?
+taxi2;1;ZU_ZWEIT;taxi1;Bis zum Husten. *hust*
+taxi3;2;ZU_ZWEIT;taxi2;Dit jing ja schnell.
+taxi4;1;ZU_ZWEIT;taxi3;Nu. War keen Verkehr.
+geruest1;2;ZU_ZWEIT;;Wem jehört'n die Gerüstkerze da oben?
+geruest2;1;ZU_ZWEIT;geruest1;Mir. Lass brennen.
+geruest3;2;ZU_ZWEIT;geruest2;Dit Jerüst ooch?
+stiel1;1;ZU_ZWEIT;;Mei Lungenlolli schmeckt nach Fichte.
+stiel2;2;ZU_ZWEIT;stiel1;Denn haste den verkehrt rum drin.
+stiel3;1;ZU_ZWEIT;stiel2;Ach, das is der Hammerstiel.
+torpedo1;4;ZU_ZWEIT;;Wer hat hier einen Lungentorpedo abgefeuert?
+torpedo2;3;ZU_ZWEIT;torpedo1;Na, ik.
+torpedo3;4;ZU_ZWEIT;torpedo2;Worauf hatten Sie gezielt?
+torpedo4;3;ZU_ZWEIT;torpedo3;Op den Aschbecher.
+maenn1;2;ZU_ZWEIT;;Dit Räuchermännchen für unterwegs, läuft dit ooch alleene?
+maenn2;1;ZU_ZWEIT;maenn1;Bloß de Treppe nunter. Da kullert's.
+kette1;4;ZU_ZWEIT;;Wer hat den Schachtmeisterschnuller angekettet?
+kette2;1;ZU_ZWEIT;kette1;Isch. Der fällt mir sonst dauernd in'n Schacht.
+wurst1;3;ZU_ZWEIT;;Wat kost dat Kaminwürstchen?
+wurst2;2;ZU_ZWEIT;wurst1;Jeht nach Jewicht.
+wurst3;3;ZU_ZWEIT;wurst2;Zünd an. Ik wart.
+sarg1;4;ZU_ZWEIT;;Ihr Sargnagel liegt noch unter dem Amboss.
+sarg2;1;ZU_ZWEIT;sarg1;Nu, lass liegen.
+sarg3;4;ZU_ZWEIT;sarg2;Ich könnte ihn kurz anheben.
+sarg4;1;ZU_ZWEIT;sarg3;Isch hab's ni eilig.
+lunte1;4;ZU_ZWEIT;;Wie lang ist die Lungenlunte noch?
+lunte2;1;ZU_ZWEIT;lunte1;Frag ma den Creeper. Der hat's andre Ende.

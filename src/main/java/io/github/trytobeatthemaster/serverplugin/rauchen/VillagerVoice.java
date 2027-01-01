@@ -53,7 +53,7 @@ final class VillagerVoice implements Voice {
         // Hat ihn ein Spieler benannt, steht der Name dabei
         Component name = speaker.customName();
         bubbles.announce(speaker, Layer.EVERYDAY,
-            name == null ? null : PlainTextComponentSerializer.plainText().serialize(name), saying.text());
+            name == null ? null : PlainTextComponentSerializer.plainText().serialize(name), saying.text(), saying.ticks());
         for (Player player : near(spot)) {
             if (packs.contains(player.getUniqueId())) {
                 player.playSound(speaker, saying.sound(), SoundCategory.VOICE, 1, 1);
