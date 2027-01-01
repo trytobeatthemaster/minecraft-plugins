@@ -37,6 +37,7 @@ public final class Depot {
 
     private final Props props;
     private Entity button;
+    private Location shown;
 
     public Depot(NamespacedKey key) {
         props = new Props(key);
@@ -96,6 +97,7 @@ public final class Depot {
 
     /** @param sites Hier können Spieler Bündel mitnehmen */
     public void show(Township town, Location foot, boolean sites) {
+        shown = foot;
         Store store = town.settlement().store();
         String looks = foot.getBlockX() + " " + foot.getBlockY() + " " + foot.getBlockZ() + " " + sites
             + PILES.stream().map(pile -> pile.good().ordinal() + ":" + cubes(store, pile.good()) + ":" + store.get(pile.good()))
@@ -135,5 +137,11 @@ public final class Depot {
     public void clear() {
         props.clear();
         button = null;
+        shown = null;
+    }
+
+    /** Wo es gerade zu sehen ist, sonst null. */
+    public Location standing() {
+        return shown == null || !shown.isChunkLoaded() ? null : shown;
     }
 }

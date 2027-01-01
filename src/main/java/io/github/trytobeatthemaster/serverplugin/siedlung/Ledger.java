@@ -108,6 +108,13 @@ public final class Ledger {
         this.logger = logger;
     }
 
+    /** Das erste Speichern ist viel langsamer als jedes weitere. Darf in jedem Thread laufen. */
+    void warm() {
+        GSON.toJson(new Book());
+        GSON.getAdapter(State.class);
+        GSON.getAdapter(Page.class);
+    }
+
     public Loaded load() {
         String problem = null;
         for (String name : List.of(NAME, BEFORE)) {

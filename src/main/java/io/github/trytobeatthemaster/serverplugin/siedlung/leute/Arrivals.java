@@ -198,17 +198,14 @@ final class Arrivals {
             }
             return true;
         }
-        boolean any = false;
         for (Citizen citizen : people) {
             Location place = home(town, citizen, bell);
             if (place != null && !Township.watched(place)) {
+                // Einer je Sekunde genügt, alle auf einmal wären ein Ruck
                 spawn(town, citizen.id(), place);
-                any = true;
+                waited.remove(town.id());
+                return true;
             }
-        }
-        if (any) {
-            waited.remove(town.id());
-            return true;
         }
         return waited.merge(town.id(), 1, Integer::sum) > PATIENCE && walkIn(town, people, bell);
     }

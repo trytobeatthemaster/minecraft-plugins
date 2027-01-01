@@ -155,7 +155,7 @@ public final class SettlementCommand implements TabExecutor {
             return;
         }
         Integer percent = GrowthDesk.percent(rest.getFirst());
-        town = town == null && percent != null && towns.size() == 1 ? towns.getFirst() : town;
+        town = town == null && towns.size() == 1 && rest.getFirst().matches("[-0-9].*") ? towns.getFirst() : town;
         if (town == null) {
             tell(sender, "Welcher Ort? " + towns.stream().map(Township::id).collect(Collectors.joining(", ")), NamedTextColor.YELLOW);
             return;

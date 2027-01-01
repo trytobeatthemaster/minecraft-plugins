@@ -262,6 +262,9 @@ public final class SettlementModule implements Listener {
             return;
         }
         read();
+        if (!drafts.isEmpty()) {
+            Warmup.start(ledger, logger);
+        }
         Bukkit.getPluginManager().registerEvents(this, plugin);
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, TICKS, TICKS);
     }
@@ -334,13 +337,28 @@ public final class SettlementModule implements Listener {
             }
             return;
         }
+        guard(this::beat);
+    }
+
+    private void guard(Runnable work) {
         try {
-            beat();
+            work.run();
         } catch (RuntimeException e) {
             // Lieber anhalten als einen halb gerechneten Tag speichern
             blocked = "Beim Rechnen gab es einen Fehler, die Orte ruhen bis zum Neustart. Er steht im Server-Log.";
             logger.log(Level.SEVERE, blocked, e);
         }
+    }
+
+    /** Der Rest dieser Sekunde kommt ein paar Ticks später, damit nie alles in einen einzigen fällt. */
+    private void later(int ticks, Runnable work) {
+        Life now = life;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            // Wurden die Bewohner inzwischen abgeschaltet, gehört der Rest niemandem mehr
+            if (life == now && now.residents == dwellers.residents() && blocked == null) {
+                guard(work);
+            }
+        }, ticks);
     }
 
     private void beat() {
@@ -357,14 +375,17 @@ public final class SettlementModule implements Listener {
             aimBell(towns.values().iterator().next());
             reckoned(life.pulse.tick(life.residents.clock().time(), dayTime));
         }
-        for (Township town : towns.values()) {
-            show(town, dayTime);
-        }
-        life.helping.tick();
-        if (dirty || seconds % SAVE_SECONDS == 0) {
-            dirty = false;
-            ledger.save(book, false);
-        }
+        later(3, () -> towns.values().forEach(this::aim));
+        later(6, () -> towns.values().forEach(this::show));
+        later(9, () -> towns.values().forEach(town ->
+            dirty |= life.inhabitants.tick(town, Bukkit.getCurrentTick(), dayTime, depot(town).standing())));
+        later(12, () -> {
+            life.helping.tick();
+            if (dirty || seconds % SAVE_SECONDS == 0) {
+                dirty = false;
+                ledger.save(book, false);
+            }
+        });
     }
 
     private void aimBell(Township town) {
@@ -380,12 +401,19 @@ public final class SettlementModule implements Listener {
         }
     }
 
-    private void show(Township town, int dayTime) {
+    private void aim(Township town) {
         if (survey.isReady(town.town())) {
             works.aim(town.town(), survey.withPaths(town.town(), life.pulse.goals(town.id())));
         }
         raise(town);
-        Depot depot = depots.computeIfAbsent(town.id(), id -> new Depot(key));
+    }
+
+    private Depot depot(Township town) {
+        return depots.computeIfAbsent(town.id(), id -> new Depot(key));
+    }
+
+    private void show(Township town) {
+        Depot depot = depot(town);
         Location place = depot.place(town, works);
         if (place == null) {
             depot.clear();
@@ -396,7 +424,6 @@ public final class SettlementModule implements Listener {
             town.page().board = Depot.search(town, 2, 9, 1, 1);
         }
         life.board(town).show(town, Depot.resolve(town, town.page().board));
-        dirty |= life.inhabitants.tick(town, Bukkit.getCurrentTick(), dayTime, place);
     }
 
     // ------------------------------------------------------------- Gründung
