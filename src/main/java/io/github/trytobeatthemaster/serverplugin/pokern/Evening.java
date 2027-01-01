@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.pokern;
 
 import io.github.trytobeatthemaster.serverplugin.auftrag.Reason;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Resident;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Residents;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Priority;
@@ -33,6 +34,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
 
 /** Ein Pokerabend: einladen, spielen, auflösen. Die Regeln stehen in {@link Match}, was man sieht, macht der {@link Table}. */
 final class Evening {
@@ -53,8 +55,12 @@ final class Evening {
     /** Aus dem vierten Stock eines großen Gasthauses dauert es über eine Minute */
     private static final int GIVE_UP_TICKS = 100 * 20;
     private static final int STAGGER = 60;
+    /** So viele Stellen je Tick sieht sich die Suche nach dem Weg an. Nach gut einer Sekunde ist sie fertig */
+    private static final int SEARCH = 200;
     private static final int DEAL_TICKS = 3;
     private static final double WITNESS = 48;
+    /** Wer weiter vom Zuschauer weg ist, wacht gar nicht erst auf */
+    private static final double NEARBY = 40;
     private static final int LONELY_TICKS = 20 * 20;
     private static final double HEARING = 12;
     private static final int COVER_TICKS = 7 * 20;
@@ -97,6 +103,7 @@ final class Evening {
     private final Table table;
     private final Stake stake;
     private final Match match;
+    private final WayIn way;
     private final World world;
     private final int begun = Bukkit.getCurrentTick();
     /** Alle, die noch dabei oder auf dem Weg sind */
@@ -120,7 +127,6 @@ final class Evening {
     /** Der Verlierer des Abends steht fest: wer zuerst pleite war, sonst wer am Ende am wenigsten hat */
     private boolean blamed;
     private int hands;
-    private List<Location> wayIn;
 
     private Evening(PokerModule module, Residents residents, Den den, Table table, Stake stake, World world) {
         this.module = module;
@@ -129,6 +135,7 @@ final class Evening {
         this.table = table;
         this.stake = stake;
         this.world = world;
+        way = WayIn.to(table.seat(0));
         match = new Match(table.seats(), ThreadLocalRandom.current().nextLong());
     }
 
@@ -166,17 +173,20 @@ final class Evening {
         Collections.shuffle(chosen);
         for (Resident one : chosen) {
             int seat = guests.size();
-            guests.add(new Guest(one, nature(one), seat, new PlayAct(one.hand(), table.seat(seat), this::inside, this::wayIn), begun + seat * STAGGER));
+            guests.add(new Guest(one, nature(one), seat, new PlayAct(one.hand(), table.seat(seat), this::inside, way), begun + seat * STAGGER));
         }
         return true;
     }
 
-    /** Gesucht wird nur, wenn einer es braucht, und dann einmal für alle. */
-    private List<Location> wayIn() {
-        if (wayIn == null) {
-            wayIn = WayIn.to(table.seat(0));
-        }
-        return wayIn;
+    /** Ein paar Sekunden nach dem Laden sind die Villager da, aber noch keine Bewohner. */
+    static boolean isWaking(Residents residents, Location viewer, Den den) {
+        World world = viewer.getWorld();
+        Pos table = den.table().getFirst();
+        Location middle = new Location(world, table.x(), table.y(), table.z());
+        return residents.near().stream().filter(one -> one.villager().getWorld() == world
+                && one.villager().getLocation().distance(middle) <= WITNESS).count() < ENOUGH
+            && world.getNearbyEntitiesByType(Villager.class, middle, WITNESS).stream()
+                .filter(one -> one.isAdult() && one.getLocation().distance(viewer) <= NEARBY).count() >= ENOUGH;
     }
 
     /** Wie er spielt, folgt aus seinem Wesen. */
@@ -218,8 +228,9 @@ final class Evening {
                 return;
             }
         }
+        way.explore(SEARCH);
         for (Guest guest : List.copyOf(guests)) {
-            if (!guest.invited && now >= guest.goesAt) {
+            if (!guest.invited && way.explored() && now >= guest.goesAt) {
                 guest.invited = true;
                 if (!residents.take(guest.resident, Priority.BEGLEITUNG, guest.act, reason -> gone(guest, reason))) {
                     guests.remove(guest);
@@ -345,7 +356,10 @@ final class Evening {
     }
 
     private void stakes() {
-        table.stakes(stacks(), round == null ? 0 : round.pot());
+        // Wem der Topf zufällt, nachdem er gegangen ist, vor dessen leerem Platz liegt trotzdem nichts
+        table.stakes(IntStream.range(0, table.seats())
+            .map(seat -> guests.stream().anyMatch(guest -> guest.playing && guest.seat == seat) ? match.stack(seat) : 0).toArray(),
+            round == null ? 0 : round.pot());
     }
 
     /** Wer nichts mehr hat, steht auf. true, wenn gerade jemand gegangen ist. */
