@@ -12,6 +12,10 @@ final class Harbour {
 
     /** Wächst mit jeder Stufe weiter hinaus, zuletzt steht am Land die Räucherhütte. */
     static void pier(Sheet sheet, int stage) {
+        if (sheet.width() >= Quay.GRAND && sheet.length() >= 20) {
+            Quay.pier(sheet, stage);
+            return;
+        }
         Palette look = sheet.look;
         int length = sheet.length();
         int reach = stage == 1 ? Math.max(Math.min(length, 9), length * 2 / 5) : length;
@@ -91,6 +95,10 @@ final class Harbour {
     }
 
     static void shipyard(Sheet sheet, int stage) {
+        if (sheet.width() >= Shipyard.SIZE && sheet.length() >= Shipyard.SIZE) {
+            Shipyard.draw(sheet, stage);
+            return;
+        }
         Palette look = sheet.look;
         int split = sheet.left + Math.min(10, sheet.width() * 3 / 5);
         // Halle links an der Straße
@@ -212,7 +220,7 @@ final class Harbour {
     }
 
     /** Kleiner Turm mit Feuerschale, drei breit. x und z sind die Mitte. */
-    private static void beacon(Sheet sheet, int x, int z) {
+    static void beacon(Sheet sheet, int x, int z) {
         Palette look = sheet.look;
         int y = sheet.wet(x, z) ? 0 : Math.max(0, sheet.ground(x, z));
         sheet.part("Leuchtfeuer", Phase.ROHBAU);
@@ -233,6 +241,28 @@ final class Harbour {
         sheet.put(x, y + 8, z, "campfire[facing=north,lit=true,signal_fire=false]");
     }
 
+    /** Mitten im Wasser steht der Turm auf einer Aufschüttung, vorn führt das Pflaster bis an den Rand. */
+    private static void islet(Sheet sheet, int x, int z) {
+        Palette look = sheet.look;
+        double reach = Math.min(sheet.width(), sheet.length()) / 2.0 + 0.3;
+        for (int px = sheet.left; px <= sheet.right; px++) {
+            for (int pz = sheet.back; pz <= sheet.front; pz++) {
+                double away = Math.hypot(px - x, pz - z);
+                boolean path = Math.abs(px - x) <= 1 && pz > z;
+                if (away > reach && !path) {
+                    continue;
+                }
+                boolean rim = away > reach - 1.2 && !path;
+                double tone = sheet.dice("brocken", px, pz).next();
+                sheet.put(px, 0, pz, rim ? tone > 0.5 ? "andesite" : look.paving() : tone > 0.6 ? look.paving() : look.ashlar());
+                sheet.pile(px, -1, pz, look.stone());
+                if (rim && tone > 0.35 && pz <= z + 3) {
+                    sheet.put(px, 1, pz, tone > 0.7 ? look.stone() : look.stoneSlab(false));
+                }
+            }
+        }
+    }
+
     /** Erst ein niedriges Leuchtfeuer, dann wird daraus ein Turm mit Laternenstube. */
     static void lighthouse(Sheet sheet, int stage) {
         Palette look = sheet.look;
@@ -240,7 +270,11 @@ final class Harbour {
         int z = Math.floorDiv(sheet.back + sheet.front, 2);
         int y = sheet.settle(x - 3, z - 3, x + 3, z + 3);
         sheet.part("Sockel", Phase.ROHBAU);
-        sheet.pave(x - 3, z - 3, x + 3, z + 3, y, look.stone());
+        if (sheet.wet(x, z)) {
+            islet(sheet, x, z);
+        } else {
+            sheet.pave(x - 3, z - 3, x + 3, z + 3, y, look.stone());
+        }
         int high = stage == 1 ? 5 : 13;
         for (int h = 1; h <= high; h++) {
             for (int dx = -2; dx <= 2; dx++) {
