@@ -1,0 +1,134 @@
+Kennung;Wesen;Anlass;Antwort auf;Text
+# Wesen ALLE darf jeder sagen. Kennungen nie ändern, daran hängen später die Klänge. Höchstens 90 Zeichen, keine Namen.
+# Nie sagen, worum es geht: Mal liegen Kekse in der Mitte, mal Kohle, mal Knöpfe.
+
+# Es geht los
+x_beginn_offiziell;ALLE;BEGINN;;Offiziell sind wir beim Inventurmachen.
+x_beginn_tuer;ALLE;BEGINN;;Tür zu? Gut. Dann bin ich ab jetzt nicht hier.
+b_beginn;BLUFFER;BEGINN;;Setzt euch. Heute verliere ich absichtlich. Vielleicht.
+a_beginn;ANGSTHASE;BEGINN;;Nur eine Runde. Und nur, wenn keiner erhöht. Versprochen?
+n_beginn;AHNUNGSLOSER;BEGINN;;Ich nehm die Hüte, wer nimmt die Schuhe? ... Ach so, Karten!
+v_beginn;SCHLECHTER_VERLIERER;BEGINN;;Letztes Mal zählt nicht. Da hat der Stuhl gewackelt.
+r_beginn;RUHIGER;BEGINN;;Karten, Tuch, Schweigen. Mehr braucht ein guter Abend nicht.
+
+# Erhöhen
+b_hoch_langweilig;BLUFFER;ERHOEHEN;;Ich erhöhe. Aus reiner Langeweile. Echt jetzt.
+b_hoch_gesicht;BLUFFER;ERHOEHEN;;Das ist mein ehrliches Gesicht. Ich hab nur das eine.
+b_hoch_schwitzen;BLUFFER;ERHOEHEN;;Ich schwitze nicht. Das ist Morgentau. Am Abend.
+b_hoch_gross;BLUFFER;ERHOEHEN;;Wer mitgeht, weint. Ich will es nur gesagt haben.
+b_hoch_karten;BLUFFER;ERHOEHEN;;So schöne Karten hatte ich zuletzt, als ich auch gelogen habe.
+a_hoch;ANGSTHASE;ERHOEHEN;;Ich ... erhöhe? Bitte nicht schreien.
+a_hoch_hand;ANGSTHASE;ERHOEHEN;;Meine Hand war's! Ich wollte mich nur kratzen!
+n_hoch_bunt;AHNUNGSLOSER;ERHOEHEN;;Ich erhöhe. Die zwei hier haben dieselbe Frisur.
+n_hoch_rot;AHNUNGSLOSER;ERHOEHEN;;Rot ist doch Trumpf, oder? Dann leg ich noch was drauf.
+n_hoch_stapel;AHNUNGSLOSER;ERHOEHEN;;Mein Häufchen kippt gleich um. Da, nehmt.
+v_hoch;SCHLECHTER_VERLIERER;ERHOEHEN;;Jetzt hol ich mir alles zurück. Mit Zinsen. Und Entschuldigung.
+v_hoch_mehr;SCHLECHTER_VERLIERER;ERHOEHEN;;Mehr! Noch mehr! Ich bin die Ruhe selbst!
+r_hoch;RUHIGER;ERHOEHEN;;Ich leg mal was dazu. Muss keiner was hineindeuten.
+
+# Mitgehen
+b_mit;BLUFFER;MITGEHEN;;Ich geh mit. Mitleid ist auch ein Grund.
+a_mit;ANGSTHASE;MITGEHEN;;Ich geh mit, aber ich guck dabei weg.
+a_mit_augen;ANGSTHASE;MITGEHEN;;Sagt mir einfach, wenn es vorbei ist.
+n_mit;AHNUNGSLOSER;MITGEHEN;;Mitgehen? Wohin denn? Ich sitz doch gerade so gut.
+n_mit_alle;AHNUNGSLOSER;MITGEHEN;;Ich mach einfach, was alle machen. Hat beim Heiraten auch geklappt.
+v_mit;SCHLECHTER_VERLIERER;MITGEHEN;;Ich zahl ja schon. Halsabschneider.
+r_mit;RUHIGER;MITGEHEN;;Hm. Geht noch.
+
+# Passen
+b_weg;BLUFFER;PASSEN;;Ich passe. Aus Höflichkeit. Ihr hättet sonst geweint.
+a_weg_zwei;ANGSTHASE;PASSEN;;Zwei Asse. Zu gefährlich. Ich bin raus.
+a_weg_luft;ANGSTHASE;PASSEN;;Puh. Endlich raus. Kann ich jetzt wieder atmen?
+a_weg_grinsen;ANGSTHASE;PASSEN;;Der grinst. Wenn der grinst, bin ich weg.
+n_weg;AHNUNGSLOSER;PASSEN;;Ich leg die weg, die pikst so. Heißt die deshalb Pik?
+v_weg;SCHLECHTER_VERLIERER;PASSEN;;Wer hat die gemischt? Ich will eine Beschwerde einreichen!
+v_weg_wollte;SCHLECHTER_VERLIERER;PASSEN;;Die Runde wollte ich sowieso nicht.
+r_weg;RUHIGER;PASSEN;;Nein. Nächste.
+
+# Alles gesetzt
+b_alles;BLUFFER;ALLES;;Alles rein. Seht ihr mich zittern? Das ist Vorfreude.
+a_alles;ANGSTHASE;ALLES;;Alles?! Ich hab ALLES gesetzt?! Warum hält mich keiner auf?
+n_alles;AHNUNGSLOSER;ALLES;;Alles in die Mitte. Aufräumen ist das halbe Leben.
+v_alles;SCHLECHTER_VERLIERER;ALLES;;Alles! Und wenn ich verliere, war es ein Übungsspiel!
+r_alles;RUHIGER;ALLES;;Na gut. Dann eben ganz.
+
+# Der Ahnungslose deckt auf
+n_falsch_paar;AHNUNGSLOSER;FALSCH;;Zwei schwarze und ein Bube. Das ist ein Begräbnis! Hab ich gewonnen?
+n_falsch_mau;AHNUNGSLOSER;FALSCH;;Mau! ... Mau-Mau? ... Warum guckt ihr so?
+n_falsch_sieben;AHNUNGSLOSER;FALSCH;;Ich hab keine Sieben, also muss einer von euch zwei ziehen.
+n_falsch_koenig;AHNUNGSLOSER;FALSCH;;Der König schaut nach links. Links ist mehr wert, das weiß man.
+n_falsch_summe;AHNUNGSLOSER;FALSCH;;Alles zusammen macht das siebenundzwanzig. Schlagt das mal!
+n_falsch_haus;AHNUNGSLOSER;FALSCH;;Full House? Ich hab nicht mal ein Dach. Zählt Schuppen auch?
+
+# Gewonnen
+b_sieg;BLUFFER;GEWINN;;Ich hatte nichts. Gar nichts. Ihr seid so lieb.
+b_sieg_kunst;BLUFFER;GEWINN;;Das ist kein Glück, das ist Schauspiel.
+a_sieg;ANGSTHASE;GEWINN;;Ich hab gewonnen? Darf ich das behalten? Ist mir jetzt keiner böse?
+n_sieg;AHNUNGSLOSER;GEWINN;;Was, meins? Schön! Und wann fangen wir richtig an?
+n_sieg_trick;AHNUNGSLOSER;GEWINN;;Mein Trick? Ich sortier die Karten nach Größe der Nase.
+v_sieg;SCHLECHTER_VERLIERER;GEWINN;;Ha! HA! Guckt nicht so. Ich bin ein bescheidener Sieger. HA!
+r_sieg;RUHIGER;GEWINN;;Danke. Das war ein teures Schweigen.
+x_sieg;ALLE;GEWINN;;Kommt her, ihr Lieben. Einer nach dem anderen.
+
+# Verloren
+b_pech;BLUFFER;VERLUST;;Ihr solltet das glauben! Das steht euch nicht zu!
+a_pech;ANGSTHASE;VERLUST;;Ich hab's gewusst. Ich weiß es immer. Warum hör ich nie auf mich?
+n_pech;AHNUNGSLOSER;VERLUST;;Verloren? Ich dachte, der mit den wenigsten gewinnt!
+v_pech_luft;SCHLECHTER_VERLIERER;VERLUST;;Das liegt an der Luft hier. Die ist gegen mich.
+v_pech_karte;SCHLECHTER_VERLIERER;VERLUST;;Die Karte da hat mich ausgelacht. Ich hab's genau gesehen!
+v_pech_gut;SCHLECHTER_VERLIERER;VERLUST;;Ich ärgere mich nicht! DAS IST MEINE NORMALE STIMME!
+r_pech;RUHIGER;VERLUST;;Tja. Das kommt vor. Leider immer bei mir.
+
+# Nichts mehr übrig
+b_leer;BLUFFER;PLEITE;;Pleite? Ich? Ich lege nur eine Pause beim Reichsein ein.
+a_leer;ANGSTHASE;PLEITE;;Alles weg. Komisch, jetzt bin ich ganz entspannt.
+n_leer;AHNUNGSLOSER;PLEITE;;Ich hab nichts mehr vor mir. Hab ich jetzt gewonnen?
+v_leer;SCHLECHTER_VERLIERER;PLEITE;;Ich gehe. Nicht weil ich muss! Weil der Tisch schief ist!
+r_leer;RUHIGER;PLEITE;;Leer. Dann hör ich mir jetzt an, was man zu Hause dazu sagt.
+
+# Eine Karte liegt zweimal da
+x_doppelt;ALLE;ERWISCHT;;Moment. Die Karte liegt da schon. Zweimal!
+x_doppelt_aermel;ALLE;ERWISCHT;;Seit wann wohnen in deinem Ärmel Karten?
+b_doppelt_nein;BLUFFER;ERWISCHT;x_doppelt;Das ist ihr Zwilling. Die sehen sich nur an Feiertagen.
+a_doppelt_nein;ANGSTHASE;ERWISCHT;x_doppelt;Ich gestehe alles! Auch die Sache mit dem Kuchen!
+n_doppelt_nein;AHNUNGSLOSER;ERWISCHT;x_doppelt;Ich dachte, man soll welche mitbringen. Wie beim Essen.
+v_doppelt_nein;SCHLECHTER_VERLIERER;ERWISCHT;x_doppelt;Unerhört! Wer hat mir die da reingesteckt?
+r_doppelt_nein;RUHIGER;ERWISCHT;x_doppelt;Druckfehler.
+x_aermel_kalt;ALLE;ERWISCHT;x_doppelt_aermel;Draußen ist es kalt. Die sollten es schön haben.
+x_aermel_mode;ALLE;ERWISCHT;x_doppelt_aermel;Das trägt man jetzt so.
+
+# Jemand kommt herein
+x_besuch_welches;ALLE;BESUCH;;Welches Hinterzimmer?
+x_besuch_karten;ALLE;BESUCH;;Karten? Welche Karten? Wir ... stricken.
+x_besuch_andacht;ALLE;BESUCH;;Pst! Wir halten hier eine Schweigeminute. Seit zwei Stunden.
+x_besuch_moebel;ALLE;BESUCH;;Wir passen nur auf den Tisch auf. Der läuft sonst weg.
+x_besuch_antwort_hier;ALLE;BESUCH;x_besuch_welches;Genau. Hier ist gar kein Zimmer. Und wir auch nicht.
+x_besuch_antwort_masche;ALLE;BESUCH;x_besuch_karten;Zwei rechts, zwei links, Ass fallen lassen.
+x_besuch_antwort_amen;ALLE;BESUCH;x_besuch_andacht;Amen. Ich erhöhe. Äh. Amen.
+x_besuch_antwort_tisch;ALLE;BESUCH;x_besuch_moebel;Letzte Woche war er schon halb die Treppe rauf.
+
+# Jemand schaut einem über die Schulter
+x_kiebitz;ALLE;KIEBITZ;;Wer hinter mir steht, zahlt Eintritt.
+b_kiebitz;BLUFFER;KIEBITZ;;Guck nicht so traurig! Die anderen können Gesichter lesen!
+a_kiebitz;ANGSTHASE;KIEBITZ;;Sag mir nicht, wie schlimm es ist. Nick nur nicht.
+n_kiebitz;AHNUNGSLOSER;KIEBITZ;;Du kannst doch lesen. Was steht da drauf?
+v_kiebitz;SCHLECHTER_VERLIERER;KIEBITZ;;Seit du da stehst, verliere ich. Vorher zwar auch, aber anders.
+r_kiebitz;RUHIGER;KIEBITZ;;Schauen kostet nichts. Reden schon.
+
+# Einer musste mitten im Spiel weg
+x_fort_spannend;ALLE;FORT;;Immer wenn's spannend wird, muss einer weg.
+x_fort_einsatz;ALLE;FORT;;Sein Einsatz bleibt da. Der fühlt sich hier wohl.
+
+# Schluss für heute
+x_schluss_inventur;ALLE;SCHLUSS;;Schluss für heute. Wenn einer fragt: Die Inventur war lang.
+x_schluss_einzeln;ALLE;SCHLUSS;;Einzeln raus. Und unauffällig. Also nicht pfeifen!
+x_schluss_abend;ALLE;SCHLUSS;;Gute Nacht. Wir haben uns nie gesehen.
+v_schluss;SCHLECHTER_VERLIERER;SCHLUSS;;Schon Schluss? Ich war gerade dabei, fast zu gewinnen!
+
+# Der Verlierer am nächsten Tag
+x_morgen_frage;ALLE;MORGEN;;Frag nicht. Ich war gestern Abend bei einer Inventur.
+b_morgen;BLUFFER;MORGEN;;Gestern hab ich Großzügigkeit geübt. Den ganzen Abend lang.
+a_morgen;ANGSTHASE;MORGEN;;Nie wieder! Also bis zum nächsten Mal nie wieder.
+n_morgen;AHNUNGSLOSER;MORGEN;;Gestern fast gewonnen. Mir haben nur die richtigen Karten gefehlt.
+v_morgen;SCHLECHTER_VERLIERER;MORGEN;;Ich bin nicht müde. Ich plane meine Rache, das sieht nur so aus.
+r_morgen;RUHIGER;MORGEN;;Ich sag nur so viel: Drei Damen sind nicht genug.

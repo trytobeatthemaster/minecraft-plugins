@@ -7,6 +7,7 @@ import io.github.trytobeatthemaster.serverplugin.hausbau.Look.Window;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Zieht Wände hoch: Ständer in festen Achsen, dazwischen Fenster, Türen und Gefache, oben der Giebel. */
 final class Walls {
@@ -161,7 +162,7 @@ final class Walls {
                 } else {
                     gate(area, bay, base);
                 }
-            } else if (window(body, storey, side, bays, bay, base, top, false)) {
+            } else if (!isSecret(body, storey, side, bay) && window(body, storey, side, bays, bay, base, top, false)) {
                 opened = true;
                 continue;
             } else {
@@ -173,13 +174,21 @@ final class Walls {
         if (!opened) {
             // Eine Wand ganz ohne Öffnung sieht aus wie eine Rückwand
             for (Bay bay : inside(bays)) {
-                if (window(body, storey, side, bays, bay, base, top, true)) {
+                if (!isSecret(body, storey, side, bay) && window(body, storey, side, bays, bay, base, top, true)) {
                     closed.remove(bay);
                     break;
                 }
             }
         }
         closed.forEach(bay -> panel(body, storey, side, area, bay, base));
+    }
+
+    /** Ins Hinterzimmer schaut niemand hinein: Dort gibt es kein Fenster. */
+    private boolean isSecret(Body body, int storey, Side side, Bay bay) {
+        BackRoom room = layout.backRoom;
+        Area area = body.area(storey);
+        return room != null && room.isIn(body, storey) && IntStream.rangeClosed(bay.from(), bay.to())
+            .anyMatch(u -> room.area().contains(area.wallX(side, u), area.wallZ(side, u)));
     }
 
     /** Die Felder von der Mitte der Wand nach außen. */

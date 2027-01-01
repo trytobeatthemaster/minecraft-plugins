@@ -448,6 +448,15 @@ final class Worksite implements Ground {
             .set(markKey(plugin, lot), PersistentDataType.INTEGER, lot.stand()));
     }
 
+    /** Meldet den Pokerraum oder dass es ihn nicht mehr gibt. */
+    void report(Dens dens) {
+        Lot.Place place = lot.place();
+        dens.forget(world, table -> place.owns(table.x() - place.x(), table.z() - place.z()));
+        if (lot.work() != Lot.Work.WEG) {
+            design.house.den().ifPresent(den -> dens.remember(world, den.moved(place.x(), place.floor(), place.z())));
+        }
+    }
+
     /** Das Haus ist endgültig vergessen. Die Chunks waren gerade geladen. */
     static void unmark(Plugin plugin, World world, Lot lot) {
         chunks(lot).forEach(chunk -> world.getChunkAt(chunk[0], chunk[1]).getPersistentDataContainer().remove(markKey(plugin, lot)));

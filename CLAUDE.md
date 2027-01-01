@@ -38,6 +38,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Schlüssel, sonst passen Ausbaustufen nicht mehr zusammen. Danach der Dauerlauf
   `gradle test --tests '*HouseTest' -Dhaeuser=1000`, der gewöhnliche Bau prüft nur einen Teil. Bilder zeichnet
   `hausbau/bild/Bildtafel`. Häuser an einer Straße nur über `Street.plan`, damit Nachbarn sich unterscheiden
+- Pokerraum im Haus: `hausbau/BackRoom`, nur wenn `Commission.den` gesetzt ist. Ohne die Angabe darf sich an keinem Haus ein
+  Block ändern, das prüft `KnownHousesTest` gegen `hausbau/bekannt.txt` (nie neu erzeugen). Seine Lage darf nie von der Stufe
+  abhängen, darin nie Fässer, Betten oder Arbeitsblöcke, sonst zieht jemand ein. Wer ein Haus baut, meldet den Raum mit `Dens.remember`
 - Umbau eines Hauses: Nur `Extension.removed`, `placed` und die Spalten aus `Extension.plan()` anfassen, alles andere gehört den
   Bewohnern. Was Fremdes ist, entscheidet `Worksite.isForeign`. Ob eine Arbeit auf der Platte ist, zeigt nur die Notiz im Chunk
   (`Worksite.mark`), erst danach Sicherung und alte Zustände in `Lot` wegwerfen
@@ -88,6 +91,11 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   `VoicePackTest` fehl. Danach
   `gradle ressourcenpaket` und die Zip mit einchecken, Spieler laden sie direkt aus dem Repo (`VoicePack`). Keine
   Sprachmodelle einchecken
+- `pokern/`: Bewohner pokern abends in Räumen, die `hausbau/Dens` kennt. Regeln und Spielweisen in `spiel/`, ohne Bukkit und
+  allein aus dem Startwert, jede Entscheidung fällt nur aus der `View`. Ablauf in `Evening`, Anzeigen in `Table`. Gespielt wird um
+  nichts Echtes, deshalb nie Taler, Vorräte oder Gegenstände anfassen. Sprüche in `resources/pokern/sprueche.csv`, Kennungen nie
+  ändern, keine Namen, nie den Einsatz nennen. Mitspieler nie auf ein Fahrzeug setzen, dann wären sie keine Bewohner mehr. Den Weg zum
+  Tisch sucht `WayIn`. Zwischenziele nie auf eine Tür legen, die Wegsuche von Minecraft geht dann ins Stockwerk darüber
 - Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
   außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
 - Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und

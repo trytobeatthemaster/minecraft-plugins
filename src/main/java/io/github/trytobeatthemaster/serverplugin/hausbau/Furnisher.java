@@ -52,7 +52,7 @@ final class Furnisher {
             chapel(room);
         }
         // In der Stube nur, wenn es keinen Flügel dafür gibt
-        boolean sleep = onlyFloor && (room.role != Role.STUBE || !layout.has(Body.Kind.WING));
+        boolean sleep = onlyFloor && (room.role != Role.STUBE || !layout.hasSpareWing());
         Program.of(order.purpose(), room, order.wealth(), sleep).forEach(piece -> place(room, piece, pick));
         // Voll wirkt ein Raum, wenn etwa zwei Fünftel des Bodens belegt sind
         double wanted = 0.5 + 0.03 * order.wealth();
@@ -142,8 +142,9 @@ final class Furnisher {
         for (Spot spot : piece.spots()) {
             Pos at = stand.at(spot, room.floor);
             for (int i = 0; i < spot.blocks().size(); i++) {
-                if (!spot.blocks().get(i).equals("_")) {
-                    grid.put(at.x(), at.y() + i, at.z(), Furniture.resolve(spot.blocks().get(i), stand.front(), look));
+                String block = i > 0 && layout.backRoom != null ? clear(spot.blocks().get(i)) : spot.blocks().get(i);
+                if (!block.equals("_")) {
+                    grid.put(at.x(), at.y() + i, at.z(), Furniture.resolve(block, stand.front(), look));
                 }
             }
             switch (spot.use()) {
@@ -155,6 +156,14 @@ final class Furnisher {
             }
         }
         return true;
+    }
+
+    /**
+     * Der Weg zum Pokern muss frei sein: Über Möbel klettern Bewohner. Mit einem Teppich auf dem Stapel stoßen sie an die Decke, und
+     * auf einer Kerze bleiben sie stehen. Um eine Laterne gehen sie außen herum.
+     */
+    private static String clear(String block) {
+        return block.endsWith("_carpet") ? "_" : block.startsWith("candle[") ? "lantern" : block;
     }
 
     /** Altar gegenüber der Tür, davor Bankreihen mit einem Mittelgang. */

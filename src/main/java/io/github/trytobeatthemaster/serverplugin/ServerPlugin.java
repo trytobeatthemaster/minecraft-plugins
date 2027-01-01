@@ -6,6 +6,7 @@ import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Shop;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Dens;
 import io.github.trytobeatthemaster.serverplugin.hausbau.HouseModule;
 import io.github.trytobeatthemaster.serverplugin.ki.AiModule;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
@@ -16,6 +17,7 @@ import io.github.trytobeatthemaster.serverplugin.mcp.ServerTools;
 import io.github.trytobeatthemaster.serverplugin.musik.MusicModule;
 import io.github.trytobeatthemaster.serverplugin.nick.NickModule;
 import io.github.trytobeatthemaster.serverplugin.punkte.CheckpointModule;
+import io.github.trytobeatthemaster.serverplugin.pokern.PokerModule;
 import io.github.trytobeatthemaster.serverplugin.rauchen.SmokeModule;
 import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
@@ -71,6 +73,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private AiModule ai;
     private HouseModule houses;
     private SmokeModule smoking;
+    private PokerModule poker;
 
     @Override
     public void onEnable() {
@@ -132,7 +135,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces,
             ai.talks(), nick::names);
         troupes.register(residents::performers);
-        houses = new HouseModule(this, placedLogs, regions);
+        Dens dens = new Dens(this);
+        houses = new HouseModule(this, placedLogs, regions, dens);
+        poker = new PokerModule(this, dens, residents, smoking);
         new AbortCommand(this, games);
         new StatusCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
@@ -185,6 +190,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        // Solange die Bewohner noch da sind, sonst bliebe das Tuch auf dem Tisch
+        if (poker != null) {
+            poker.disable();
         }
         if (residents != null) {
             residents.disable();

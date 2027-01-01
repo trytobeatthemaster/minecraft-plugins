@@ -30,6 +30,8 @@ final class HouseCommand implements TabExecutor {
     private static final int NARROWEST = 7;
     private static final int WIDEST = 2 * Site.MAX_EXTENT + 1;
     private static final int TESTED = 15;
+    /** An beliebiger Stelle nach dem Stil: Das Haus bekommt sicher einen Pokerraum */
+    private static final String DEN = "pokerraum";
 
     private final HouseModule module;
 
@@ -83,6 +85,7 @@ final class HouseCommand implements TabExecutor {
 
     private void list(CommandSender sender) {
         HouseModule.tell(sender, "/haus bau <Stil> [Zweck] [Wohlstand 1-5] [Stufe 1-5] [Breite] [Seed] baut vor dir, die Haustür zeigt zu dir.");
+        HouseModule.tell(sender, "Mit dem Wort " + DEN + " dahinter bekommt es sicher ein Hinterzimmer oder einen Keller zum Pokern.");
         HouseModule.tell(sender, "Stile: " + String.join(", ", styles()) + ". Zwecke: " + String.join(", ", purposes()) + ".");
         for (Lot lot : module.lots()) {
             String state = switch (lot.work()) {
@@ -123,6 +126,7 @@ final class HouseCommand implements TabExecutor {
             return;
         }
         List<String> rest = new ArrayList<>(args.subList(1, args.size()));
+        boolean den = rest.removeIf(DEN::equals);
         Purpose purpose = Purpose.WOHNHAUS;
         if (!rest.isEmpty() && !rest.getFirst().matches("-?\\d+")) {
             Optional<Purpose> wanted = Purpose.byId(rest.removeFirst());
@@ -175,8 +179,11 @@ final class HouseCommand implements TabExecutor {
             z += ahead.dz * (back + GAP_TO_PLAYER);
             street = ahead.opposite();
         }
-        module.start(sender, Lot.create(new Lot.Place(world.getUID(), x, 0, z, street, half, back), style.get(), purpose, wealth,
-            seed, new Lot.State(stage, false), quick));
+        Lot lot = Lot.create(new Lot.Place(world.getUID(), x, 0, z, street, half, back), style.get(), purpose, wealth, seed,
+            new Lot.State(stage, false), quick);
+        // Ohne das Wort entscheidet das Los, und wer baut, erfährt davon nichts
+        boolean lucky = !module.hasDenNear(new Location(world, x, spot.getY(), z)) && Den.fallsTo(lot.commission(Site.flat(width, 2 * back + 1), lot.now()));
+        module.start(sender, lot.den(den || lucky), den);
     }
 
     // ------------------------------------------------------------------- Prüfen
@@ -190,7 +197,7 @@ final class HouseCommand implements TabExecutor {
             for (Style style : Style.values()) {
                 for (Purpose purpose : Purpose.values()) {
                     for (int seed = 0; seed < TESTED; seed++) {
-                        Commission order = new Commission(Site.flat(15 + seed % 3 * 6, 19), purpose, style, 1 + seed % 5, 1 + seed / 5 % 5, seed, seed % 2 == 0);
+                        Commission order = new Commission(Site.flat(15 + seed % 3 * 6, 19), purpose, style, 1 + seed % 5, 1 + seed / 5 % 5, seed, seed % 2 == 0, seed % 3 == 0);
                         Optional<House> house = House.plan(order);
                         count += house.isPresent() ? 1 : 0;
                         house.ifPresent(found -> blocks.addAll(found.blocks().values()));
@@ -229,6 +236,9 @@ final class HouseCommand implements TabExecutor {
             case 4, 5 -> build ? IntStream.rangeClosed(1, 5).mapToObj(String::valueOf).toList() : List.of();
             default -> List.of();
         };
+        if (build && args.length > 3 && !List.of(args).subList(3, args.length - 1).contains(DEN)) {
+            options = Stream.concat(options.stream(), Stream.of(DEN)).toList();
+        }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.stream().filter(option -> option.startsWith(typed)).toList();
     }
