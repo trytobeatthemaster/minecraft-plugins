@@ -339,6 +339,7 @@ Abenden treiben, findet man am besten selbst heraus. Zu holen gibt es dort nicht
 
 | Befehl (Admins) | Wirkung |
 |---|---|
+| `/haus sofort raureifhafen gasthaus 4 4 pokerraum` | Ein Haus mit so einem Raum bauen, das Wort `pokerraum` geht auch bei `/haus bau` |
 | `/pokern wo` | Bekannte Räume in der Nähe |
 | `/pokern start` | Die Bewohner gleich zusammenrufen, nicht erst am Abend |
 | `/pokern ende` | Alle Runden beenden |

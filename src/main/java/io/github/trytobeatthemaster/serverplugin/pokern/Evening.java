@@ -201,6 +201,11 @@ final class Evening {
         return den.table().getFirst().equals(other.table().getFirst());
     }
 
+    /** So weit hört man die Glocke, auch hier unten. */
+    boolean hears(Location bell) {
+        return bell.getWorld() == world && bell.distance(table.middle()) < WITNESS;
+    }
+
     void tick() {
         int now = Bukkit.getCurrentTick();
         if ((now % 20 == 0 || guests.size() < LEAST) && !closing) {

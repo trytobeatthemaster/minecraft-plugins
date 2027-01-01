@@ -27,6 +27,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Schlüssel, sonst passen Ausbaustufen nicht mehr zusammen. Danach der Dauerlauf
   `gradle test --tests '*HouseTest' -Dhaeuser=1000`, der gewöhnliche Bau prüft nur einen Teil. Bilder zeichnet
   `hausbau/bild/Bildtafel`. Häuser an einer Straße nur über `Street.plan`, damit Nachbarn sich unterscheiden
+- Pokerraum im Haus: `hausbau/BackRoom`, nur wenn `Commission.den` gesetzt ist. Ohne die Angabe darf sich an keinem Haus ein
+  Block ändern, das prüft `KnownHousesTest` gegen `hausbau/bekannt.txt` (nie neu erzeugen). Seine Lage darf nie von der Stufe
+  abhängen, darin nie Fässer, Betten oder Arbeitsblöcke, sonst zieht jemand ein. Wer ein Haus baut, meldet den Raum mit `Dens.remember`
 - Umbau eines Hauses: Nur `Extension.removed`, `placed` und die Spalten aus `Extension.plan()` anfassen, alles andere gehört den
   Bewohnern. Was Fremdes ist, entscheidet `Worksite.isForeign`. Ob eine Arbeit auf der Platte ist, zeigt nur die Notiz im Chunk
   (`Worksite.mark`), erst danach Sicherung und alte Zustände in `Lot` wegwerfen

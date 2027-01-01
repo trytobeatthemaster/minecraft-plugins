@@ -25,11 +25,15 @@ import org.bukkit.World;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BellRingEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Bewohner, die abends in versteckten Räumen pokern. Zu sehen nur für den, der sie findet, zu holen gibt es dort nichts. */
-public final class PokerModule {
+public final class PokerModule implements Listener {
 
     private static final int CHECK_TICKS = 5 * 20;
     private static final int FROM = 9000;
@@ -66,6 +70,7 @@ public final class PokerModule {
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         if (active) {
+            plugin.getServer().getPluginManager().registerEvents(this, plugin);
             Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
             Bukkit.getScheduler().runTaskTimer(plugin, this::check, CHECK_TICKS, CHECK_TICKS);
         }
@@ -91,6 +96,13 @@ public final class PokerModule {
             }
         }
         evenings.removeIf(Evening::over);
+    }
+
+    /** Läutet es, ist etwas los: Alarm, Überfall oder ein Fest. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBell(BellRingEvent event) {
+        Location bell = event.getBlock().getLocation();
+        evenings.stream().filter(evening -> evening.hears(bell)).forEach(evening -> evening.end(Reason.DANGER));
     }
 
     /** Alle paar Sekunden: Ist in der Nähe eines Spielers ein Raum, in dem heute gespielt wird? */
