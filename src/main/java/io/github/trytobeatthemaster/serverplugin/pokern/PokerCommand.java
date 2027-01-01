@@ -44,12 +44,14 @@ final class PokerCommand implements TabExecutor {
             List<Den> dens = module.near(player.getLocation(), RANGE);
             if (dens.isEmpty()) {
                 say(player, "In der Nähe gibt es keinen Pokerraum. Ein Haus mit einem baut /haus sofort raureifhafen gasthaus pokerraum");
+            } else if (action.equals("start") && module.describe(dens.getFirst()) != null) {
+                say(player, "Dort wird schon gespielt. " + where(player, dens.getFirst()));
             } else if (action.equals("wo")) {
                 dens.forEach(den -> say(player, where(player, den)));
             } else {
                 say(player, module.start(player.getWorld(), dens.getFirst()) ? "Sie machen sich auf den Weg. " + where(player, dens.getFirst())
                     : "Gerade geht das nicht. Es braucht mindestens drei freie, erwachsene Bewohner in der Nähe des Raums, "
-                        + "tagsüber, und je Tisch gibt es nur eine Runde.");
+                        + "und zur Schlafenszeit spielt niemand.");
             }
         }
         return true;
