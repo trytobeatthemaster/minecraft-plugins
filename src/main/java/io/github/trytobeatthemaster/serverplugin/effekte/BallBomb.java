@@ -23,13 +23,19 @@ final class BallBomb extends Effect {
     private static final int COUNT = 10;
     private static final int SECOND = 20;
     private static final int BANG = COUNT * SECOND;
-    private static final int AFTERGLOW_TICKS = 100;
+    private static final int AFTERGLOW_TICKS = 200;
     private static final int LINGER_TICKS = 60;
     private static final double MIDDLE = 0.45;
-    private static final double REACH = 10;
+    private static final double REACH = 20;
     /** Abstand zu Wänden, damit die Funken nicht im Block starten. */
     private static final double WALL_GAP = 0.6;
     private static final double MAX_DROP = 16;
+    /** Der Knall kommt in Wellen: Alles in einem Tick wären mehr Funken, als ein Client auf einmal zeigt. */
+    private static final int WAVES = 8;
+    private static final int WAVE_TICKS = 5;
+    /** Eine Rakete wird zur Seite mit jedem Tick um diesen Faktor schneller. */
+    private static final double ROCKET_PUSH = 1.15;
+    private static final double SKY_WIDTH = 40;
     private static final Color[] FLASHES = {Color.WHITE, Color.YELLOW, Color.AQUA, Color.FUCHSIA, Color.LIME};
 
     private final Location middle;
@@ -76,11 +82,18 @@ final class BallBomb extends Effect {
         }
         int time = tick - BANG;
         if (time == 0) {
-            explode();
-        } else if (time <= AFTERGLOW_TICKS) {
-            glow(time);
+            super.end(); // Kugel und Zahl sind weg
         }
-        return time < AFTERGLOW_TICKS + LINGER_TICKS;
+        if (time < WAVES * WAVE_TICKS && time % WAVE_TICKS == 0) {
+            explode(time / WAVE_TICKS);
+        }
+        int last = time - AFTERGLOW_TICKS;
+        if (time > 0 && last < 0) {
+            glow(time);
+        } else if (last >= 0 && last < WAVES * WAVE_TICKS && last % WAVE_TICKS == 0) {
+            finish(last / WAVE_TICKS);
+        }
+        return last < WAVES * WAVE_TICKS + LINGER_TICKS;
     }
 
     private void countDown(int tick) {
@@ -102,46 +115,57 @@ final class BallBomb extends Effect {
         }
     }
 
-    private void explode() {
-        super.end(); // Kugel und Zahl sind weg
-        for (Color color : FLASHES) {
-            colored(Particle.FLASH, middle, 1, 0.5, color);
+    /** Eine Druckwelle des großen Knalls, jede greift weiter als die vorige. */
+    private void explode(int wave) {
+        if (wave % 4 == 0) {
+            for (Color color : FLASHES) {
+                colored(Particle.FLASH, middle, 1, 1, color);
+            }
         }
-        puff(Particle.EXPLOSION_EMITTER, middle, 1, 0, 0);
-        sound(middle, Sound.ENTITY_GENERIC_EXPLODE, 6, 0.7);
-        sound(middle, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 6, 0.6);
+        puff(Particle.EXPLOSION_EMITTER, wave == 0 ? middle : inside(), 1, 0, 0);
+        sound(middle, Sound.ENTITY_GENERIC_EXPLODE, 12, 0.5 + wave * 0.05);
+        sound(middle, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 12, 0.6);
         // END_ROD fliegt durch Wände, so sieht man die Kugel auch von draußen
-        FireworkShow.sphere(middle, Particle.END_ROD, 260, 15);
-        FireworkShow.sphere(middle, Particle.END_ROD, 120, 8);
-        puff(Particle.FIREWORK, middle, 400, 0.3, 0.5);
+        double size = 16 + wave * 2;
+        FireworkShow.sphere(middle, Particle.END_ROD, 260, size);
+        FireworkShow.sphere(middle, Particle.END_ROD, 120, size / 2);
+        puff(Particle.FIREWORK, middle, 400, 0.3, 0.5 + wave * 0.07);
         for (int i = 0; i < 12; i++) {
             burst();
         }
         for (int i = 0; i < 8; i++) {
-            skyRocket(i * Math.PI / 4, 0.12, 22);
+            skyRocket((i + wave / 2.0) * Math.PI / 4, 12 + wave * 4, 22 + wave * 3);
         }
     }
 
-    /** Nach dem großen Knall prasselt es noch fünf Sekunden weiter. */
+    /** Nach dem großen Knall prasselt es noch zehn Sekunden weiter. */
     private void glow(int time) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
+        burst();
         if (time % 4 == 0) {
-            burst();
-            puff(Particle.FIREWORK, inside(), 40, 0.2, 0.25);
+            for (int i = 0; i < 4; i++) {
+                puff(Particle.FIREWORK, inside(), 40, 0.2, 0.25);
+            }
         }
         if (time % 5 == 0) {
-            skyRocket(random.nextDouble(2 * Math.PI), random.nextDouble(0.15), random.nextInt(18, 36));
+            for (int i = 0; i < 4; i++) {
+                skyRocket(random.nextDouble(2 * Math.PI), random.nextDouble(SKY_WIDTH), random.nextInt(20, 46));
+            }
         }
         if (time % 10 == 0) {
-            sound(middle, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 4, random.nextDouble(0.8, 1.3));
+            sound(middle, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 8, random.nextDouble(0.8, 1.3));
         }
-        if (time == AFTERGLOW_TICKS) {
-            FireworkShow.sphere(middle, Particle.END_ROD, 260, 18);
+    }
+
+    /** Zum Schluss knallt es noch einmal, wieder in Wellen. */
+    private void finish(int wave) {
+        FireworkShow.sphere(middle, Particle.END_ROD, 260, 22 + wave * 2);
+        if (wave == 0) {
             colored(Particle.FLASH, middle, 1, 0, Color.WHITE);
-            sound(middle, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 6, 0.8);
-            for (int i = 0; i < 8; i++) {
-                burst();
-            }
+        }
+        sound(middle, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 12, 0.8);
+        for (int i = 0; i < 8; i++) {
+            burst();
         }
     }
 
@@ -150,8 +174,9 @@ final class BallBomb extends Effect {
         FireworkShow.launchRocket(inside(), new Vector(), 2);
     }
 
-    /** Startet auf dem Dach, im Freien neben der Bombe. */
-    private void skyRocket(double angle, double drift, int fuse) {
+    /** Startet auf dem Dach, im Freien neben der Bombe, und platzt ungefähr width Blöcke weiter in dieser Richtung. */
+    private void skyRocket(double angle, double width, int fuse) {
+        double drift = width * (ROCKET_PUSH - 1) / (Math.pow(ROCKET_PUSH, fuse) - 1);
         FireworkShow.launchRocket(stage.ground(0, 0),
             new Vector(Math.cos(angle) * drift, 0.1, Math.sin(angle) * drift), fuse);
     }

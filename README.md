@@ -490,7 +490,7 @@ Schneedecke von `/effekt kanone` ist nur Schein und verschwindet am Ende wieder.
 | `/effekt silvester` | Countdown aus Drohnen, dann Jahreszahl und Feuerwerk. Null ist gut 14 Sekunden nach dem Start |
 | `/effekt drache`, `wirbel`, `polarlicht`, `fontaenen` | Eisdrache, Schneewirbel, Polarlicht, tanzende Schneefontänen |
 | `/effekt bazooka` | Schneebazooka für die Hand, Rechtsklick schießt |
-| `/effekt kugelbombe` | Kugelbombe für die Hand: Rechtsklick legt sie hin, sie zählt von 10 herunter und geht als Riesenfeuerwerk hoch, auch im Haus. Kaputt geht nichts |
+| `/effekt kugelbombe` | Kugelbombe für die Hand: Rechtsklick legt sie hin, sie zählt von 10 herunter und geht als Riesenfeuerwerk hoch, auch im Haus. Bis zu 20 Shows und Bomben pro Spieler gleichzeitig. Kaputt geht nichts |
 | `/effekt zuender` | Zünder: Rechtsklick startet die Show, Schleichen + Rechtsklick wechselt sie |
 | `/effekt fluegel` | Schneeflügel an oder aus |
 | `/effekt stop` | Eigene Shows beenden, Admins beenden alle |

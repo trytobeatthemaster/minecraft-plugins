@@ -11,8 +11,8 @@ import org.bukkit.plugin.Plugin;
 /** Lässt alle Effekte laufen und begrenzt, wie viele es gleichzeitig sind. */
 final class EffectRunner {
 
-    static final int MAX_PER_OWNER = 3;
-    private static final int MAX_TOTAL = 8;
+    static final int MAX_PER_OWNER = 20;
+    private static final int MAX_TOTAL = 40;
     private static final int AUDIENCE_CHECK_TICKS = 40;
     private static final double AUDIENCE_RANGE = 160;
 
