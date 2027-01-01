@@ -90,6 +90,7 @@ public final class DraftCheck {
     /** Ein Kai oder Wall besteht aus vielen Stücken. Sie zählen nicht als Häuser und haben deshalb eigene Grenzen */
     private static final int MOST_PARTS = 12;
     private static final int MOST_STAKED = 24;
+    private static final int MOST_INTENTS = 150;
     private static final List<Range> RANGES = List.of(new Range("viertel", 0, 5), new Range("plaetze", 1, 3), new Range("strassen", 3, 10),
         new Range("blickachsen", 0, 3), new Range("frei", 2, 6), new Range("rand", 0, 5), new Range("fehlt", 0, 6),
         new Range("vorhaben", 15, 45));
@@ -209,10 +210,13 @@ public final class DraftCheck {
             List<JsonObject> all = objects(draft, range.list);
             // Fertiges zählt nicht gegen die Obergrenze, sonst wäre nach einem Jahr kein Nachtrag mehr möglich
             long open = !range.list.equals("vorhaben") ? all.size()
-                : all.stream().filter(intent -> !setting.begun.contains(id(intent)) && !isStaked(intent)).count();
+                : all.stream().filter(intent -> !setting.begun.contains(id(intent)) && counts(intent)).count();
             if (open > range.most || all.size() < range.least) {
                 no(range.list + ": " + open + " statt " + range.least + " bis " + range.most);
             }
+        }
+        if (intents.size() > MOST_INTENTS) {
+            no("vorhaben: " + intents.size() + " statt höchstens " + MOST_INTENTS);
         }
         long staked = intents.values().stream().filter(intent -> !setting.begun.contains(id(intent)) && isStaked(intent)).count();
         if (staked > MOST_STAKED) {
@@ -599,6 +603,11 @@ public final class DraftCheck {
     }
 
     // ------------------------------------------------------------------- Helfer
+
+    /** Was ruht, weil es den Bau nicht gibt, nimmt niemandem den Platz weg. Sonst fiele ein ganzer Plan durch, weil eine Anleitung fehlt. */
+    private boolean counts(JsonObject intent) {
+        return setting.catalog.find(text(intent, "bau")).filter(work -> !work.staked()).isPresent();
+    }
 
     private boolean isStaked(JsonObject intent) {
         return setting.catalog.find(text(intent, "bau")).filter(Work::staked).isPresent();
