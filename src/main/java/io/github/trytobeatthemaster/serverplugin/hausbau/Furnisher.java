@@ -142,10 +142,9 @@ final class Furnisher {
         for (Spot spot : piece.spots()) {
             Pos at = stand.at(spot, room.floor);
             for (int i = 0; i < spot.blocks().size(); i++) {
-                // Über einen Stapel klettern Bewohner, mit einem Teppich darauf stoßen sie an die Decke. Der Weg zum Pokern muss frei sein
-                boolean trap = i > 0 && layout.backRoom != null && spot.blocks().get(i).endsWith("_carpet");
-                if (!trap && !spot.blocks().get(i).equals("_")) {
-                    grid.put(at.x(), at.y() + i, at.z(), Furniture.resolve(spot.blocks().get(i), stand.front(), look));
+                String block = i > 0 && layout.backRoom != null ? clear(spot.blocks().get(i)) : spot.blocks().get(i);
+                if (!block.equals("_")) {
+                    grid.put(at.x(), at.y() + i, at.z(), Furniture.resolve(block, stand.front(), look));
                 }
             }
             switch (spot.use()) {
@@ -157,6 +156,14 @@ final class Furnisher {
             }
         }
         return true;
+    }
+
+    /**
+     * Der Weg zum Pokern muss frei sein: Über Möbel klettern Bewohner. Mit einem Teppich auf dem Stapel stoßen sie an die Decke, und
+     * auf einer Kerze bleiben sie stehen. Um eine Laterne gehen sie außen herum.
+     */
+    private static String clear(String block) {
+        return block.endsWith("_carpet") ? "_" : block.startsWith("candle[") ? "lantern" : block;
     }
 
     /** Altar gegenüber der Tür, davor Bankreihen mit einem Mittelgang. */
