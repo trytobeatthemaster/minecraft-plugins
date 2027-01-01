@@ -433,7 +433,8 @@ ist alles offen. Den Grund sehen Admins beim Beitritt und bei `/gebiet`, er steh
 ## Effekte und Shows
 
 `/effekt` öffnet das Menü. Jede Show startet vor dir in Blickrichtung. Die Welt bleibt dabei unverändert, auch die
-Schneedecke der Kanone ist nur Schein und verschwindet am Ende wieder.
+Schneedecke von `/effekt kanone` ist nur Schein und verschwindet am Ende wieder. Echten Schnee machen die
+[Schneekanonen zum Aufstellen](#schneekanonen-zum-aufstellen).
 
 | Befehl | Zweck |
 | - | - |
@@ -449,6 +450,22 @@ Schneedecke der Kanone ist nur Schein und verschwindet am Ende wieder.
 
 Die Shows gehen auch in Befehlsblöcken, also per Knopf oder Redstone. Sie starten dann über dem Block in die Richtung,
 in die er zeigt. Eine neue Show braucht eine Klasse in `effekte/` und eine Zeile in `Show.java`.
+
+### Schneekanonen zum Aufstellen
+
+`/schneekanone` legt eine Kanone ins Inventar. Damit lassen sich beliebig viele aufstellen, sie blasen in Blickrichtung.
+
+| Aktion | Zweck |
+| - | - |
+| Rechtsklick auf den Boden | Kanone aufstellen, sie läuft sofort |
+| Rechtsklick auf die Kanone | An und aus |
+| Schleichen + Rechtsklick auf die Kanone | Zu dir drehen |
+| Schleichen + Linksklick auf die Kanone | Abbauen, fremde nur als Admin |
+| `/schneekanone an`, `aus` | Alle eigenen in der Nähe schalten, als Admin alle |
+
+Der Schnee ist echt und bleibt liegen. Er türmt sich gut 12 Blöcke vor der Kanone zu Haufen bis dreieinhalb Blöcke hoch.
+Er fällt nur ins Freie, ersetzt außer Gras nichts und lässt Wege, Felder, Türen und alle, die dort stehen, frei. In
+gesperrte Gebiete schneit es nicht. Ohne Spieler im Umkreis von 96 Blöcken ruht eine Kanone.
 
 ## KI-Zugang (MCP)
 

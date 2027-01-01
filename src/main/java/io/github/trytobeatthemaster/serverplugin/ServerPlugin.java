@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin;
 
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
+import io.github.trytobeatthemaster.serverplugin.effekte.CannonModule;
 import io.github.trytobeatthemaster.serverplugin.effekte.EffectModule;
 import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.geld.GeldModule;
@@ -63,6 +64,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private MarketModule market;
     private ChristmasModule christmas;
     private EffectModule effects;
+    private CannonModule cannons;
     private WorldModule worlds;
     private IslandModule island;
     private RegionModule regions;
@@ -123,7 +125,8 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         island = new IslandModule(this, worlds, player -> isPlaying(player) || snapshots.exists(player), this::restart);
         PlacedLogs placedLogs = new PlacedLogs(this);
         wald = new WaldModule(this, placedLogs, regions);
-        effects = new EffectModule(this, this::isPlaying);
+        cannons = new CannonModule(this, this::isPlaying, regions);
+        effects = new EffectModule(this, this::isPlaying, cannons);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         foresters = new Foresters(this, placedLogs, creatures);
@@ -237,6 +240,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (effects != null) {
             effects.disable();
+        }
+        if (cannons != null) {
+            cannons.disable();
         }
         if (ai != null) {
             ai.disable();

@@ -108,6 +108,11 @@ commands:
     usage: /<command> [kanone|drohnen [Text]|feuerwerk|drache|wirbel|polarlicht|fontaenen|silvester|bazooka|zuender|fluegel|stop]
     aliases: [effekte, fx, show]
     permission: effekte.nutzen
+  schneekanone:
+    description: Schneekanonen aufstellen, die echten Schnee machen
+    usage: /<command> [an|aus]
+    aliases: [schneekanonen, kanone]
+    permission: effekte.nutzen
   ki:
     description: Mit dem Sprachmodell chatten, Schlüssel prüfen und Modell wählen
     usage: /<command> [frag <Text>|neu|modell <Name>|gespräche <an|aus>]
@@ -171,10 +176,10 @@ permissions:
     description: Darf mit /time night und /time day auch in Survival die Zeit umstellen
     default: op
   effekte.nutzen:
-    description: Darf Effekte und Shows starten
+    description: Darf Effekte und Shows starten und Schneekanonen aufstellen
     default: true
   effekte.stop:
-    description: Beendet mit /effekt stop auch die Shows der anderen
+    description: Beendet mit /effekt stop auch die Shows der anderen und darf fremde Schneekanonen abbauen
     default: op
   ki.verwalten:
     description: Darf mit dem Sprachmodell chatten und es einstellen
