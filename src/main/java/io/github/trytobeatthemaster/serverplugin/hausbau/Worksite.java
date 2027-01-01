@@ -4,6 +4,7 @@ import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.BuildPlan;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.CrewWorkEvent;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Premises;
 import io.github.trytobeatthemaster.serverplugin.hausbau.House.Step;
@@ -233,6 +234,7 @@ final class Worksite extends Premises {
             return false;
         }
         logs.forget(rememberedLogs(logs, spot(), design.plan));
+        design.plan.columns().forEach(column -> Bukkit.getPluginManager().callEvent(new CrewWorkEvent(block(column), true)));
         return true;
     }
 
@@ -273,6 +275,14 @@ final class Worksite extends Premises {
     @Override
     public boolean spares(Pos pos, BlockData next) {
         return lot.work() == Lot.Work.WEG ? design.settled.contains(chunkKey(lot, pos)) : super.spares(pos, next);
+    }
+
+    @Override
+    public void placed(Pos pos, BlockData data) {
+        super.placed(pos, data);
+        if (!data.getMaterial().isAir()) {
+            Bukkit.getPluginManager().callEvent(new CrewWorkEvent(block(pos), false));
+        }
     }
 
     private Material material(Step step) {

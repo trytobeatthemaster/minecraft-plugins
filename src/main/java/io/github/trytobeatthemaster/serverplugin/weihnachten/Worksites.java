@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.CrewWorkEvent;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Ground;
 import java.io.IOException;
@@ -15,9 +16,11 @@ import java.util.logging.Level;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -74,6 +77,13 @@ final class Worksites implements Listener {
                 }
             }
             return 1;
+        }
+
+        @Override
+        public void placed(Pos pos, BlockData data) {
+            if (!data.getMaterial().isAir()) {
+                Bukkit.getPluginManager().callEvent(new CrewWorkEvent(block(pos), false));
+            }
         }
     }
 
