@@ -281,9 +281,10 @@ public final class HouseModule implements Listener {
     /**
      * Die Höhe steht in lot noch nicht fest. Alles Weitere erfährt sender über Nachrichten.
      *
-     * @param needsDen lieber gar nicht bauen als ohne Pokerraum
+     * @param needsDen    lieber gar nicht bauen als ohne Pokerraum
+     * @param needsGarden oder ohne den bestellten Garten
      */
-    void start(CommandSender sender, Lot lot, boolean needsDen) {
+    void start(CommandSender sender, Lot lot, boolean needsDen, boolean needsGarden) {
         if (isBusy(sender)) {
             return;
         }
@@ -306,6 +307,9 @@ public final class HouseModule implements Listener {
             Design design = Worksite.design(placed, survey.getValue(), marks);
             if (needsDen && design.house().den().isEmpty()) {
                 throw noDen(design.house());
+            }
+            if (needsGarden && design.house().gardenColumns().isEmpty()) {
+                throw new Terrain.Unfit("Neben oder hinter dieses Haus passt kein Garten, versuch es mit mehr Breite, einem anderen Seed oder ebenerem Boden");
             }
             try {
                 design.before().write(before(placed));

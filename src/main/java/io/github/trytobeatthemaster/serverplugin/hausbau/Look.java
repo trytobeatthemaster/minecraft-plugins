@@ -109,6 +109,15 @@ final class Look {
         return kind + "_stairs[facing=" + back.key() + ",half=top]";
     }
 
+    /** Steinart mit Mauern, die zu den Schwellen passt. */
+    String wallStone() {
+        return switch (trimStone) {
+            case "smooth_sandstone" -> "sandstone";
+            case "polished_diorite" -> "diorite";
+            default -> trimStone;
+        };
+    }
+
     String slab(String kind, boolean top) {
         return kind + "_slab[type=" + (top ? "top" : "bottom") + "]";
     }

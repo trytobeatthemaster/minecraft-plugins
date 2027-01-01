@@ -24,6 +24,9 @@ public enum Style {
             habit.snow = 0.62;
             habit.porch = 0.3;
             habit.racks = 0.6;
+            habit.fences = List.of("{w}_fence", "{a}_fence", "{a}_fence", "cobblestone_wall");
+            habit.plants = Habit.WINTER_BEDS;
+            habit.leaves = "spruce_leaves[persistent=true]";
         }
 
         @Override
@@ -75,6 +78,9 @@ public enum Style {
             habit.snow = 0.12;
             habit.bush = "azalea_leaves[persistent=true]";
             habit.boxes = 0.12;
+            habit.fences = List.of("{k}_wall", "{k}_wall", "{g}");
+            habit.plants = List.of("lily_of_the_valley", "azure_bluet", "fern", "short_grass", "allium", "white_tulip");
+            habit.leaves = "birch_leaves[persistent=true]";
         }
 
         @Override
@@ -149,6 +155,8 @@ public enum Style {
             habit.moss = 0.2;
             habit.bush = "flowering_azalea_leaves[persistent=true]";
             habit.boxes = 0.6;
+            habit.fences = List.of("{w}_fence", "{w}_fence", "{g}");
+            habit.plants = List.of("poppy", "orange_tulip", "oxeye_daisy", "allium", "fern", "short_grass", "pink_tulip");
         }
 
         @Override
@@ -195,6 +203,8 @@ public enum Style {
             habit.helms = new int[][] {{0, 1, 2, 3}, {0, 2, 4, 6}};
             habit.bush = "azalea_leaves[persistent=true]";
             habit.boxes = 0.25;
+            habit.fences = List.of("{k}_wall", "{w}_fence", "{g}");
+            habit.plants = List.of("red_tulip", "white_tulip", "cornflower", "fern", "short_grass");
         }
 
         @Override
@@ -253,6 +263,11 @@ public enum Style {
             habit.helms = new int[][] {{0, 1, 2, 3}};
             habit.moss = 0.4;
             habit.bush = "mangrove_leaves[persistent=true]";
+            habit.fences = List.of("{w}_fence", "{a}_fence");
+            habit.plants = List.of("fern", "fern", "firefly_bush", "bush", "short_grass", "dead_bush");
+            habit.soil = "podzol";
+            habit.turf = "podzol";
+            habit.leaves = "mangrove_leaves[persistent=true]";
         }
 
         @Override
@@ -297,6 +312,9 @@ public enum Style {
             habit.rows = false;
             habit.helms = new int[][] {{0, 2, 5, 7}, {0, 2, 4, 6}};
             habit.snow = 0.95;
+            habit.fences = List.of("cobblestone_wall", "cobbled_deepslate_wall", "{w}_fence");
+            habit.plants = Habit.WINTER_BEDS;
+            habit.leaves = "spruce_leaves[persistent=true]";
         }
 
         @Override

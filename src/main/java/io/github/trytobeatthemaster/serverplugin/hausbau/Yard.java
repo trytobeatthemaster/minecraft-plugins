@@ -33,7 +33,7 @@ final class Yard {
 
     /** Ebener eigener Boden abseits der Wege, auf dem nichts steht und über den auch später nichts gebaut wird. */
     boolean isFree(Area area) {
-        if (!site.owns(area) || layout.future.stream().anyMatch(body -> body.ground().grow(1).touches(area))
+        if (!site.owns(area) || layout.way != null && layout.way.touches(area) || layout.future.stream().anyMatch(body -> body.ground().grow(1).touches(area))
             || layout.exits.stream().anyMatch(exit -> exit.deck() != null && exit.deck().grow(1).touches(area) || isAtDoor(exit, area))) {
             return false;
         }

@@ -1,9 +1,11 @@
 package io.github.trytobeatthemaster.serverplugin.hausbau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
+import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Ein Grundstück beliebiger Form. Koordinaten sind relativ zur Mitte wie im Bauplan, y = 0 ist die Straße vor der Tür.
@@ -79,8 +81,16 @@ public final class Site {
 
     /** Dasselbe Grundstück, so gedreht, dass die Straße im Süden liegt. */
     public Site facingSouth() {
-        int turns = turns();
-        return turns == 0 ? this : new Site(extent, Side.SOUTH, new Survey() {
+        return turns() == 0 ? this : view(Side.SOUTH, turns(), cell -> true);
+    }
+
+    /** Dasselbe Gelände, aber von den eigenen Spalten nur die, die bleiben sollen. Nur mit der Straße im Süden. */
+    Site only(Predicate<Pos> keep) {
+        return view(street, 0, keep);
+    }
+
+    private Site view(Side newStreet, int turns, Predicate<Pos> keep) {
+        return new Site(extent, newStreet, new Survey() {
             private int from(int x, int z) {
                 var pos = Blueprint.turn(x, 0, z, turns);
                 return at(pos.x(), pos.z());
@@ -89,7 +99,7 @@ public final class Site {
             @Override
             public boolean owns(int x, int z) {
                 Cell cell = cells[from(x, z)];
-                return cell == Cell.FREE || cell == Cell.WATER;
+                return (cell == Cell.FREE || cell == Cell.WATER) && keep.test(new Pos(x, 0, z));
             }
 
             @Override
