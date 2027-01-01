@@ -10,6 +10,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.DraftCheck.Fin
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.DraftCheck.Report;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Der Stadtplan eines Orts auf der Platte. Entwurf und Zielplan kommen mit der Karte. Ist der Ort gegründet, gilt nur noch die eingefrorene
+ * Der Stadtplan eines Orts auf der Platte. Entwurf und Zielplan kommen mit der Karte, neuere Fassungen bringt das Plugin mit. Ist der Ort gegründet, gilt nur noch die eingefrorene
  * Kopie {@code plan.json}, bis eine höhere Fassung oder ein Nachtrag durch die Prüfung kommt. Kaputte Dateien ändern nichts.
  */
 public final class Drafts {
@@ -66,12 +67,19 @@ public final class Drafts {
     public record Loaded(Optional<Plan> plan, List<String> notes) {
     }
 
+    /** Woher eine Datei des Plans kommt. null, wenn es sie dort nicht gibt. */
+    interface Source {
+        JsonObject read(String name) throws IOException;
+    }
+
     private final Path folder;
+    private final Source shipped;
     private final List<String> notes = new ArrayList<>();
     private final JsonObject sheet;
 
-    private Drafts(Path folder) {
+    private Drafts(Path folder, Source shipped) {
         this.folder = folder;
+        this.shipped = shipped;
         sheet = sheet();
     }
 
@@ -82,7 +90,11 @@ public final class Drafts {
      * @param players Namen der Spieler in Kleinbuchstaben
      */
     public static Loaded load(Path folder, Catalog catalog, Set<String> begun, Set<String> players) {
-        Drafts drafts = new Drafts(folder);
+        return load(folder, name -> resource(folder.getFileName() + "/" + name), catalog, begun, players);
+    }
+
+    static Loaded load(Path folder, Source shipped, Catalog catalog, Set<String> begun, Set<String> players) {
+        Drafts drafts = new Drafts(folder, shipped);
         Plan plan = drafts.current(catalog, begun, players);
         return new Loaded(Optional.ofNullable(plan), List.copyOf(drafts.notes));
     }
@@ -114,7 +126,10 @@ public final class Drafts {
             notes.add("Eingefrorener Plan nicht lesbar, es gilt wieder die Fassung davor");
         }
         DraftCheck.Setting setting = new DraftCheck.Setting(sheet, catalog, begun, players);
-        plan = newer(plan, setting);
+        plan = newer(plan, this::read, DRAFT, setting);
+        if (sheet != null) {
+            plan = newer(plan, name -> fitting(shipped.read(name)), DRAFT + " aus dem Plugin", setting);
+        }
         return plan == null ? null : amended(plan, setting);
     }
 
@@ -138,22 +153,27 @@ public final class Drafts {
     }
 
     /** Liegt eine höhere Fassung bereit, die durch die Prüfung kommt? Vor der Gründung gilt einfach, was da liegt. */
-    private Plan newer(Plan now, DraftCheck.Setting setting) {
+    private Plan newer(Plan now, Source files, String source, DraftCheck.Setting setting) {
         try {
-            JsonObject draft = read(DRAFT);
-            JsonObject target = read(TARGET);
+            JsonObject draft = files.read(DRAFT);
+            JsonObject target = files.read(TARGET);
             if (draft == null || target == null || now != null && version(draft) <= now.version()) {
                 return now;
             }
             if (now != null && !now.draft.get("ort").equals(draft.get("ort"))) {
-                notes.add(DRAFT + ": gehört zu einem anderen Ort");
+                notes.add(source + ": gehört zu einem anderen Ort");
                 return now;
             }
-            return adopt(now, DraftCheck.check(draft, setting), target, DRAFT, setting.catalog());
+            return adopt(now, DraftCheck.check(draft, setting), target, source, setting.catalog());
         } catch (IOException | RuntimeException e) {
-            notes.add(DRAFT + " nicht übernommen: " + e.getMessage());
+            notes.add(source + " nicht übernommen: " + e.getMessage());
             return now;
         }
+    }
+
+    /** Auf einer anderen Karte liegt derselbe Ort woanders, dann gilt der mitgebrachte Plan nicht. */
+    private JsonObject fitting(JsonObject file) {
+        return file != null && sheet.has("stand") && sheet.get("stand").equals(file.get("stand")) ? file : null;
     }
 
     /** Ein Nachtrag, der nicht zur jetzigen Fassung gehört, ist entweder schon drin oder veraltet. */
@@ -209,6 +229,12 @@ public final class Drafts {
     private JsonObject read(String name) throws IOException {
         Path file = folder.resolve(name);
         return Files.exists(file) ? JsonParser.parseString(Files.readString(file)).getAsJsonObject() : null;
+    }
+
+    private static JsonObject resource(String name) throws IOException {
+        try (InputStream in = Drafts.class.getResourceAsStream("/siedlung/orte/" + name)) {
+            return in == null ? null : JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        }
     }
 
     private static int version(JsonObject draft) {

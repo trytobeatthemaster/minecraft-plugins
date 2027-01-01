@@ -103,8 +103,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   mit `SpawnReason.CUSTOM` setzen, die dürfen hinein
 - Ein Ort entsteht, sobald sein Plan in `siedlung/orte/<Kennung>` im Plugin-Ordner liegt. Bei der Insel kommt er mit der Karte, dafür gehört er
   in der Zip nach `stand/siedlung/orte/<Kennung>/`
-- Stadtpläne echter Orte nie ins Repo, das ist öffentlich und verrät Geheimnisse der Karte. Für Tests gibt es den erfundenen Ort in
-  `src/test/resources/siedlung/beispiel`, echte misst man mit `gradle test -Dsiedlung.plan=<Ordner>`
+- Neue Fassungen eines Stadtplans bringt das Plugin mit: `resources/siedlung/orte/<Kennung>/` mit `stadtentwurf.json` und `zielplan.json`, beide
+  mit derselben höheren `fassung`. `Drafts` nimmt sie, wenn `stand` zur Karte passt. Das Repo ist öffentlich und die Spieler lesen mit, deshalb nur
+  Orte, die alle kennen dürfen, und nie `ortsblatt.json` oder `gelaende.txt`, die liegen nur bei der Karte. Für Tests gibt es den
+  erfundenen Ort in `src/test/resources/siedlung/beispiel`, echte misst man mit `gradle test -Dsiedlung.plan=<Ordner>`
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit
   `Sketch`, beides ohne Bukkit. Laub höchstens 6 Schritte vom Stamm, sonst zerfällt es (`TreePlanTest`). In der
   Weltgenerierung nur über `Planting` setzen, stückweise je Chunk. Wo Bäume wachsen dürfen, sagt `Surroundings`
