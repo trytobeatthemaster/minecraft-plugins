@@ -51,6 +51,8 @@ public final class Stagehand {
     private static final int MAX_MISSES = 6;
     private static final double NEW_GOAL_SQUARED = 64;
     private static final double AT_END = 1.2;
+    /** Neben einer Treppe liegt das Ende des Weges vielleicht genau unter ihm */
+    private static final double LEVEL = 1.5;
     private static final int PROP_TICKS = 60;
     private static final double SLIP = 0.2;
     private static final int SLIP_TICKS = 8;
@@ -116,7 +118,7 @@ public final class Stagehand {
             return Walk.RUNNING;
         }
         if (target != null && target.distanceSquared(goal) <= SAME_GOAL_SQUARED
-            && Director.flatDistance(here, end) <= AT_END) {
+            && Director.flatDistance(here, end) <= AT_END && Math.abs(here.getY() - end.getY()) < LEVEL) {
             if (Director.flatDistance(end, goal) <= near + 1) {
                 // Näher führt kein Weg, zum Beispiel ans Lagerfeuer oder zum Tier hinter dem Zaun
                 stand();

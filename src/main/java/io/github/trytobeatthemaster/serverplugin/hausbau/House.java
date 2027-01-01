@@ -34,6 +34,7 @@ public final class House {
     private final List<Pos> work;
     private final List<Pos> stores;
     private final List<Pos> doors;
+    private final Den den;
     final List<Pos> standing;
     final Layout layout;
     /** Der Plan in Südansicht, für Prüfungen. */
@@ -73,6 +74,7 @@ public final class House {
             all.add(new Pos(body.ground().wallX(exit.side(), exit.u()), body.floor(exit.storey()) + 1, body.ground().wallZ(exit.side(), exit.u())));
         }
         doors = turned(all, turns);
+        den = rooms.den == null ? null : rooms.den.turned(turns);
     }
 
     private static List<Pos> turned(List<Pos> spots, int turns) {
@@ -240,6 +242,11 @@ public final class House {
 
     public List<Pos> stores() {
         return stores;
+    }
+
+    /** Leer, wenn keiner bestellt war oder keiner hineinpasst. Wer das Haus baut, meldet ihn bei {@link Dens}. */
+    public Optional<Den> den() {
+        return Optional.ofNullable(den);
     }
 
     /** Mitte des Haupthauses in z, gerechnet mit der Straße im Süden. Für Schnittbilder. */

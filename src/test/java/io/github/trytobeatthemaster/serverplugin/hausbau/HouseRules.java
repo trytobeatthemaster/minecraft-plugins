@@ -305,6 +305,9 @@ final class HouseRules {
                 fault("Nicht erreichbar", pos.x(), pos.y(), pos.z());
             }
         }
+        // Auf den Pokerplätzen liegen Stufen, man steht darin
+        house.den().ifPresent(den -> den.seats().stream().map(this::local).filter(seat -> !seen.get(cell(seat.x(), seat.y() + 1, seat.z())))
+            .forEach(seat -> fault("Pokerplatz nicht erreichbar", seat.x(), seat.y(), seat.z())));
         if (house.standing.stream().mapToInt(Pos::y).max().orElse(0) < house.layout.main().floor(house.layout.main().storeys() - 1) + 1) {
             faults.add("Oberstes Geschoss fehlt");
         }
