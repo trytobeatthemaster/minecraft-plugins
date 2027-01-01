@@ -164,6 +164,25 @@ class PlotsTest {
         ChartTest.assertGentle(own.allotment().paths);
     }
 
+    /** Früher ruhte der zweite Bau auf einem abgesagten Platz für immer. */
+    @Test
+    void aCancelledBuildingPassesItsPlaceOn() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        int lot = Sample.LAYOUT.places().getFirst().id();
+        Goal first = goal(1, "haus", lot);
+        Goal second = goal(2, "haus", lot);
+        plots.withPaths(List.of(first));
+        Parcel parcel = plots.parcel(first).orElseThrow();
+        survey(plots, Sample.nobody(Sample.FIELD));
+        plots.withPaths(List.of(first, second));
+        assertTrue(plots.parcel(second).isEmpty());
+        plots.withPaths(List.of(second));
+        Parcel next = plots.parcel(second).orElseThrow();
+        assertEquals(List.of(parcel.x(), parcel.z(), parcel.width(), parcel.depth(), parcel.street(), parcel.floor()),
+            List.of(next.x(), next.z(), next.width(), next.depth(), next.street(), next.floor()));
+        assertFalse(plots.allotment().fits.containsKey(1));
+    }
+
     /** Die Rechnung sieht einzelne Steine nicht. Früher ruhte so ein Bau für immer. */
     @Test
     void aBoulderOnlyShiftsAHouse() {

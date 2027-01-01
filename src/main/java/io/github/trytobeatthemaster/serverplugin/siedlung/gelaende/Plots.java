@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Vergibt die Plätze eines Orts und merkt sie sich in seinem {@link Allotment}. Einmal vergeben heißt für immer, auch wenn sich Gelände und
@@ -52,6 +53,8 @@ final class Plots {
     private final Map<Integer, String> why = new LinkedHashMap<>();
     /** Für diese Bauten gibt es auf der jetzigen Karte nichts, noch einmal zu suchen lohnt erst auf der nächsten */
     private final Set<Integer> hopeless = new HashSet<>();
+    /** Nummern aller Bauten, die es gibt oder geben soll. null, solange noch niemand gefragt hat */
+    private Set<Integer> wanted;
     /** Wird mitgezählt, damit eine alte Rechnung nichts Neues überschreibt */
     private int changes;
 
@@ -105,6 +108,7 @@ final class Plots {
 
     /** Die Ziele des Regelwerks und dazu die ausgetretenen Wege. Was gepflastert wird, ist keiner mehr. */
     List<Goal> withPaths(List<Goal> goals) {
+        wanted = goals.stream().map(Goal::number).collect(Collectors.toSet());
         List<Goal> all = new ArrayList<>(goals);
         for (Piece piece : allotment.paths) {
             if (!allotment.paved.containsKey(piece.number()) && !allotment.there.contains(piece.number())) {
@@ -179,11 +183,22 @@ final class Plots {
     }
 
     private Optional<Parcel> planned(Goal goal) {
-        Fit fit = chart.fit(goal.lot()).orElse(null);
+        Fit fit = chart.fit(goal.lot()).or(() -> inherited(goal)).orElse(null);
         if (fit == null || !fit.works()) {
             return refuse(goal, fit == null ? "Diesen Bauplatz kennt der Plan nicht" : fit.why());
         }
         return Optional.of(settle(goal, fit));
+    }
+
+    /** Ein abgesagter Bau gibt seinen Platz an den nächsten weiter, der dort hinsoll. */
+    private Optional<Fit> inherited(Goal goal) {
+        Integer before = allotment.fits.entrySet().stream().filter(entry -> entry.getValue().lot() == goal.lot()).map(Map.Entry::getKey)
+            .findFirst().orElse(null);
+        if (before == null || wanted == null || wanted.contains(before)) {
+            return Optional.empty();
+        }
+        allotment.parcels.remove(before);
+        return Optional.of(allotment.fits.remove(before));
     }
 
     /** Die Rechnung kennt das Gelände nur grob. Steht an der gewünschten Stelle ein Stein im Weg, rückt der Bau ein paar Schritte weiter. */
