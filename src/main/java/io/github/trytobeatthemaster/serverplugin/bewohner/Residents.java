@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.bewohner;
 
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Agenda;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Assignment;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Body;
@@ -485,7 +486,7 @@ public final class Residents implements Dwellers, Scene.Company {
             ornaments.tick();
         }
         villages.values().forEach(village -> village.tick(now, this::begin));
-        minds.live(now, FAR_TICKS, clock.time(), (int) Bukkit.getWorlds().getFirst().getTime());
+        minds.live(now, FAR_TICKS, clock.time(), (int) SurvivalWorld.world().getTime());
         talks.tick(now);
         int index = 0;
         for (Resident resident : List.copyOf(byMind.values())) {

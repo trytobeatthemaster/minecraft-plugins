@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.welten;
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,6 +33,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPortalEvent;
+import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
@@ -52,10 +54,14 @@ public final class WorldModule implements TabExecutor, Listener {
     private final Predicate<Player> busy;
     private final ProfileStore profiles;
     private final NamespacedKey modeKey;
+    /** Auf welcher Karte ein Spieler zuletzt war, siehe {@link Maps}. */
+    private final NamespacedKey mapKey;
     private final Map<UUID, Location> departures = new HashMap<>();
     private World creative;
     private Consumer<World> onCreated = world -> { };
     private boolean autoSave;
+    /** Jemand bekommt gerade alte Fortschritte zurück, das ist keine Neuigkeit. */
+    private boolean returning;
     private volatile boolean copying;
     private volatile boolean closed;
 
@@ -63,7 +69,8 @@ public final class WorldModule implements TabExecutor, Listener {
         this.plugin = plugin;
         this.snapshots = snapshots;
         this.busy = busy;
-        profiles = new ProfileStore(plugin);
+        profiles = new ProfileStore(plugin.getDataFolder().toPath());
+        mapKey = new NamespacedKey(plugin, "karte");
         modeKey = new NamespacedKey(plugin, "modus");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         for (String name : List.of("survival", "creativ")) {
@@ -71,7 +78,7 @@ public final class WorldModule implements TabExecutor, Listener {
             command.setExecutor(this);
             command.setTabCompleter(this);
         }
-        if (Files.isDirectory(folder(survival()).resolveSibling(Mode.CREATIVE_WORLD))) {
+        if (Files.isDirectory(Maps.creative())) {
             open(false);
         } else {
             copy();
@@ -94,11 +101,15 @@ public final class WorldModule implements TabExecutor, Listener {
     // ------------------------------------------------------------- Kreativwelt
 
     private static World survival() {
-        return Bukkit.getWorlds().getFirst();
+        return Maps.survival();
+    }
+
+    boolean isCopying() {
+        return copying;
     }
 
     /** Ordner mit den Kartendateien. Alle Welten liegen darin nebeneinander. */
-    private static Path folder(World world) {
+    static Path folder(World world) {
         Path folder = world.getWorldFolder().toPath();
         Path dimension = folder.resolve("dimensions").resolve(world.getKey().getNamespace()).resolve(world.getKey().getKey());
         return Files.isDirectory(dimension) ? dimension : folder;
@@ -135,6 +146,8 @@ public final class WorldModule implements TabExecutor, Listener {
                 world.setAutoSave(autoSave);
                 if (failure != null) {
                     plugin.getLogger().log(Level.SEVERE, "Kreativwelt konnte nicht kopiert werden", failure);
+                    Bukkit.broadcast(info("Die Kreativwelt konnte nicht kopiert werden. " + failure.getMessage()
+                        + " Der nächste Neustart versucht es wieder."), "insel.verwalten");
                     return;
                 }
                 open(true);
@@ -157,6 +170,67 @@ public final class WorldModule implements TabExecutor, Listener {
             onCreated.accept(creative);
             plugin.getLogger().info("Kreativwelt ist fertig");
         }
+    }
+
+    /** Vor dem Umzug, denn ihr Ordner kommt dabei beiseite. Es darf niemand mehr dort sein. */
+    static void unloadCreative() throws IOException {
+        World world = Bukkit.getWorld(Mode.CREATIVE_WORLD);
+        if (world != null && !Bukkit.unloadWorld(world, true)) {
+            throw new IOException("Die Kreativwelt ließ sich nicht entladen");
+        }
+    }
+
+    /** Beim ersten Umzug entsteht die Kreativwelt neu. Warum das nicht ginge, oder null. */
+    static String creativeObstacle(String next, World target) throws IOException {
+        Path creative = Maps.creative();
+        return Files.isDirectory(creative.resolveSibling(Mode.CREATIVE_WORLD + "-" + next)) ? null
+            : WorldCopy.shortage(WorldCopy.size(WorldCopy.files(folder(target))), creative.getParent());
+    }
+
+    // ------------------------------------------------------------ Karte wechseln
+
+    private String map(Player player) {
+        String name = player.getPersistentDataContainer().get(mapKey, PersistentDataType.STRING);
+        return name != null ? name : player.hasPlayedBefore() ? Maps.OLD : Maps.current();
+    }
+
+    /** Sichert jemanden für seine bisherige Karte und gibt ihm den Stand der neuen, beim ersten Mal ist der leer. */
+    boolean moveTo(Player player, String next, World world) {
+        String previous = map(player);
+        Mode mode = current(player) == null ? Mode.SURVIVAL : current(player);
+        Location target;
+        try {
+            YamlConfiguration fresh = store(next).load(player, Mode.SURVIVAL);
+            player.closeInventory();
+            player.leaveVehicle();
+            store(previous).save(player, mode, Mode.of(player.getWorld()) == mode && belongs(player.getWorld(), previous) ? player.getLocation() : null);
+            returning = true;
+            ProfileStore.apply(player, fresh);
+            ProfileStore.applyProgress(player, fresh);
+            Location saved = ProfileStore.position(fresh);
+            target = saved != null && belongs(saved.getWorld(), next) ? saved : null;
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Umzug von " + player.getName() + " fehlgeschlagen", e);
+            return false;
+        } finally {
+            returning = false;
+        }
+        remember(player, Mode.SURVIVAL);
+        player.getPersistentDataContainer().set(mapKey, PersistentDataType.STRING, next);
+        player.setGameMode(Mode.SURVIVAL.gameMode);
+        player.teleport(target != null ? target : world.getSpawnLocation().add(0.5, 0, 0.5));
+        player.saveData();
+        return true;
+    }
+
+    /** Wer erst nach dem Umzug aufwacht, steht schon auf der neuen Karte. Dieser Ort gehört nicht in den alten Stand. */
+    private static boolean belongs(World world, String map) {
+        return world.getEnvironment() != World.Environment.NORMAL || Mode.of(world) != Mode.SURVIVAL
+            || world.getName().equals(Maps.ISLAND) == map.equals(Maps.ISLAND);
+    }
+
+    private ProfileStore store(String map) {
+        return map.equals(Maps.current()) ? profiles : new ProfileStore(Maps.store(plugin, map));
     }
 
     // ----------------------------------------------------------------- Wechsel
@@ -254,6 +328,13 @@ public final class WorldModule implements TabExecutor, Listener {
         if (here == null || snapshots.exists(player)) {
             return;
         }
+        if (!map(player).equals(Maps.current())) {
+            if (!player.isDead()) {
+                moveTo(player, Maps.current(), survival());
+            }
+            return;
+        }
+        player.getPersistentDataContainer().set(mapKey, PersistentDataType.STRING, Maps.current());
         Mode mode = current(player);
         if (mode == null) {
             remember(player, here);
@@ -328,8 +409,23 @@ public final class WorldModule implements TabExecutor, Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         Mode mode = current(event.getPlayer());
         if (mode != null && !snapshots.exists(event.getPlayer())
-            && Mode.of(event.getRespawnLocation().getWorld()) != mode) {
+            && (Mode.of(event.getRespawnLocation().getWorld()) != mode || Maps.isResting(event.getRespawnLocation().getWorld()))) {
             event.setRespawnLocation(spawn(event.getPlayer()));
+        }
+    }
+
+    /** Wer beim Umzug tot oder tot abgemeldet war, zieht jetzt nach. */
+    @EventHandler
+    public void onRespawned(PlayerPostRespawnEvent event) {
+        if (!map(event.getPlayer()).equals(Maps.current())) {
+            settle(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onAdvancement(PlayerAdvancementDoneEvent event) {
+        if (returning) {
+            event.message(null);
         }
     }
 

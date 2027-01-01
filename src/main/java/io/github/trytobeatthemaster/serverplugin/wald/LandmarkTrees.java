@@ -203,6 +203,61 @@ final class LandmarkTrees {
         }
     }
 
+    // ----------------------------------------------------------------- Kiefern
+
+    static void tallPine(Sketch s) {
+        List<Vec> trunk = s.trunk(new Vec(1, 0, 1), s.between(29, 38), 1.25, 0.55, s.between(0, 360), s.between(0.5, 3), 0.8);
+        s.roots(new Vec(1, 0, 1), 1.25, s.count(4, 5), 2, 2.4);
+        for (int i = s.count(4, 7); i > 0; i--) {
+            // Was im Schatten stand, ist abgestorben und abgebrochen
+            List<Vec> stub = s.limb(trunk.get((int) (trunk.size() * s.between(0.24, 0.6))), s.between(0, 360), s.between(-6, 18), s.between(1.4, 3),
+                0.5, 0.5, 0, 5);
+            s.bark(stub.getLast().pos());
+        }
+        plates(s, trunk, 0.63, s.count(8, 11), 6.6, 2.7);
+        s.mossOnRoots(0.24, 3);
+    }
+
+    static void pine(Sketch s) {
+        List<Vec> trunk = s.trunk(new Vec(0.5, 0, 0.5), s.between(13, 20), 0.6, 0.5, s.between(0, 360), s.between(0.4, 2.4), 0.6);
+        s.roots(new Vec(0.5, 0, 0.5), 0.7, s.count(1, 3), 1, 1.2);
+        List<Vec> stub = s.limb(trunk.get(trunk.size() * 2 / 5), s.between(0, 360), 8, 1.6, 0.5, 0.5, 0, 4);
+        s.bark(stub.getLast().pos());
+        plates(s, trunk, 0.58, s.count(5, 7), 3.6, 2);
+    }
+
+    /** Krone aus flachen Büscheln in mehreren Höhen, dazwischen sieht man den Himmel. */
+    private static void plates(Sketch s, List<Vec> trunk, double from, int branches, double length, double width) {
+        double yaw = s.between(0, 360);
+        for (int i = 0; i < branches; i++) {
+            double up = (double) i / branches;
+            Vec base = trunk.get((int) ((trunk.size() - 1) * (from + (0.97 - from) * up)));
+            // In der Mitte am breitesten
+            double far = length * (0.62 + 0.55 * StrictMath.sin(StrictMath.toRadians(180 * (0.15 + 0.7 * up)))) * s.between(0.7, 1.15);
+            List<Vec> branch = s.limb(base, yaw, s.between(8, 26), far, 0.5, 0.5, 2, 6);
+            s.tuft(branch.getLast().plus(0, 0.4, 0), width * s.between(0.8, 1.15), 1.1, 0.88);
+            if (far > width * 2) {
+                s.tuft(branch.get(branch.size() * 3 / 5).plus(0, 0.6, 0), width * 0.7, 0.9, 0.8);
+            }
+            yaw += 137.5 + s.between(-24, 24);
+        }
+        s.tuft(trunk.getLast().plus(0, 0.2, 0), width, 1.5, 0.9);
+    }
+
+    static void windPine(Sketch s) {
+        Vec foot = new Vec(0.5, 0, 0.5);
+        List<Vec> rise = s.limb(foot, s.between(-25, 25), s.between(72, 84), s.between(3, 5), 0.8, 0.6, -4, 2);
+        List<Vec> trunk = s.limb(rise.getLast(), s.between(-15, 15), s.between(48, 62), s.between(4, 7), 0.6, 0.5, -2.5, 3);
+        s.root(foot, 0.6, 180 + s.between(-30, 30), 2.4, 1.4);
+        s.root(foot, 0.6, s.between(60, 120), 1.6, 1);
+        for (int i = 0; i < 3; i++) {
+            Vec from = i == 0 ? rise.getLast() : trunk.get(trunk.size() * i / 3);
+            List<Vec> branch = s.limb(from, (i % 2 == 0 ? 1 : -1) * s.between(18, 48), s.between(2, 16), s.between(2.5, 4.5), 0.5, 0.5, 0, 4);
+            streamer(s, branch, s.between(1.4, 1.8));
+        }
+        streamer(s, trunk, 2);
+    }
+
     // -------------------------------------------------------------- Hohle Eiche
 
     private static final double ROOM = 4.8;

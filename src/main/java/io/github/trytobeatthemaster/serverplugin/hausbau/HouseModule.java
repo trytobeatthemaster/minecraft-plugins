@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.hausbau;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Backup;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Premises;
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Lot.Work;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Worksite.Design;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
@@ -59,6 +60,7 @@ public final class HouseModule implements Listener {
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
+    private final RegionModule regions;
     private final Path folder;
     private final Executor background;
     private final Executor mainThread;
@@ -72,17 +74,24 @@ public final class HouseModule implements Listener {
 
     private Worksite site;
     private boolean preparing;
+    /** Gleich steht hier vielleicht eine andere Karte, dann darf nichts Angefangenes mehr in ihren Ordner. */
+    private volatile boolean closed;
     private int tick;
     /** Längster Tick der laufenden Arbeit in Nanosekunden, landet zum Schluss im Log. */
     private long slowest;
 
-    public HouseModule(JavaPlugin plugin, PlacedLogs logs) {
+    public HouseModule(JavaPlugin plugin, PlacedLogs logs, RegionModule regions) {
         this.plugin = plugin;
         this.logs = logs;
+        this.regions = regions;
         folder = plugin.getDataFolder().toPath().resolve("haeuser");
-        background = task -> Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
+        background = task -> {
+            if (!closed) {
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
+            }
+        };
         mainThread = task -> {
-            if (plugin.isEnabled()) {
+            if (plugin.isEnabled() && !closed) {
                 Bukkit.getScheduler().runTask(plugin, task);
             }
         };
@@ -96,6 +105,7 @@ public final class HouseModule implements Listener {
 
     /** Figuren und Anzeigen wegnehmen, der Rohbau bleibt für das nächste Mal. */
     public void disable() {
+        closed = true;
         hideBar();
         if (site != null) {
             site.dismissCrew();
@@ -262,6 +272,9 @@ public final class HouseModule implements Listener {
             return;
         }
         World world = Bukkit.getWorld(lot.place().world());
+        if (isOffLimits(sender, world, lot.place())) {
+            return;
+        }
         preparing = true;
         tell(sender, "Der Platz wird vermessen …");
         snapshots(world, lot.place()).thenApplyAsync(chunks -> {
@@ -295,6 +308,7 @@ public final class HouseModule implements Listener {
                 return;
             }
             save(planned);
+            regions.built(sender, world, planned.place().x(), planned.place().z(), design.placed().size());
             tell(sender, planned.title() + ", Wohlstand " + planned.wealth() + ", Stufe " + planned.now().stage() + ", Seed " + planned.seed()
                 + " entsteht bei " + place(planned) + ".");
         }, mainThread);
@@ -460,6 +474,9 @@ public final class HouseModule implements Listener {
             tell(sender, "An diesem Haus ist noch etwas offen, nach einem Neustart geht es weiter. /haus weg nimmt es zurück.");
             return;
         }
+        if (isOffLimits(sender, Bukkit.getWorld(lot.place().world()), lot.place())) {
+            return;
+        }
         prepare(sender, CompletableFuture.completedFuture(lot), known -> {
             House house = House.plan(lot.commission(Terrain.site(Backup.read(before(lot)), lot.place()), lot.now())).orElse(null);
             if (house == null || house.fingerprint() != lot.fingerprint()) {
@@ -485,7 +502,7 @@ public final class HouseModule implements Listener {
             tell(sender, "Das Haus kommt schon weg.");
         } else if (world == null) {
             tell(sender, "Die Welt des Hauses ist nicht geladen.");
-        } else {
+        } else if (!isOffLimits(sender, world, lot.place())) {
             if (site != null) {
                 leave();
             }
@@ -501,6 +518,17 @@ public final class HouseModule implements Listener {
         site.change(site.lot().hurried());
         save(site.lot());
         return true;
+    }
+
+    /** Reicht das Grundstück in ein gesperrtes Gebiet der Insel? */
+    private boolean isOffLimits(CommandSender sender, World world, Lot.Place place) {
+        int reach = place.extent();
+        String problem = world == null ? null
+            : regions.objection(sender, world, place.x() - reach, place.z() - reach, place.x() + reach, place.z() + reach);
+        if (problem != null) {
+            tell(sender, problem + ".");
+        }
+        return problem != null;
     }
 
     private boolean isBusy(CommandSender sender) {

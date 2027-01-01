@@ -5,6 +5,7 @@ import io.github.trytobeatthemaster.serverplugin.Items;
 import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Figure;
+import io.github.trytobeatthemaster.serverplugin.gebiet.RegionModule;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import java.io.IOException;
 import java.time.Clock;
@@ -32,6 +33,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.command.Command;
@@ -69,6 +71,7 @@ public final class MarketModule implements TabExecutor {
     private final Map<UUID, Preview> previews = new HashMap<>();
     private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.RED, BossBar.Overlay.NOTCHED_20);
 
+    private RegionModule regions;
     private Site site;
     private Builder builder;
     private MarketLife life;
@@ -96,6 +99,15 @@ public final class MarketModule implements TabExecutor {
             resume();
         }
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+    }
+
+    public void setRegions(RegionModule regions) {
+        this.regions = regions;
+    }
+
+    /** Warum hier noch kein Markt stehen darf, null wenn doch. */
+    private String landProblem(CommandSender sender, World world, int x, int z) {
+        return regions.objection(sender, world, x - MarketPlan.EXTENT, z - MarketPlan.EXTENT, x + MarketPlan.EXTENT, z + MarketPlan.EXTENT);
     }
 
     /** Nach Neustart oder Absturz dort weitermachen, wo es aufgehört hat. */
@@ -386,7 +398,9 @@ public final class MarketModule implements TabExecutor {
         Location mark = hit.getHitBlock().getLocation();
         Preview shown = previews.get(player.getUniqueId());
         if (shown == null || !shown.mark().equals(mark)) {
-            shown = new Preview(mark, Site.check(mark));
+            Site.Check check = Site.check(mark);
+            String land = landProblem(player, mark.getWorld(), mark.getBlockX(), mark.getBlockZ());
+            shown = new Preview(mark, land == null ? check : new Site.Check(check.floor(), land));
             previews.put(player.getUniqueId(), shown);
         }
         boolean fits = shown.check().fits();
@@ -444,6 +458,11 @@ public final class MarketModule implements TabExecutor {
             tell(sender, "Die Aufzeichnung des letzten Marktes ist nicht lesbar, bitte erst das Server-Log prüfen.");
             return false;
         }
+        String land = landProblem(sender, mark.getWorld(), mark.getBlockX(), mark.getBlockZ());
+        if (land != null) {
+            tell(sender, land + ".");
+            return false;
+        }
         Site.Check check = Site.check(mark);
         if (!check.fits()) {
             tell(sender, check.problem() + ".");
@@ -458,6 +477,7 @@ public final class MarketModule implements TabExecutor {
             }
             site = created;
             startBuilding();
+            regions.built(sender, mark.getWorld(), mark.getBlockX(), mark.getBlockZ(), 1);
             Bukkit.broadcast(prefix().append(Component.text("Die Villager bauen einen Weihnachtsmarkt bei "
                 + mark.getBlockX() + " " + (check.floor() + 1) + " " + mark.getBlockZ() + ". Komm zuschauen!", NamedTextColor.WHITE)));
         });
@@ -518,7 +538,7 @@ public final class MarketModule implements TabExecutor {
     private static Location markFrom(CommandSender sender, String[] args) {
         if (args.length == 4) {
             try {
-                return new Location(sender instanceof Player player ? player.getWorld() : Bukkit.getWorlds().getFirst(),
+                return new Location(sender instanceof Player player ? player.getWorld() : SurvivalWorld.world(),
                     Integer.parseInt(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
             } catch (NumberFormatException e) {
                 return null;

@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.weihnachten;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -48,11 +49,22 @@ final class ZoneMap {
     private final int size;
     private final Land land;
     private final Map<Cell, Optional<Center>> centers = new ConcurrentHashMap<>();
+    /** Feste Landschaften einer gestalteten Karte, sonst null. */
+    private final List<Center> fixed;
 
     ZoneMap(long seed, int spacing, Land land) {
         this.seed = seed;
         this.land = land;
         this.size = Math.max(MIN_SPACING, spacing) * 16;
+        fixed = null;
+    }
+
+    /** Statt der Verteilung nach dem Seed genau diese, bei Überschneidungen gilt die erste. */
+    ZoneMap(List<Center> fixed) {
+        this.fixed = fixed;
+        seed = 0;
+        land = null;
+        size = MIN_SPACING * 16;
     }
 
     int size() {
@@ -72,6 +84,9 @@ final class ZoneMap {
 
     /** Mittelpunkt, dessen Landschaft hier liegen könnte. */
     private Center near(int x, int z) {
+        if (fixed != null) {
+            return fixed.stream().filter(center -> center.distance(x, z) <= 1).findFirst().orElse(null);
+        }
         int cellX = Math.floorDiv(x, size);
         int cellZ = Math.floorDiv(z, size);
         Center center = centerIn(cellX, cellZ);
@@ -80,6 +95,9 @@ final class ZoneMap {
 
     /** Landschaft in diesem Feld oder null, wenn es dort zu wenig Land gibt. */
     Center centerIn(int cellX, int cellZ) {
+        if (fixed != null) {
+            return null;
+        }
         return centers.computeIfAbsent(new Cell(cellX, cellZ), cell -> choose(cellX, cellZ)).orElse(null);
     }
 

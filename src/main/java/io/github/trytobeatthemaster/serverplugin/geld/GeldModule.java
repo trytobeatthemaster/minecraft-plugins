@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.geld;
 
+import io.github.trytobeatthemaster.serverplugin.welten.Maps;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
@@ -47,7 +48,7 @@ public final class GeldModule implements TabExecutor, Listener {
         menu = new PurseMenu(purse, playing);
         sales = new SellMenu(plugin, purse, playing, menu::open);
         menu.onSell(sales::open);
-        leftWithKey = new NamespacedKey(plugin, "taler_beim_abmelden");
+        leftWithKey = Maps.key(plugin, "taler_beim_abmelden");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         var command = plugin.getCommand("taler");
         command.setExecutor(this);

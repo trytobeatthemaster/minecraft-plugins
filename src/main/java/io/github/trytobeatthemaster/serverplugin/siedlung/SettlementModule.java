@@ -288,7 +288,7 @@ public final class SettlementModule implements Listener {
             return;
         }
         Style style = Style.byId(plan.style()).orElse(Style.values()[0]);
-        Town town = new Town(id, plan.name(), Bukkit.getWorlds().getFirst().getName(), plan.layout().bellX(), plan.layout().bellZ(), style,
+        Town town = new Town(id, plan.name(), SurvivalWorld.world().getName(), plan.layout().bellX(), plan.layout().bellZ(), style,
             place);
         drafts.put(id, new Draft(town, plan));
         survey.open(town, plan);
@@ -332,7 +332,7 @@ public final class SettlementModule implements Listener {
 
     private void beat() {
         seconds++;
-        World world = Bukkit.getWorlds().getFirst();
+        World world = SurvivalWorld.world();
         int dayTime = (int) world.getTime();
         drafts.values().stream().filter(draft -> !towns.containsKey(draft.town().id())).toList().forEach(this::foundAlone);
         if (towns.isEmpty()) {
@@ -467,6 +467,9 @@ public final class SettlementModule implements Listener {
             }
             // Ohne Glocke finden sich die Bewohner nicht, und nicht jede Karte bringt eine mit
             town.world().getChunkAtAsync(town.town().x() >> 4, town.town().z() >> 4).thenRun(() -> {
+                if (towns.get(town.id()) != town || task.isCancelled()) {
+                    return;
+                }
                 town.hangBell();
                 logger.info("Der Anfang von " + town.town().name() + " steht");
                 town.page().raised = true;

@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.punkte;
 
 import io.github.trytobeatthemaster.serverplugin.Menu;
+import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
 import io.github.trytobeatthemaster.serverplugin.punkte.CheckpointStore.Checkpoint;
 import java.io.IOException;
 import java.util.List;
@@ -141,7 +142,7 @@ public final class CheckpointModule implements TabExecutor {
         String name = world == null ? point.worldName() + " (nicht geladen)" : switch (world.getEnvironment()) {
             case NETHER -> "Nether";
             case THE_END -> "Ende";
-            default -> world.equals(Bukkit.getWorlds().getFirst()) ? "Survival"
+            default -> world.equals(SurvivalWorld.world()) ? "Survival"
                 : world.getName().equals("kreativ") ? "Kreativ" : world.getName();
         };
         return name + ": " + Math.round(point.x()) + ", " + Math.round(point.y()) + ", " + Math.round(point.z());

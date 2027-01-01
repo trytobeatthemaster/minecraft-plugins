@@ -178,7 +178,9 @@ final class BuildingMarker implements Listener {
         if (load(mark)) {
             Site site = new Site(module.area(mark.getWorld()), shape, mark.getBlockX(), mark.getBlockZ(), true);
             int floor = site.findFloor();
+            String land = module.landProblem(player, mark.getWorld(), shape, mark.getBlockX(), mark.getBlockZ());
             String problem = trying ? ONLY_REAL_PLAY
+                : land != null ? land
                 : floor == Area.NO_GROUND || permit == null ? site.problem()
                 : Consideration.objection(mark.getWorld(), site, shape, mark.getBlockX(), floor, mark.getBlockZ());
             fresh = new Preview(building, permit, facing, mark, shape, floor == Area.NO_GROUND ? mark.getBlockY() : floor, problem);

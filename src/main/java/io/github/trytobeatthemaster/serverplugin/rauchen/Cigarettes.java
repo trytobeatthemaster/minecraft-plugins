@@ -134,6 +134,8 @@ public final class Cigarettes {
     }
 
     void removeRecipes() {
+        // Beim Ändern von Rezepten liest Paper die Fortschritte aller Spieler neu ein und verwirft, was noch nicht gespeichert ist
+        Bukkit.savePlayers();
         Bukkit.removeRecipe(rollRecipe);
         Bukkit.removeRecipe(packRecipe, true);
     }
