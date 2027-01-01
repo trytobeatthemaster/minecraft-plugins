@@ -126,6 +126,7 @@ public final class TeleportModule implements TabExecutor, Listener {
     private static void teleport(Player traveller, Player host) {
         Location from = traveller.getLocation();
         traveller.leaveVehicle();
+        traveller.eject();
         traveller.teleportAsync(host.getLocation()).thenAccept(done -> {
             if (!done) {
                 tell(traveller, "Der Teleport wurde verhindert.");

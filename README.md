@@ -531,6 +531,22 @@ Der Schnee ist echt und bleibt liegen. Er türmt sich gut 12 Blöcke vor der Kan
 Er fällt nur ins Freie, ersetzt außer Gras nichts und lässt Wege, Felder, Türen und alle, die dort stehen, frei. In
 gesperrte Gebiete schneit es nicht. Ohne Spieler im Umkreis von 96 Blöcken ruht eine Kanone.
 
+## Skifahren
+
+`/ski` zieht dir Skier an oder legt sie ins Inventar. Sie sitzen auf dem Platz der Schuhe, ausziehen heißt abschnallen.
+
+| Taste | Zweck |
+| - | - |
+| W | Anschieben, in der Ebene schneller als Sprinten, bergauf langsam |
+| Maus, A und D | Lenken. Enge Kurven kosten Tempo |
+| Sprinten | Schusshocke: weniger Luftwiderstand, also schneller bergab |
+| S | Bremsen |
+| Leertaste | Springen, auf einer Schanze geht es weiter |
+
+Bergab geht es von allein, je steiler, desto schneller. Auf Schnee und Eis gleiten die Skier, anderer Boden bremst
+kräftig. Sprünge in den Schnee bis etwa 12 Blöcke tief tun nicht weh. In Wasser, beim Fliegen und in Spielen ruhen sie. Wer
+unterwegs einen Befehl eingibt, hält kurz an.
+
 ## KI-Zugang (MCP)
 
 Das Plugin enthält einen MCP-Server. Darüber kann eine KI wie Claude live auf den Minecraft-Server zugreifen.
