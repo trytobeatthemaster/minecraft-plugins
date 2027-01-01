@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class PlotsTest {
@@ -112,6 +113,17 @@ class PlotsTest {
         houses.forEach(fit -> assertTrue(ways.any(fit.area().grown(2)), "Kein Weg an Bauplatz " + fit.lot()));
         plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> houses
             .forEach(fit -> assertFalse(fit.area().has(cell.x(), cell.z()), "Weg durch Bauplatz " + fit.lot()))));
+    }
+
+    /** Auch im vollen Ort ist noch Platz für Bänke, Vogelhäuser und was den Leuten sonst einfällt. */
+    @Test
+    void aFullTownStillFindsRoomForSmallThings() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        town().forEach(plots::parcel);
+        survey(plots, Sample.nobody(Sample.FIELD));
+        long placed = IntStream.range(0, 12).filter(i -> plots.parcel(goal(600 + i, "bank", 0)).isPresent()).count();
+        System.out.println("ZAHL " + placed + " von 12 Kleinigkeiten im vollen Ort");
+        assertTrue(placed >= 10, placed + " von 12");
     }
 
     /** Die Haustür sitzt selten genau am Zugang. Deshalb muss man vor der ganzen Straßenseite stehen und weitergehen können. */

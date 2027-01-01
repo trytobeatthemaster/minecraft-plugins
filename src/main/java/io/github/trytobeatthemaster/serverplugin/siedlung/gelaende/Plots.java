@@ -39,6 +39,8 @@ final class Plots {
     /** So weit rückt ein Bau ohne festen Bauplatz höchstens, sonst stünde er plötzlich ganz woanders */
     private static final int NUDGE = 12;
     private static final int ORNAMENT = 5;
+    private static final int ORNAMENT_REACH = 52;
+    private static final int ORNAMENT_TURNS = 48;
     /** Das Tor mit einem Stück Palisade auf jeder Seite */
     private static final int GATE_WIDTH = 15;
     private static final int GATE_DEPTH = 7;
@@ -404,9 +406,9 @@ final class Plots {
 
     /** Ein Fleck in der Nähe der Glocke, neben den Wegen. */
     private Optional<Parcel> ornament(Goal goal) {
-        for (int ring = Chart.SQUARE + ORNAMENT / 2 + 1; ring <= 40; ring++) {
-            for (int turn = 0; turn < 16; turn++) {
-                double angle = Math.PI * turn / 8;
+        for (int ring = Chart.SQUARE + ORNAMENT / 2 + 1; ring <= ORNAMENT_REACH; ring++) {
+            for (int turn = 0; turn < ORNAMENT_TURNS; turn++) {
+                double angle = 2 * Math.PI * turn / ORNAMENT_TURNS;
                 Area area = square(bellX + (int) Math.round(Math.cos(angle) * ring), bellZ + (int) Math.round(Math.sin(angle) * ring), ORNAMENT);
                 if (chart.obstacle(area, false).isEmpty() && !chart.isPlanned(area) && !chart.crossesWay(area) && !isGiven(area)
                     && !isSpoilt(area) && chart.isEven(area)) {
