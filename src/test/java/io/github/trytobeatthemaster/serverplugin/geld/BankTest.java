@@ -52,6 +52,21 @@ class BankTest {
     }
 
     @Test
+    void gamesShowOnlyTheirNetResult() {
+        assertTrue(bank.play(anna, -10, "Roulette"));
+        assertTrue(bank.play(anna, -20, "Roulette"));
+        assertTrue(bank.play(anna, 40, "Roulette"));
+        assertEquals(Bank.START + 10, bank.balance(anna));
+        assertEquals(2, bank.history(anna).size());
+        assertEquals(10, bank.history(anna).getFirst().amount());
+        assertFalse(bank.play(anna, -Bank.START - 11, "Roulette"));
+        assertEquals(Bank.START + 10, bank.balance(anna));
+        clock.now = clock.now.plus(Duration.ofHours(1));
+        bank.play(anna, -5, "Roulette");
+        assertEquals(3, bank.history(anna).size());
+    }
+
+    @Test
     void withdrawNeverOverdraws() {
         assertFalse(bank.withdraw(anna, Bank.START + 1, "Glühwein"));
         assertEquals(Bank.START, bank.balance(anna));

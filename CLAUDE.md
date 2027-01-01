@@ -104,6 +104,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   nichts Echtes, deshalb nie Taler, Vorräte oder Gegenstände anfassen. Sprüche in `resources/pokern/sprueche.csv`, Kennungen nie
   ändern, keine Namen, nie den Einsatz nennen. Mitspieler nie auf ein Fahrzeug setzen, dann wären sie keine Bewohner mehr. Den Weg zum
   Tisch sucht `WayIn`. Zwischenziele nie auf eine Tür legen, die Wegsuche von Minecraft geht dann ins Stockwerk darüber
+- `roulette/`: Regeln, Felder und Lauf der Kugel in `spiel/`, ohne Bukkit. `Felt` sagt, wo welches Feld liegt, Anzeige und Zielen
+  richten sich beide danach. Echte Blöcke sind nur die Platten, alles andere zeichnet `Furniture`. Einsätze nur über
+  `Purse.stake` und `payOut`, danach `RouletteModule.changed()`: Was in `roulette.yml` als Einsatz steht, wird nach einem
+  Absturz zurückgezahlt
 - Geld: Paket `geld/`. Kaufen und Verdienen nur über `Purse` (bucht, meldet es dem Spieler und ruht
   außerhalb von Survival), Quellen mit Tagesgrenze stehen in `Source`, Ankaufspreise in `PriceList`
 - Was Taler kostet, darf beim Verkaufen nie mehr bringen, auch nicht nach dem Umwandeln: `ResaleTest` und

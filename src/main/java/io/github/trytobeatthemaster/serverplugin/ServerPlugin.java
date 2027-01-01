@@ -21,6 +21,7 @@ import io.github.trytobeatthemaster.serverplugin.punkte.CheckpointModule;
 import io.github.trytobeatthemaster.serverplugin.pokern.PokerModule;
 import io.github.trytobeatthemaster.serverplugin.rauchen.SmokeModule;
 import io.github.trytobeatthemaster.serverplugin.rennen.RaceModule;
+import io.github.trytobeatthemaster.serverplugin.roulette.RouletteModule;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnapshotStore;
 import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
@@ -76,6 +77,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private HouseModule houses;
     private SmokeModule smoking;
     private PokerModule poker;
+    private RouletteModule roulette;
 
     @Override
     public void onEnable() {
@@ -141,6 +143,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         Dens dens = new Dens(this);
         houses = new HouseModule(this, placedLogs, regions, dens);
         poker = new PokerModule(this, dens, residents, smoking);
+        roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
         new AbortCommand(this, games);
         new StatusCommand(this);
         new FreeCommand(this);
@@ -194,6 +197,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         if (mcpServer != null) {
             mcpServer.close();
             mcpServer = null;
+        }
+        // Zahlt offene Einsätze aus, also lange vor dem Konto
+        if (roulette != null) {
+            roulette.disable();
         }
         // Solange die Bewohner noch da sind, sonst bliebe das Tuch auf dem Tisch
         if (poker != null) {

@@ -121,6 +121,16 @@ public final class Purse {
         }
     }
 
+    /** Einsatz bei einem Glücksspiel. false: Es wurde nichts bezahlt, warum, weiß der Spieler dann schon. Den Gewinn zeigt das Spiel selbst. */
+    public boolean stake(Player player, long amount, String game) {
+        return canPay(player, amount) && bank.play(player.getUniqueId(), -amount, game);
+    }
+
+    /** Gewinn oder zurückgenommener Einsatz, auch für Leute, die inzwischen offline sind. Nur für Geld, das über {@link #stake} kam. */
+    public void payOut(UUID id, long amount, String game) {
+        bank.play(id, amount, game);
+    }
+
     /** name: wie der Empfänger gerade heißt. */
     boolean send(Player from, UUID to, String name, long amount) {
         if (!canPay(from, amount)
