@@ -62,6 +62,8 @@ final class Chart {
     /** So weit holt ein Umweg um ein Spielerhaus aus */
     private static final int DETOUR = 48;
     private static final int APPROACH_WIDTH = 2;
+    /** Ein Vorplatz endet, wo das Gelände stärker abweicht */
+    private static final int FORECOURT_SLOPE = 3;
     /** So viele Blöcke gleicht ein Platz aus */
     private static final int MOST_UNEVEN = 4;
     /** Ab einem Zehntel Wasser gehört ein Stück zum Hafen */
@@ -86,6 +88,8 @@ final class Chart {
     /** Felder der Wegstücke, die schon vergeben sind */
     private final Mask laid;
     private final List<Line> lines = new ArrayList<>();
+    /** Zu jedem Vorplatz der Bauplatz dahinter */
+    private final Map<Line, Fit> forecourts = new LinkedHashMap<>();
     private final List<Piece> drafted = new ArrayList<>();
     private final Map<Integer, Fit> fits = new LinkedHashMap<>();
     /** Wo der Plan eine Straße wollte und es keinen Weg gibt */
@@ -361,6 +365,50 @@ final class Chart {
                 fits.put(fit.lot(), fit.refused("Kein Weg zur Tür"));
             }
         }
+        Stream.concat(survey.given.stream(), List.copyOf(fits.values()).stream()).filter(fit -> fit.works() && !isStaked(fit.lot()))
+            .forEach(this::forecourt);
+    }
+
+    /**
+     * Der Zugang endet vor der Mitte des Platzes, die Haustür sitzt aber oft weiter links oder rechts. Wo keine Straße am Platz entlangführt,
+     * bleibt deshalb ein Streifen vor ihm frei, sonst versperrt ein Baum oder eine Kante den Eingang.
+     */
+    private void forecourt(Fit fit) {
+        List<Point> front = front(fit);
+        int middle = Math.max(0, front.indexOf(outside(fit)));
+        List<Point> open = new ArrayList<>();
+        for (int turn : new int[] {-1, 1}) {
+            for (int i = middle; i >= 0 && i < front.size(); i += turn) {
+                Point cell = front.get(i);
+                if (isWay(cell.x(), cell.z())) {
+                    continue;
+                }
+                if (!paves(cell.x(), cell.z()) || stakes.get(cell.x(), cell.z()) || Math.abs(field.walk(cell.x(), cell.z())
+                    - field.walk(front.get(middle).x(), front.get(middle).z())) > FORECOURT_SLOPE) {
+                    break;
+                }
+                open.add(cell);
+                approaches.set(cell.x(), cell.z());
+            }
+        }
+        if (!open.isEmpty()) {
+            Line line = new Line(forecourtId(fit), 1, 0, open);
+            lines.add(line);
+            forecourts.put(line, fit);
+        }
+    }
+
+    /** Die Felder direkt vor der Straßenseite, entlang x oder z aufsteigend. */
+    private static List<Point> front(Fit fit) {
+        Area area = fit.area();
+        return area.cells().filter(cell -> !area.has(cell.x() + fit.side().dx, cell.z() + fit.side().dz))
+            .map(cell -> new Point(cell.x() + fit.side().dx, cell.z() + fit.side().dz))
+            .sorted(Comparator.comparingInt((Point cell) -> cell.x()).thenComparingInt(Point::z)).toList();
+    }
+
+    /** Wie hoch man vor jedem Feld der Straßenseite steht. Wo noch kein Weg liegt, kommt ein Vorplatz hin, so hoch wie der Zugang. */
+    List<Integer> curb(Fit fit) {
+        return front(fit).stream().map(cell -> floor(cell).orElse(fit.floor())).toList();
     }
 
     private boolean approach(Fit fit) {
@@ -432,7 +480,7 @@ final class Chart {
 
     private void level() {
         Set<Point> nodes = new LinkedHashSet<>();
-        lines.forEach(line -> nodes.addAll(line.nodes()));
+        lines.stream().filter(line -> !line.isForecourt()).forEach(line -> nodes.addAll(line.nodes()));
         Map<Point, Integer> fixed = new LinkedHashMap<>();
         survey.laid.forEach(piece -> piece.middle().forEach(spot -> fixed.put(new Point(spot.x(), spot.z()), spot.y())));
         survey.given.forEach(fit -> fixed.putIfAbsent(outside(fit), fit.floor()));
@@ -458,7 +506,7 @@ final class Chart {
         Map<Point, Owner> owners = new LinkedHashMap<>();
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
-            for (int j = 0; j < line.nodes().size(); j++) {
+            for (int j = 0; j < line.nodes().size() && !line.isForecourt(); j++) {
                 Owner owner = new Owner(i, j, 0);
                 brush(line.width(), line.nodes().get(j), (cell, away) -> {
                     if (paves(cell.x(), cell.z()) && !(line.isApproach() && stakes.get(cell.x(), cell.z()))
@@ -468,10 +516,30 @@ final class Chart {
                 });
             }
         }
+        forecourts.forEach((line, fit) -> level(line, fit, heights, owners));
         cut(owners, heights);
         fits.replaceAll((lot, fit) -> !fit.works() ? fit
             : fit.onFloor(isStaked(lot) ? stakedFloor(fit, heights, owners) : floor(outside(fit), heights, owners)));
         joinAtTheWater();
+    }
+
+    /** Ein Vorplatz liegt so hoch wie das Stück Weg, an das er anschließt. */
+    private void level(Line forecourt, Fit fit, Map<Point, Integer> heights, Map<Point, Owner> owners) {
+        List<Point> front = front(fit);
+        int middle = Math.max(0, front.indexOf(outside(fit)));
+        for (int turn : new int[] {-1, 1}) {
+            int height = floor(front.get(middle), heights, owners);
+            for (int i = middle; i >= 0 && i < front.size(); i += turn) {
+                Point cell = front.get(i);
+                int node = forecourt.nodes().indexOf(cell);
+                if (node < 0) {
+                    height = isWay(cell.x(), cell.z()) ? floor(cell, heights, owners) : height;
+                } else if (!owners.containsKey(cell)) {
+                    heights.put(cell, height);
+                    owners.put(cell, new Owner(lines.indexOf(forecourt), node, 0));
+                }
+            }
+        }
     }
 
     /**
@@ -707,6 +775,14 @@ final class Chart {
     }
 
     static String approachId(Fit fit) {
-        return Line.APPROACH + (fit.lot() == 0 ? fit.area().minX() + "_" + fit.area().minZ() : fit.lot());
+        return Line.APPROACH + name(fit);
+    }
+
+    static String forecourtId(Fit fit) {
+        return Line.FORECOURT + name(fit);
+    }
+
+    private static String name(Fit fit) {
+        return fit.lot() == 0 ? fit.area().minX() + "_" + fit.area().minZ() : String.valueOf(fit.lot());
     }
 }

@@ -89,7 +89,7 @@ class StructuresTest {
 
     private static Walk walk(String work, int stage, int width, int depth, IntBinaryOperator land, List<Parcel.Way> ways) {
         Parcel plain = Places.parcel(width, depth, Side.SOUTH);
-        Parcel parcel = new Parcel(1, 0, 0, width, depth, Side.SOUTH, 64, List.of(), null, ways);
+        Parcel parcel = new Parcel(1, 0, 0, width, depth, Side.SOUTH, 64, List.of(), null, ways, null);
         Site site = Places.site(plain, land);
         Drawn drawn = SMALL.draw(Places.order(work, stage, false, parcel, 5), site).orElseThrow();
         return new Walk(drawn.drawing().blocks(), drawn.drawing().ground(), land, parcel);

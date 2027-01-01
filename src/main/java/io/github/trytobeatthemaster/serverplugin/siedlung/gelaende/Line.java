@@ -12,6 +12,7 @@ import java.util.List;
 record Line(String id, int width, int phase, List<Point> nodes) {
 
     static final String APPROACH = "zugang_";
+    static final String FORECOURT = APPROACH + "vor_";
 
     Line {
         nodes = List.copyOf(nodes);
@@ -24,5 +25,9 @@ record Line(String id, int width, int phase, List<Point> nodes) {
 
     boolean isApproach() {
         return id.startsWith(APPROACH);
+    }
+
+    boolean isForecourt() {
+        return id.startsWith(FORECOURT);
     }
 }

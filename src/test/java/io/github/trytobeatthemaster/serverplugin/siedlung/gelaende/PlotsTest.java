@@ -22,7 +22,9 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -110,6 +112,44 @@ class PlotsTest {
         houses.forEach(fit -> assertTrue(ways.any(fit.area().grown(2)), "Kein Weg an Bauplatz " + fit.lot()));
         plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> houses
             .forEach(fit -> assertFalse(fit.area().has(cell.x(), cell.z()), "Weg durch Bauplatz " + fit.lot()))));
+    }
+
+    /** Die Haustür sitzt selten genau am Zugang. Deshalb muss man vor der ganzen Straßenseite stehen und weitergehen können. */
+    @Test
+    void theWholeFrontIsOpen() {
+        survey(plots, Sample.nobody(Sample.FIELD));
+        List<Parcel> houses = town().stream().filter(goal -> goal.lot() > 0).map(plots::parcel).flatMap(Optional::stream)
+            .filter(parcel -> !parcel.curb().isEmpty()).toList();
+        survey(plots, Sample.nobody(Sample.FIELD));
+        Map<Cell, Integer> ways = new HashMap<>();
+        plots.allotment().paths.forEach(piece -> piece.cells().forEach(cell -> ways.put(new Cell(cell.x(), cell.z()), cell.y())));
+        assertTrue(houses.size() > 20);
+        int cells = 0;
+        int closed = 0;
+        for (Parcel parcel : houses) {
+            boolean alongX = parcel.street().dx == 0;
+            Integer last = null;
+            assertEquals(alongX ? parcel.width() : parcel.depth(), parcel.curb().size());
+            for (int i = 0; i < parcel.curb().size(); i++) {
+                int x = alongX ? parcel.minX() + i : parcel.street().dx < 0 ? parcel.minX() - 1 : parcel.maxX() + 1;
+                int z = !alongX ? parcel.minZ() + i : parcel.street().dz < 0 ? parcel.minZ() - 1 : parcel.maxZ() + 1;
+                Integer way = ways.get(new Cell(x, z));
+                cells++;
+                if (way == null) {
+                    closed++;
+                    last = null;
+                    continue;
+                }
+                assertEquals(way, parcel.curb(x, z), "Bauplatz " + parcel.building() + " bei " + x + " " + z);
+                assertTrue(last == null || Math.abs(last - way) <= 1, "Stufe vor Bauplatz " + parcel.building() + " bei " + x + " " + z);
+                last = way;
+            }
+        }
+        System.out.println("ZAHL " + closed + " von " + cells + " Feldern vor der Tür ohne Weg");
+        assertTrue(closed * 50 <= cells, closed + " von " + cells + " Feldern vor der Tür sind zu");
+    }
+
+    private record Cell(int x, int z) {
     }
 
     @Test

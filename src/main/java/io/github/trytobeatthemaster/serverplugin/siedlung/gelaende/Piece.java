@@ -37,4 +37,8 @@ record Piece(int number, String line, int width, int phase, List<Tile> middle, L
     boolean isApproach() {
         return line.startsWith(Line.APPROACH);
     }
+
+    boolean isForecourt() {
+        return line.startsWith(Line.FORECOURT);
+    }
 }

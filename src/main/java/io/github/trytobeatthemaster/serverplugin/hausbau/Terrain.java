@@ -59,6 +59,11 @@ public final class Terrain {
         default boolean closesCracks() {
             return false;
         }
+
+        /** Höhe der Straße auf diesem Feld vor dem Platz, von der Mitte aus gerechnet wie alle Höhen. null, wenn sie niemand kennt. */
+        default Integer curb(int dx, int dz) {
+            return null;
+        }
     }
 
     private final Backup before;
@@ -233,6 +238,7 @@ public final class Terrain {
             }
         }
         boolean pond = water >= POND;
+        boolean curbed = isCurbed(place);
         return new Site(place.extent(), place.street(), new Site.Survey() {
             @Override
             public boolean owns(int x, int z) {
@@ -240,7 +246,16 @@ public final class Terrain {
             }
 
             @Override
+            public boolean curbed() {
+                return curbed;
+            }
+
+            @Override
             public int height(int x, int z) {
+                Integer curb = place.curb(x, z);
+                if (curb != null) {
+                    return curb;
+                }
                 if (terrain.cracks.contains(new Pos(x, 0, z))) {
                     return 0;
                 }
@@ -271,6 +286,24 @@ public final class Terrain {
                 return Math.abs(y) <= 1 && PAVED.contains(terrain.type(x, y, z));
             }
         });
+    }
+
+    /** Vor jedem eigenen Feld an der Straße muss ihre Höhe bekannt sein. */
+    private static boolean isCurbed(Plot place) {
+        boolean known = false;
+        for (int z = -place.extent(); z <= place.extent(); z++) {
+            for (int x = -place.extent(); x <= place.extent(); x++) {
+                int outX = x + place.street().dx;
+                int outZ = z + place.street().dz;
+                if (place.owns(x, z) && !place.owns(outX, outZ)) {
+                    if (place.curb(outX, outZ) == null) {
+                        return false;
+                    }
+                    known = true;
+                }
+            }
+        }
+        return known;
     }
 
     private String state(int x, int y, int z) {

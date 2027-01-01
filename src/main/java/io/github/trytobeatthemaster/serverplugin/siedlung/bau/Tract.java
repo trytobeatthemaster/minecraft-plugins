@@ -40,6 +40,12 @@ record Tract(Parcel parcel) implements Terrain.Plot {
         return true;
     }
 
+    @Override
+    public Integer curb(int dx, int dz) {
+        Integer height = parcel.curb(parcel.x() + dx, parcel.z() + dz);
+        return height == null ? null : height - parcel.floor();
+    }
+
     /** Ein Schritt vor der Mitte der Straßenseite. */
     int gateX() {
         return parcel.street().dx > 0 ? parcel.maxX() + 1 - parcel.x() : parcel.street().dx < 0 ? parcel.minX() - 1 - parcel.x() : 0;

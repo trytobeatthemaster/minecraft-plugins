@@ -80,7 +80,7 @@ public final class Werktafel {
                 ways.add(new Parcel.Way(x, z));
             }
         }
-        Parcel parcel = new Parcel(1, 0, 0, width, depth, Side.SOUTH, 64, List.of(), null, ways);
+        Parcel parcel = new Parcel(1, 0, 0, width, depth, Side.SOUTH, 64, List.of(), null, ways, null);
         Site site = new Site(Math.max(width, depth) / 2 + 1, Side.SOUTH, new Site.Survey() {
             @Override
             public boolean owns(int x, int z) {

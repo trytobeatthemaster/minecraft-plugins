@@ -101,7 +101,7 @@ class HouseDraftsmanTest {
         for (long seed = 1; seed <= 12; seed++) {
             Parcel plain = Places.parcel(11, 15, Side.values()[(int) (seed % 4)]);
             Parcel parcel = new Parcel(plain.building(), plain.x(), plain.z(), plain.width(), plain.depth(), plain.street(), plain.floor(),
-                List.of(), new Garden(Garden.Place.BEHIND, 5), List.of());
+                List.of(), new Garden(Garden.Place.BEHIND, 5), List.of(), List.of());
             Drawn first = HOUSES.draw(Places.order("haus", 1, false, parcel, seed), Places.flat(parcel)).orElse(null);
             if (first == null || first.garden().isEmpty()) {
                 continue;

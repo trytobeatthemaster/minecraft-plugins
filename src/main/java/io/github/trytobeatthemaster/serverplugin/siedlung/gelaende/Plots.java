@@ -97,7 +97,7 @@ final class Plots {
         this.chart = chart;
         hopeless.clear();
         Set<String> approaches = new HashSet<>();
-        allotment.fits.values().forEach(fit -> approaches.add(Chart.approachId(fit)));
+        allotment.fits.values().forEach(fit -> approaches.addAll(List.of(Chart.approachId(fit), Chart.forecourtId(fit))));
         int before = changes;
         for (Piece piece : chart.drafted()) {
             if (piece.isApproach() ? approaches.contains(piece.line()) : piece.phase() == 0 || allotment.opened.contains(piece.line())) {
@@ -290,7 +290,9 @@ final class Plots {
     private Parcel settle(Goal goal, Fit fit) {
         allotment.opened.addAll(chart.streets(fit));
         allotment.fits.put(goal.number(), fit);
-        return parcel(goal.number(), fit.area(), fit.side(), fit.floor(), fit.garden(), chart.isStaked(fit.lot()) ? chart.ways(fit.area()) : List.of());
+        boolean staked = chart.isStaked(fit.lot());
+        return parcel(goal.number(), fit.area(), fit.side(), fit.floor(), fit.garden(), staked ? chart.ways(fit.area()) : List.of(),
+            staked ? List.of() : chart.curb(fit));
     }
 
     private static Area square(int x, int z, int size) {
@@ -302,14 +304,14 @@ final class Plots {
     }
 
     private Parcel parcel(int building, Area area, Side side, int floor) {
-        return parcel(building, area, side, floor, Garden.NONE, List.of());
+        return parcel(building, area, side, floor, Garden.NONE, List.of(), List.of());
     }
 
-    private Parcel parcel(int building, Area area, Side side, int floor, Garden garden, List<Parcel.Way> ways) {
+    private Parcel parcel(int building, Area area, Side side, int floor, Garden garden, List<Parcel.Way> ways, List<Integer> curb) {
         List<Integer> neighbours = allotment.fits.entrySet().stream()
             .filter(other -> other.getKey() != building && other.getValue().area().meets(area.grown(NEAR))).map(Map.Entry::getKey).sorted().toList();
         return new Parcel(building, area.minX() + area.width() / 2, area.minZ() + area.depth() / 2, area.width(), area.depth(), side, floor,
-            neighbours, garden, ways);
+            neighbours, garden, ways, curb);
     }
 
     // -------------------------------------------------------- Wege und Laternen
@@ -327,7 +329,9 @@ final class Plots {
     private List<Piece> inOrder(String work) {
         List<String> named = plan.intents().stream().filter(intent -> intent.work().equals(work)).flatMap(intent -> intent.where().stream())
             .distinct().toList();
-        return allotment.paths.stream().filter(piece -> !spoiltPaths.contains(piece.number())).filter(piece -> piece.cells().stream().noneMatch(cell -> chart.survey().homes().around().get(cell.x(), cell.z())))
+        // Der Vorplatz gehört zum Haus, auf ihm wird weder gepflastert noch stehen dort Laternen
+        return allotment.paths.stream().filter(piece -> !piece.isForecourt() && !spoiltPaths.contains(piece.number()))
+            .filter(piece -> piece.cells().stream().noneMatch(cell -> chart.survey().homes().around().get(cell.x(), cell.z())))
             .sorted(Comparator.comparingInt((Piece piece) -> named.contains(piece.line()) ? named.indexOf(piece.line()) : named.size())
                 .thenComparing(Piece::isApproach).thenComparingInt(Piece::phase).thenComparingInt(Piece::number)).toList();
     }
