@@ -145,6 +145,27 @@ public final class Bank {
         return paid;
     }
 
+    /**
+     * Einsatz (negativ) oder Auszahlung eines Spiels ohne Tagesgrenze. Im Verlauf steht je Spielrunde nur, was unterm Strich
+     * herauskam. false: Es ist nicht genug da, dann passiert nichts.
+     */
+    public synchronized boolean play(UUID id, long amount, String text) {
+        Account account = account(id);
+        if (account.balance + amount < 0) {
+            return false;
+        }
+        Entry last = account.entries.peekFirst();
+        if (last != null && last.text().equals(text) && clock.millis() - last.time() < MERGE_MILLIS) {
+            account.entries.removeFirst();
+            account.balance += amount;
+            account.entries.addFirst(new Entry(clock.millis(), last.amount() + amount, text));
+            changed.run();
+        } else {
+            book(account, amount, text);
+        }
+        return true;
+    }
+
     public synchronized long leftToday(UUID id, Source source) {
         Account account = accounts.get(id);
         long earned = account == null || account.day != today() ? 0 : account.earned.getOrDefault(source, 0L);

@@ -364,6 +364,32 @@ Abenden treiben, findet man am besten selbst heraus. Zu holen gibt es dort nicht
 
 Häufigkeit und Abschalten stehen in der `config.yml` unter `pokern`, die Sprüche in `src/main/resources/pokern/sprueche.csv`.
 
+## Roulette
+
+Ein großer Tisch (12 x 4 Blöcke) mit Kessel und Setzfeld, an dem beliebig viele gleichzeitig spielen. `/roulette` legt ihn als
+Gegenstand ins Inventar. In der Hand zeigt ein Umriss, wo er hinkommt, Rechtsklick stellt ihn auf: Der Bautrupp wirft die
+Platten, dann klappen Felder und Kessel aus. Beim Abbauen klappt alles wieder ein, der Boden sieht danach aus wie vorher
+und der Tisch liegt wieder im Inventar. Jeder darf einen Tisch je Welt haben, Admins beliebig viele.
+
+| Am Tisch | Zweck |
+| - | - |
+| Rechtsklick auf ein Feld | Setzen. Auf einer Linie oder Ecke gilt der Einsatz für alle Zahlen, die sie berührt |
+| Linksklick auf ein Feld | Eigenen Einsatz zurücknehmen |
+| F, Schleichen + F | Größerer oder kleinerer Chip: 1, 5, 10, 25, 100 |
+| Rechtsklick auf den Kessel | Fertig gesetzt. Sind es alle, rollt die Kugel sofort, sonst 25 Sekunden nach dem ersten Einsatz |
+| Schleichen + Rechtsklick | Menü: Chips, letzte Zahlen, noch einmal dasselbe, Regeln, abbauen |
+
+| Befehl | Zweck |
+| - | - |
+| `/roulette` | Tisch ins Inventar |
+| `/roulette wo` | Den nächsten Tisch finden |
+| `/roulette abbauen` | Den eigenen Tisch in der Nähe abbauen, Admins jeden |
+| `/roulette regeln` | Regeln und Quoten |
+
+Gespielt wird um Weihnachtstaler, mit einer Null und den echten Quoten: Auf Dauer behält die Bank 2,7 %. Höchstens 200 Taler je
+Runde, auf einer einzelnen Zahl 50. In der Kreativwelt und im Kreativmodus geht es um Spielgeld. Geht der Server mitten in
+einer Runde aus, kommen die Einsätze zurück. Die Tische stehen in `roulette.yml`.
+
 ## Survival, Kreativ und Punkte
 
 | Befehl | Zweck |
