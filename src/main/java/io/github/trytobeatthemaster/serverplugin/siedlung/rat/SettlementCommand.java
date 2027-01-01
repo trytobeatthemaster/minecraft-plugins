@@ -79,7 +79,7 @@ public final class SettlementCommand implements TabExecutor {
     private String nothing() {
         return module.unfounded().isEmpty() ? "Hier gibt es noch keinen Ort. Pläne kommen mit der Karte."
             : "Noch nicht gegründet: " + String.join(", ", module.unfounded())
-                + ". Das geschieht von selbst, sobald niemand in der Nähe ist.";
+                + ". Das geschieht gleich von selbst.";
     }
 
     private static void tell(CommandSender sender, String text, TextColor color) {
