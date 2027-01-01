@@ -112,7 +112,7 @@ public final class Helping {
         menu.button(16, new ItemStack(Material.BUNDLE), Component.text("Bündel zur Baustelle tragen", NamedTextColor.GOLD), site == null
             ? List.of(gray("Gerade fehlt auf keiner Baustelle etwas."))
             : List.of(gray("Baustelle: " + Bulletin.name(pulse.realm(), town.settlement(), site.number())),
-                gray("Am Bündel ist nichts, was du behalten könntest."), rest(left)), false, clicked -> {
+                gray("Am Bündel ist nichts, was du behalten könntest."), rest(player, left)), false, clicked -> {
                     clicked.closeInventory();
                     take(clicked, town);
                 });
@@ -128,15 +128,24 @@ public final class Helping {
             ? "Reicht aus dem Lager, schont aber den Vorrat" : "Davon ist genug da", need.missing() > 0 ? NamedTextColor.YELLOW
             : NamedTextColor.GRAY));
         lore.add(gray("Eine Last sind " + load.text() + ", du hast " + count(player, load)));
-        lore.add(rest(left));
+        lore.add(rest(player, left));
         lore.add(gray("Links: eine Last. Rechts: so viele wie möglich"));
         menu.button(slot, new ItemStack(load.icon()), Component.text(need.good().title() + " bringen", NamedTextColor.GOLD), lore,
             need.missing() > 0, clicked -> bring(clicked, town, load, 1), clicked -> bring(clicked, town, load, Load.PER_DAY));
     }
 
-    private static Component rest(int left) {
-        return left > 0 ? gray("Heute noch " + left + " von " + Load.PER_DAY + " Lasten, je " + Taler.format(Load.REWARD))
-            : gray("Für heute hast du genug geholfen. Danke!");
+    /** @param pay so viel zahlt die Quelle diesem Spieler heute noch, ihre Grenze gilt je echtem Tag und nicht je Dorftag */
+    static String rest(int left, long pay) {
+        if (left < 1) {
+            return "Für heute hast du genug geholfen. Danke!";
+        }
+        String loads = "Heute noch " + left + " von " + Load.PER_DAY + " Lasten, ";
+        return loads + (pay < 1 ? "das hilft dem Ort, bringt heute aber keine Taler mehr"
+            : pay < (long) left * Load.REWARD ? "dafür gibt es noch " + Taler.format(pay) : "je " + Taler.format(Load.REWARD));
+    }
+
+    private Component rest(Player player, int left) {
+        return gray(rest(left, purse.leftToday(player, Source.HELP)));
     }
 
     private static Component gray(String text) {
