@@ -23,6 +23,10 @@ public record Township(Town town, Settlement settlement, Ledger.Page page) {
     private static final double CORE = 96;
     private static final double AROUND = 32;
     private static final int BELL_DEPTH = 24;
+    /** So nah an einem Haus hält der Ort nachts Wache. Ein Zombie wittert Bewohner etwa so weit */
+    private static final int GUARDED = 40;
+    /** Tiefer unter dem Boden oder einem Dach wacht niemand, Höhlen bleiben gefährlich */
+    private static final int GUARD_DEPTH = 16;
     /** So nah sähe man jemanden auch aus dem Augenwinkel auftauchen */
     private static final double CLOSE = 12;
     private static final double SIGHT = 96;
@@ -108,6 +112,17 @@ public record Township(Town town, Settlement settlement, Ledger.Page page) {
     /** Bis zum äußersten Bau und ein Stück darum herum. */
     public boolean owns(Location spot) {
         return inhabits(spot, Math.max(CORE, edge() + AROUND));
+    }
+
+    /** Zwischen den Häusern wird nachts gewacht. Sonst holten sich Zombies jede Nacht jemanden, schneller als Neue ankommen. */
+    public boolean guards(Location spot) {
+        if (!owns(spot) || spot.getWorld().getHighestBlockYAt(spot) - spot.getBlockY() > GUARD_DEPTH) {
+            return false;
+        }
+        int x = spot.getBlockX() - town.x();
+        int z = spot.getBlockZ() - town.z();
+        return Math.hypot(x, z) <= GUARDED
+            || settlement.buildings().stream().anyMatch(building -> Math.hypot(building.x() - x, building.z() - z) <= GUARDED);
     }
 
     public boolean visitedBy(Player player) {

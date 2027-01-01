@@ -57,10 +57,13 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Monster;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -72,6 +75,7 @@ import org.bukkit.scheduler.BukkitTask;
  */
 public final class SettlementModule implements Listener {
 
+    private static final Set<SpawnReason> UNBIDDEN = Set.of(SpawnReason.NATURAL, SpawnReason.VILLAGE_INVASION, SpawnReason.PATROL);
     private static final int TICKS = 20;
     /** So weit weg muss jeder sein, wenn ein Ort von selbst gegründet wird */
     private static final double ALONE = 160;
@@ -501,6 +505,15 @@ public final class SettlementModule implements Listener {
         Block block = event.getBlock();
         if (event.getNewState().getType() == Material.SNOW && survey.isRoad(block.getRelative(BlockFace.DOWN))
             && towns.values().stream().anyMatch(town -> town.owns(block.getLocation()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Was von selbst kommt, bleibt draußen. Ein Ereignis darf seine Gegner trotzdem in den Ort schicken. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (event.getEntity() instanceof Monster && UNBIDDEN.contains(event.getSpawnReason())
+            && towns.values().stream().anyMatch(town -> town.guards(event.getLocation()))) {
             event.setCancelled(true);
         }
     }

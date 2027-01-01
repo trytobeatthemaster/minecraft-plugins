@@ -84,6 +84,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Leben in Siedlungen: `SettlementModule` gründet von selbst und rechnet jeden Dorftag, `siedlung/leute` zeigt die Bürger (Ankunft, Arbeit,
   Kleidung), `lager` das Lager, `rat` Aushang und Mithelfen. Was Spieler bewirken, geht nur durch `regeln/Hands`. Zum Ausprobieren
   `/siedlung tag <n>` und `/siedlung tempo <n>`, mit `/tick rate` dazu `/bewohner zeit`
+- In Siedlungen entstehen nachts keine Monster (`Township.guards`), sonst verliert ein Ort jede Nacht jemanden. Gegner für Ereignisse
+  mit `SpawnReason.CUSTOM` setzen, die dürfen hinein
 - Ein Ort entsteht, sobald sein Plan in `siedlung/orte/<Kennung>` im Plugin-Ordner liegt. Bei der Insel kommt er mit der Karte, dafür gehört er
   in der Zip nach `stand/siedlung/orte/<Kennung>/`
 - Stadtpläne echter Orte nie ins Repo, das ist öffentlich und verrät Geheimnisse der Karte. Für Tests gibt es den erfundenen Ort in
