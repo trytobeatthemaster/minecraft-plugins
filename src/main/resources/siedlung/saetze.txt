@@ -624,7 +624,7 @@ Der Turm steht. Wer Wache hat, sieht jetzt auch, wer zu spät zur Arbeit kommt.
 Der Wachturm hat eine Glocke. Einmal für Gefahr, zweimal für Essen. {b} hat es umgekehrt gelernt.
 Oben im Turm hängt jetzt eine Glocke. Man hört sie bis zum letzten Acker.
 [bau.mauer]
-{a} hat den ersten Stein der Mauer gelegt, {b} den zweiten, etwas gerader.
+{a} hat das erste Stück Wall gesetzt, {b} das zweite, etwas gerader.
 Das erste Stück Mauer steht. Noch kann man bequem darum herumgehen.
 {ort} beginnt eine Mauer. {b} hat gefragt, auf welcher Seite man dann wohnt.
 [bau.mauer.2]
