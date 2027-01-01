@@ -12,5 +12,12 @@ import java.util.List;
  * @param ready es ginge sofort: Der Spieler hat alles dabei, und keine Tagesgrenze steht im Weg
  * @param words Wörter, mit denen ein Spieler danach fragt
  */
-public record Bargain(String id, String label, String line, String hint, boolean ready, List<String> words) {
+public record Bargain(String id, String label, String line, String hint, boolean ready, List<String> words, Icon icon) {
+
+    public record Icon(String item, int amount, Offer.Kind kind, boolean fetched) {
+    }
+
+    public Bargain(String id, String label, String line, String hint, boolean ready, List<String> words) {
+        this(id, label, line, hint, ready, words, null);
+    }
 }

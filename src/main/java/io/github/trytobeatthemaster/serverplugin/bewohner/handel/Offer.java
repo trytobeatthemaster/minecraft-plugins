@@ -13,9 +13,9 @@ import java.util.stream.Stream;
  * @param packs so viele Pakete davon
  * @param price in Talern, 0 beim Tausch
  */
-record Offer(Kind kind, Wares.Ware ware, Wares.Raw raw, int packs, int price) {
+public record Offer(Kind kind, Wares.Ware ware, Wares.Raw raw, int packs, int price) {
 
-    enum Kind { KAUF, ABGABE, TAUSCH }
+    public enum Kind { KAUF, ABGABE, TAUSCH }
 
     static Offer sale(Wares.Ware ware, int price) {
         return new Offer(Kind.KAUF, ware, null, 0, price);
@@ -27,6 +27,20 @@ record Offer(Kind kind, Wares.Ware ware, Wares.Raw raw, int packs, int price) {
 
     static Offer barter(Wares.Ware ware, Wares.Raw raw, int packs) {
         return new Offer(Kind.TAUSCH, ware, raw, packs, 0);
+    }
+
+    Bargain.Icon icon(boolean fetched) {
+        if (ware != null) {
+            return new Bargain.Icon(ware.item(), ware.amount(), kind, fetched);
+        }
+        String item = switch (raw.good()) {
+            case HOLZ -> "oak_log";
+            case STEIN -> "cobblestone";
+            case NAHRUNG -> "wheat";
+            case WOLLE -> "white_wool";
+            case METALL -> "iron_ingot";
+        };
+        return new Bargain.Icon(item, rawAmount(), kind, false);
     }
 
     int rawAmount() {

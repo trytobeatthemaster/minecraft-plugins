@@ -14,11 +14,17 @@ import java.util.UUID;
  * @param about    Bewohner, von dem die Rede ist, sonst null
  * @param allowed  was gerade möglich ist
  * @param bargains offene Geschäfte, höchstens sechs
+ * @param requests zusätzlich mögliche Waren, eigens nummeriert
  * @param closed   warum es keine gibt, sonst leer
  * @param stock    Vorratslage in Worten, darf leer sein
  */
 public record Talk(String question, List<Line> before, String doing, UUID about, Set<Intent> allowed, List<Bargain> bargains,
-                   String closed, String stock) {
+                   String closed, String stock, List<Bargain> requests) {
+
+    public Talk(String question, List<Line> before, String doing, UUID about, Set<Intent> allowed, List<Bargain> bargains,
+                String closed, String stock) {
+        this(question, before, doing, about, allowed, bargains, closed, stock, List.of());
+    }
 
     /** @param visitor vom Spieler, sonst vom Bewohner */
     public record Line(boolean visitor, String text) {

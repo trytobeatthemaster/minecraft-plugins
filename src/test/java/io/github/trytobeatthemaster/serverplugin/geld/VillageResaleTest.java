@@ -17,9 +17,15 @@ class VillageResaleTest {
 
     /**
      * Alles, was sich aus Dorfware herstellen lässt, wenn man die übrigen Zutaten geschenkt bekommt. Abgeglichen mit allen
-     * 1.764 Rezepten von 26.3. Brot, Fisch, Fleisch und Karten kommen in keinem vor.
+     * 1.764 Rezepten von 26.3 für das bisherige Sortiment, ergänzt um die neuen Waren und was beim Benutzen übrig bleibt.
      */
     private static final Map<String, List<String>> PRODUCTS = Map.of(
+        "torch", List.of("jack_o_lantern", "lantern"),
+        "beetroot_soup", List.of("bowl"),
+        "white_banner", List.of("shield", "red_banner"),
+        "bundle", List.of("black_bundle", "blue_bundle", "brown_bundle", "cyan_bundle", "gray_bundle", "green_bundle",
+            "light_blue_bundle", "light_gray_bundle", "lime_bundle", "magenta_bundle", "orange_bundle", "pink_bundle",
+            "purple_bundle", "red_bundle", "white_bundle", "yellow_bundle"),
         "arrow", List.of("spectral_arrow", "tipped_arrow"),
         "item_frame", List.of("glow_item_frame"),
         "bricks", List.of("brick_slab", "brick_stairs", "brick_wall", "field_masoned_banner_pattern"),

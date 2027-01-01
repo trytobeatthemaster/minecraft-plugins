@@ -31,7 +31,7 @@ public final class Understanding {
     /** So fragt man nach einer Ware. "Mein Haus ist aus Holz" ist keine Frage danach */
     private static final List<String> WISH = List.of("brauch", "hast du", "habt ihr", "haben", "hätte", "will", "möchte", "gib", "nimmst",
         "nehmt ihr", "suche", "bekomm", "krieg", "abgeben", "bringe", "bring dir", "hab dir", "habe dir", "wo finde", "wo gibt", "gibt es", "wie viel",
-        "wieviel", "für dich", "für euch");
+        "wieviel", "besorg", "für dich", "für euch");
     /** "Brot bitte", "Vier Rahmen" */
     private static final int ORDER = 3;
     private static final Pattern QUESTION = Pattern.compile("^ (wer|wie|was|wo|wann|warum|wieso|weshalb|welche[rsn]?|wohin|woher|wozu|kannst|kennst|weißt|"
