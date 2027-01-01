@@ -365,6 +365,9 @@ final class Chart {
 
     /** Für einen Platz, den der Ort selbst gefunden hat: die Seite, von der es am kürzesten zur Straße ist. */
     Optional<Fit> free(Area place) {
+        if (lots.any(place) || crossesWay(place)) {
+            return Optional.empty();
+        }
         Fit best = null;
         int least = Integer.MAX_VALUE;
         for (Side side : Side.values()) {
@@ -381,7 +384,7 @@ final class Chart {
                 best = new Fit(0, place, side, front, Math.clamp(field.walk(front.x(), front.z()), street - climb, street + climb), "");
             }
         }
-        return lots.any(place) || crossesWay(place) ? Optional.empty() : Optional.ofNullable(best);
+        return Optional.ofNullable(best);
     }
 
     // ------------------------------------------------------------------- Höhen

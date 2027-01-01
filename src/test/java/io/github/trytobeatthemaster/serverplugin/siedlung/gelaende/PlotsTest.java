@@ -17,6 +17,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Are
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Chart.Survey;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.TownPlan;
 import java.util.ArrayList;
 import java.util.List;
@@ -161,6 +162,34 @@ class PlotsTest {
         assertEquals(Side.WEST, parcel.street());
         assertTrue(own.use(Chart.draw(new Survey(bare, field, Sample.nobody(field), own.allotment().paths, List.copyOf(own.allotment().fits.values())))));
         ChartTest.assertGentle(own.allotment().paths);
+    }
+
+    /** Die Rechnung sieht einzelne Steine nicht. Früher ruhte so ein Bau für immer. */
+    @Test
+    void aBoulderOnlyShiftsAHouse() {
+        Plots own = withBoulder(2);
+        Parcel parcel = own.parcel(new Goal(1, "haus", 0, 18, -4, 0, false, 1, 0.2)).orElseThrow();
+        assertFalse(Plots.area(parcel).has(18, -4));
+        assertTrue(Math.hypot(parcel.x() - 18, parcel.z() + 4) < 18);
+    }
+
+    @Test
+    void withoutAnyRoomNearbyTheHouseRests() {
+        Plots own = withBoulder(40);
+        Goal goal = new Goal(1, "haus", 0, 18, -4, 0, false, 1, 0.2);
+        assertTrue(own.parcel(goal).isEmpty());
+        assertTrue(own.parcel(goal).isEmpty());
+        assertEquals("Hier steht schon etwas", own.why().get(1));
+    }
+
+    private static Plots withBoulder(int size) {
+        Field field = Sample.field(Area.of(-100, -100, 200, 200), (x, z) -> new Patch.Column(64, Patch.DRY, Terrain.Ground.WIESE,
+            Patch.Surface.GEWACHSEN, Math.abs(x - 18) <= size && Math.abs(z + 4) <= size && x > 8, false));
+        Plots own = new Plots(0, 0, Catalog.standard(), TownPlan.NONE, new Allotment());
+        for (int i = 0; i < 2; i++) {
+            own.use(Chart.draw(new Survey(TownLayout.bare(0, 0), field, Sample.nobody(field), own.allotment().paths, List.of())));
+        }
+        return own;
     }
 
     @Test

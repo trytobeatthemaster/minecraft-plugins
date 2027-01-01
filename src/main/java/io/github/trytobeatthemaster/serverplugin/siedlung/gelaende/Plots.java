@@ -34,6 +34,8 @@ final class Plots {
     private static final int NEAR = 12;
     /** Alle so viele Schritte steht eine Laterne, abwechselnd links und rechts */
     private static final int LAMP_EVERY = 8;
+    /** So weit rückt ein Bau ohne festen Bauplatz höchstens, sonst stünde er plötzlich ganz woanders */
+    private static final int NUDGE = 12;
     private static final int ORNAMENT = 5;
     /** Das Tor mit einem Stück Palisade auf jeder Seite */
     private static final int GATE_WIDTH = 15;
@@ -48,6 +50,8 @@ final class Plots {
     private Chart chart;
     /** Warum ein Bau gerade ruht */
     private final Map<Integer, String> why = new LinkedHashMap<>();
+    /** Für diese Bauten gibt es auf der jetzigen Karte nichts, noch einmal zu suchen lohnt erst auf der nächsten */
+    private final Set<Integer> hopeless = new HashSet<>();
     /** Wird mitgezählt, damit eine alte Rechnung nichts Neues überschreibt */
     private int changes;
 
@@ -82,6 +86,7 @@ final class Plots {
      */
     boolean use(Chart chart) {
         this.chart = chart;
+        hopeless.clear();
         Set<String> approaches = new HashSet<>();
         allotment.fits.values().forEach(fit -> approaches.add(Chart.approachId(fit)));
         int before = changes;
@@ -181,11 +186,35 @@ final class Plots {
         return Optional.of(settle(goal, fit));
     }
 
+    /** Die Rechnung kennt das Gelände nur grob. Steht an der gewünschten Stelle ein Stein im Weg, rückt der Bau ein paar Schritte weiter. */
     private Optional<Parcel> found(Goal goal, Work work) {
-        Area area = square(bellX + goal.x(), bellZ + goal.z(), Math.max(1, work.size()));
-        String reason = chart.obstacle(area, work.craft() == Craft.STEG);
-        Optional<Fit> fit = reason.isEmpty() ? chart.free(area) : Optional.empty();
-        return fit.isEmpty() ? refuse(goal, reason.isEmpty() ? "Kein Weg zur Tür" : reason) : Optional.of(settle(goal, fit.get()));
+        if (hopeless.contains(goal.number())) {
+            return Optional.empty();
+        }
+        String first = "";
+        // Ein Steg muss genau am Ufer bleiben
+        int reach = work.craft() == Craft.STEG ? 0 : NUDGE;
+        for (int ring = 0; ring <= reach; ring += 2) {
+            for (int dx = -ring; dx <= ring; dx += 2) {
+                for (int dz = -ring; dz <= ring; dz += Math.abs(dx) == ring ? 2 : 2 * ring) {
+                    Area area = square(bellX + goal.x() + dx, bellZ + goal.z() + dz, Math.max(1, work.size()));
+                    String reason = ring > 0 && (isGiven(area) || isReserved(area)) ? "Hier baut der Ort schon"
+                        : chart.obstacle(area, work.craft() == Craft.STEG);
+                    Optional<Fit> fit = reason.isEmpty() ? chart.free(area) : Optional.empty();
+                    if (fit.isPresent()) {
+                        return Optional.of(settle(goal, fit.get()));
+                    }
+                    first = !first.isEmpty() ? first : reason.isEmpty() ? "Kein Weg zur Tür" : reason;
+                }
+            }
+        }
+        hopeless.add(goal.number());
+        return refuse(goal, first);
+    }
+
+    /** Der Plan hält hier Platz für einen Garten oder Park frei. */
+    private boolean isReserved(Area area) {
+        return chart.survey().layout().reserved().stream().anyMatch(area::meets);
     }
 
     private Parcel settle(Goal goal, Fit fit) {
