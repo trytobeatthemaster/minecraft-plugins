@@ -146,6 +146,8 @@ public final class WorldModule implements TabExecutor, Listener {
                 world.setAutoSave(autoSave);
                 if (failure != null) {
                     plugin.getLogger().log(Level.SEVERE, "Kreativwelt konnte nicht kopiert werden", failure);
+                    Bukkit.broadcast(info("Die Kreativwelt konnte nicht kopiert werden. " + failure.getMessage()
+                        + " Der nächste Neustart versucht es wieder."), "insel.verwalten");
                     return;
                 }
                 open(true);
@@ -176,6 +178,13 @@ public final class WorldModule implements TabExecutor, Listener {
         if (world != null && !Bukkit.unloadWorld(world, true)) {
             throw new IOException("Die Kreativwelt ließ sich nicht entladen");
         }
+    }
+
+    /** Beim ersten Umzug entsteht die Kreativwelt neu. Warum das nicht ginge, oder null. */
+    static String creativeObstacle(String next, World target) throws IOException {
+        Path creative = Maps.creative();
+        return Files.isDirectory(creative.resolveSibling(Mode.CREATIVE_WORLD + "-" + next)) ? null
+            : WorldCopy.shortage(WorldCopy.size(WorldCopy.files(folder(target))), creative.getParent());
     }
 
     // ------------------------------------------------------------ Karte wechseln

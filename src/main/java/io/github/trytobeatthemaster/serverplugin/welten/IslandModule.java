@@ -346,6 +346,7 @@ public final class IslandModule implements TabExecutor, Listener {
 
     private static String missing() {
         return !Files.isDirectory(Maps.island()) ? "Die Insel ist noch nicht da."
+            : !lacksClimates() ? "Die Insel ist da, ließ sich aber nicht laden. Der Grund steht im Server-Log."
             : "Die Insel ist da, aber der Server kennt ihre Klimagebiete noch nicht. Einmal neu starten, dann geht es weiter.";
     }
 
@@ -390,6 +391,11 @@ public final class IslandModule implements TabExecutor, Listener {
             }
             return;
         }
+        String obstacle = toIsland ? obstacle(target) : null;
+        if (obstacle != null) {
+            tell(sender, obstacle);
+            return;
+        }
         boolean played = Maps.hasBeenPlayed(plugin, next);
         if (!sure) {
             offer(sender, toIsland ? "Alle ziehen auf die Insel" + (played ? ", mit dem Stand von damals." : " und fangen dort bei null an.")
@@ -426,6 +432,16 @@ public final class IslandModule implements TabExecutor, Listener {
         }
         Bukkit.broadcast(info(!toIsland ? "Ihr seid zurück in der alten Welt."
             : played ? "Ihr seid zurück auf der Insel, alles ist wie damals." : "Willkommen auf der Insel! Alles beginnt von vorn."));
+    }
+
+    private String obstacle(World island) {
+        try {
+            String shortage = WorldModule.creativeObstacle(Maps.ISLAND, island);
+            return shortage == null ? null : "Beim Umzug wird die Insel für die Kreativwelt kopiert. " + shortage + " Mach erst Platz.";
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.SEVERE, "Der freie Platz ist nicht lesbar", e);
+            return "Der freie Platz lässt sich nicht prüfen. Der Grund steht im Server-Log.";
+        }
     }
 
     // -------------------------------------------------------- Nether und Ende

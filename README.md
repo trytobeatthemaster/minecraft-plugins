@@ -364,8 +364,9 @@ Alles läuft über `/insel` (Admins, `insel.verwalten`), ohne weitere Angabe sag
 6. **`/insel zurueck`:** genauso zurück in die alte Welt.
 
 Prüfsumme und Größe der Karte stehen in `src/main/resources/insel.properties`. Sind sie leer, kennt diese Fassung noch keine Karte,
-dann sagt `/insel` das und ändert nichts. Auf dem Server braucht es Platz für die Zip, die ausgepackte Karte, ihre Kopie für die
-Kreativwelt und 1 GB Reserve.
+dann sagt `/insel` das und ändert nichts. Auf dem Server braucht es vor dem Hochladen mindestens 6,5 GB, besser 8: für die Zip
+(1,9 GB, wird nach dem Auspacken gelöscht), die ausgepackte Karte (2,7 GB), ihre Kopie für die Kreativwelt (noch einmal 2,7 GB) und
+1 GB Reserve. Reicht es nicht, sagen `/insel vorbereiten` und `/insel umziehen`, wie viel fehlt, und ändern nichts.
 
 Vor dem Umzug den Server sichern. Bleibt er genau beim Umziehen stehen, beendet der nächste Start den Umzug: Was wohin gehört, steht
 so lange in `plugins/ServerPlugin/karten/umzug.txt`. Lässt er sich nicht beenden, fährt der Server herunter und nennt den Grund im Log.

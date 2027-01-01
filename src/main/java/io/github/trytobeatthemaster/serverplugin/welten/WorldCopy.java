@@ -23,17 +23,14 @@ final class WorldCopy {
     private static final List<String> SETTINGS = List.of("data/paper/level_overrides.dat", "data/minecraft/world_gen_settings.dat",
         "data/minecraft/world_border.dat", "data/minecraft/game_rules.dat");
     private static final int ATTEMPTS = 10;
-    private static final long RESERVE_BYTES = 1L << 30;
+    /** So viel bleibt danach mindestens frei. */
+    private static final long RESERVE = 1L << 30;
 
     private WorldCopy() {
     }
 
-    /** Erst wenn alles vollständig ist, taucht die Kopie unter ihrem richtigen Namen auf. */
-    static void copy(Path source, Path temp, Path target, BooleanSupplier cancelled)
-        throws IOException, InterruptedException {
-        delete(temp);
+    static List<Path> files(Path source) throws IOException {
         List<Path> files = new ArrayList<>();
-        long size = 0;
         for (String part : PARTS) {
             if (Files.isDirectory(source.resolve(part))) {
                 try (Stream<Path> found = Files.list(source.resolve(part))) {
@@ -41,18 +38,40 @@ final class WorldCopy {
                 }
             }
         }
-        if (files.isEmpty()) {
-            throw new IOException("Keine Kartendateien in " + source);
+        if (!files.isEmpty()) {
+            SETTINGS.stream().map(source::resolve).filter(Files::isRegularFile).forEach(files::add);
         }
-        SETTINGS.stream().map(source::resolve).filter(Files::isRegularFile).forEach(files::add);
+        return files;
+    }
+
+    static long size(List<Path> files) throws IOException {
+        long size = 0;
         for (Path file : files) {
             size += Files.exists(file) ? Files.size(file) : 0;
         }
+        return size;
+    }
+
+    /** Was an Platz fehlt, als Satz für Admins. Null, wenn es reicht. */
+    static String shortage(long size, Path folder) throws IOException {
+        long needed = size + RESERVE;
+        long free = Files.getFileStore(folder).getUsableSpace();
+        return free >= needed ? null : "Auf dem Server ist zu wenig Platz: Gebraucht werden " + (needed >> 20) + " MB, davon "
+            + (RESERVE >> 20) + " als Reserve, frei sind " + (free >> 20) + " MB.";
+    }
+
+    /** Erst wenn alles vollständig ist, taucht die Kopie unter ihrem richtigen Namen auf. */
+    static void copy(Path source, Path temp, Path target, BooleanSupplier cancelled)
+        throws IOException, InterruptedException {
+        delete(temp);
+        List<Path> files = files(source);
+        if (files.isEmpty()) {
+            throw new IOException("Keine Kartendateien in " + source);
+        }
         Files.createDirectories(temp);
-        long free = Files.getFileStore(temp).getUsableSpace();
-        if (free < size + RESERVE_BYTES) {
-            throw new IOException("Zu wenig Speicherplatz: Die Karte braucht " + (size >> 20) + " MB, frei sind "
-                + (free >> 20) + " MB");
+        String shortage = shortage(size(files), temp);
+        if (shortage != null) {
+            throw new IOException(shortage);
         }
         for (Path file : files) {
             if (cancelled.getAsBoolean()) {

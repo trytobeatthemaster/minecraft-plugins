@@ -34,8 +34,6 @@ record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
 
     static final String FILE = "insel.zip";
     private static final Pattern ALLOWED = Pattern.compile("(region|entities|poi|data|stand)/([a-z0-9_-]+/)*[a-z0-9_.-]+|(karte|gebiete)\\.json");
-    /** So viel bleibt nach dem Auspacken mindestens frei. */
-    private static final long RESERVE = 1L << 30;
 
     /** Null, solange die Jar noch keine Karte kennt. */
     static IslandPackage read() throws IOException {
@@ -111,7 +109,7 @@ record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
             Files.delete(file);
             have = 0;
         }
-        requireSpace(file.getParent(), bytes - have + unpacked);
+        requireSpace(file.getParent(), bytes - have + room());
         if (have < bytes) {
             try (HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(20)).build()) {
@@ -170,7 +168,7 @@ record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
     /** Erst wenn alles ausgepackt ist, taucht die Insel unter ihrem richtigen Namen auf. */
     void unpack(Path file, Path temp, Path target, LongConsumer progress, BooleanSupplier cancelled) throws IOException {
         WorldCopy.delete(temp);
-        requireSpace(file.getParent(), unpacked);
+        requireSpace(file.getParent(), room());
         long done = 0;
         try (ZipInputStream in = new ZipInputStream(Files.newInputStream(file))) {
             for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
@@ -188,11 +186,15 @@ record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
     }
 
     private static void requireSpace(Path folder, long needed) throws IOException {
-        long free = Files.getFileStore(folder).getUsableSpace();
-        if (free < needed + RESERVE) {
-            throw new IOException("Auf dem Server ist zu wenig Platz: Gebraucht werden " + (needed + RESERVE >> 20) + " MB, frei sind "
-                + (free >> 20) + " MB.");
+        String shortage = WorldCopy.shortage(needed, folder);
+        if (shortage != null) {
+            throw new IOException(shortage);
         }
+    }
+
+    /** Zum Auspacken. Danach ist die Zip weg, dafür kommt beim Umzug die Karte für die Kreativwelt ein zweites Mal dazu. */
+    private long room() {
+        return Math.max(unpacked, 2 * unpacked - bytes);
     }
 
     private static void check(BooleanSupplier cancelled) {
