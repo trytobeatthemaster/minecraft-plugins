@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +47,7 @@ class ChartTest {
     void lotsNeverOverlapOrLieOnTheRoad() {
         List<Fit> fits = UNTOUCHED.fits().stream().filter(Fit::works).toList();
         for (Fit fit : fits) {
-            assertFalse(UNTOUCHED.crossesWay(fit.area()), "Straße durch Bauplatz " + fit.lot());
+            assertTrue(UNTOUCHED.isStaked(fit.lot()) || !UNTOUCHED.crossesWay(fit.area()), "Straße durch Bauplatz " + fit.lot());
             fits.stream().filter(other -> other != fit)
                 .forEach(other -> assertFalse(fit.area().meets(other.area()), fit.lot() + " und " + other.lot()));
         }
@@ -230,6 +232,71 @@ class ChartTest {
         assertEquals(Garden.behind(6), fit.garden());
         assertThrows(IllegalArgumentException.class,
             () -> new Place(1, Area.of(60, 30, 9, 12), Side.SOUTH, new Point(64, 42), Spot.ZEILE, "", Garden.behind(6)));
+    }
+
+    /** Der Kai liegt an Stufen und die Mole im Tiefen. Trotzdem kommt man trockenen Fußes von einem zum anderen. */
+    @Test
+    void quaysAndMolesMeetAtOneHeight() {
+        assumeTrue(Sample.isInvented());
+        Chart chart = Chart.draw(Sample.harbour());
+        chart.fits().stream().filter(fit -> chart.isStaked(fit.lot())).forEach(fit -> assertEquals("", fit.why(), "Bauplatz " + fit.lot()));
+        Set<Integer> floors = new HashSet<>();
+        for (int lot : new int[] {102, 103, 104, 105}) {
+            floors.add(chart.fit(lot).orElseThrow().floor());
+        }
+        // 103 und 102 trennt ein alter Steg
+        assertTrue(floors.size() <= 2, floors.toString());
+        assertEquals(chart.fit(102).orElseThrow().floor(), chart.fit(104).orElseThrow().floor());
+        assertEquals(chart.fit(104).orElseThrow().floor(), chart.fit(105).orElseThrow().floor());
+    }
+
+    @Test
+    void joinedPartsTakeTheHeightOfWhatStands() {
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> z < 52 ? Sample.meadow(64)
+            : new Column(58, 62, Terrain.Ground.WASSER, Patch.Surface.GEWACHSEN, false, false));
+        TownLayout street = straight();
+        Place quay = new Place(1, Area.of(60, 50, 20, 8), Side.NORTH, new Point(70, 49), Spot.ANLAGE, "");
+        Place mole = new Place(2, Area.of(70, 58, 5, 20), Side.NORTH, new Point(72, 57), Spot.ANLAGE, "");
+        TownLayout layout = new TownLayout(street.bellX(), street.bellZ(), street.streets(), List.of(quay, mole), List.of(), List.of());
+        Chart chart = Chart.draw(new Survey(layout, field, Sample.nobody(field), List.of(), List.of()));
+        assertEquals(64, chart.fit(1).orElseThrow().floor());
+        assertEquals(64, chart.fit(2).orElseThrow().floor(), "Nicht 63 wie das Wasser dort");
+        Fit standing = new Fit(1, quay.area(), quay.side(), quay.door(), 65, "");
+        Chart later = Chart.draw(new Survey(layout, field, Sample.nobody(field), chart.drafted(), List.of(standing)));
+        assertEquals(65, later.fit(2).orElseThrow().floor());
+    }
+
+    /** Das Gelände steigt unter dem Markt um zwei Blöcke. Gepflastert wird er eben. */
+    @Test
+    void aSquareIsLevel() {
+        List<Point> around = List.of(new Point(60, 40), new Point(90, 40), new Point(90, 60), new Point(60, 60), new Point(60, 40));
+        TownLayout layout = new TownLayout(20, 48, List.of(new Street("markt", "Markt", 3, 0, around),
+            new Street("gasse", "Gasse", 3, 0, List.of(new Point(20, 48), new Point(60, 48)))), List.of(), List.of(), List.of());
+        Field sloping = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(64 + Math.clamp((x - 60) / 12, 0, 2)));
+        List<Piece> level = Chart.draw(new Survey(layout, sloping, Sample.nobody(sloping), List.of(), List.of())).drafted();
+        assertEquals(Set.of(65), level.stream().filter(piece -> piece.line().equals("markt")).flatMap(piece -> piece.cells().stream()).map(Tile::y)
+            .collect(Collectors.toSet()));
+        assertGentle(level);
+        Field hill = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(64 + Math.clamp((x - 60) / 3, 0, 10)));
+        List<Piece> steep = Chart.draw(new Survey(layout, hill, Sample.nobody(hill), List.of(), List.of())).drafted();
+        assertTrue(steep.stream().filter(piece -> piece.line().equals("markt")).flatMap(piece -> piece.cells().stream()).map(Tile::y).distinct()
+            .count() > 5, "Am Hang folgt er dem Boden");
+        assertGentle(steep);
+    }
+
+    /** Stünde der Zugang eines Hauses dort, wo der Wall hinkommt, hätte der ein Loch. */
+    @Test
+    void noPathCrossesAPlannedWall() {
+        TownLayout street = straight();
+        Place wall = new Place(1, Area.of(50, 40, 20, 5), Side.SOUTH, new Point(60, 45), Spot.ANLAGE, "");
+        Place house = new Place(2, Area.of(55, 24, 9, 10), Side.SOUTH, new Point(59, 34), Spot.ZEILE, "");
+        TownLayout layout = new TownLayout(street.bellX(), street.bellZ(), street.streets(), List.of(wall, house), List.of(), List.of());
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(64));
+        Chart chart = Chart.draw(new Survey(layout, field, Sample.nobody(field), List.of(), List.of()));
+        assertEquals("", chart.fit(2).orElseThrow().why());
+        assertFalse(chart.crossesWay(wall.area()));
+        assertTrue(chart.isPlanned(wall.area()));
+        assertTrue(chart.free(Area.of(62, 30, 9, 12)).isEmpty(), "Auch sonst baut dort niemand");
     }
 
     private static TownLayout straight() {

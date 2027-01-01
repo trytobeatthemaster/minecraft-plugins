@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Example;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.HarbourTown;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.Chart.Survey;
@@ -20,6 +21,11 @@ final class Sample {
     private static final int LOWEST = 50;
 
     private Sample() {
+    }
+
+    /** Mit dem Gelände eines echten Orts passt die zweite Fassung nicht. */
+    static boolean isInvented() {
+        return System.getProperty("siedlung.plan") == null;
     }
 
     interface Ground {
@@ -63,6 +69,11 @@ final class Sample {
     static Homes nobody(Field field) {
         Mask none = new Mask(field.area());
         return Homes.find(none, none, none);
+    }
+
+    /** Der Ort in seiner zweiten Fassung, mit Hafenanlagen und Wall. */
+    static Survey harbour() {
+        return new Survey(new HarbourTown().layout(), FIELD, nobody(FIELD), List.of(), List.of());
     }
 
     static Survey untouched() {
