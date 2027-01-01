@@ -149,7 +149,7 @@ final class Gardener {
     private void enclose(Set<Pos> columns) {
         String kind = resolve(dice.of("zaun").pick(habit.fences), Side.SOUTH);
         boolean hedge = kind.contains("_leaves");
-        String corner = kind.endsWith("_wall") || hedge ? kind : look.post();
+        String post = kind.endsWith("_wall") || hedge ? kind : look.post();
         for (Pos pos : columns) {
             if (isRim(pos.x(), pos.z())) {
                 fence.add(pos);
@@ -174,9 +174,8 @@ final class Gardener {
                 // Am Hang reicht er bis zum nächsten Stück hinauf
                 top = fence.contains(next) ? Math.max(top, Math.min(y + 1, ground(next.x(), next.z()) + 1)) : top;
             }
-            boolean post = gate || isCorner(x, z);
             for (int at = y; at <= top; at++) {
-                grid.put(x, at, z, post && at == y ? corner : kind);
+                grid.put(x, at, z, gate && at == y ? post : kind);
             }
             if (gate && kept.contains(new Pos(x - 1, 0, z)) && !hedge) {
                 grid.put(x, top + 1, z, "lantern");
@@ -194,13 +193,6 @@ final class Gardener {
             }
         }
         return plot.side() != Side.NORTH && z > layout.main().ground().z2() && !plot.strip().contains(x - plot.side().dx, z);
-    }
-
-    /** Pfosten stehen, wo der Zaun abbiegt oder endet. */
-    private boolean isCorner(int x, int z) {
-        boolean alongX = fence.contains(new Pos(x - 1, 0, z)) && fence.contains(new Pos(x + 1, 0, z));
-        boolean alongZ = fence.contains(new Pos(x, 0, z - 1)) && fence.contains(new Pos(x, 0, z + 1));
-        return alongX == alongZ;
     }
 
     // ------------------------------------------------------------- Beete und Bänke
