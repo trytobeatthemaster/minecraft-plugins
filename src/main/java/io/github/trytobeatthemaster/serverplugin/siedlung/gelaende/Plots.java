@@ -420,7 +420,7 @@ final class Plots {
         return refuse(goal, "Um die Glocke ist nichts mehr frei");
     }
 
-    private boolean isGiven(Area area) {
+    boolean isGiven(Area area) {
         return allotment.parcels.entrySet().stream().anyMatch(entry -> entry.getKey() < Allotment.FIRST_PATH
             && !allotment.paved.containsValue(entry.getKey()) && area(entry.getValue()).meets(area));
     }

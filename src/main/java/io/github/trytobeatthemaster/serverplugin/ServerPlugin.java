@@ -30,6 +30,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.bau.WorksModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.GroundsModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
+import io.github.trytobeatthemaster.serverplugin.ski.SkiModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
 import io.github.trytobeatthemaster.serverplugin.wald.Foresters;
 import io.github.trytobeatthemaster.serverplugin.wald.PlacedLogs;
@@ -86,6 +87,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private WorksModule works;
     private SettlementModule settlements;
     private PokerModule poker;
+    private SkiModule skis;
     private RouletteModule roulette;
     private SkillsModule skills;
 
@@ -139,6 +141,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         wald = new WaldModule(this, placedLogs, regions);
         cannons = new CannonModule(this, this::isPlaying, regions);
         effects = new EffectModule(this, this::isPlaying, cannons);
+        skis = new SkiModule(this, this::isPlaying);
         ai = new AiModule(this);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         foresters = new Foresters(this, placedLogs, creatures);
@@ -157,7 +160,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         works = new WorksModule(this, placedLogs, dens, Catalog.standard(), grounds, grounds::look, List.of(grounds.draftsman()));
         grounds.setHelp(works::isHelping);
         settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
-            geld.purse());
+            geld.purse(), foresters.woodland());
         roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
         skills = new SkillsModule(this, this::isPlaying, regions, residents, foresters, placedLogs);
         new AbortCommand(this, games);
@@ -280,6 +283,9 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         }
         if (cannons != null) {
             cannons.disable();
+        }
+        if (skis != null) {
+            skis.disable();
         }
         if (ai != null) {
             ai.disable();

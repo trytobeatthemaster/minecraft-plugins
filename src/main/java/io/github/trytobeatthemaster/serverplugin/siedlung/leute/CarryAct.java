@@ -12,6 +12,8 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Route;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Stagehand;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Pose;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.Stage;
+import io.github.trytobeatthemaster.serverplugin.siedlung.sammeln.Gathering;
+import io.github.trytobeatthemaster.serverplugin.siedlung.sammeln.Work;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
@@ -23,25 +25,29 @@ import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.World;
 
-/** Sammelt sichtbar etwas ein oder trägt es zum Lager und legt es ab. Blöcke und Vorräte ändern sich dabei nie. */
+/** Sammelt sichtbar etwas ein oder trägt es zum Lager und legt es ab. Die Vorräte rechnet nur der Ort am Morgen. */
 final class CarryAct implements Body.Act {
 
     /** Sammeln und Bringen für alle Bewohner. */
-    static final Labour LABOUR = new Labour() {
-        @Override
-        public Set<Skill> skills() {
-            return Set.of(Skill.COLLECT, Skill.BRING);
-        }
+    static final Labour LABOUR = labour(null);
 
-        @Override
-        public Body.Act begin(Action action, Resident resident) {
-            return switch (action) {
-                case Action.Collect(String what, int amount, Target around) -> of(resident, what, around, true);
-                case Action.Bring(String what, int amount, Target to) -> of(resident, what, to, false);
-                default -> null;
-            };
-        }
-    };
+    static Labour labour(Gathering gathering) {
+        return new Labour() {
+            @Override
+            public Set<Skill> skills() {
+                return Set.of(Skill.COLLECT, Skill.BRING);
+            }
+
+            @Override
+            public Body.Act begin(Action action, Resident resident) {
+                return switch (action) {
+                    case Action.Collect(String what, int amount, Target around) -> of(resident, what, around, true, gathering);
+                    case Action.Bring(String what, int amount, Target to) -> of(resident, what, to, false, null);
+                    default -> null;
+                };
+            }
+        };
+    }
 
     private static final double NEAR = 1.6;
     private static final int SPREAD = 3;
@@ -57,10 +63,13 @@ final class CarryAct implements Body.Act {
     private final Material tool;
     private final Material load;
     private final Sound sound;
+    private Work job;
+    private int started;
     private int doneAt = -1;
     private int soundAt;
 
-    private CarryAct(Resident resident, Chore chore, Location goal, boolean collects) {
+    private CarryAct(Resident resident, Chore chore, Location goal, boolean collects, Work job) {
+        this.job = job;
         this.resident = resident;
         this.goal = goal;
         this.collects = collects;
@@ -72,14 +81,18 @@ final class CarryAct implements Body.Act {
     }
 
     /** null, wenn es das nicht gibt oder der Ort nicht feststeht. */
-    private static CarryAct of(Resident resident, String what, Target target, boolean collects) {
+    private static CarryAct of(Resident resident, String what, Target target, boolean collects, Gathering gathering) {
         Chore chore = Chore.of(what);
         if (chore == null || !(target instanceof Target.Place(String label, Spot spot))) {
             return null;
         }
         World world = Bukkit.getWorld(spot.world());
-        return world == null || world != resident.villager().getWorld() ? null
-            : new CarryAct(resident, chore, place(new Location(world, spot.x(), spot.y(), spot.z()), collects), collects);
+        if (world == null || world != resident.villager().getWorld()) {
+            return null;
+        }
+        Location middle = new Location(world, spot.x(), spot.y(), spot.z());
+        Work job = gathering == null ? null : gathering.reserved(resident.mind().id(), middle);
+        return new CarryAct(resident, chore, job == null ? place(middle, collects) : middle, collects, job);
     }
 
     /** Bei der Arbeit steht nicht jeder am selben Fleck. */
@@ -99,18 +112,30 @@ final class CarryAct implements Body.Act {
 
     @Override
     public Body.Status tick() {
+        // Zur Arbeit kommt auch, wer noch weit weg ist
+        if (!resident.near() && job == null) {
+            return Body.Status.DONE;
+        }
         int now = Bukkit.getCurrentTick();
         if (doneAt < 0) {
             hand.hold(collects ? tool : load);
-            return switch (route.walk(goal, NEAR, Stagehand.STROLL)) {
+            return switch (route.walk(goal, job == null ? NEAR : 0.65, Stagehand.STROLL)) {
                 case RUNNING -> Body.Status.RUNNING;
                 case THERE -> {
-                    doneAt = now + (collects ? WORK_TICKS + resident.mind().id().hashCode() % 40 : DROP_TICKS);
+                    started = now;
+                    doneAt = now + (job != null ? job.duration() : collects ? WORK_TICKS + resident.mind().id().hashCode() % 40 : DROP_TICKS);
                     hand.stand();
-                    hand.pose(Pose.RUNTER);
+                    hand.pose(job == null ? Pose.RUNTER : Pose.GERADEAUS);
                     yield Body.Status.RUNNING;
                 }
-                case STUCK, UNREACHABLE -> Body.Status.failed(Reason.UNREACHABLE);
+                case STUCK, UNREACHABLE -> {
+                    if (job == null) {
+                        yield Body.Status.failed(Reason.UNREACHABLE);
+                    }
+                    pretend();
+                    doneAt = now + WORK_TICKS;
+                    yield Body.Status.RUNNING;
+                }
             };
         }
         hand.stand();
@@ -126,6 +151,12 @@ final class CarryAct implements Body.Act {
 
     private void work(int now) {
         hand.hold(collects ? tool : load);
+        if (job != null) {
+            if (job.tick(hand, now - started)) {
+                return;
+            }
+            pretend();
+        }
         if (collects && now >= soundAt) {
             soundAt = now + SOUND_TICKS + now % 11;
             if (sound != null) {
@@ -135,8 +166,18 @@ final class CarryAct implements Body.Act {
         }
     }
 
+    private void pretend() {
+        job.stop();
+        job = null;
+        hand.look(null);
+        hand.pose(Pose.RUNTER);
+    }
+
     @Override
     public void stop() {
+        if (job != null) {
+            job.stop();
+        }
         hand.hold(null);
         hand.pose(Pose.GERADEAUS);
     }

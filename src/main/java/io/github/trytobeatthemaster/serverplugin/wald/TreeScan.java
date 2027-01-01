@@ -93,7 +93,12 @@ final class TreeScan {
     }
 
     static Tree of(Look look, Pos start) {
-        Timber timber = timber(look, start);
+        return of(look, start, MAX_WOOD);
+    }
+
+    /** Für Holzfäller genügt es, einen zu großen Baum zu erkennen. */
+    static Tree of(Look look, Pos start, int limit) {
+        Timber timber = timber(look, start, limit);
         return new Tree(timber.wood(), timber.leaves() < LEAVES ? List.of() : feet(look, timber.wood()));
     }
 
@@ -138,14 +143,14 @@ final class TreeScan {
         return Math.abs(to.x() - start.x()) <= REACH && Math.abs(to.z() - start.z()) <= REACH;
     }
 
-    private static Timber timber(Look look, Pos start) {
+    private static Timber timber(Look look, Pos start, int limit) {
         Set<Pos> wood = new HashSet<>(Set.of(start));
         Set<Pos> leaves = new HashSet<>();
         Deque<Pos> open = new ArrayDeque<>(wood);
         while (!open.isEmpty()) {
             Pos from = open.poll();
             addLeaves(look, from, leaves);
-            for (int i = 0; i < 27 && wood.size() < MAX_WOOD; i++) {
+            for (int i = 0; i < 27 && wood.size() < limit; i++) {
                 Pos to = from.plus(i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1);
                 if (isWithin(start, to) && !wood.contains(to) && look.at(to.x(), to.y(), to.z()).isWood()) {
                     wood.add(to);

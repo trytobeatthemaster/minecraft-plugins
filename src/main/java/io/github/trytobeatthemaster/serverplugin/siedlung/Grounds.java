@@ -1,12 +1,20 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung;
 
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Terrain;
 
+import java.util.List;
 import java.util.Optional;
 
 /** Gelände und Bauplätze der Orte. Nur im Haupt-Thread, lädt nie Chunks. */
 public interface Grounds {
+
+    /** Frei für Waldarbeit oder Grube, in Weltkoordinaten. Abstand auch zu künftigen Bauten und Wegen. */
+    boolean free(Town town, int x, int z, int margin);
+
+    /** Schonung und Grube des Orts. Solange sie bestehen, sucht er dort keinen Bauplatz. */
+    void keep(Town town, List<Area> sites);
 
     /** Gelände für die Rechnung, eine Momentaufnahme. */
     Terrain terrain(Town town);

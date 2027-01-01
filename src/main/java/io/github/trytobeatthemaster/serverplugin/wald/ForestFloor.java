@@ -68,6 +68,14 @@ final class ForestFloor {
         return TreeScan.of(look(world, wood, placed.in(world)), new Pos(log.getX(), log.getY(), log.getZ()));
     }
 
+    PlacedLogs.Memory memory() {
+        return placed.in(world);
+    }
+
+    boolean builtNear(Stump stump, Set<Pos> logs) {
+        return isBuiltUp(stump, logs, stump.at().y(), memory());
+    }
+
     /** Sieht nur Holz dieser Art, das niemand gesetzt hat. */
     static TreeScan.Look look(World world, Wood wood, PlacedLogs.Memory placed) {
         return (x, y, z) -> {

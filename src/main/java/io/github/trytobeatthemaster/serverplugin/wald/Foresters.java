@@ -253,6 +253,10 @@ public final class Foresters implements Listener {
         remember(new Foot(new Pos(x, y, z), square, List.of()), wood);
     }
 
+    public Woodland woodland() {
+        return new Woodland(world, floor, this);
+    }
+
     public List<PostInfo> posts() {
         return posts.values().stream().map(post -> new PostInfo(post.id, post.name, post.origin.name().toLowerCase(Locale.ROOT),
             post.x, post.y, post.z, post.forest == null ? null : post.forest.name(), post.forester != null, waiting(post), post.planted)).toList();

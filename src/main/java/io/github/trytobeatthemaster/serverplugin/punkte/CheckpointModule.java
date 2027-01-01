@@ -188,6 +188,7 @@ public final class CheckpointModule implements TabExecutor {
             return;
         }
         player.leaveVehicle();
+        player.eject();
         player.teleportAsync(new Location(world, point.x(), point.y(), point.z(), point.yaw(), point.pitch()))
             .thenAccept(done -> {
                 if (!done) {

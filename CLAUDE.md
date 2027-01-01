@@ -23,6 +23,8 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   ändern, Entities nur über `box(...)`/`cube(...)`/`label(...)`, damit sie am Ende verschwinden
 - Ausnahme sind aufgestellte Schneekanonen (`CannonModule`): Sie legen echten Schnee, aber nur über `SnowBed`. Gespeichert ist
   eine `Interaction` in der Welt. Haufen bestehen aus `SNOW` mit acht Schichten, nie `SNOW_BLOCK`, sonst wachsen sie endlos
+- Skier: `ski/`, gerechnet wird ohne Bukkit in `SkiPhysics`. Während der Fahrt hängen die Bretter als Passagiere am Spieler. Wer
+  Spieler teleportiert, ruft deshalb vorher `player.eject()` auf, sonst scheitert der Wechsel in eine andere Welt
 - Kreaturen und Ereignisse liegen in `kreaturen/`: Abläufe in `gruppe/Plans`, Figuren bewegt nur der `Director`, was sie nie
   beschädigen dürfen, steht in `CreatureRules`. Werfer und Schützen halten Abstand über `Spacing`, sonst laufen sie davon
 - Landschaften: `Zone` und `Decor`, Kisteninhalt: `Hoard`, Fundstücke: `Treasure` (Kennungen nie ändern)
@@ -85,6 +87,10 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Siedlungen: `siedlung/regeln` rechnet ohne Bukkit einen Dorftag und ist die Wahrheit, die Welt zieht dem Soll aus `Realm.goals`
   nach. Regeln nie woanders nachbauen, Felder in `State` nie umbenennen. Die Teile kennen sich nur über `siedlung/Grounds`,
   `Works`, `Draftsman` und `bewohner/Labour`
+- Sammeln in Siedlungen: `siedlung/sammeln` ändert nur die sichtbare Welt. Vor jedem Abbau wartet die Grube auf `sammeln.json` im Ortsordner.
+  Gearbeitet wird sichtbar nur bis 40 Blöcke um einen Spieler, außer Sicht macht dasselbe `quiet`. Plätze meldet `Grounds.keep`
+- Falltüren hält die Wegsuche von Minecraft für begehbar, auch aufgeklappte an Häusern. `kreaturen/Trapdoors` schickt Figuren
+  außen herum, das gilt nur für Figuren, die der `Director` führt
 - Bauen in Siedlungen: `siedlung/bau`. Neue Gebäudeart: Zeile in `anleitung/Instructions`, gezeichnet über `Sheet` je Stufe. Jeder
   Stand wird als `Drawing` abgelegt, jede Änderung ist der Unterschied zweier Zeichnungen (`Rework`). Den Stand je Chunk merkt sich
   `Marks`, danach wird nach einem Absturz weitergebaut. Wie sichtbar gebaut wird, entscheidet nur `Audience`: unter 48 Blöcken
