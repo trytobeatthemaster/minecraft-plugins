@@ -2,10 +2,12 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.regeln;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Townsfolk;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -56,6 +58,19 @@ class StateTest {
             broken = reload(advance(broken, 10));
         }
         assertEquals(chronicle(whole), chronicle(broken));
+    }
+
+    @Test
+    void placesFromBeforeGrowAtTheNormalPace() {
+        World world = new World(1, Player.ABWESEND);
+        Settlement place = world.realm.state().places().getFirst();
+        JsonObject saved = GSON.toJsonTree(place).getAsJsonObject();
+        saved.remove("pace");
+        assertEquals(Settlement.NORMAL_PACE, GSON.fromJson(saved, Settlement.class).pace());
+        place.setPace(0);
+        assertEquals(0, GSON.fromJson(GSON.toJson(place), Settlement.class).pace());
+        assertThrows(IllegalArgumentException.class, () -> place.setPace(-1));
+        assertThrows(IllegalArgumentException.class, () -> place.setPace(Settlement.FASTEST_PACE + 1));
     }
 
     @Test

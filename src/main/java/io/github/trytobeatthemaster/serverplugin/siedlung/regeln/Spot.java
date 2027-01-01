@@ -5,7 +5,9 @@ import java.util.Optional;
 
 /** Wo ein Bau hingehört. Entwurf, Bauplatz und Katalog benutzen dieselben Wörter. */
 public enum Spot {
-    WASSERKANTE, PLATZFRONT, ECKE, ZEILE, LOCKER, RAND, HOEHE;
+    WASSERKANTE, PLATZFRONT, ECKE, ZEILE, LOCKER, RAND, HOEHE,
+    /** Ein Stück einer Anlage wie Kai oder Wall: Der Plan legt die Stelle fest. Es rückt nicht, braucht keine Tür, und Wege führen hindurch */
+    ANLAGE;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

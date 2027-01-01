@@ -2,8 +2,10 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
@@ -192,6 +194,42 @@ class ChartTest {
         assertEquals("9x10", lot(area, (x, z) -> Sample.meadow(x + z > 101 && x + z < 105 ? 53 : 64)));
         assertEquals("Hier ist eine Schlucht", lot(area, (x, z) -> Sample.meadow(z < 42 && z > 35 ? 53 : 64)));
         assertEquals("Zu steil", lot(area, (x, z) -> Sample.meadow(z < 42 ? 53 : 64)));
+    }
+
+    /** Ein Wall quer über die Straße und ins Wasser: Die Straße bleibt, und niemand braucht einen Weg zu ihm. */
+    @Test
+    void aStakedPartNeverMovesOrBlocksARoad() {
+        TownLayout street = straight();
+        Area wall = Area.of(90, 30, 5, 30);
+        Place place = new Place(1, wall, Side.WEST, new Point(89, 45), Spot.ANLAGE, "");
+        TownLayout layout = new TownLayout(street.bellX(), street.bellZ(), street.streets(), List.of(place), List.of(), List.of());
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(z < 40 && z > 36 ? 53 : 64));
+        Chart chart = Chart.draw(new Survey(layout, field, Sample.nobody(field), List.of(), List.of()));
+        Fit fit = chart.fit(1).orElseThrow();
+        assertEquals("", fit.why());
+        assertEquals(wall, fit.area());
+        assertEquals(List.of(), chart.gaps());
+        assertTrue(chart.isWay(92, 48));
+        assertEquals(15, chart.ways(wall).size());
+        Chart later = Chart.draw(new Survey(layout, field, Sample.nobody(field), chart.drafted(), List.of(fit)));
+        assertTrue(later.isWay(92, 48));
+        Mask home = new Mask(field.area());
+        home.set(Area.of(92, 34, 2, 2));
+        Chart taken = Chart.draw(new Survey(layout, field, Homes.find(home, new Mask(field.area()), home), List.of(), List.of()));
+        assertFalse(taken.fit(1).orElseThrow().works());
+    }
+
+    @Test
+    void theGardenStaysWithTheLot() {
+        TownLayout street = straight();
+        Place place = new Place(1, Area.of(60, 30, 9, 16), Side.SOUTH, new Point(64, 46), Spot.ZEILE, "", Garden.behind(6));
+        TownLayout layout = new TownLayout(street.bellX(), street.bellZ(), street.streets(), List.of(place), List.of(), List.of());
+        Field field = Sample.field(Area.of(0, 0, 160, 96), (x, z) -> Sample.meadow(64));
+        Fit fit = Chart.draw(new Survey(layout, field, Sample.nobody(field), List.of(), List.of())).fit(1).orElseThrow();
+        assertEquals("", fit.why());
+        assertEquals(Garden.behind(6), fit.garden());
+        assertThrows(IllegalArgumentException.class,
+            () -> new Place(1, Area.of(60, 30, 9, 12), Side.SOUTH, new Point(64, 42), Spot.ZEILE, "", Garden.behind(6)));
     }
 
     private static TownLayout straight() {

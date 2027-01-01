@@ -200,11 +200,17 @@ final class Options {
             || here.stream().allMatch(building -> building.stage() == work.stages().size());
         Pick fresh = new Pick(work, 0, 1);
         if (grown && here.size() < work.perPlace() && today.realm.count(work) < work.perWorld() && work.fits(place)
-            && !place.without.contains(work.id()) && (work.craft() != Craft.GEWERBE || tradeFor(work))
+            && !place.without.contains(work.id()) && !elsewhere(work) && (work.craft() != Craft.GEWERBE || tradeFor(work))
             && work.needs().stream().allMatch(today::has) && roomFor(work) && place.rank.atLeast(fresh.goal().rank())) {
             picks.add(fresh);
         }
         return picks;
+    }
+
+    /** Anlagen entstehen nur nach Plan. Sieht er ein Tor oder einen Wall vor, denkt sich niemand noch eins aus. */
+    private boolean elsewhere(Work work) {
+        return work.staked() ? !intents.another(work)
+            : work.craft() == Craft.MAUER && today.realm.catalog().of(Craft.MAUER).stream().anyMatch(wall -> wall.staked() && intents.foreseen(wall));
     }
 
     /** Nicht jeder Ort hat jedes Gewerbe: zuerst, was der Entwurf nennt, dazu, was hier am besten hinpasst. */

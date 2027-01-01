@@ -37,7 +37,7 @@ final class Sites {
     /** Die besten zwei Plätze, bester zuerst. Leer, wenn nirgends Platz ist. */
     List<Plot> best(Work work, Intent intent) {
         List<Plot> planned = planned(work, intent);
-        return planned.isEmpty() ? found(work) : planned;
+        return planned.isEmpty() && !work.staked() ? found(work) : planned;
     }
 
     /** Freie Bauplätze aus dem Stadtplan: zuerst der gewünschte Ort, dann der Ausweichort, dann was der Lage nach passt. */
@@ -60,7 +60,7 @@ final class Sites {
         if (intent != null && lot.intent().equals(intent.id())) {
             return 0;
         }
-        if (intents.promised(lot) || !wide(lot, work)) {
+        if (work.staked() || lot.spot() == Spot.ANLAGE || intents.promised(lot) || !wide(lot, work)) {
             return NEVER;
         }
         for (int i = 0; intent != null && i < intent.where().size(); i++) {

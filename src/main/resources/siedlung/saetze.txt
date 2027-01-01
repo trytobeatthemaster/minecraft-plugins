@@ -797,6 +797,45 @@ Die Nähstube hat eine Stoffkammer. {b} hat sie nach Farben sortiert, {a} nach W
 Die Wartehalle am Gleis steht. Man wartet jetzt im Trockenen, worauf auch immer.
 [bau.rathaus]
 {ort} hat ein Rathaus. Der Rat tagt trotzdem lieber an der Glocke, da gibt es mehr Platz zum Streiten.
+[bau.kaimauer]
+Ein Stück Kaimauer ist fertig. {b} hat eine Münze in die Fuge gelegt und sucht sie seitdem.
+Am Hafen von {ort} endet das Land jetzt gerade. Die Möwen haben es sofort in Besitz genommen.
+[bau.kaimauer.2]
+Der Kai ist gepflastert und hat Poller. {b} hat sich auf jeden einmal gesetzt.
+[bau.hafenkran]
+Am Kai steht ein Kran. Als Erstes hat er {b} gehoben, freiwillig, sagt {a}.
+[bau.hafenkran.2]
+Der Kran hat ein Tretrad bekommen. {a} läuft darin und kommt trotzdem nicht voran.
+[bau.netzplatz]
+Am Ufer hängen Netze zum Trocknen. {b} hat sich nur einmal darin verfangen.
+[bau.mole]
+Die Mole reicht ein Stück weiter ins Wasser. Dahinter ist es jetzt ruhiger als am Stammtisch.
+[bau.speicher]
+Der Speicher am Wasser steht. Er ist noch leer und klingt auch so.
+[bau.speicher.2]
+Der Speicher hat einen Boden mit Ladebalken. Säcke kommen jetzt von oben, man sollte nicht darunter stehen.
+[bau.wachfeuer]
+Vor dem Ort brennt jetzt nachts ein Wachfeuer. {a} passt auf das Feuer auf, {b} auf die Würste.
+[bau.landtor]
+{ort} hat ein Landtor. Es steht immer offen, aber man kommt jetzt richtig an.
+[bau.landtor.2]
+Über dem Tor steht ein Turm. {b} war als Erstes oben und hat allen gewinkt, auch denen, die nicht hinsahen.
+[bau.landtor.3]
+Das Tor steht jetzt auf Stein. {a} hat daran geklopft und nickt.
+[bau.wallstueck]
+Wieder steht ein Stück Palisade. {a} hat die Pfähle gespitzt, {b} die Späne eingesammelt.
+Hinter dem Erdwall stehen neue Pfähle. Der Wind sucht sich seitdem einen anderen Weg.
+Die Palisade ist ein Stück länger. {b} hat die Pfähle gezählt und sich zweimal verzählt.
+[bau.wallstueck.2]
+Auf einem Stück der Palisade kann man jetzt entlanggehen. Man sieht von dort vor allem Schnee.
+[bau.wallstueck.3]
+Ein Stück der Palisade hat einen steinernen Fuß. Nasse Pfähle waren gestern.
+[bau.wehrturm]
+An der Palisade steht ein Wachgerüst. Es schwankt nur, wenn man daran denkt.
+[bau.wehrturm.2]
+Aus dem Gerüst ist ein Turm geworden. {a} hat oben eine Decke vergessen, {b} bewacht sie.
+[bau.innenhof]
+Hinter den Häusern ist ein Hof entstanden, mit Baum und Bank. {b} saß schon, bevor sie fertig war.
 [bau.palisade]
 An der Landstraße steht ein Tor. {b} hat es dreimal auf- und zugemacht, es knarrt jedes Mal anders.
 [bau.palisade.2]

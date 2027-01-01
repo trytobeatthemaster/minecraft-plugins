@@ -34,6 +34,7 @@ public record Portrait(String purpose, Spot spot, String look) {
             case SCHMUCK -> new Portrait("Macht den Ort schöner.", Spot.PLATZFRONT, OWN);
             case BESONDERES -> new Portrait("Etwas, das nicht jeder Ort hat.", Spot.PLATZFRONT, OWN);
             case WAHRZEICHEN -> new Portrait("Daran erkennt man den Ort.", Spot.RAND, OWN);
+            case HAFENANLAGE -> new Portrait("Damit Schiffe anlegen und laden können.", Spot.ANLAGE, OWN);
             case GEWERBE -> new Portrait("Arbeit und eine Kammer darüber.", Spot.LOCKER, "werkstatt");
         };
     }

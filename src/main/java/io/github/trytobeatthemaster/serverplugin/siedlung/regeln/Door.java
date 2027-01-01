@@ -142,7 +142,7 @@ final class Door {
                 : "Dafür muss " + today.place.name() + " erst " + stage.rank().title() + " werden";
             return Verdict.no(reason, instead(options));
         }
-        if (pick.get().target() == 0 && work.get().land()
+        if (pick.get().target() == 0 && (work.get().land() || work.get().staked())
             && new Sites(today).best(work.get(), new Intents(today).fulfilledBy(pick.get()).orElse(null)).isEmpty()) {
             return Verdict.no("Dafür ist in " + today.place.name() + " kein Platz", instead(options));
         }

@@ -140,7 +140,27 @@ final class StandardWorks {
             stage("die Palisade am Waldrand", 16, 2, 0, 0, NONE.effect(Effect.SCHUTZ, 2), Rank.DORF),
             stage("das zweite Tor/zweiten Tor", 12, 6, 0, 1, NONE.effect(Effect.SCHUTZ, 3), Rank.GROSSES_DORF))
             .called("die Palisade").with("Tor und Pfahlzaun an den Landstraßen.", Spot.RAND, OWN).most(1, 1)
-            .onlyInStartPlace());
+            .onlyInStartPlace(),
+        // Anlagen: Stück für Stück, jedes an seiner Stelle im Stadtplan
+        harbour("kaimauer", 8, stage("die Kaimauer", 2, 12, 0, 0, NONE.mood(1), Rank.WEILER),
+            stage("das Kaipflaster mit Pollern", 4, 8, 1, 1, NONE.mood(1).effect(Effect.LICHT, 1), Rank.DORF)),
+        harbour("hafenkran", 1, stage("der Hafenkran", 14, 6, 1, 1, NONE.mood(1), Rank.DORF),
+            stage("der große Tretkran/großen Tretkran", 10, 8, 2, 2, NONE.mood(2).effect(Effect.KARREN, 1), Rank.GROSSES_DORF)),
+        harbour("netzplatz", 3, stage("der Netzplatz", 5, 0, 3, 0, NONE, Rank.WEILER)),
+        harbour("mole", 4, stage("die Mole", 2, 16, 0, 0, NONE, Rank.DORF)),
+        special("speicher", 11, stage("der Speicher", 16, 10, 0, 1, NONE.room(20), Rank.DORF),
+            stage("der Speicherboden mit Ladebalken", 12, 6, 1, 1, NONE.room(40), Rank.GROSSES_DORF))
+            .with("Waren trocken lagern, gleich am Wasser.", Spot.WASSERKANTE, "lager").most(2, 8).only(Nature.HAFEN),
+        defence("wachfeuer", 3, stage("das Wachfeuer", 4, 3, 0, 0, NONE.effect(Effect.WARNUNG, 1), Rank.WEILER)),
+        defence("landtor", 4, stage("das Landtor", 12, 6, 0, 1, NONE.effect(Effect.SCHUTZ, 1), Rank.DORF),
+            stage("der Torturm", 12, 10, 0, 1, NONE.effect(Effect.SCHUTZ, 1).effect(Effect.WARNUNG, 1), Rank.GROSSES_DORF),
+            stage("der steinerne Torfuß/steinernen Torfuß", 2, 20, 0, 0, NONE.effect(Effect.SCHUTZ, 2).effect(Effect.WARNUNG, 1), Rank.STADT)),
+        defence("wallstueck", 24, stage("das Stück Palisade", 12, 3, 0, 0, NONE, Rank.DORF),
+            stage("der Wehrgang", 10, 2, 0, 0, NONE, Rank.GROSSES_DORF),
+            stage("der steinerne Fuß/steinernen Fuß", 2, 20, 0, 0, NONE.effect(Effect.FEST, 1), Rank.STADT)),
+        defence("wehrturm", 8, stage("das Wachgerüst", 10, 4, 0, 0, NONE.effect(Effect.WARNUNG, 1), Rank.DORF),
+            stage("der Wehrturm", 10, 18, 0, 1, NONE.effect(Effect.WARNUNG, 1).effect(Effect.FEST, 1), Rank.GROSSES_DORF)),
+        ornament("innenhof", "der Hof mit Linde und Bank", 4, 4, 0, 0).with("Gemeinsamer Hof hinter den Häusern.", Spot.ANLAGE, OWN).most(6, Work.MANY));
 
     private StandardWorks() {
     }
@@ -157,6 +177,16 @@ final class StandardWorks {
             stages[i] = stage(names[i], 4, 16, 0, 0, NONE.effect(Effect.SCHUTZ, i + 1).effect(Effect.FEST, 1), Rank.DORF);
         }
         return Work.of("mauer", Craft.MAUER, 0, stages).called("die Mauer").most(1, Work.MANY);
+    }
+
+    /** Gibt es an jedem Hafen, dessen Plan es vorsieht. */
+    private static Work harbour(String id, int most, Stage... stages) {
+        return Work.of(id, Craft.HAFENANLAGE, 0, stages).most(most, Work.MANY).only(Nature.HAFEN);
+    }
+
+    private static Work defence(String id, int most, Stage... stages) {
+        Work work = Work.of(id, Craft.MAUER, 0, stages).most(most, Work.MANY);
+        return work.with(work.portrait().purpose(), Spot.ANLAGE, OWN);
     }
 
     private static Work ornament(String id, String noun, int wood, int stone, int wool, int metal) {

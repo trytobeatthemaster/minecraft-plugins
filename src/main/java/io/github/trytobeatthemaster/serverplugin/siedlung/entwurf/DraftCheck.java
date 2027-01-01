@@ -487,6 +487,11 @@ public final class DraftCheck {
 
     private void fit(JsonObject intent, Work work, Set<String> ground) {
         String id = id(intent);
+        // Eine Anlage bleibt eine, und aus einem Haus wird keine
+        if (Spot.find(text(intent, "lage")).filter(wanted -> work.staked() != (wanted == Spot.ANLAGE)).isPresent()) {
+            adjusted(id + ": Lage " + text(intent, "lage") + " passt nicht zu " + work.id() + ", es gilt " + work.spot().id());
+            intent.remove("lage");
+        }
         Spot spot = Spot.find(text(intent, "lage")).orElse(work.spot());
         List<JsonObject> known = ground.stream().map(parts::get).filter(part -> part != null).toList();
         if (spot == Spot.WASSERKANTE && !known.isEmpty() && known.stream().noneMatch(part -> part.has("kai"))) {

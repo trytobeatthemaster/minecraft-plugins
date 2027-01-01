@@ -14,6 +14,10 @@ import java.util.UUID;
 /** Zustand eines Orts, so wie er gespeichert wird. Alles Übrige wird daraus gerechnet. */
 public final class Settlement {
 
+    public static final int NORMAL_PACE = 100;
+    /** Schneller käme kein Bautrupp mehr hinterher */
+    public static final int FASTEST_PACE = 300;
+
     /** Zeitlich begrenzte Verschiebung durch die Spielleitung. */
     record Weight(Lack lack, double factor, int until) {
     }
@@ -37,6 +41,8 @@ public final class Settlement {
     /** Beschlossen oder angefangen, wartet auf den Bautrupp */
     List<Project> waiting = new ArrayList<>();
     Growth growth = Growth.RUHIG;
+    /** Wie schnell der Ort wächst, in Prozent, siehe {@link #setPace} */
+    private int pace = NORMAL_PACE;
     /** Vorhaben und Bauplätze aus dem Stadtentwurf */
     TownPlan plan = TownPlan.NONE;
     /** Vom Rat gestrichene Vorhaben */
@@ -226,6 +232,21 @@ public final class Settlement {
     boolean free(Lot lot) {
         return buildings.stream().noneMatch(building -> building.lot == lot.id())
             && underway().stream().noneMatch(begun -> begun.motion().plot() != null && begun.motion().plot().lot() == lot.id());
+    }
+
+    public int pace() {
+        return pace;
+    }
+
+    /**
+     * Wachstum in Prozent. 100 ist normal, 0 heißt: Es wird nichts Neues beschlossen und nichts weitergebaut, und niemand zieht zu. Der Alltag läuft
+     * immer im selben Takt weiter: Essen, Heizen, Streit und Rückschläge hängen nicht daran.
+     */
+    public void setPace(int percent) {
+        if (percent < 0 || percent > FASTEST_PACE) {
+            throw new IllegalArgumentException("Wachstum geht von 0 bis " + FASTEST_PACE + " Prozent, gefunden: " + percent);
+        }
+        pace = percent;
     }
 
     public Growth growth() {

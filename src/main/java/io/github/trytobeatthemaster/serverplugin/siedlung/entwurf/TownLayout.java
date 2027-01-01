@@ -5,11 +5,14 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Spot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Was der Zielplan über die Fläche sagt, in echten Koordinaten: Straßen, Bauplätze mit Tür und was frei bleibt. Vorhaben und Reihenfolge
@@ -33,6 +36,10 @@ public record TownLayout(int bellX, int bellZ, List<Street> streets, List<Place>
 
         public boolean meets(Area other) {
             return minX <= other.maxX && maxX >= other.minX && minZ <= other.maxZ && maxZ >= other.minZ;
+        }
+
+        public Stream<Point> cells() {
+            return IntStream.rangeClosed(minZ, maxZ).boxed().flatMap(z -> IntStream.rangeClosed(minX, maxX).mapToObj(x -> new Point(x, z)));
         }
 
         public Area grown(int by) {
@@ -63,9 +70,26 @@ public record TownLayout(int bellX, int bellZ, List<Street> streets, List<Place>
     /**
      * Ein Bauplatz.
      *
-     * @param door erstes Feld vor der Tür, schon außerhalb
+     * @param area   ganze Fläche, mit Garten
+     * @param door   erstes Feld vor der Tür, schon außerhalb
+     * @param garden dieser Streifen von area ist Garten, das Haus steht auf dem Rest
      */
-    public record Place(int id, Area area, Side side, Point door, Spot spot, String intent) {
+    public record Place(int id, Area area, Side side, Point door, Spot spot, String intent, Garden garden) {
+
+        /** Schmaler und flacher ist kein Haus */
+        private static final int SMALLEST = 7;
+
+        public Place {
+            boolean alongX = side.dx == 0;
+            if (!garden.isNone() && (garden.front(alongX ? area.width() : area.depth()) < SMALLEST
+                || garden.back(alongX ? area.depth() : area.width()) < SMALLEST)) {
+                throw new IllegalArgumentException("Bauplatz " + id + ": Neben dem Garten bleibt kein Platz für ein Haus");
+            }
+        }
+
+        public Place(int id, Area area, Side side, Point door, Spot spot, String intent) {
+            this(id, area, side, door, spot, intent, Garden.NONE);
+        }
     }
 
     /** Hier führt eine Landstraße aus dem Ort. */
@@ -110,7 +134,7 @@ public record TownLayout(int bellX, int bellZ, List<Street> streets, List<Place>
             for (JsonObject place : objects(root, "bauplaetze")) {
                 places.add(new Place(place.get("id").getAsInt(), area(place), side(place.get("seite").getAsString()),
                     point(place.get("tuer")), Spot.find(TownDraft.text(place, "lage", "")).orElse(Spot.ZEILE),
-                    TownDraft.text(place, "vorhaben", "")));
+                    TownDraft.text(place, "vorhaben", ""), garden(place)));
             }
             List<Gate> gates = objects(root, "tore").stream().map(gate -> new Gate(gate.get("name").getAsString(),
                 point(gate.get("mitte")).x, point(gate.get("mitte")).z)).toList();
@@ -137,6 +161,21 @@ public record TownLayout(int bellX, int bellZ, List<Street> streets, List<Place>
             throw new JsonParseException("Rechteck ohne Fläche: " + four);
         }
         return area;
+    }
+
+    /** {@code "garten": {"lage": "hinten", "tiefe": 6}}, darf fehlen. */
+    private static Garden garden(JsonObject place) {
+        if (!place.has("garten")) {
+            return Garden.NONE;
+        }
+        JsonObject garden = place.getAsJsonObject("garten");
+        String where = garden.get("lage").getAsString();
+        return new Garden(switch (where) {
+            case "hinten" -> Garden.Place.BEHIND;
+            case "links" -> Garden.Place.LEFT;
+            case "rechts" -> Garden.Place.RIGHT;
+            default -> throw new JsonParseException("Unbekannte Lage eines Gartens: " + where);
+        }, garden.get("tiefe").getAsInt());
     }
 
     private static Side side(String word) {

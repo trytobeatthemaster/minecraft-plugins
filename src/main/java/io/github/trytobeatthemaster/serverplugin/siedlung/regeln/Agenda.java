@@ -131,7 +131,7 @@ final class Agenda {
         Work work = pick.get().work();
         Intent intent = new Intents(today).fulfilledBy(pick.get()).orElse(null);
         List<Plot> plots = List.of();
-        if (pick.get().target() == 0 && work.land()) {
+        if (pick.get().target() == 0 && (work.land() || work.staked())) {
             plots = new Sites(today).best(work, intent);
             if (plots.isEmpty()) {
                 return Optional.empty();

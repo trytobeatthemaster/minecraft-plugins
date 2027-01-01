@@ -6,7 +6,7 @@ import java.util.Optional;
 /** Gebäudeart. Neue Bauanleitungen sagen damit, wozu sie dienen, ohne dass der Rat sie kennen muss. */
 public enum Craft {
     HAUS, FELDHOF, STEG, SCHAEFEREI, HOLZPLATZ, STEINBRUCH, STOLLEN, BACKHAUS, SCHMIEDE, LAGER, MARKT, STUBE, BRUNNEN,
-    LATERNEN, WEG, WACHTURM, MAUER, SCHMUCK, BESONDERES, WAHRZEICHEN, GEWERBE;
+    LATERNEN, WEG, WACHTURM, MAUER, SCHMUCK, BESONDERES, WAHRZEICHEN, GEWERBE, HAFENANLAGE;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

@@ -32,6 +32,7 @@ public final class Sheet {
 
     public final Palette look;
     private final Site site;
+    private final Site ways;
     private final int turns;
     private final Dice dice;
     private final Blueprint print = new Blueprint();
@@ -47,8 +48,10 @@ public final class Sheet {
     /** An der Straße */
     public final int front;
 
-    public Sheet(Site site, Palette look, long seed) {
+    /** @param ways gehören hier nur die Felder dazu, über die eine Straße führt */
+    public Sheet(Site site, Site ways, Palette look, long seed) {
         this.site = site.facingSouth();
+        this.ways = ways.facingSouth();
         this.look = look;
         turns = site.turns();
         dice = new Dice(seed);
@@ -102,6 +105,11 @@ public final class Sheet {
 
     public boolean owns(int x, int z) {
         return site.owns(x, z);
+    }
+
+    /** Hier führt eine Straße durch. Anlagen lassen sie offen, gebaut wird höchstens darüber. */
+    public boolean street(int x, int z) {
+        return ways.owns(x, z);
     }
 
     public Dice dice(String key, int... more) {

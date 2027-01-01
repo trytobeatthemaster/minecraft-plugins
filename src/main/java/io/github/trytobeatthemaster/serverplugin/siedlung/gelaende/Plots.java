@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
+import io.github.trytobeatthemaster.serverplugin.hausbau.Garden;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
@@ -218,8 +219,8 @@ final class Plots {
         return switch (work.craft()) {
             case WEG -> pave(goal);
             case LATERNEN -> light(goal);
-            case SCHMUCK -> ornament(goal);
-            case MAUER -> gate(goal);
+            case SCHMUCK -> goal.lot() > 0 ? planned(goal) : ornament(goal);
+            case MAUER -> goal.lot() > 0 ? planned(goal) : gate(goal);
             default -> goal.lot() > 0 ? planned(goal) : found(goal, work);
         };
     }
@@ -285,7 +286,7 @@ final class Plots {
     private Parcel settle(Goal goal, Fit fit) {
         allotment.opened.addAll(chart.streets(fit));
         allotment.fits.put(goal.number(), fit);
-        return parcel(goal.number(), fit.area(), fit.side(), fit.floor());
+        return parcel(goal.number(), fit.area(), fit.side(), fit.floor(), fit.garden(), chart.isStaked(fit.lot()) ? chart.ways(fit.area()) : List.of());
     }
 
     private static Area square(int x, int z, int size) {
@@ -297,10 +298,14 @@ final class Plots {
     }
 
     private Parcel parcel(int building, Area area, Side side, int floor) {
+        return parcel(building, area, side, floor, Garden.NONE, List.of());
+    }
+
+    private Parcel parcel(int building, Area area, Side side, int floor, Garden garden, List<Parcel.Way> ways) {
         List<Integer> neighbours = allotment.fits.entrySet().stream()
             .filter(other -> other.getKey() != building && other.getValue().area().meets(area.grown(NEAR))).map(Map.Entry::getKey).sorted().toList();
         return new Parcel(building, area.minX() + area.width() / 2, area.minZ() + area.depth() / 2, area.width(), area.depth(), side, floor,
-            neighbours);
+            neighbours, garden, ways);
     }
 
     // -------------------------------------------------------- Wege und Laternen

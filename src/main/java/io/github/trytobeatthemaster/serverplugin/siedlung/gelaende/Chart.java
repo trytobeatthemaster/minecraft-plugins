@@ -1,6 +1,7 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.gelaende;
 
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
+import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Area;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.TownLayout.Place;
@@ -119,8 +120,8 @@ final class Chart {
     // ----------------------------------------------------------------- Straßen
 
     private void markLots() {
-        survey.given.forEach(fit -> lots.set(fit.area()));
-        survey.layout.places().stream().filter(place -> !closed.any(place.area())).forEach(place -> lots.set(place.area()));
+        survey.given.stream().filter(fit -> !isStaked(fit.lot())).forEach(fit -> lots.set(fit.area()));
+        survey.layout.places().stream().filter(place -> place.spot() != Spot.ANLAGE).filter(place -> !closed.any(place.area())).forEach(place -> lots.set(place.area()));
     }
 
     private void drawStreets() {
@@ -233,14 +234,28 @@ final class Chart {
         }
     }
 
+    /** Teil einer Anlage: Er steht genau dort, auch im Wasser und über einer Straße, und rückt nicht. */
+    private Fit staked(Place place) {
+        Fit fit = new Fit(place.id(), place.area(), place.side(), place.door(), 0, "");
+        String why = refusal(place.area());
+        return why.isEmpty() ? fit : fit.refused(why);
+    }
+
+    boolean isStaked(int lot) {
+        return survey.layout.places().stream().anyMatch(place -> place.id() == lot && place.spot() == Spot.ANLAGE);
+    }
+
     private Fit fit(Place place) {
+        if (place.spot() == Spot.ANLAGE) {
+            return staked(place);
+        }
         Fit best = null;
         int missing = missing(place);
         for (int shift : SHIFTS) {
             int dx = place.side().dx == 0 ? shift : 0;
             int dz = place.side().dx == 0 ? 0 : shift;
             Fit fit = new Fit(place.id(), widened(place, missing).moved(dx, dz), place.side(),
-                new Point(place.door().x() + dx, place.door().z() + dz), 0, "");
+                new Point(place.door().x() + dx, place.door().z() + dz), 0, "", place.garden());
             String why = obstacle(fit.area(), place.spot() == Spot.WASSERKANTE);
             if (why.isEmpty() && laid.any(fit.area())) {
                 why = "Hier führt schon ein Weg durch";
@@ -280,8 +295,8 @@ final class Chart {
             || survey.given.stream().anyMatch(other -> other.area().meets(fit.area()));
     }
 
-    /** Warum hier nichts gebaut werden kann, leer wenn es geht. */
-    String obstacle(Area place, boolean shore) {
+    /** Warum der Ort hier nicht darf, egal wie das Gelände ist. */
+    private String refusal(Area place) {
         if (place.minX() < area.minX() || place.minZ() < area.minZ() || place.maxX() > area.maxX() || place.maxZ() > area.maxZ()) {
             return "Der Platz liegt außerhalb des Orts";
         }
@@ -291,17 +306,21 @@ final class Chart {
         if (survey.spoilt.stream().anyMatch(place::meets)) {
             return "Hier ging es schon einmal nicht";
         }
+        return place.cells().anyMatch(cell -> !field.knows(cell.x(), cell.z())) ? "Das Gelände ist noch unbekannt"
+            : place.cells().anyMatch(cell -> isStanding(cell.x(), cell.z())) ? "Hier steht schon etwas" : "";
+    }
+
+    /** Warum hier nichts gebaut werden kann, leer wenn es geht. */
+    String obstacle(Area place, boolean shore) {
+        String refusal = refusal(place);
+        if (!refusal.isEmpty()) {
+            return refusal;
+        }
         List<Integer> heights = new ArrayList<>();
         int wet = 0;
         int cracks = 0;
         for (int z = place.minZ(); z <= place.maxZ(); z++) {
             for (int x = place.minX(); x <= place.maxX(); x++) {
-                if (!field.knows(x, z)) {
-                    return "Das Gelände ist noch unbekannt";
-                }
-                if (isStanding(x, z)) {
-                    return "Hier steht schon etwas";
-                }
                 if (field.wet(x, z)) {
                     wet++;
                 } else if (field.cracked(x, z)) {
@@ -325,11 +344,9 @@ final class Chart {
 
     /** Von jeder Haustür zur nächsten Straße. */
     private void drawApproaches() {
-        for (Fit fit : survey.given) {
-            approach(fit);
-        }
+        survey.given.stream().filter(fit -> !isStaked(fit.lot())).forEach(this::approach);
         for (Fit fit : List.copyOf(fits.values())) {
-            if (fit.works() && !approach(fit)) {
+            if (fit.works() && !isStaked(fit.lot()) && !approach(fit)) {
                 fits.put(fit.lot(), fit.refused("Kein Weg zur Tür"));
             }
         }
@@ -528,6 +545,11 @@ final class Chart {
         Mask ways = roads.copy();
         ways.set(approaches);
         return ways;
+    }
+
+    /** Die Straßen darauf, auch die, die erst noch kommen. */
+    List<Parcel.Way> ways(Area place) {
+        return place.cells().filter(cell -> roads.get(cell.x(), cell.z())).map(cell -> new Parcel.Way(cell.x(), cell.z())).toList();
     }
 
     boolean crossesWay(Area place) {

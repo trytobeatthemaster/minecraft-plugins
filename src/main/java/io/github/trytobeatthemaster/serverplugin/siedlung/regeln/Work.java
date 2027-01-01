@@ -52,6 +52,11 @@ public record Work(String id, Noun noun, Craft craft, int size, int perPlace, in
         return size > 0;
     }
 
+    /** Teil einer Anlage. Er entsteht nur, wo ihn der Stadtplan vorsieht, und zählt nicht als Haus. */
+    public boolean staked() {
+        return spot() == Spot.ANLAGE;
+    }
+
     boolean fits(Settlement place) {
         return natures.isEmpty() || natures.contains(place.nature().id())
             || place.growth == Growth.STARTORT && natures.contains(Growth.ONLY_THERE);

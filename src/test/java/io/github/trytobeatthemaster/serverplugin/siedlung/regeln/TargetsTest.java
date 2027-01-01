@@ -43,10 +43,16 @@ class TargetsTest {
     @Test
     void buildsEveryWorkAndTellsEveryStrand() {
         Set<String> works = Catalog.standard().all().stream()
-            .filter(work -> !work.natures().contains(Growth.ONLY_THERE)).map(Work::id).collect(Collectors.toSet());
+            .filter(work -> !work.natures().contains(Growth.ONLY_THERE) && !work.staked()).map(Work::id).collect(Collectors.toSet());
         works.removeAll(alone.works());
         assertEquals(Set.of(), works);
         assertEquals(Strands.ALL.stream().map(Strand::id).collect(Collectors.toSet()), alone.strands());
+    }
+
+    /** Kai, Wall und Tor braucht niemand, der keinen Stadtplan hat. */
+    @Test
+    void stakesPartsOnlyWhereThePlanWantsThem() {
+        assertEquals(List.of(), Catalog.standard().all().stream().filter(Work::staked).map(Work::id).filter(alone.works()::contains).toList());
     }
 
     @Test

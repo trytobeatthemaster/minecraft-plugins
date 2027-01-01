@@ -112,7 +112,8 @@
        "zeile",
        "locker",
        "rand",
-       "hoehe"
+       "hoehe",
+       "anlage"
       ],
       "description": "Fehlt es: wie im Katalog"
      },
@@ -222,7 +223,8 @@
        "zeile",
        "locker",
        "rand",
-       "hoehe"
+       "hoehe",
+       "anlage"
       ],
       "description": "Fehlt es: wie im Katalog"
      },
