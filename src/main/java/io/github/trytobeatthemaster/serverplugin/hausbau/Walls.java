@@ -367,7 +367,8 @@ final class Walls {
         int x = area.wallX(side, u) + side.dx;
         int z = area.wallZ(side, u) + side.dz;
         boolean indoors = layout.bodies.stream().anyMatch(body -> body.hasRooms() && body.ground().contains(x, z) && y > body.floor() && y <= body.top());
-        if (!indoors && site.owns(x, z) && site.height(x, z) < y) {
+        boolean way = layout.way != null && layout.way.contains(x, z) && y <= site.height(x, z) + 2;
+        if (!indoors && !way && site.owns(x, z) && site.height(x, z) < y) {
             grid.work(Phase.AUSBAU, 0);
             grid.putIfFree(x, y, z, block);
         }

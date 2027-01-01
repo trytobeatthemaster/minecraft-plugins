@@ -39,6 +39,7 @@ final class Trimmings {
             hoist(harbour);
         }
         path();
+        gardenPath();
         boolean fisher = harbour || order.purpose() == Purpose.WOHNHAUS || order.purpose() == Purpose.TURMHAUS;
         if (fisher && dice.of("gestell").chance(order.style().habit.racks)) {
             rack();
@@ -131,6 +132,19 @@ final class Trimmings {
         }
     }
 
+    /** Zum Garten, auf dem Bauland. Den Rest legt der {@link Gardener}. */
+    private void gardenPath() {
+        Area way = layout.way;
+        for (int z = way == null ? 0 : way.z1(); way != null && z <= way.z2(); z++) {
+            for (int x = way.x1(); x <= way.x2(); x++) {
+                int y = site.height(x, z);
+                if (site.owns(x, z) && grid.isFree(x, y + 1, z) && grid.isFree(x, y, z)) {
+                    grid.put(x, y, z, dice.of("weg", x, z).pick(look.path));
+                }
+            }
+        }
+    }
+
     /** Führt der Weg über Wasser, liegt er auf Pfählen. Neben der Tür ist er mindestens zwei Blöcke breit. */
     private void jetty(int x, int z, boolean first) {
         grid.put(x, 0, z, look.boards);
@@ -195,7 +209,7 @@ final class Trimmings {
                     int y = body.floor();
                     boolean entrance = z > layout.main().ground().z2() && x >= door - 1 && x <= door + (layout.wideDoor ? 2 : 1);
                     if (site.owns(x, z) && !site.water(x, z) && !entrance && site.height(x, z) == y - 1 && grid.isFree(x, y, z)
-                        && isOutside(x, z) && !isAtExit(x, z)) {
+                        && isOutside(x, z) && !isAtExit(x, z) && (layout.way == null || !layout.way.contains(x, z))) {
                         spots.add(new int[] {x, y, z, side.ordinal(), body.id(), u});
                     }
                 }

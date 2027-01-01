@@ -100,7 +100,7 @@ final class HouseRules {
             if (!held) {
                 fault("Laterne ohne Halt", x, y, z);
             }
-        } else if (name.equals("snow") && !Blocks.isFlatOnTop(below) || name.endsWith("candle") && !carries(below) || name.endsWith("_carpet") && below.equals(Grid.AIR)
+        } else if (name.equals("snow") && !Blocks.isFlatOnTop(below) && !Blocks.name(below).endsWith("_leaves") || name.endsWith("candle") && !carries(below) || name.endsWith("_carpet") && below.equals(Grid.AIR)
             || Blocks.has(block, "half=lower") && !Blocks.isFlatOnTop(below)) {
             fault("Ohne Untergrund", x, y, z);
         }
@@ -266,8 +266,6 @@ final class HouseRules {
 
     /** Von der Straße durch die Tür zu jedem freien Platz, jedem Bett, Arbeitsplatz und Lager. */
     private void reachable() {
-        BitSet seen = new BitSet();
-        ArrayDeque<int[]> open = new ArrayDeque<>();
         int x = house.layout.main().ground().x1() + house.layout.door;
         int z = house.layout.main().ground().z2() + 1;
         while (site.owns(x, z + 1)) {
@@ -283,21 +281,12 @@ final class HouseRules {
             fault("Kein Zugang von der Straße", x, y, z);
             return;
         }
-        seen.set(cell(x, y, z));
-        open.add(new int[] {x, y, z});
-        while (!open.isEmpty()) {
-            int[] at = open.poll();
-            for (Side side : Side.values()) {
-                int nx = at[0] + side.dx;
-                int nz = at[2] + side.dz;
-                for (int ny = at[1] + 1; ny >= at[1] - 1; ny--) {
-                    boolean room = ny <= at[1] || isFree(at[0], at[1] + 2, at[2]);
-                    boolean below = ny >= at[1] || isFree(nx, at[1] + 1, nz);
-                    if (room && below && isStand(nx, ny, nz) && !seen.get(cell(nx, ny, nz))) {
-                        seen.set(cell(nx, ny, nz));
-                        open.add(new int[] {nx, ny, nz});
-                    }
-                }
+        BitSet seen = walk(List.of(new int[] {x, y, z}), false);
+        // In den Garten darf niemand über den Grund der Nachbarn müssen
+        if (!house.gardenColumns().isEmpty()) {
+            BitSet own = walk(front(), true);
+            if (house.gardenColumns().stream().map(this::local).noneMatch(pos -> own.get(cell(pos.x(), site.height(pos.x(), pos.z()) + 1, pos.z())))) {
+                faults.add("Kein Weg in den Garten");
             }
         }
         for (Pos pos : house.standing) {
@@ -323,6 +312,49 @@ final class HouseRules {
                 }
             }
         }
+    }
+
+    /** Wohin man von dort zu Fuß kommt. */
+    private BitSet walk(List<int[]> starts, boolean onlyOwn) {
+        BitSet seen = new BitSet();
+        ArrayDeque<int[]> open = new ArrayDeque<>(starts);
+        starts.forEach(at -> seen.set(cell(at[0], at[1], at[2])));
+        while (!open.isEmpty()) {
+            int[] at = open.poll();
+            for (Side side : Side.values()) {
+                int nx = at[0] + side.dx;
+                int nz = at[2] + side.dz;
+                if (onlyOwn && !site.owns(nx, nz)) {
+                    continue;
+                }
+                for (int ny = at[1] + 1; ny >= at[1] - 1; ny--) {
+                    boolean room = ny <= at[1] || isFree(at[0], at[1] + 2, at[2]);
+                    boolean below = ny >= at[1] || isFree(nx, at[1] + 1, nz);
+                    if (room && below && isStand(nx, ny, nz) && !seen.get(cell(nx, ny, nz))) {
+                        seen.set(cell(nx, ny, nz));
+                        open.add(new int[] {nx, ny, nz});
+                    }
+                }
+            }
+        }
+        return seen;
+    }
+
+    /** Wo man überall von der Straße auf das Grundstück treten kann. */
+    private List<int[]> front() {
+        List<int[]> starts = new ArrayList<>();
+        for (int x = -grid.reach; x <= grid.reach; x++) {
+            int z = grid.reach;
+            while (z > -grid.reach && !site.owns(x, z)) {
+                z--;
+            }
+            for (int y = site.height(x, z + 1); site.owns(x, z) && !site.water(x, z) && y <= Math.max(site.height(x, z), site.height(x, z + 1)) + 2; y++) {
+                if (isStand(x, y, z)) {
+                    starts.add(new int[] {x, y, z});
+                }
+            }
+        }
+        return starts;
     }
 
     private Pos local(Pos pos) {
