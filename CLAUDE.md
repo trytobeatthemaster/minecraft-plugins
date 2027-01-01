@@ -80,10 +80,13 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Bauen in Siedlungen: `siedlung/bau`. Neue Gebäudeart: Zeile in `anleitung/Instructions`, gezeichnet über `Sheet` je Stufe. Jeder
   Stand wird als `Drawing` abgelegt, jede Änderung ist der Unterschied zweier Zeichnungen (`Rework`). Den Stand je Chunk merkt sich
   `Marks`, danach wird nach einem Absturz weitergebaut. Wie sichtbar gebaut wird, entscheidet nur `Audience`: unter 48 Blöcken
-  bauen nur Bewohner. Bewegt werden sie über `bautrupp/Hand`, was Spieler gesetzt haben, erkennt `Premises`
+  bauen nur Bewohner. Bewegt werden sie über `bautrupp/Hand`, was Spieler gesetzt haben, erkennt `Premises`. Ob ein Haus einen
+  Pokerraum bekommt, wird einmal vor dem ersten Spatenstich gefragt und steht in `Deed.den`. Gärten (`State.garden`) bessert niemand aus
 - Leben in Siedlungen: `SettlementModule` gründet von selbst und rechnet jeden Dorftag, `siedlung/leute` zeigt die Bürger (Ankunft, Arbeit,
   Kleidung), `lager` das Lager, `rat` Aushang und Mithelfen. Was Spieler bewirken, geht nur durch `regeln/Hands`. Zum Ausprobieren
   `/siedlung tag <n>` und `/siedlung tempo <n>`, mit `/tick rate` dazu `/bewohner zeit`
+- Wie schnell ein Ort wächst, sagt `Settlement.pace` in Prozent, geändert nur über `SettlementModule.setPace` (Befehl und MCP). Es
+  gilt für Rat, Bauen, Baustoff und Zuzug, nie für Hunger, Winter oder Streit. 100 muss genau den gewöhnlichen Ablauf ergeben
 - In Siedlungen entstehen nachts keine Monster (`Township.guards`), sonst verliert ein Ort jede Nacht jemanden. Gegner für Ereignisse
   mit `SpawnReason.CUSTOM` setzen, die dürfen hinein
 - Ein Ort entsteht, sobald sein Plan in `siedlung/orte/<Kennung>` im Plugin-Ordner liegt. Bei der Insel kommt er mit der Karte, dafür gehört er

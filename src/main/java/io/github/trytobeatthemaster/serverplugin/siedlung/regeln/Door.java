@@ -59,6 +59,9 @@ final class Door {
             return Verdict.no("Ohne Absender geht nichts");
         }
         boolean leads = nudge.source() == Source.SPIELLEITUNG;
+        if (leads && !today.place.grows() && (nudge instanceof Nudge.Propose || nudge instanceof Nudge.Order)) {
+            return Verdict.no(today.place.name() + " macht gerade eine Baupause, das Wachstum steht auf 0");
+        }
         return switch (nudge) {
             case Nudge.Choose choose -> realm.choose(today.day, choose);
             case Nudge.Word word -> word(today, word);

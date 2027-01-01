@@ -8,6 +8,7 @@ import java.util.UUID;
 final class Quarrels {
 
     private static final int APOLOGY = 15;
+    private static final int LATELY = 6;
 
     private Quarrels() {
     }
@@ -23,9 +24,15 @@ final class Quarrels {
 
     static void refused(Today today, Motion motion, Vote sharpest) {
         if (sharpest != null) {
-            today.folk.between(motion.speaker(), sharpest.who(), Numbers.SNUBBED);
+            today.folk.between(motion.speaker(), sharpest.who(), usual(today) ? Numbers.USED_TO_IT : Numbers.SNUBBED);
             check(today, motion.speaker(), sharpest.who(), subject(today, motion));
         }
+    }
+
+    /** Wo alle paar Tage etwas durchfällt, nimmt man es weniger persönlich. */
+    private static boolean usual(Today today) {
+        return today.hurries() && today.place.refusals.stream()
+            .anyMatch(refusal -> refusal.day() < today.day && today.day - refusal.day() <= LATELY);
     }
 
     private static String subject(Today today, Motion motion) {

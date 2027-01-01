@@ -10,14 +10,20 @@ public enum Growth {
     /** Diese Kennung im Katalog heißt: gibt es nur im Startort */
     static final String ONLY_THERE = "startort";
     /** Ab so vielen Bauten mit eigener Grundfläche ist der Startort ein Städtchen */
-    static final int TOWN = 34;
+    static final int TOWN = 38;
     /** Danach wird nur noch vereinzelt neu gebaut, bis hierhin */
-    static final int MOST_HOUSES = 40;
+    static final int MOST_HOUSES = 44;
     /** So viele Vorhaben dürfen beschlossen sein: eins im Bau, eins im Wartestand. Baustellen vom Anfang zählen mit */
     static final int BEGUN = 2;
+    /** So viel trägt jeder am Tag zur Baustelle */
+    static final int LOADS_PER_DAY = 7;
+    /** Vom letzten Rat bis zum nächsten Aushang */
+    static final int ROUND = 1;
+    /** Entstand so lange nichts Neues, fängt der Ort damit an, ohne lange darüber abzustimmen */
+    static final int OVERDUE = 6;
     /** Tage zwischen zwei Booten mit neuen Leuten */
     static final int BOAT_EVERY = 4;
-    static final double BOAT_CHANCE = 0.5;
+    static final double BOAT_CHANCE = 0.7;
     /** So viele dürfen im Gasthaus wohnen, ohne dass das Boot wieder umkehrt */
     static final int LODGERS = 2;
     /** Wer so lange ohne Aufgabe ist, hätte gern eine Werkstatt */

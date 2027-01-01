@@ -43,6 +43,8 @@ public final class Settlement {
     Growth growth = Growth.RUHIG;
     /** Wie schnell der Ort wächst, in Prozent, siehe {@link #setPace} */
     private int pace = NORMAL_PACE;
+    /** Angefangene Hundertstel daraus, je Zweck. Ohne sie täten 110 Prozent nichts */
+    private Map<String, Integer> rests = new LinkedHashMap<>();
     /** Vorhaben und Bauplätze aus dem Stadtentwurf */
     TownPlan plan = TownPlan.NONE;
     /** Vom Rat gestrichene Vorhaben */
@@ -53,6 +55,8 @@ public final class Settlement {
     int agendaDay;
     int nextCouncil;
     int lastFinished;
+    /** Zuletzt stand ein Bau da, wo vorher keiner war */
+    int lastNew;
     /** Worauf der letzte Bau lange warten musste, null wenn auf nichts */
     Good missed;
     List<String> history = new ArrayList<>();
@@ -247,6 +251,44 @@ public final class Settlement {
             throw new IllegalArgumentException("Wachstum geht von 0 bis " + FASTEST_PACE + " Prozent, gefunden: " + percent);
         }
         pace = percent;
+    }
+
+    public boolean grows() {
+        return pace > 0;
+    }
+
+    /** So viel wird beim jetzigen Wachstum daraus. Was nicht aufgeht, zählt beim nächsten Mal mit. */
+    int paced(String purpose, int amount) {
+        return share(purpose, amount, pace);
+    }
+
+    /** Was ein schneller Ort davon zusätzlich bekommt. */
+    int bonus(String purpose, int amount) {
+        return pace <= NORMAL_PACE ? 0 : share(purpose, amount, pace - NORMAL_PACE);
+    }
+
+    private int share(String purpose, int amount, int percent) {
+        int hundredths = amount * percent + rests.getOrDefault(purpose, 0);
+        if (hundredths % 100 == 0) {
+            rests.remove(purpose);
+        } else {
+            rests.put(purpose, hundredths % 100);
+        }
+        return hundredths / 100;
+    }
+
+    /**
+     * Jeden Morgen: Wie viele Schritte Rat und Zuzug heute tun. Wächst der Ort schneller, sind es mehr als einer, und die Wartezeiten rücken
+     * entsprechend weiter. Steht er still, rückt nichts weiter, auch nicht die Frist, nach der ein Vorhaben ohne Material aufgegeben wird.
+     */
+    int steps() {
+        int steps = paced("schritte", 1);
+        nextCouncil -= steps - 1;
+        lastGuest -= steps - 1;
+        if (steps == 0) {
+            underway().forEach(project -> project.since++);
+        }
+        return steps;
     }
 
     public Growth growth() {

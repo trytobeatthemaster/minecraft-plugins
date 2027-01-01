@@ -54,6 +54,7 @@ final class Today {
     final Set<UUID> crew = new HashSet<>();
     private final Map<UUID, Map<Lack, Integer>> strains = new HashMap<>();
     private final Map<UUID, Mood> moods = new HashMap<>();
+    private final Map<Good, Integer> gained = new EnumMap<>(Good.class);
     private List<Person> adults;
 
     Today(int day, Realm realm, Settlement place, Outside outside, Nudges nudges, List<Change> changes) {
@@ -179,6 +180,12 @@ final class Today {
         return place.growth == Growth.STARTORT && houses() < Growth.TOWN;
     }
 
+    /** Seit Tagen kam nichts Neues dazu, und es entsteht auch gerade nichts. */
+    boolean overdue() {
+        return hurries() && day - place.lastNew >= Growth.OVERDUE
+            && place.underway().stream().noneMatch(project -> project.motion().newBuilding());
+    }
+
     /** Kein eigenes Haus, also schnell gemacht. */
     boolean small(String work) {
         return !realm.work(work).land();
@@ -204,9 +211,15 @@ final class Today {
     int add(Good good, int amount, String why) {
         int added = place.store.add(good, amount);
         if (added > 0) {
+            gained.merge(good, added, Integer::sum);
             changes.add(new Change.Moved(place.id(), good, added, why));
         }
         return added;
+    }
+
+    /** So viel kam heute davon ins Lager. */
+    int gained(Good good) {
+        return gained.getOrDefault(good, 0);
     }
 
     int take(Good good, int amount, String why) {

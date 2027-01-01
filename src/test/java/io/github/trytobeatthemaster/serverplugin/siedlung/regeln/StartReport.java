@@ -14,7 +14,7 @@ final class StartReport {
 
     /** Vom zehnten bis zum fünfzehnten Abend soll ein Städtchen dastehen */
     static final int TOWN_FROM = 30;
-    static final int TOWN_TO = 40;
+    static final int TOWN_TO = Growth.MOST_HOUSES;
 
     /** @param duty Pflicht im Test */
     record Line(String name, boolean duty, String target, String value, boolean reached) {
@@ -62,6 +62,17 @@ final class StartReport {
         return 100.0 * seen / (runs.size() * StartGauge.FIRST);
     }
 
+    /** Anteil der ersten 15 Abende, an denen ein Bau dazukam, wo vorher keiner war. */
+    private double fresh() {
+        int seen = 0;
+        for (StartGauge run : runs) {
+            for (int evening = 1; evening <= StartGauge.FIRST; evening++) {
+                seen += run.works[evening] > run.works[evening - 1] ? 1 : 0;
+            }
+        }
+        return 100.0 * seen / (runs.size() * StartGauge.FIRST);
+    }
+
     private int longestGap() {
         int longest = 0;
         for (StartGauge run : runs) {
@@ -76,22 +87,23 @@ final class StartReport {
 
     List<Line> lines() {
         List<Line> lines = new ArrayList<>();
-        add(lines, "Städtchen (30 bis 40 Bauten) an Abend 15", true, "ab 90 %",
+        add(lines, "Städtchen (30 bis 44 Bauten) an Abend 15", true, "ab 90 %",
             share(run -> run.houses[15] >= TOWN_FROM && run.houses[15] <= TOWN_TO), 90, 100, "%");
-        add(lines, "30 Bauten erreicht an Abend, Mitte", true, "10 bis 15",
-            Math.ceil(median(run -> run.townDay < 0 ? 999 : run.townDay) / 12.0), 10, 15, "");
+        add(lines, "30 Bauten erreicht an Abend, Mitte", true, "8 bis 13",
+            Math.ceil(median(run -> run.townDay < 0 ? 999 : run.townDay) / 12.0), 8, 13, "");
         add(lines, "ohne verfallene Häuser schon 30 Bauten an Abend 15", false, "nur zum Vergleich",
             share(run -> run.usable[15] >= TOWN_FROM), 0, 100, "%");
-        add(lines, "ohne verfallene Häuser an Abend 15, Mitte", false, "nur zum Vergleich", median(run -> run.usable[15]), 0, 40, "");
-        add(lines, "frühestens an Abend", false, "ab 9", Math.ceil(part(run -> run.townDay < 0 ? 999 : run.townDay,
-            0) / 12.0), 9, 99, "");
-        add(lines, "Bauten an Abend 30, Mitte", true, "33 bis 40", median(run -> run.houses[30]), 33, 40, "");
-        add(lines, "Richtfeste je Abend, Abend 1 bis 15", false, "1,9 bis 2,9", mean(run -> many(run, 1, 15)) / 15, 1.9, 2.9, "");
+        add(lines, "ohne verfallene Häuser an Abend 15, Mitte", false, "nur zum Vergleich", median(run -> run.usable[15]), 0, 44, "");
+        add(lines, "frühestens an Abend", false, "ab 7", Math.ceil(part(run -> run.townDay < 0 ? 999 : run.townDay,
+            0) / 12.0), 7, 99, "");
+        add(lines, "Bauten an Abend 30, Mitte", true, "36 bis 44", median(run -> run.houses[30]), 36, 44, "");
+        add(lines, "Richtfeste je Abend, Abend 1 bis 15", false, "2,6 bis 4,2", mean(run -> many(run, 1, 15)) / 15, 2.6, 4.2, "");
         add(lines, "Richtfeste je Abend, Abend 19 bis 30", true, "0,7 bis 1,6", mean(run -> many(run, 19, 30)) / 12,
             0.7, 1.6, "");
         add(lines, "offene Baustellen, höchstens", true, "3",
             runs.stream().mapToInt(run -> run.mostSites).max().orElse(0), 0, 3, "");
         add(lines, "Abende 1 bis 15 mit Richtfest", true, "ab 95 %", evenings(true), 95, 100, "%");
+        add(lines, "Abende 1 bis 15 mit einem Neubau", true, "ab 90 %", fresh(), 90, 100, "%");
         add(lines, "Abende 1 bis 15 mit etwas Neuem", true, "ab 99 %", evenings(false), 99, 100, "%");
         add(lines, "längste Folge von Abenden ohne Richtfest", false, "höchstens 3", longestGap(), 0, 3, "");
         add(lines, "wenigste Bewohner", true, "ab 5", runs.stream().mapToInt(run -> run.fewest).min().orElse(0), 5, 99, "");
@@ -108,7 +120,8 @@ final class StartReport {
             100 * sum(run -> run.accepted) / sum(run -> run.motions), 60, 85, "%");
         add(lines, "mit mindestens einem Gegner", true, "50 bis 90 %",
             100 * sum(run -> run.opposed) / sum(run -> run.motions), 50, 90, "%");
-        add(lines, "Fehden bis Abend 15", false, "ab 3", mean(run -> run.feuds), 3, 99, "");
+        add(lines, "Fehden bis Abend 15", true, "3 bis 13", mean(run -> run.feuds), 3, 13, "");
+        add(lines, "Stadt an Abend, Mitte", false, "höchstens 18", Math.ceil(median(run -> run.cityDay) / 12.0), 0, 18, "");
         add(lines, "Rückschläge bis Abend 15", true, "ab 2", mean(run -> run.setbacks), 2, 15, "");
         add(lines, "Markt offen an Abend, Mitte", true, "höchstens 10",
             Math.ceil(median(run -> run.firstDay.getOrDefault("markt", 999)) / 12.0), 0, 10, "");

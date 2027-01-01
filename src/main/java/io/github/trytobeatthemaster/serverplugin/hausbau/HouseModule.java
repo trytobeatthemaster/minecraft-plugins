@@ -57,7 +57,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class HouseModule implements Listener {
 
     private static final double AUDIENCE = 60;
-    private static final double DEN_DISTANCE = 200;
 
     private final JavaPlugin plugin;
     private final PlacedLogs logs;
@@ -268,8 +267,8 @@ public final class HouseModule implements Listener {
 
     /** Steht in der Umgebung schon ein Pokerraum? Mehr als einer im Ort wäre nichts Besonderes mehr. */
     boolean hasDenNear(Location spot) {
-        return !dens.near(spot, DEN_DISTANCE).isEmpty()
-            || lots.values().stream().anyMatch(lot -> lot.den() && Worksite.distance(lot, spot) < DEN_DISTANCE);
+        return !dens.near(spot, Dens.SPACING).isEmpty()
+            || lots.values().stream().anyMatch(lot -> lot.den() && Worksite.distance(lot, spot) < Dens.SPACING);
     }
 
     private static Terrain.Unfit noDen(House house) {

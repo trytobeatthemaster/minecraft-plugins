@@ -39,9 +39,11 @@ final class Planner {
      * @param chunks nur dann nötig
      * @param marks  was jeder Chunk des Platzes zeigt, nach {@link Backup#chunkKey}
      * @param others alle anderen Bauten des Orts
+     * @param mayDen es gibt hier noch keinen Pokerraum
      */
     record Request(Town town, int building, String work, String look, Look target, Parcel parcel, Deed old,
-                   Map<Long, ChunkSnapshot> chunks, Map<Long, Integer> marks, List<Deed> others, int minHeight, int maxHeight) {
+                   Map<Long, ChunkSnapshot> chunks, Map<Long, Integer> marks, List<Deed> others, boolean mayDen, int minHeight,
+                   int maxHeight) {
     }
 
     /**
@@ -110,8 +112,9 @@ final class Planner {
                 }
             }
             before.write(archive.before(number));
-            long seed = studio.choose(order(request, seed(request.town, number)), before, neighbours(request));
-            deed = new Deed(number, request.work, parcel, seed, request.look, List.of(), null, Doing.BAUT);
+            long seed = studio.choose(order(request, seed(request.town, number), false, request.target), before, neighbours(request));
+            boolean den = request.mayDen && studio.wantsDen(order(request, seed, false, request.target), before);
+            deed = new Deed(number, request.work, parcel, seed, request.look, List.of(), null, Doing.BAUT, den);
         } else {
             before = Backup.read(archive.before(number));
         }
@@ -127,17 +130,17 @@ final class Planner {
             } else {
                 Drawn drawn = draw(request, deed, before);
                 target = drawn.drawing();
-                state = new State(request.target, drawn.furnishing(), drawn.front());
+                state = drawn.state(request.target);
             }
             State whole = null;
             if (request.target.ruin()) {
                 Look look = new Look(request.target.stage(), false);
-                Drawn restored = studio.draw(order(request, deed.seed(), look), before).orElseThrow();
+                Drawn restored = studio.draw(order(request, deed, look), before).orElseThrow();
                 restored.drawing().write(archive.whole(number));
-                whole = new State(look, restored.furnishing(), restored.front());
+                whole = restored.state(look);
             }
             deed = deed.next(state);
-            deed = whole == null ? deed : new Deed(number, deed.work(), parcel, deed.seed(), deed.look(), deed.states(), whole, Doing.BAUT);
+            deed = whole == null ? deed : new Deed(number, deed.work(), parcel, deed.seed(), deed.look(), deed.states(), whole, Doing.BAUT, deed.den());
             target.write(archive.drawing(number, deed.stand()));
         }
         deed = deed.doing(Doing.BAUT);
@@ -151,7 +154,7 @@ final class Planner {
     /** Was der Ort unter diesem Bau schon liegen hatte. */
     private Map<Pos, String> replaced(Town town, Deed deed) {
         Look look = deed.target();
-        return studio.replaces(new Order(town, deed.work(), look.stage(), look.ruin(), deed.parcel(), deed.seed(), deed.look()));
+        return studio.replaces(new Order(town, deed.work(), look.stage(), look.ruin(), deed.parcel(), deed.seed(), deed.look(), deed.den()));
     }
 
     private Drawn draw(Request request, Deed deed, Backup before) throws IOException, Unfit {
@@ -159,22 +162,22 @@ final class Planner {
         if (deed.stand() > 0) {
             // Zeichnet diese Fassung des Plugins das Haus noch so, wie es dasteht?
             Drawing standing = Drawing.read(archive.drawing(deed.building(), deed.stand()));
-            Optional<Drawn> same = studio.draw(order(request, deed.seed(), deed.target()), before);
+            Optional<Drawn> same = studio.draw(order(request, deed, deed.target()), before);
             if (same.isEmpty() || !same.get().drawing().blocks().equals(standing.blocks())) {
                 State last = deed.states().getLast();
-                return new Drawn(standing, last.rooms(), last.front());
+                return new Drawn(standing, last.rooms(), last.front(), last.den(), Set.copyOf(last.garden()));
             }
         }
-        return studio.draw(order(request, deed.seed()), before)
+        return studio.draw(order(request, deed, request.target), before)
             .orElseThrow(() -> new Unfit("Auf diesem Bauplatz hat " + request.work + " keinen Platz"));
     }
 
-    private static Order order(Request request, long seed) {
-        return order(request, seed, request.target);
+    private static Order order(Request request, Deed deed, Look look) {
+        return order(request, deed.seed(), deed.den(), look);
     }
 
-    private static Order order(Request request, long seed, Look look) {
-        return new Order(request.town, request.work, look.stage(), look.ruin(), request.parcel, seed, request.look);
+    private static Order order(Request request, long seed, boolean den, Look look) {
+        return new Order(request.town, request.work, look.stage(), look.ruin(), request.parcel, seed, request.look, den);
     }
 
     private static long seed(Town town, int building) {

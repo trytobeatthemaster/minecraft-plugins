@@ -32,6 +32,7 @@ public final class Pulse {
     /** Wird es in der Welt nicht Morgen, etwa nach /time set, geht es spätestens dann trotzdem weiter */
     private static final int LATEST = 6000;
     private static final int POSTERS = 3;
+    private static final int PACES = 50;
     /** Ab so vielen Bauten glaubt niemand, dass alle auf einmal weg sind */
     private static final int MANY = 4;
 
@@ -197,6 +198,16 @@ public final class Pulse {
             town.buildings().stream().map(Building::number).filter(number -> number != building).toList(), realm.state().lastDay());
         Ledger.Page page = book.page(place);
         page.shift = new Shift(without(page.shift.morning(), building), without(page.shift.evening(), building));
+    }
+
+    /** Ab dem nächsten Dorftag wächst der Ort so schnell. Was heute noch entsteht, wird fertig. */
+    public void setPace(String place, Ledger.PaceChange change) {
+        realm.state().find(place).setPace(change.to());
+        List<Ledger.PaceChange> known = book.page(place).paces;
+        known.add(change);
+        if (known.size() > PACES) {
+            known.removeFirst();
+        }
     }
 
     private static List<Goal> without(List<Goal> goals, int building) {

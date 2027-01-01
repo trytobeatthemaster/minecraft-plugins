@@ -56,7 +56,7 @@ final class Council {
             if (today.person(motion.speaker()) == null || motion.target() > 0 && place.building(motion.target()).isEmpty()) {
                 continue;
             }
-            if (motion.ordered() ? order(motion) : vote(motion)) {
+            if (motion.ordered() ? order(motion) : today.overdue() && motion.newBuilding() && motion.lack() == null ? agree(motion) : vote(motion)) {
                 place.words.clear();
                 if (today.hurries() && today.small(motion.work())) {
                     // Darüber redet niemand lange, das nächste Haus kommt gleich mit dran
@@ -68,8 +68,12 @@ final class Council {
         }
         place.words.clear();
         if (!begun) {
-            place.nextCouncil = today.day + ROUND;
+            place.nextCouncil = today.day + round();
         }
+    }
+
+    private int round() {
+        return today.hurries() ? Growth.ROUND : ROUND;
     }
 
     private boolean vote(Motion motion) {
@@ -110,6 +114,13 @@ final class Council {
         return accepted;
     }
 
+    /** Alle wollen endlich wieder etwas Neues sehen, darüber streitet heute niemand. */
+    private boolean agree(Motion motion) {
+        today.changes.add(new Change.Decided(place.id(), motion.work(), true, List.of(), new Reasons(today).agreed(motion)));
+        begin(motion, List.copyOf(today.everyone()), List.of());
+        return true;
+    }
+
     /** Die Spielleitung hat es bestimmt. Gestritten wird nur, welcher der zwei Pflöcke es wird. */
     private boolean order(Motion motion) {
         List<UUID> against = List.of();
@@ -137,7 +148,7 @@ final class Council {
             // Beraten wird, während am letzten Haus noch gehämmert wird
             place.waiting.add(project);
             place.nextProject();
-            place.nextCouncil = today.day + ROUND;
+            place.nextCouncil = today.day + round();
         } else {
             place.project = project;
         }

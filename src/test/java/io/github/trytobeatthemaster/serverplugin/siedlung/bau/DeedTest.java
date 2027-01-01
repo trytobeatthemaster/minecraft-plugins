@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Den;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Side;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Street;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
@@ -35,7 +36,7 @@ class DeedTest {
     private static final State LARGE = new State(new Look(2, false), new Furnishing(DOOR, List.of(BED, new Pos(1, 9, 0)), List.of(), List.of()), null);
 
     private static Deed deed() {
-        return new Deed(7, "haus", Places.parcel(9, 10, Side.EAST), 5284201512079634980L, "", List.of(), null, Doing.BAUT).next(SMALL);
+        return new Deed(7, "haus", Places.parcel(9, 10, Side.EAST), 5284201512079634980L, "", List.of(), null, Doing.BAUT, false).next(SMALL);
     }
 
     private static Goal goal(int stage, int next, double share) {
@@ -55,6 +56,17 @@ class DeedTest {
         Deed deed = deed().doing(Doing.STEHT).next(LARGE);
         deed.write(file);
         assertEquals(deed, Deed.read(file));
+        Den den = new Den(new Pos(1, -4, 1), new Pos(5, -2, 5), List.of(new Pos(3, -4, 3)), List.of(new Pos(2, -4, 3)));
+        Deed rich = new Deed(7, "haus", deed.parcel(), 1, "", List.of(new State(new Look(1, false), Furnishing.NONE, null, den, List.of(DOOR))), null,
+            Doing.STEHT, true);
+        rich.write(file);
+        assertEquals(rich, Deed.read(file));
+        // So sahen die Dateien früher aus
+        String old = Files.readString(file).replace(",\"den\":true", "").replaceAll(",\"den\":\\{.*\"garden\":\\[[^]]*]", "");
+        assertFalse(old.contains("\"den\""), old);
+        Files.writeString(file, old);
+        assertFalse(Deed.read(file).den());
+        assertEquals(List.of(), Deed.read(file).states().getFirst().garden());
         Files.writeString(file, "{\"building\": 7}");
         assertThrows(IOException.class, () -> Deed.read(file));
         Files.writeString(file, "kaputt");

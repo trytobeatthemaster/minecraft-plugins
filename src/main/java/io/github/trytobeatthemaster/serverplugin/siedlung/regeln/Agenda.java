@@ -63,8 +63,10 @@ final class Agenda {
     /** Was der Ort von sich aus berät. Steht nichts an, wartet auch der Anstoß: Er ändert, was gebaut wird, nie wie oft. */
     private List<Motion> regular() {
         List<Motion> motions = new ArrayList<>();
-        if (ambitious()) {
-            motion(options.planned(work -> true).or(options::pride), null, 0, false, "").ifPresent(motions::add);
+        if (today.overdue()) {
+            motion(options.planned(Options.Pick::fresh).or(() -> options.freeChoice(Options.Pick::fresh)), null, 0, false, "").ifPresent(motions::add);
+        } else if (ambitious()) {
+            motion(options.planned(pick -> true).or(options::pride), null, 0, false, "").ifPresent(motions::add);
         }
         fromStrokes(motions);
         if (motions.isEmpty() && (today.hurries()
@@ -72,14 +74,14 @@ final class Agenda {
             motion(wish(), null, 0, false, "").ifPresent(motions::add);
         }
         if (today.hurries() && motions.size() == 1 && today.small(motions.getFirst().work())) {
-            motion(options.planned(Work::land), null, 0, false, "").ifPresent(motions::add);
+            motion(options.planned(pick -> pick.work().land()), null, 0, false, "").ifPresent(motions::add);
         }
         return motions;
     }
 
     /** Zuerst, was der Stadtentwurf vorsieht. Jedes dritte Mal hat der Ort einen eigenen Einfall. */
     private Optional<Options.Pick> wish() {
-        return today.luck.chance("eigensinn", OWN_IDEAS) ? options.freeChoice() : options.planned(work -> true).or(options::freeChoice);
+        return today.luck.chance("eigensinn", OWN_IDEAS) ? options.freeChoice() : options.planned(pick -> true).or(options::freeChoice);
     }
 
     /** Käme dasselbe zu oft hintereinander, wartet der Vorschlag auf den nächsten Rat. */

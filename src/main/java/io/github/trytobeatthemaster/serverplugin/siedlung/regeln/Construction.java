@@ -27,7 +27,7 @@ final class Construction {
 
     /** Morgens: Wer baut, fehlt an seiner Aufgabe. */
     void callCrew() {
-        if (project == null || project.phase != Project.Phase.BAU || place.foodDays() < 1 || paused()) {
+        if (project == null || project.phase != Project.Phase.BAU || place.foodDays() < 1 || paused() || !place.grows()) {
             return;
         }
         if (today.person(project.master) == null) {
@@ -67,7 +67,7 @@ final class Construction {
     }
 
     void run() {
-        if (project == null) {
+        if (project == null || !place.grows()) {
             return;
         }
         if (project.phase == Project.Phase.SAMMELN) {
@@ -90,7 +90,9 @@ final class Construction {
 
     private boolean supplied(Cost cost, Project project, Good good) {
         int need = cost.of(good) - project.donated(good);
-        int spare = good == Good.HOLZ && need > 0 && place.store.level(good) < 0.8 ? today.reserve() : 0;
+        // Ein Acker gegen den Hunger darf an den Heizvorrat. Sonst sucht jeder Essen, und niemand holt das Holz dafür
+        boolean hungry = place.growth == Growth.STARTORT && project.motion().lack() == Lack.SATT;
+        int spare = good == Good.HOLZ && need > 0 && place.store.level(good) < 0.8 && !hungry ? today.reserve() : 0;
         return need <= 0 || place.store.get(good) >= need + spare;
     }
 
@@ -109,6 +111,22 @@ final class Construction {
             pay(project);
         } else if (waited >= Numbers.GIVE_UP_AFTER) {
             giveUp();
+        }
+    }
+
+    /** Wächst der Ort schneller, kommt von allem, worauf ein Bau wartet, mehr herein als sonst. Für Essen und Werkzeug gilt das nicht. */
+    void fetchMore() {
+        Project next = place.gathering();
+        if (next == null) {
+            return;
+        }
+        Cost cost = cost(today, next);
+        for (Good good : Cost.GOODS) {
+            int extra = place.bonus("baustoff " + good.name(), today.gained(good));
+            if (!supplied(cost, next, good)) {
+                int missing = cost.of(good) - next.donated(good) + (good == Good.HOLZ ? today.reserve() : 0) - place.store.get(good);
+                today.add(good, Math.min(extra, missing), "eilig geholt");
+            }
         }
     }
 
@@ -135,15 +153,29 @@ final class Construction {
     }
 
     private void build() {
-        int loads = 0;
+        int hauled = 0;
         for (UUID id : today.crew) {
             boolean grudging = project.against.contains(id) && !id.equals(project.master);
-            loads += grudging ? Numbers.GRUDGING_LOADS : Numbers.LOADS_PER_DAY;
+            hauled += grudging ? Numbers.GRUDGING_LOADS : today.hurries() ? Growth.LOADS_PER_DAY : Numbers.LOADS_PER_DAY;
         }
+        haul(place.paced("bau", hauled));
+    }
+
+    private void haul(int loads) {
         project.left -= loads;
         today.changes.add(new Change.Built(place.id(), loads, Math.max(0, project.left), List.copyOf(today.crew)));
-        if (project.left <= 0) {
-            finish();
+        if (project.left > 0) {
+            return;
+        }
+        int spare = place.pace() > Settlement.NORMAL_PACE ? -project.left : 0;
+        finish();
+        if (spare > 0) {
+            place.nextProject();
+        }
+        if (place.project != null && place.project.phase == Project.Phase.BAU) {
+            // Wo es schnell geht, ist der Tag mit einem Richtfest noch nicht zu Ende
+            place.project.master = project.master;
+            new Construction(today).haul(spare);
         }
     }
 
@@ -183,6 +215,7 @@ final class Construction {
             citizen.skill = Math.min(MASTER, citizen.skill + (id.equals(project.master) ? LEARNS : LEARNS / 5))));
         place.history.add(Options.key(new Options.Pick(work, motion.target(), motion.stage())));
         place.lastFinished = today.day;
+        place.lastNew = motion.newBuilding() ? today.day : place.lastNew;
         if (!today.hurries()) {
             place.nextCouncil = today.day + Numbers.REST_DAYS + place.rank.ordinal();
         }

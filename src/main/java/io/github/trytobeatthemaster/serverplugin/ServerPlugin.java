@@ -146,7 +146,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         houses = new HouseModule(this, placedLogs, regions, dens);
         poker = new PokerModule(this, dens, residents, smoking);
         grounds = new GroundsModule(this, Catalog::standard);
-        works = new WorksModule(this, placedLogs, Catalog.standard(), grounds, grounds::look, List.of(grounds.draftsman()));
+        works = new WorksModule(this, placedLogs, dens, Catalog.standard(), grounds, grounds::look, List.of(grounds.draftsman()));
         grounds.setHelp(works::isHelping);
         settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
             geld.purse());
@@ -281,7 +281,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events, regions, foresters).all(), getLogger());
+                new ServerTools(this, config, events, regions, foresters, settlements).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

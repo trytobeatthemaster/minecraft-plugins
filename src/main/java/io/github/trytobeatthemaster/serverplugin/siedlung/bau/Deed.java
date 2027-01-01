@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.bau;
 
 import com.google.gson.Gson;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Den;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Street;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Parcel;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
@@ -22,8 +23,9 @@ import java.util.List;
  * @param look   gewünschtes Aussehen aus dem Stadtentwurf
  * @param states alle Zustände seit dem ersten Spatenstich, der letzte steht oder entsteht gerade
  * @param whole  bei einer Ruine: wie es nach dem Herrichten aussieht, sonst null
+ * @param den    mit Pokerraum, wo einer hineinpasst. Fehlt in Dateien von früher, dann gibt es keinen
  */
-record Deed(int building, String work, Parcel parcel, long seed, String look, List<State> states, State whole, Doing doing) {
+record Deed(int building, String work, Parcel parcel, long seed, String look, List<State> states, State whole, Doing doing, boolean den) {
 
     private static final Gson GSON = new Gson();
     /** So zeigt sich ein Chunk, in dem alles zurückgenommen ist. */
@@ -35,8 +37,20 @@ record Deed(int building, String work, Parcel parcel, long seed, String look, Li
         SPIELER
     }
 
-    /** @param front null, wenn es kein Haus ist */
-    record State(Look look, Furnishing rooms, Street.Front front) {
+    /**
+     * @param front  null, wenn es kein Haus ist
+     * @param den    Pokerraum, null ohne
+     * @param garden Spalten mit y = 0, in denen die Bewohner umräumen dürfen
+     */
+    record State(Look look, Furnishing rooms, Street.Front front, Den den, List<Pos> garden) {
+
+        State {
+            garden = garden == null ? List.of() : List.copyOf(garden);
+        }
+
+        State(Look look, Furnishing rooms, Street.Front front) {
+            this(look, rooms, front, null, List.of());
+        }
     }
 
     Deed {
@@ -98,11 +112,11 @@ record Deed(int building, String work, Parcel parcel, long seed, String look, Li
     Deed next(State state) {
         List<State> longer = new ArrayList<>(states);
         longer.add(state);
-        return new Deed(building, work, parcel, seed, look, longer, null, Doing.BAUT);
+        return new Deed(building, work, parcel, seed, look, longer, null, Doing.BAUT, den);
     }
 
     Deed doing(Doing next) {
-        return new Deed(building, work, parcel, seed, look, states, whole, next);
+        return new Deed(building, work, parcel, seed, look, states, whole, next, den);
     }
 
     void write(Path file) throws IOException {

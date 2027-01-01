@@ -49,7 +49,7 @@ final class Comings {
 
     /** Lebt kein Erwachsener mehr hier, macht schon am nächsten Tag jemand wieder Licht. */
     void rescue() {
-        if (today.open && today.day > place.lastGuest) {
+        if (today.open && place.grows() && today.day > place.lastGuest) {
             UUID first = arrive();
             if (first != null) {
                 today.narrator.about(first, null).write(true, "gast.verwaist");
@@ -68,10 +68,10 @@ final class Comings {
         boolean welcome = place.foodDays() >= Numbers.GUEST_FOOD
             && homeless < (boat && today.effect(Effect.TREFFPUNKT) > 0 ? Growth.LODGERS : 1)
             && today.spirits() >= CONTENT && place.heads() < Ranks.mostPeople(today);
-        if (!today.open || waited < (emergency ? every / 2 : every) || !welcome && !emergency
+        if (!today.open || !place.grows() || waited < (emergency ? every / 2 : every) || !welcome && !emergency
             || adults >= Numbers.FEWEST_ADULTS
-                && !today.luck.chance("gast", (boat ? Growth.BOAT_CHANCE : Numbers.GUEST_CHANCE)
-                + (place.principles.contains("offene_tore") ? 0.15 : 0))) {
+                && !today.luck.chance("gast", ((boat ? Growth.BOAT_CHANCE : Numbers.GUEST_CHANCE)
+                + (place.principles.contains("offene_tore") ? 0.15 : 0)) * place.pace() / Settlement.NORMAL_PACE)) {
             return;
         }
         UUID first = arrive();
