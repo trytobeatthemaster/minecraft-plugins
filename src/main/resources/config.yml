@@ -122,7 +122,8 @@ rauchen:
   dorfbewohner: true
   # So viele Minuten liegen in einem Dorf im Schnitt zwischen zwei Pausen
   pause-minuten: 20
-  # Adresse der Raucherpause.zip mit den Stimmen, "" für ohne, dann gibt es nur Sprechblasen und Brummeln.
+  # Raucherpause.zip mit Stimmen, Winterhimmel und eigenen Gegenständen. "" schaltet das ganze Paket ab.
+  # /rauchen ton schaltet bei geladenem Paket nur die Stimmen um.
   # Der Inhalt muss zur Jar passen, sonst wird das Paket nicht angeboten
   stimmenpaket: https://raw.githubusercontent.com/trytobeatthemaster/minecraft-plugins/main/ressourcenpaket/Raucherpause.zip
 

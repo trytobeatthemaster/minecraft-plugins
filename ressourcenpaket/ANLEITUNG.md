@@ -1,7 +1,36 @@
-# Stimmen für die Raucherpause
+# Stimmen, Winterhimmel und Gegenstände
 
-Alle Python-Befehle laufen hier im Ordner `ressourcenpaket`. Du brauchst Python 3, ffmpeg und ffprobe.
-Für die künstlichen Stimmen brauchst du auch NumPy und SciPy.
+Alle Python-Befehle laufen hier im Ordner `ressourcenpaket`. Die PNG liegen fertig im Paket.
+Für die Modelle genügt Python 3. Für Stimmen brauchst du zusätzlich ffmpeg und ffprobe,
+für künstliche Stimmen auch NumPy und SciPy.
+
+Das Paket ist freiwillig. Die Adresse steht in `rauchen.stimmenpaket` in der `config.yml`.
+Wer das alte Stimmenpaket abgelehnt oder den Ton ausgeschaltet hat, wird einmal neu gefragt. Der Ton bleibt aus.
+Nach einer Ablehnung bietet der Server das Paket erst auf `/rauchen ton` wieder an.
+Bei geladenem Paket schaltet der Befehl nur die Stimmen um. Die Texturen bleiben auch beim nächsten Beitritt.
+
+## Winterhimmel
+
+Unter `paket/assets/minecraft/textures/environment/` liegen `clouds.png` (256 × 256), `rain.png` und `snow.png`
+(je 64 × 256). Die Sonne in `celestial/sun.png` und die acht Mondphasen in `celestial/moon/` haben je 32 × 32 Pixel.
+
+## Gegenstände
+
+Lege jede Textur mit 16 × 16 Pixeln unter `paket/assets/serverplugin/textures/item/` ab.
+Trage neue Fundstücke mit ihrer Kennung aus `Treasure` in `FUNDSTUECKE` in `aussehen.py` ein,
+Werkzeug und Waffen zusätzlich in `HANDHELD`. Gib den Ordner mit den Originaldateien aus Minecraft 26.3 an.
+
+    python3 aussehen.py /pfad/zu/vanilla/assets/minecraft/items
+
+Das Skript schreibt `paket/assets/serverplugin/models/item/` und `paket/assets/minecraft/items/`.
+Die vollständigen Vanilla-Modelle bleiben als Rückfall erhalten. Bei einem Versionswechsel erneut
+mit den passenden Originaldateien ausführen. Die erzeugten JSON-Dateien nicht von Hand ändern.
+
+Fundstücke erkennt das Paket an der ersten Zeichenkette in `custom_model_data`. Für Marktgetränke,
+Zigaretten und Schachteln prüft es `PublicBukkitValues` in `custom_data`. Die erlaubten Werte stehen in
+`KENNUNGEN`. Der Kakao vom Markt und der aus der Truhe teilen sich `heisser_kakao.png`.
+Die Zigarette erscheint nur im Inventar, am Boden, im Rahmen und auf dem Regal flach.
+In der Hand und am Kopf bleibt sie ein Endstab.
 
 ## Texte
 
@@ -52,6 +81,6 @@ Für die künstliche Stimme entferne die eigene Aufnahme und baue den Spruch mit
 
 ## Paket prüfen
 
-Erst wenn alle Klänge da sind, im Stammordner `./gradlew ressourcenpaket build` ausführen.
-Das packt `Raucherpause.zip`, prüft die Klänge und schreibt die Prüfsumme in die Jar.
+Nach Änderungen am Paket im Stammordner `./gradlew ressourcenpaket build` ausführen.
+Das packt `Raucherpause.zip`, prüft Klänge, Bilder und Modelle und schreibt die Prüfsumme in die Jar.
 Spieler brauchen die Zip, die zur Jar passt.

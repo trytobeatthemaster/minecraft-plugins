@@ -117,6 +117,10 @@ public enum Treasure {
         return id;
     }
 
+    public Material material() {
+        return material;
+    }
+
     String title() {
         return title;
     }

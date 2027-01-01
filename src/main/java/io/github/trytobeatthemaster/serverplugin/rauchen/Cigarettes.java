@@ -24,7 +24,7 @@ import org.bukkit.plugin.Plugin;
 
 /**
  * Zigarette und Schachtel als Gegenstände. Grundlage ist der Prüfungsschlüssel: Mit ihm lässt sich nichts bauen,
- * verbrennen oder verkaufen, und Tresore nehmen ihn mit eigenen Daten nicht an. Das Aussehen kommt aus Vanilla.
+ * verbrennen oder verkaufen, und Tresore nehmen ihn mit eigenen Daten nicht an. Ohne Paket gelten die Vanilla-Modelle.
  */
 public final class Cigarettes {
 
