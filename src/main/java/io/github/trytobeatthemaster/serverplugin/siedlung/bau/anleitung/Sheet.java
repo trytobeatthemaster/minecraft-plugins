@@ -4,22 +4,30 @@ import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Part;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Blueprint.Pos;
 import io.github.trytobeatthemaster.serverplugin.bautrupp.Builder;
+import io.github.trytobeatthemaster.serverplugin.hausbau.Blocks;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Dice;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Phase;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Site;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Zeichenblatt für kleine Bauwerke. Die Straße liegt immer im Süden, also bei großem z, y = 0 ist die Straße. Was neben den Bauplatz
  * ginge, fällt weg. Ohne Bukkit.
  */
 public final class Sheet {
+
+    private static final int[][] AROUND = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    private static final int SMALLEST_DRIFT = 4;
 
     /** Boden einer Spalte: Höhe und ob darunter aufgefüllt wird. */
     public record Ground(int level, boolean fills) {
@@ -37,6 +45,8 @@ public final class Sheet {
     private final Dice dice;
     private final Blueprint print = new Blueprint();
     private final Map<Pos, Integer> levels = new HashMap<>();
+    /** Wasser, das zu festem Boden wird */
+    private final Set<Pos> reclaimed = new HashSet<>();
     private final List<Pos> beds = new ArrayList<>();
     private final List<Pos> workplaces = new ArrayList<>();
     private final List<Pos> stores = new ArrayList<>();
@@ -105,6 +115,11 @@ public final class Sheet {
 
     public boolean owns(int x, int z) {
         return site.owns(x, z);
+    }
+
+    /** Offenes Wasser, auch gleich neben dem Bauplatz. Steht dort schon ein Kai, ist es keins mehr. */
+    public boolean open(int x, int z) {
+        return owns(x, z) ? wet(x, z) : site.height(x, z) < -1;
     }
 
     /** Hier führt eine Straße durch. Anlagen lassen sie offen, gebaut wird höchstens darüber. */
@@ -182,6 +197,13 @@ public final class Sheet {
         }
     }
 
+    /** Hier wird das Wasser mit Stein aufgefüllt, nötig ist ein Block auf Höhe 0. Ohne das bleibt es unter dem Bau stehen. */
+    public void reclaim(int x, int z) {
+        if (wet(x, z)) {
+            reclaimed.add(new Pos(x, 0, z));
+        }
+    }
+
     /** Boden aus diesem Block, im Wasser auf Pfählen. */
     public void pave(int x1, int z1, int x2, int z2, int y, String state) {
         for (int z = z1; z <= z2; z++) {
@@ -200,6 +222,79 @@ public final class Sheet {
         for (int y = top; y > ground(x, z) && y > top - 14; y--) {
             putIfFree(x, y, z, state);
         }
+    }
+
+    /**
+     * Legt Schnee in Flecken auf die Dächer, wie auf den Häusern daneben. Zum Schluss aufrufen. An der Traufe bleibt das Dach frei, sonst
+     * hinge die Schalung darunter vor der Wand.
+     */
+    public void snow() {
+        Map<Pos, Integer> tops = new HashMap<>();
+        for (Part part : print.parts()) {
+            for (Pos pos : part.blocks.keySet()) {
+                tops.merge(new Pos(pos.x(), 0, pos.z()), pos.y(), Math::max);
+            }
+        }
+        Map<Pos, Integer> white = new HashMap<>();
+        for (int z = back; z <= front; z++) {
+            for (int x = left; x <= right; x++) {
+                Integer y = tops.get(print.locate(x, 0, z));
+                if (y != null && canCarrySnow(x, y, z) && dice.of("dachschnee").patch(x, z, 5) < look.snow()) {
+                    white.put(new Pos(x, 0, z), y);
+                }
+            }
+        }
+        part("Dachschnee", Phase.DACH);
+        for (Set<Pos> patch : patches(white.keySet())) {
+            // Einzelne Flecken sähen aus wie liegen gelassene Bretter
+            if (patch.size() < SMALLEST_DRIFT) {
+                continue;
+            }
+            for (Pos pos : patch) {
+                int y = white.get(pos);
+                putIfFree(pos.x(), y - 1, pos.z(), "calcite");
+                put(pos.x(), y, pos.z(), "snow[layers=" + dice.of("schnee", pos.x(), pos.z()).between(5, 7) + "]");
+            }
+        }
+    }
+
+    private boolean canCarrySnow(int x, int y, int z) {
+        if (!isRoof(x, y, z)) {
+            return false;
+        }
+        for (int[] side : AROUND) {
+            if (!isRoof(x + side[0], y, z + side[1]) && !isRoof(x + side[0], y - 1, z + side[1]) && !isRoof(x + side[0], y + 1, z + side[1])) {
+                return false;
+            }
+        }
+        String under = at(x, y - 1, z);
+        return under == null || Blocks.isFull(under);
+    }
+
+    private static List<Set<Pos>> patches(Set<Pos> columns) {
+        List<Set<Pos>> all = new ArrayList<>();
+        Set<Pos> left = new HashSet<>(columns);
+        while (!left.isEmpty()) {
+            Set<Pos> patch = new HashSet<>();
+            Deque<Pos> open = new ArrayDeque<>(List.of(left.iterator().next()));
+            while (!open.isEmpty()) {
+                Pos at = open.poll();
+                if (!left.remove(at)) {
+                    continue;
+                }
+                patch.add(at);
+                for (int[] side : AROUND) {
+                    open.add(new Pos(at.x() + side[0], 0, at.z() + side[1]));
+                }
+            }
+            all.add(patch);
+        }
+        return all;
+    }
+
+    private boolean isRoof(int x, int y, int z) {
+        String state = at(x, y, z);
+        return state != null && Blocks.name(state).equals(look.accent() + "_stairs");
     }
 
     // ------------------------------------------------------------------- Bewohner
@@ -228,8 +323,33 @@ public final class Sheet {
 
     // -------------------------------------------------------------------- Ergebnis
 
+    /** Mauern wie Zäune: Gebaut wird ohne Blockphysik, also müssen sie ihre Nachbarn schon kennen. */
+    private void joinWalls() {
+        int[][] steps = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        String[] sides = {"north", "east", "south", "west"};
+        for (Part part : print.parts()) {
+            part.blocks.replaceAll((pos, state) -> {
+                if (!Blocks.name(state).endsWith("_wall")) {
+                    return state;
+                }
+                String above = print.get(new Pos(pos.x(), pos.y() + 1, pos.z()));
+                String height = above != null && (Blocks.isFull(above) || Blocks.name(above).endsWith("_wall")) ? "tall" : "low";
+                boolean[] joined = new boolean[4];
+                StringBuilder text = new StringBuilder(Blocks.name(state)).append('[');
+                for (int i = 0; i < 4; i++) {
+                    String beside = print.get(new Pos(pos.x() + steps[i][0], pos.y(), pos.z() + steps[i][1]));
+                    joined[i] = beside != null && (Blocks.isFull(beside) || Blocks.name(beside).endsWith("_wall"));
+                    text.append(sides[i]).append('=').append(joined[i] ? height : "none").append(',');
+                }
+                boolean straight = joined[0] == joined[2] && joined[1] == joined[3] && joined[0] != joined[1];
+                return text.append("up=").append(!straight || above != null && !Blocks.isFull(above)).append(']').toString();
+            });
+        }
+    }
+
     public Result finish() {
         print.connectNeighbours();
+        joinWalls();
         List<Map.Entry<Pos, String>> floor = new ArrayList<>();
         List<Part> parts = new ArrayList<>();
         Map<Pos, Ground> columns = new LinkedHashMap<>();
@@ -242,8 +362,8 @@ public final class Sheet {
                     above.blocks.put(pos, state);
                 }
                 Pos local = Blueprint.turn(pos.x(), 0, pos.z(), -turns);
-                columns.computeIfAbsent(new Pos(pos.x(), 0, pos.z()), column -> wet(local.x(), local.z()) ? new Ground(-1, false)
-                    : new Ground(ground(local.x(), local.z()), true));
+                columns.computeIfAbsent(new Pos(pos.x(), 0, pos.z()), column -> wet(local.x(), local.z())
+                    ? new Ground(-1, reclaimed.contains(local)) : new Ground(ground(local.x(), local.z()), true));
             });
             if (!above.blocks.isEmpty()) {
                 parts.add(above);

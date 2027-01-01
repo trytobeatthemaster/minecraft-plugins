@@ -63,6 +63,10 @@ final class Square {
 
     /** Zuerst drei Buden, dann der Karrenstall, zuletzt das Waaghaus. */
     static void market(Sheet sheet, int stage) {
+        if (sheet.width() >= Plaza.WIDTH && sheet.length() >= Plaza.DEPTH) {
+            Plaza.market(sheet, stage);
+            return;
+        }
         Palette look = sheet.look;
         int y = sheet.settle(sheet.left, sheet.back, sheet.right, sheet.front);
         int x = sheet.middle();

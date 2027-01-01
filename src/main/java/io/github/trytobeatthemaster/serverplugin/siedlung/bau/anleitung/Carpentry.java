@@ -85,6 +85,17 @@ final class Carpentry {
         }
     }
 
+    /** Hellere Ortgänge für ein {@link #roof}, damit ein großes Dach nicht nur eine dunkle Fläche ist. */
+    static void verge(Sheet sheet, int x1, int x2, int z1, int z2, int y) {
+        sheet.part("Ortgang", Phase.DACH);
+        for (int row = 0; row < (z2 - z1 + 3) / 2; row++) {
+            for (int x : new int[] {x1 - 1, x2 + 1}) {
+                sheet.put(x, y - 1 + row, z2 + 1 - row, sheet.look.stairs("north"));
+                sheet.put(x, y - 1 + row, z1 - 1 + row, sheet.look.stairs("south"));
+            }
+        }
+    }
+
     /** Pfosten mit Dach darüber, an allen Seiten offen. */
     static void shed(Sheet sheet, int x1, int z1, int x2, int z2, int y, int height) {
         sheet.part("Schuppen", Phase.ROHBAU);
