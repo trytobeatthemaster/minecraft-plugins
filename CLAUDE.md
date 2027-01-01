@@ -67,6 +67,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
   Stand wird als `Drawing` abgelegt, jede Änderung ist der Unterschied zweier Zeichnungen (`Rework`). Den Stand je Chunk merkt sich
   `Marks`, danach wird nach einem Absturz weitergebaut. Wie sichtbar gebaut wird, entscheidet nur `Audience`: unter 48 Blöcken
   bauen nur Bewohner. Bewegt werden sie über `bautrupp/Hand`, was Spieler gesetzt haben, erkennt `Premises`
+- Leben in Siedlungen: `SettlementModule` gründet von selbst und rechnet jeden Dorftag, `siedlung/leute` zeigt die Bürger (Ankunft, Arbeit,
+  Kleidung), `lager` das Lager, `rat` Aushang und Mithelfen. Was Spieler bewirken, geht nur durch `regeln/Hands`. Zum Ausprobieren
+  `/siedlung tag <n>` und `/siedlung tempo <n>`, mit `/tick rate` dazu `/bewohner zeit`
 - Stadtpläne echter Orte nie ins Repo, das ist öffentlich und verrät Geheimnisse der Karte. Für Tests gibt es den erfundenen Ort in
   `src/test/resources/siedlung/beispiel`, echte misst man mit `gradle test -Dsiedlung.plan=<Ordner>`
 - Wald: Paket `wald/`. Formen aus Setzlingen in `TreeKind`, einzelne Bäume für feste Orte in `Landmark`, gezeichnet mit

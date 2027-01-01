@@ -50,13 +50,17 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -485,6 +489,16 @@ public final class SettlementModule implements Listener {
             } else if (life.boards.containsKey(town.id()) && life.boards.get(town.id()).isButton(clicked)) {
                 event.getPlayer().openBook(life.board(town).book(town));
             }
+        }
+    }
+
+    /** Die Leute halten ihre Wege frei. Sonst wäre nach ein paar Wochen Schneefall keiner mehr zu sehen. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSnow(BlockFormEvent event) {
+        Block block = event.getBlock();
+        if (event.getNewState().getType() == Material.SNOW && survey.isRoad(block.getRelative(BlockFace.DOWN))
+            && towns.values().stream().anyMatch(town -> town.owns(block.getLocation()))) {
+            event.setCancelled(true);
         }
     }
 

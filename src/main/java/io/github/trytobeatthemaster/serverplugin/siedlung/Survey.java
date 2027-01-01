@@ -4,6 +4,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Drafts;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Goal;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.block.Block;
 
 /** Vermessung der Orte: alles, was der Takt der Siedlungen außer {@link Grounds} noch vom Gelände braucht. Nur im Haupt-Thread. */
 public interface Survey extends Grounds {
@@ -19,6 +20,9 @@ public interface Survey extends Grounds {
 
     /** Was gerade nicht geht und warum. */
     List<String> problems(Town town);
+
+    /** Liegt hier ein Weg oder Platz, den man freihält? */
+    boolean isRoad(Block ground);
 
     /** Dieselben Ziele mit den Wegen und Laternen, die dazugehören. */
     List<Goal> withPaths(Town town, List<Goal> goals);

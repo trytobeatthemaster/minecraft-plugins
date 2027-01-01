@@ -105,6 +105,11 @@ public final class GroundsModule implements Survey, Footprints.Watch {
         Bukkit.getScheduler().runTaskTimer(plugin, this::everySecond, 20, 20);
     }
 
+    @Override
+    public boolean isRoad(Block ground) {
+        return RoadPlan.isFloor(ground.getType());
+    }
+
     // ---------------------------------------------------------------------- Orte
 
     /**

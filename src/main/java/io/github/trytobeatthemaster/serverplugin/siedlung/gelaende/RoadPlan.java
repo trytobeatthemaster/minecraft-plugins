@@ -14,6 +14,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.bukkit.Material;
 
 /** Bauplan für ein Stück Weg oder eine Reihe Laternen. Koordinaten von der Mitte des Bauplatzes aus, y = 0 ist seine Höhe. */
 final class RoadPlan implements BuildPlan {
@@ -29,6 +32,9 @@ final class RoadPlan implements BuildPlan {
     private static final String JETTY = "spruce_planks";
     private static final List<String> LAMP = List.of("cobblestone_wall", "spruce_fence", "spruce_fence", "lantern");
 
+    private static final Set<String> FLOORS = Stream.of(TRODDEN, COBBLED, BRICKED).flatMap(List::stream).map(Mix::block)
+        .collect(Collectors.toUnmodifiableSet());
+
     private final Parcel parcel;
     private final int extent;
     /** Belag, der erste ist zuerst dran */
@@ -42,6 +48,11 @@ final class RoadPlan implements BuildPlan {
         this.parcel = parcel;
         extent = Math.max(parcel.width(), parcel.depth()) / 2 + 1;
         above = new Part(title, 2);
+    }
+
+    /** Daraus sind Wege, auch die der Karte. */
+    static boolean isFloor(Material material) {
+        return FLOORS.contains(material.getKey().getKey());
     }
 
     /** Ein ausgetretener Weg. Wo auf der Karte schon einer liegt, bleibt er. */

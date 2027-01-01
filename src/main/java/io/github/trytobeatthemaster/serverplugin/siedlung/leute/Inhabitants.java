@@ -22,6 +22,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.entity.VillagerCareerChangeEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 
 /** Alles Sichtbare an den Bürgern: ankommen, arbeiten, Berufe. Gilt nur, solange die Bewohner angeschaltet sind. */
@@ -94,6 +95,14 @@ public final class Inhabitants implements Listener {
 
     private boolean citizen(Entity entity) {
         return residents.minds().isCitizen(residents.mark(entity));
+    }
+
+    /** Berufe vergibt der Ort. Sonst zöge sich jemand nach der nächsten Werkbank an und behielte das, wenn er eine Aufgabe bekommt. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onCareer(VillagerCareerChangeEvent event) {
+        if (event.getReason() == VillagerCareerChangeEvent.ChangeReason.EMPLOYED && citizen(event.getEntity())) {
+            event.setCancelled(true);
+        }
     }
 
     /** Wird ein Bürger zum Zombie, bleibt er dieselbe Person und kann geheilt werden. */
