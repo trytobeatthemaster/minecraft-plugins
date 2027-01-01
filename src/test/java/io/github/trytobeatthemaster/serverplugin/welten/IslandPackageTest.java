@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +19,8 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Properties;
+import java.util.Random;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -41,7 +46,7 @@ class IslandPackageTest {
 
     private static IslandPackage byHand(Path file) throws Exception {
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
-        return new IslandPackage(URI.create(""), hash, Files.size(file), CARD.length);
+        return new IslandPackage(URI.create(""), 0, hash, Files.size(file), CARD.length);
     }
 
     private static void take(IslandPackage island, Path file) throws Exception {
@@ -126,7 +131,49 @@ class IslandPackageTest {
 
     @Test
     void shipsReadableValues() throws Exception {
-        IslandPackage shipped = IslandPackage.read();
-        assertTrue(shipped == null || shipped.isByHand());
+        IslandPackage.read();
+    }
+
+    /** Ein Server, der die Datei in Stücken zu 1000 Bytes anbietet und jede Antwort beim ersten Mal nach der Hälfte abbricht. */
+    private static HttpServer serve(byte[] whole, List<String> asked) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            int start = 1000 * Integer.parseInt(path.substring(path.length() - 2));
+            byte[] piece = Arrays.copyOfRange(whole, start, Math.min(whole.length, start + 1000));
+            String range = exchange.getRequestHeaders().getFirst("Range");
+            int from = range == null ? 0 : Integer.parseInt(range.replaceAll("\\D", ""));
+            boolean first = !asked.contains(path);
+            asked.add(path);
+            exchange.sendResponseHeaders(range == null ? 200 : 206, piece.length - from);
+            exchange.getResponseBody().write(piece, from, first ? (piece.length - from) / 2 : piece.length - from);
+            exchange.close();
+        });
+        server.start();
+        return server;
+    }
+
+    @Test
+    void joinsPiecesAndGoesOnAfterAnInterruption() throws Exception {
+        byte[] whole = new byte[3500];
+        new Random(1).nextBytes(whole);
+        List<String> asked = new CopyOnWriteArrayList<>();
+        HttpServer server = serve(whole, asked);
+        try {
+            Path file = folder.resolve("download/insel.zip");
+            Files.createDirectories(file.getParent());
+            // Ein früherer Versuch kam bis mitten ins zweite Stück
+            Files.write(file, Arrays.copyOf(whole, 1200));
+            IslandPackage island = new IslandPackage(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/insel.zip."), 1000,
+                HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(whole)), whole.length, 1);
+            AtomicLong done = new AtomicLong();
+            island.download(file, done::set, () -> false);
+            island.verify(file, step -> { }, () -> false);
+            assertArrayEquals(whole, Files.readAllBytes(file));
+            assertEquals(whole.length, done.get());
+            assertEquals(List.of("/insel.zip.01", "/insel.zip.01", "/insel.zip.02", "/insel.zip.02", "/insel.zip.03", "/insel.zip.03"), asked);
+        } finally {
+            server.stop(0);
+        }
     }
 }

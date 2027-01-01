@@ -7,6 +7,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -29,10 +31,14 @@ import java.util.zip.ZipInputStream;
 /**
  * Die fertige Insel als Datei. Prüfsumme und Größe stecken in der Jar, damit nur diese eine passt. Ohne Adresse muss sie jemand
  * von Hand in den Ordner download legen, sie wird dann nur geprüft und ausgepackt.
+ *
+ * @param piece Größe der Stücke, in denen sie unter der Adresse liegt, mit angehängter Nummer 00, 01 und so weiter. 0, wenn sie dort am
+ *              Stück liegt
  */
-record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
+record IslandPackage(URI address, long piece, String sha256, long bytes, long unpacked) {
 
     static final String FILE = "insel.zip";
+    private static final int TRIES = 5;
     private static final Pattern ALLOWED = Pattern.compile("(region|entities|poi|data|stand)/([a-z0-9_-]+/)*[a-z0-9_.-]+|(karte|gebiete)\\.json");
 
     /** Null, solange die Jar noch keine Karte kennt. */
@@ -50,9 +56,10 @@ record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
             return null;
         }
         try {
-            IslandPackage found = new IslandPackage(URI.create(values.getProperty("adresse", "").strip()), sha256.toLowerCase(Locale.ROOT),
+            IslandPackage found = new IslandPackage(URI.create(values.getProperty("adresse", "").strip()),
+                Long.parseLong(values.getProperty("stueck", "0").strip()), sha256.toLowerCase(Locale.ROOT),
                 Long.parseLong(values.getProperty("bytes", "").strip()), Long.parseLong(values.getProperty("entpackt", "").strip()));
-            if (sha256.length() == 64 && found.bytes > 0 && found.unpacked > 0) {
+            if (sha256.length() == 64 && found.piece >= 0 && found.bytes > 0 && found.unpacked > 0) {
                 return found;
             }
         } catch (IllegalArgumentException e) {
@@ -104,31 +111,65 @@ record IslandPackage(URI address, String sha256, long bytes, long unpacked) {
             }
             return;
         }
-        long have = Files.exists(file) ? Files.size(file) : 0;
+        long have = size(file);
         if (have > bytes) {
             Files.delete(file);
             have = 0;
         }
         requireSpace(file.getParent(), bytes - have + room());
-        if (have < bytes) {
-            try (HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(20)).build()) {
-                HttpRequest request = HttpRequest.newBuilder(address).header("Range", "bytes=" + have + "-").build();
-                HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-                try (InputStream in = response.body()) {
-                    if (response.statusCode() != 206 && response.statusCode() != 200) {
-                        throw new IOException("Der Download antwortet mit " + response.statusCode());
+        try (HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(20)).build()) {
+            int failed = 0;
+            while (have < bytes) {
+                try {
+                    fetch(client, file, have, progress, cancelled);
+                    failed = 0;
+                } catch (IOException e) {
+                    // Zwei Gigabyte kommen selten ohne Aussetzer an. Solange etwas dazukommt, zählt es nicht als Fehlschlag
+                    failed = size(file) > have ? 1 : failed + 1;
+                    if (failed >= TRIES) {
+                        throw e;
                     }
-                    if (response.statusCode() == 200) {
-                        Files.deleteIfExists(file);
-                        have = 0;
-                    }
-                    try (OutputStream out = Files.newOutputStream(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
-                        copy(in, out, have, progress, cancelled);
-                    }
+                    Thread.sleep(Duration.ofSeconds(failed * 2L));
+                }
+                check(cancelled);
+                have = size(file);
+            }
+        }
+    }
+
+    /** Holt ab {@code have} bis zum Ende des Stücks, in dem das liegt. */
+    private void fetch(HttpClient client, Path file, long have, LongConsumer progress, BooleanSupplier cancelled)
+        throws IOException, InterruptedException {
+        long start = piece == 0 ? 0 : have / piece * piece;
+        long end = piece == 0 ? bytes : Math.min(bytes, start + piece);
+        URI from = piece == 0 ? address : URI.create(address + String.format(Locale.ROOT, "%02d", start / piece));
+        HttpRequest.Builder request = HttpRequest.newBuilder(from);
+        if (have > start) {
+            request.header("Range", "bytes=" + (have - start) + "-");
+        }
+        HttpResponse<InputStream> response = client.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+        try (InputStream in = response.body()) {
+            if (response.statusCode() != 206 && response.statusCode() != 200) {
+                throw new IOException("Der Download antwortet mit " + response.statusCode());
+            }
+            long at = response.statusCode() == 206 ? have : start;
+            try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                channel.truncate(at).position(at);
+                long done = copy(in, Channels.newOutputStream(channel), at, progress, cancelled);
+                if (done > end) {
+                    // Ein zu langes Stück würde alle folgenden verschieben
+                    channel.truncate(start);
+                }
+                if (done != end) {
+                    throw new IOException("Der Download brach ab");
                 }
             }
         }
+    }
+
+    private static long size(Path file) throws IOException {
+        return Files.exists(file) ? Files.size(file) : 0;
     }
 
     /** Eine von Hand hingelegte Datei bleibt auch dann liegen, wenn sie nicht passt. */
