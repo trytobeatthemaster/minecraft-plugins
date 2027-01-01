@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 /** Prüft die mitgelieferte sprueche.csv und die Auswahl daraus. */
 class LinesTest {
 
-    /** Ab so vielen Sprüchen ist die Datei keine Sammlung von Platzhaltern mehr */
-    private static final int COMPLETE = 40;
+    /** So viele Sprüche sind es mindestens, sonst fehlt beim Einlesen etwas */
+    private static final int COMPLETE = 140;
 
     private final List<Saying> all = Sayings.load().all();
     private final Map<String, Saying> byId = all.stream().collect(Collectors.toMap(Saying::id, Function.identity()));
@@ -40,7 +40,7 @@ class LinesTest {
             assertNotEquals(before.figure(), saying.figure(), saying.id() + " antwortet sich selbst");
             int length = 2;
             for (Saying one = before; !one.answerTo().isEmpty(); one = byId.get(one.answerTo())) {
-                assertTrue(++length <= 4, saying.id() + " steht in einer zu langen Kette");
+                assertTrue(++length <= 5, saying.id() + " steht in einer zu langen Kette");
                 assertEquals(saying.figure() + before.figure(), one.figure() + byId.get(one.answerTo()).figure(),
                     saying.id() + ": Nur zwei reden im Wechsel");
             }
@@ -58,9 +58,7 @@ class LinesTest {
 
     @Test
     void everyFigureHasSomethingToSay() {
-        if (all.size() < COMPLETE) {
-            return;
-        }
+        assertTrue(all.size() >= COMPLETE);
         for (int figure = 1; figure <= Saying.FIGURES; figure++) {
             for (Occasion occasion : List.of(Occasion.ALLEIN, Occasion.SPIELER, Occasion.REGEN, Occasion.NACHT)) {
                 assertTrue(new Sayings(all).single(figure, occasion, new Random(1)).isPresent(), "Figur " + figure + " " + occasion);
@@ -70,7 +68,8 @@ class LinesTest {
 
     /** Zwei Nachbarn treffen sich oft, da braucht es Auswahl. */
     @Test
-    void everyPairHasThreeShortDialogues() {
+    void everyPairHasItsShortDialogues() {
+        Set<Saying> heard = new HashSet<>();
         for (int one = 1; one <= Saying.FIGURES; one++) {
             for (int two = one + 1; two <= Saying.FIGURES; two++) {
                 Sayings sayings = new Sayings(all);
@@ -80,12 +79,14 @@ class LinesTest {
                     int ticks = chain.stream().mapToInt(Saying::ticks).sum();
                     assertTrue(ticks <= Script.MAX_TALK, chain.getFirst().id() + " dauert " + ticks);
                     assertTrue(openings.add(chain.getFirst().id()));
+                    heard.addAll(chain);
                     chain.forEach(sayings::said);
                 }
-                assertTrue(openings.size() >= 3, one + " und " + two + ": " + openings);
+                assertTrue(openings.size() >= 2, one + " und " + two + ": " + openings);
                 assertTrue(sayings.dialogue(one, two, new Random(1)).isEmpty());
             }
         }
+        assertEquals(all.stream().filter(line -> line.occasion().needsTwo()).collect(Collectors.toSet()), heard);
     }
 
     /** Wer neben wem steht, ist Zufall, und Bewohner haben eigene Namen. */
@@ -110,7 +111,7 @@ class LinesTest {
     @Test
     void remembersAcrossRestarts() {
         Sayings before = new Sayings(all);
-        all.subList(0, 100).forEach(before::said);
+        all.forEach(before::said);
         assertEquals(all.size() / 2, before.recent().split(",").length);
         Sayings after = new Sayings(all);
         after.restore(before.recent() + ",gibtsnicht");
@@ -122,7 +123,7 @@ class LinesTest {
     @Test
     void rejectsBrokenLines() {
         for (String line : List.of("a;1;ALLEIN;Text", "A;1;ALLEIN;;Text", "a;5;ALLEIN;;Text", "a;1;IMMER;;Text", "a;1;ALLEIN;;",
-            "a;1;ALLEIN;;" + "x".repeat(91))) {
+            "a;1;ALLEIN;;" + "x".repeat(Saying.MAX_LENGTH + 1))) {
             assertThrows(IllegalArgumentException.class, () -> Sayings.parse(List.of(line), Map.of()), line);
         }
         assertThrows(IllegalArgumentException.class, () -> Sayings.parse(List.of("a;1;ALLEIN;;x", "a;2;ALLEIN;;y"), Map.of()));

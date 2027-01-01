@@ -11,11 +11,12 @@ package io.github.trytobeatthemaster.serverplugin.rauchen;
 public record Saying(String id, int figure, Occasion occasion, String answerTo, String text, Speech speech) {
 
     public static final int FIGURES = 4;
-    public static final int MAX_LENGTH = 90;
+    public static final int MAX_LENGTH = 128;
+    static final int MAX_SECONDS = 12;
     /** Danach wirkt der Satz noch kurz nach. Der nächste kommt etwa anderthalb Sekunden nach dem letzten Wort */
     private static final int ECHO = 18;
     private static final int MIN_TICKS = 36;
-    private static final int MAX_TICKS = 134;
+    private static final int MAX_TICKS = MAX_SECONDS * 20 + ECHO;
 
     Saying(String id, int figure, Occasion occasion, String answerTo, String text) {
         this(id, figure, occasion, answerTo, text, Speech.guess(text));

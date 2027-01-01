@@ -318,8 +318,8 @@ drehen sich Zigaretten aus Papier und Laub oder bauen eine Schachtel (3 Papier, 
 Anzünden geht mit Feuerzeug in der Tasche, Fackel, Lagerfeuer oder bei jemandem, der schon raucht. Rechtsklick halten
 zieht, Schleichen macht Rauchringe. Vorteile gibt es keine, zu viele hintereinander machen schwindlig.
 
-Die Stimmen zum Anhören werden gerade überarbeitet und sind deshalb aus (`rauchen.paket` ist leer). Bis dahin gibt es
-Sprechblase und Dorfbewohner-Laut. Steht dort eine Adresse, fragt Minecraft jeden beim Beitreten einmal nach dem Paket.
+Dazu gibt es Stimmen zum Anhören. Minecraft fragt jeden beim Beitreten einmal nach dem Paket dafür. Wer es ablehnt, sieht
+Sprechblasen und hört Dorfbewohner-Laute. Woher das Paket kommt, steht in der `config.yml` unter `rauchen.stimmenpaket`.
 
 | Befehl | Wirkung |
 |---|---|

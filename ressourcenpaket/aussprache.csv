@@ -1,182 +1,148 @@
-# So spricht der Computer die Sprüche: Kennung;Aussprache nach Gehör.
-# |0.5| ist eine Pause in Sekunden, {hust} ein Husten, {aus} ein Ausatmen, {langsam} dehnt den nächsten Teil,
-# [[...]] echte Lautschrift (IPA von espeak).
-# Zeilen mit = gelten für ein Wort in allen Sprüchen.
-=is;[[ɪs]]
-=n;[[ən]]
-=m;[[əm]]
-=obs;[[ɔps]]
-=wars;[[vɑːɾs]]
-=tuts;[[tuːts]]
-=hastes;[[hˈastəs]]
-=gibts;[[ɡˈiːpts]]
-=wenns;[[vɛns]]
-=de;[[diː]]
-=ne;[[nə]]
-=rin;[[rˈɪn]]
-=drin;[[drˈɪn]]
-=jibt;[[jɪpt]]
-=ohch;[[oːx]]
-=roohche;[[rˈoːxə]]
-=alleene;[[alˈeːnə]]
-=eenen;[[ˈeːnən]]
-=eenfach;[[ˈeːnfax]]
-=keener;[[kˈeːnɜ]]
-=jekriegt;[[jəkrˈiːkt]]
-=jeschrieben;[[jəʃrˈiːbən]]
-=uffjeschrieben;[[ˈʊfjəʃrˌiːbən]]
-=jeschlafen;[[jəʃlˈɑːfən]]
-=jesagt;[[jəzˈɑːkt]]
-=jemacht;[[jəmˈaxt]]
-=jeschnarcht;[[jəʃnˈaɾxt]]
-=jearbeitet;[[jəˈaɾbaɪtət]]
-=reeschnet;[[rˈeːʃnət]]
-=Nöö;[[nˈøːøːøːøːøː]]
-=Nuuh;[[nˈuːuːuː]]
-=Moin;[[mˈɔøn]]
-=Angel;[[ˈaŋəl]]
-=Angeln;[[ˈaŋəln]]
-=geangelt;[[ɡəˈaŋəlt]]
-=Angelschein;[[ˈaŋəlʃˌaɪn]]
-=Creeper;[[krˈiːpɜ]]
-=Redstone;[[rˈɛt stˈoːn]]
-=Zombie;[[tsˈɔmbiː]]
-=Sirene;[[ziːrˈeːnə]]
-=Lamas;[[lˈɑːmɑːs]]
-=Nachbar;[[nˈaxbɑːɾ]]
-=Blasebalg;[[blˈɑːzəbˌalk]]
-=anjefangen;[[ˈanjəfˌaŋən]]
-=uffjelassen;[[ˈʊfjəlˌasən]]
-=fehlts;[[fˈeːlts]]
-=loofts;[[loːfts]]
-=kehne;[[kˈeːnə]]
-
-g_keller;Nachbar [[vˈɔltə]] n Keller. |0.55| Hab ihm n Creeper empfohlen.
-g_dienstag;Nu, isch fang ja an. |0.5| Isch sag bloß nich, an welchem Dienstaach.
-g_amboss;Hab mein Amboss verliehen. |0.5| Wer den zurückbringt, |0.15| den stell isch ein.
-g_tuer;De Düer geht von alleene uff. |0.5| Der Gunde denkt, das is Redstone.
-g_lava;Laawa uff m Holzbohdn abgestellt. |0.6| Nu hammer Fuhßbohdnheizung.
-g_mass;Dreimal gemessen, |0.15| drei Zahlen gekriegt. |0.5| Isch nehm de schönste.
-g_golem;Der Gohlem sagt nischt, |0.12| fragt nischt, |0.12| weeß nischt. |0.55| Der wird mal Schäff.
-g_blasebalg;{hust} |0.25| Das is nich de Lunge. |0.4| Das is der Blasebalg.
-g_meinung;Du guckst so. |0.45| Haste Zeit, |0.2| oder haste ne Meinung?
-g_selber;Das Haus haste selber gebaut? |0.5| {langsam} Nuuh. |0.5| Da haftet wenigstens keener.
-g_kurz;Nur mal gurz? |0.45| Das letzte Nur mal gurz steht da drüben, |0.3| und hat drei [[eːtˈɑːʒən]].
-g_dazu;{aus} |0.1| Stell dich ruhig dazu. |0.4| Zu zweet nischt machen geht schneller.
-g_kiste;Warste an meiner Kiste? |0.4| Da war nischt drin. |0.45| Aber nu fehlts mir.
-g_smaragd;Nur [[ˈeːnən]] |0.05| Smaragt? |0.4| Dafür guck isch mir das an. |0.5| Von hier aus.
-g_hacke;[[dˌiːamˈant]] |0.05| Spitzhacke. |0.35| Aber kehne Zeit für ne Pause. |0.5| Arm dran.
-g_regen;Regen. |0.4| Ausgerechnet. |0.45| Isch hatte den Hammer schon fast gesehn.
-g_nacht;Dunkel. |0.5| Wieder n ganzen Taach, fast angefangen.
-g_schritt;So. |0.35| Das hält. |0.65| Geh trotzdem mal [[ˈeːnən]] Schritt zurück.
-g_schief;Schief? |0.4| Das Dorf is schief. |0.35| Das Haus is gerade.
-r_fenster;Ick roohche nich jern. |0.45| Aber hier draußen sieht man eenfach mehr.
-r_hose;Kommt in Diamant-Hosen rin, |0.4| und will Rabatt, |0.12| uff een Broht.
-r_deckel;Kiste leer, |0.2| aber Deckel zu. |0.5| Ick sag ja, Erziehung is allet.
-r_lama;Der Händler hat zwee Lamas dabei. |0.5| Ditt linke macht die Preise.
-r_nebenan;Hier nebenan wird watt frei. |0.5| Der Creeper war heute zur Besichtigung.
-r_licht;Beim Nachbarn brennt noch Licht. |0.55| Nee, warte. |0.45| Brennt nur.
-r_wunsch;Zu Weihnachten nüscht jekriegt. |0.4| Hab ick uffjeschrieben. |0.5| Mit Namen.
-r_alphabet;{hust} |0.3| Husten, Knie, Rücken. |0.45| Ick sortier ditt nach Alphabeht.
-r_akte;Ach, du bist ditt! |0.45| Für dich hab ick een zweetet Buch anjefangen.
-r_bett;Na, jut jeschlafen? |0.45| Ick frag nur. |0.5| War ja mein Bett.
-r_feld;Kiek nich so. |0.35| [[ˈɪkə]] roohche, |0.15| du hüpfst uff Feldern. |0.4| Jeder hat watt.
-r_tuer;Von Kopp bis Fuß Diamant. |0.45| Und wer hat die Tür uffjelassen?
-r_weg;Zwee Tage warste weg. |0.35| Ick frag ja nich. |0.6| Also, |0.12| wo warste?
-r_preis;Für dich mach ick n Sonderpreis. |0.5| Der is höher.
-r_regen;Regen! |0.4| Und ditt erfahr ick als Letzte.
-r_nacht;Ick jeh jetz rin. |0.4| Wer nachts noch draußen is, |0.2| stöhnt oder klappert.
-r_ausblick;Schönet Haus. |0.5| Und die Fenster alle zu mir raus.
-h_treu;Heute hat nix gebissen. |0.4| Gestern auch nich. |0.5| Man bleibt sich treu.
-h_sattel;Drei Stunden geangelt. |0.25| Ein Sattel. |0.45| Jetzt wart ich auf datt Pferd.
-h_eis;Der Fluss is zu. |0.45| Jetzt kann ich den Fisch sehen, |0.25| wie er nich beißt.
-h_nix;Ich sag ja nix. |0.6| Und datt sag ich |0.1| seit dreißig Jahren.
-h_stiefel;Hab die Angel verzaubern lassen. |0.55| Jetzt glänzt der Stiefel auch.
-h_karpfen;Weihnachten gibts Karpfen. |0.45| Datt muss nur noch einer dem Karpfen sagen.
-h_schneeball;Schneeball an n Kopf gekriegt. |0.55| Datt war heute datt Gespräch.
-h_husten;{hust} |0.4| So. |0.5| Jetzt is der Fisch weg.
-h_moin;{langsam} Moin. |0.7| Wenn du Fisch willst, |0.45| ich auch.
-h_boden;Du rennst, |0.15| du springst, |0.15| du gräbst. |0.5| Watt hat dir der Boden getan?
-h_trubel;Watt n Truhbel hier. |0.45| Erst kommst du, |0.3| und denn auch noch Wetter.
-h_eile;Du hast datt eilig, watt? |0.35| Hatt ich auch mal. |0.45| War nix.
-h_stehn;Bleib ruhig stehn. |0.35| Musst auch nix sagen. |0.5| Datt wär mir sogar lieber.
-h_drache;Zum Drachen willst du? |0.5| Denn nimm ne Jacke mit.
-h_regen;Regen. |0.6| Endlich kommt der Fluss mal zu mir.
-h_nacht;Dunkel. |0.5| Wenn jetzt watt beißt, |0.3| is datt kein Fisch.
-h_hoch;Ganz schön hoch, datt Haus. |0.3| Watt wollt ihr da oben? |0.3| Da is kein Fisch.
-a_zombie;Zombie kontrolliert. |0.3| Kein Ausweis, |0.2| kein Wohnsitz, |0.35| kein Unterkiefer.
-a_betten;Drei Betten gestohlen. |0.45| Die Täter sind vermutlich |0.2| ausgeschlafen.
-a_brand;Ich leite hier den Brandschutz. |0.5| Darum rauche ich |0.12| persönlich.
-a_schlitten;Schlitten ohne Lande-Erlaubnis. |0.25| Bestechungsversuch mit Lebkuchen. |0.45| Erfolgreich.
-a_husten;Husten ist hier meldepflichtig. |0.3| {hust} |0.35| Gemeldet.
-a_hebel;Am Hebel stand: |0.2| Nicht ziehen. |0.6| Jetzt steht da gar nichts mehr.
-a_schwein;Schwein auf der Straße. |0.25| Halter unbekannt. |0.4| Schwein |0.12| geständig.
-a_hoehle;Geräusch in der Höhle. |0.3| Ich habe zurückgegrüßt. |0.5| Wir siezen uns jetzt.
-a_schlaf;Sie schlafen, und zack, ist Morgen. |0.45| Wer bezahlt mir jetzt die Nacht?
-a_umzug;Eine Kiste, |0.12| zwei Betten, |0.12| ein Schaf. |0.45| Umzug oder Einbruch?
-a_weiter;Gehen Sie weiter, hier gibt es nichts zu sehen. |0.45| Ich schaue seit heute früh.
-a_tnt;Sie haben T N T dabei. |0.45| Ist das beruflich, |0.12| oder privat?
-a_loch;Ist das Ihr Loch da hinten? |0.5| Ich frage für ein Schaf.
-a_erlaubnis;Haben Sie eine Rauch-Erlaubnis? |0.4| Ich auch nicht. |0.45| Dann bleibt das unter uns.
-a_regen;Regen. |0.35| Die Pause wird nicht beendet. |0.45| Sie wird verlegt.
-a_nacht;Mein Dienst beginnt. |0.5| Ich bitte um Ruhe.
-a_abnahme;Bau abgenommen. |0.4| Mängel: |0.4| siehe Haus.
-a_genehmigung;Die Genehmigung liegt vor. |0.4| Also, sie lag. |0.4| Das Haus steht jetzt drauf.
-hammer1;Haste mein Hammer gesehn?
-hammer2;Seite zwölf. |0.3| Dienstag, halb drei. |0.35| Da haste jearbeitet.
-hammer3;{langsam} Nuuh. |0.4| Vor Schreck fallen gelassen.
-dach1;Du, |0.15| ditt Dach tropft.
-dach2;Das tropft bloß, wenns reeschnet.
-dach3;Ditt regnet, |0.1| seit Oktober.
-dach4;Da siehste mal, |0.25| wie lange das schon hält.
-feuer1;Hast mal Feuer?
-feuer2;{langsam} Nuuh. |0.45| Isch hab ohch Laawa.
-feuer3;Büschen weniger |0.15| tuts auch.
-beisst1;Und, |0.2| beißt was?
-beisst2;{langsam} Nöö.
-beisst3;Soll isch dir helfen?
-beisst4;{langsam} Nöö. |0.4| Nix fangen kann ich alleine.
-zaun1;Der Zaun sollte im Mai fertig sein.
-zaun2;{langsam} Nuuh. |0.45| Dienstaach.
-zaun3;Das haben Sie im Juni auch gesagt.
-zaun4;Da sehn Sie mal, |0.25| wie zuverlässig isch bin.
-abriss1;Bei mir im Vorgarten |0.15| steht n Creeper.
-abriss2;Hat der eine Baugenehmigung?
-abriss3;Nee. |0.45| Der macht Abriss.
-schnee1;Vor Ihrer Tür liegt noch der ganze Schnee.
-schnee2;{langsam} Nuuh. |0.45| Und wie ordentlisch der liegt.
-erzaehl1;Erzähl doch ohch mal watt.
-erzaehl2;{langsam} Moin.
-erzaehl3;Langsam! |0.3| Ick komm ja mit m Schreiben nich nach.
-buch1;Watt schreibst du da?
-buch2;Wer hier wen beklaut.
-buch3;Steh ich auch drin?
-buch4;Du stehst |0.15| unter Deko.
-becher1;Ick trink noch den Glühwein aus, |0.2| denn jeh ick.
-becher2;Datt is mein Becher.
-becher3;Denn bleib ick.
-dieb1;Fürs Protokoll. |0.3| Wie sah der Bettendieb aus?
-dieb2;Zwee Meter, |0.15| [[dˌiːamˈanthˌɛlm]], |0.15| hüpft beim Loofen.
-dieb3;So sehen die alle aus.
-dieb4;Ick hab ja ohch alle uffjeschrieben.
-sirene1;Du hast heute Nacht im Dienst jeschnarcht.
-sirene2;Zur Abschreckung. |0.5| Es kam ja auch keiner.
-schein1;Ihren Angelschein, bitte.
-schein2;Ich fang doch gar nix.
-schein3;Dann ist das kein Angeln. |0.35| Dann ist das Herumstehen.
-schein4;Jo. |0.4| Den Schein hab ich.
-steg1;Heute Nacht stand n Ertrunkener auf m Steg.
-steg2;Und was haben Sie unternommen?
-steg3;Hab Platz gemacht.
-leiter1;Haste mal ne Leiter?
-leiter2;Wo für n ditt?
-leiter3;Zum |0.12| Anlehnen.
-boot1;Mein Boht hat n Loch.
-boot2;Isch mach noch [[eːns]] rein. |0.45| Da loofts wieder raus.
-boot3;Jo. |0.45| Klingt nach Handwerk.
-verdacht1;Haben Sie hier etwas Verdächtiges beobachtet?
-verdacht2;Wie lange haste denn Zeit?
-verbot1;Is hier nich Rauchverbot?
-verbot2;Doch. |0.35| Ich kontrolliere das.
-verbot3;Und?
-verbot4;Es wird |0.12| geraucht.
+# [pause 0.5] setzt eine halbe Sekunde Pause. [zieht], [pustet], [seufzt] und [hustet] setzen Geräusche ein.
+Kennung;Sprechtext
+g_asche;Wer aschtn hier in mei... [pause 0.5] Ach.
+g_holz;Frieher, da haste de Fichde am Geruch... [hustet] [pause 0.6] Naja. Isch riesch ooch nischt mehr.
+g_luft;[hustet] Nu. [pause 0.3] Bis an de Dreppe wärsch erst ma. [pause 0.7] Jetz noch nuff.
+g_lohn;Wächn dem een Smaragt fahr isch ni noch ma... [pause 0.7] Wo wohntn der?
+g_brett;Der Gunde wollt zuguggen. Hab den ma das Bredd hier haldn lassen. [pause 0.4] Wie isch vom Middach wiedergomm, [pause 0.3] steht der noch so.
+g_aus;Wart ma, die is noch... [zieht] [pause 0.4] Nee.
+g_hecke;Der Gohlem latscht jedn Früh dursch de Hegge. [pause 0.3] Hab ihm extra e Dor eingebaud. [pause 0.5] Nu geht er een Blogg weider lings dursch de Hegge.
+g_klick;Isch hör, wie de gliggst.
+g_dort;Da, wo de stehst, da müsst isch... [pause 0.4] Ach, bleib ruhisch. [zieht] Da gann isch ni weider.
+g_steen;Stell ma den Steen wieder hin. [pause 0.5] Da war mei Schatten.
+g_lager;Du sortierst mir ni noch ma de Gistn. [pause 0.3] Drei Daache habsch gesucht, eh isch off de Idee gam, bei Holz zu guggen. [pause 0.5] Wächn dem Holz.
+g_niesel;Wächn dem bissl Niesel mach isch doch ni... [pause 0.4] Nu. [pause 0.2] Jetz ja.
+g_aermel;[pustet] Nu qualmt bloß noch der Ärmel.
+g_morgen;Nu isses... [pause 0.6] war das de Nacht?
+g_latte;[hustet] Halt ma de Ladde ruhisch. [pause 0.5] Ach, das bin ja isch.
+g_zisch;Hör isch noch den Krieper... [pause 0.3] Jedenfalls steht der Gunde, wie der Staub weg is, am Rand und fraacht, [pause 0.3] ob das mit im Breis is.
+g_strebe;Die Streebe habsch im Mai bloß drunderglemmt, bis isch mit Roohchen fertsch bin. [pustet] [pause 0.5] Jetz is Lametta drum.
+g_unten;Nee, nee. Das war vor mir. [pause 0.4] Isch war da zwar ooch schon da, [pause 0.3] aber undn.
+g_taxi;Das Lungentaxi hier? [zieht] [pause 0.4] Drei Züge noch, dann is Endstation.
+g_feier;Wenn der Feierabendstab brennt, is Feierabend. [pustet] [pause 0.5] Nu. [pause 0.3] Der brennt seit um neune.
+g_pappe;Riescht gut, ne? [pause 0.4] Baustellenräucherstäbchen. [zieht] [pause 0.4] Sorte Dachbabbe.
+g_nagel;Eenen Nagel schaff isch heide noch. [pause 0.6] Den Sargnagel hier.
+g_schnulli;Wo is'n mei Schachtmeisterschnuller? [pause 0.6] Isch fang glei an zu brülln.
+g_kranz;De Adventskerze zum Ziehen... [zieht] [pause 0.4] eemal gehustet, war der ganze Kranz aus.
+g_ofen;Nu ma de andre Hand an'n Handofen. [pustet] [pause 0.4] Links daut's schon.
+g_senf;Mach ma de Kiste off. [pause 0.5] Wo is'n der Senf fürs Kaminwürstchen?
+g_glimm;Kommt e Krieper rein, sieht mei Glimmstängel... [zieht] [pause 0.4] und geht riggwärts wieder raus.
+g_giess;Mei Qualmstängel lässt'n Kopp hängen. [pause 0.6] Zu viel gegossen.
+g_hahn;[hustet] [pause 0.4] Mei Hustenwecker geht vor. [pause 0.5] Der Hahn schläft noch.
+g_zwanzig;Das is keene Kippe. [pause 0.3] Das is ne Pausenverlängerung. [pustet] [pause 0.4] Gibt's im Zwanzscherpack.
+r_kasse;Ick jeeh vor de Tür ehne roohchen. [pause 0.3] Komm ick wieder rin, steht an mehner Kasse ehner und verkooft mir mehn Brot. [pause 0.5] Hab zweeh jenomm.
+r_tinte;Wer schuldet mir denn hier noch... [hustet] [pause 0.4] Ach, ick mir.
+r_weg;Zweeh Tage warste wech. [pause 0.3] Ick fraach ja nich. [pause 0.6] Also, wo warste?
+r_leise;Ick bin nich da. [pause 0.2] Watt brauchste?
+r_tropf;Die drei Striche da warn ma fünf. [pause 0.4] Wenn et weiterreejnet, biste schuldenfrei.
+r_zeit;Ick hab dir nich jesehn. [pause 0.5] Ick hab bloß de Uhrzeit notiert.
+r_offen;Jetz is zu. [pause 0.9] Ooch für Eier.
+r_sicht;Ick hab dem jesacht, ditt Fenster tiefer. [seufzt] Ick kann doch nich jedn Tach uff de Kasse steijen.
+r_butter;Zwee Smaragde für een Lungenbrötchen. [pustet] [pause 0.4] Und denn is nich ma Butter druff.
+r_bonbon;Een Smaragd fürs Hustenbonbon. [pause 0.5] Den Husten hattste ja schon.
+r_stiel;Den Lungenlolli willste zurückjeben? [pause 0.6] Ditt is ja bloß noch der Stiel.
+r_essen;Die Verdauungsfluppe... [zieht] [pause 0.4] buch ick die noch uffs Essen?
+r_blume;Den Glimmstängel verkoof ick jetz als Schnittblume. [pause 0.5] Steht ja schon im Wasser.
+r_tarif;Eene Lulle, nachts um drei. [pause 0.5] Ditt is Nachttarif, meen Lieber.
+h_eisloch;Loch im Eis. [pause 0.8] Mütze drin.
+h_gruss;Moin reicht.
+h_ufer;Is drüben ook noch Ufer.
+h_sprung;Spring man. [pause 0.6] Bin erst seit vier da.
+h_unter;Unterm Steg is trocken. [pause 0.8] Sitzt aber schon wer. [pause 1.0] Mittm Dreizack.
+h_schnur;Datt Huhn schwimmt im Dunkeln schon um de Angelschnur rum.
+h_brett;Datt Brett knarrt? [pause 0.3] Laht man. [pustet] [pause 0.5] Denn hör ick, wenn einer kommt.
+h_ebbe;Der Lungentorpedo sitzt fest. [zieht] [pause 0.7] Ebbe.
+h_koeder;Op den Qualmköder beißt bloß einer. [pustet] [pause 0.7] Ick.
+h_halm;Mit'm Hustenhalm krieg ick datt Boot nich leer.
+h_leucht;Halt nich auf mich zu. [pause 0.7] Is nur'n Mundleuchtturm.
+h_steg;Zichte is aus. [pause 0.8] Nu find ick den Steg nich mehr.
+a_gruss;Könnten Sie bitte noch einmal von draußen kommen? [pause 0.5] Ich war mit der Begrüßung noch nicht so weit.
+a_zulage;Moment, bevor Sie sich hinlegen, ich muss noch die Nachtzulage... [pause 0.8] Guten Morgen.
+a_geraeusch;[hustet] [pause 0.3] Ich bitte, das letzte Geräusch zu streichen. [pause 0.4] Das kam von mir.
+a_blatt;Den Regen trage ich nach. [pause 0.3] Ich hab nur noch dieses eine trockene Blatt.
+a_glocke;Wer hat um zwei geläutet? [pause 0.6] Ich müsste die Uhr danach stellen.
+a_abend;Heiligabend ist die Wache besetzt. [pause 0.3] Wenn Sie kurz klopfen würden, [pause 0.3] wir singen hinten.
+a_stuhl;Die Umleitung endet hier bei mir am Stuhl. [seufzt] [pause 0.3] Wohin schicke ich die denn jetzt?
+a_ware;Rauchware, stabförmig, eine. [zieht] [pause 0.5] Schwund: [pause 0.3] eine.
+a_beet;Für den Qualmstängel in Ihrem Beet fehlt mir die Pflanzgenehmigung.
+a_antrag;Die Gerüstkerze ist beantragt und genehmigt. [pause 0.4] Beides von mir. [pause 0.6] Haben Sie Feuer?
+a_kehr;Als kleinster Schornstein der Stadt unterliege ich der Kehrpflicht. [hustet] [pause 0.5] Erledigt.
+a_first;Der Mundkamin bleibt unter der vorgeschriebenen Firsthöhe. [pustet] [pause 0.4] Auch im Stehen.
+a_loesch;Die Löschübung am Stiel entfällt. [pause 0.6] Der Regen kam uns zuvor.
+massband1;Wie viel kriegste denn nu für de Küche?
+massband2;Zwee Meeder acht un vierzisch.
+massband3;Ick mehn in Smaragden.
+massband4;Ach so. [zieht] [pause 0.6] Hab isch gar ni gefraacht.
+klappe1;Mach ma de Giste off. [pause 0.3] Und wieder zu.
+klappe2;Quietscht se noch?
+klappe3;Nu, so glang das. [pause 0.5] Isch dachde schon, isch wärs.
+krippe1;So, de Krippe kann ick abholn?
+krippe2;Bis off de Figurn.
+krippe3;Und der Stall?
+krippe4;Naja, [pause 0.4] weehste... [seufzt] wie weid mussn der sein?
+krippe5;Ick komm Ostern.
+zettel1;Schreibste mir de Bause mit off?
+zettel2;Ick hab hier noch kehn Anfang von dir.
+boje1;Du, datt glimmt.
+boje2;Nu, die drigg isch glei aus.
+boje3;Nee. [pause 0.6] Dein Boot.
+kaffee1;Halt ma gurz mein Gaffee.
+kaffee2;Wie lang is kurz?
+kaffee3;Bis isch de Handschuhe... [pause 0.5] wo habschn de Handschuhe?
+kaffee4;Melk is da nich in, nä?
+pfosten1;Kann ick hier anlegen?
+pfosten2;Fahr noch een Fostn weider. [pause 0.3] Den hier halt isch bloß mitm Gnie.
+frost1;Isch hab gestreut. [pause 0.3] Bis dord, wo de Schibbe liegt.
+frost2;Und das Stück von dort bis zum Brunnen?
+frost3;Das bin isch gerutscht.
+warten1;Arbeitsbeginn?
+warten2;Wenn isch die hier aus hab.
+warten3;Ich bräuchte das in Uhrzeit.
+warten4;Nu, wo habsch denn... [pause 0.4] haste ma Feuer?
+kelle1;Ist das hier schon begehbar?
+kelle2;Mit was?
+kelle3;Dienststiefel.
+kelle4;Geh ma riggwärts raus. [pause 0.4] Isch will ma das Muster sehn.
+wind1;Halt ditt fest, halt ditt fest, ditt is der janze Dezember!
+wind2;Geit Richtung Hafen.
+kohle1;Hätten Sie etwas zum Schreiben?
+kohle2;Watt willste denn uffschreiben?
+kohle3;Dass Sie hier im Eingang rauchen.
+kohle4;Hab ick schon. [pause 0.4] Hier, kannste drunter.
+schild1;Sag ma, gilt ditt Halteverbot ooch für Loren?
+schild2;Steht da eine?
+schild3;Nee, die kommt immer wieder vorbei. [pause 0.5] Mit mehner Kasse.
+nebel1;Büschn weiter links.
+nebel2;Bin ich dann auf dem Weg?
+nebel3;Denn schnackst du mit mir. [pause 0.5] Datt da issn Baum.
+wache1;Falls ich kurz die Augen zumache, [pause 0.3] würden Sie mich bei einer verdächtigen Bewegung wecken?
+wache2;Siehst du datt Rote da?
+wache3;Ja, das sehe ich.
+wache4;Wenn datt weg is, [pause 0.5] weckst du mie.
+taxi1;Wo fährt'n dein Lungentaxi heute hin?
+taxi2;Bis zum Husten. [hustet]
+taxi3;Ditt jing ja schnell.
+taxi4;Nu. [pause 0.4] War keen Verkehr.
+geruest1;Wem jehört'n die Gerüstkerze da oben?
+geruest2;Mir. [pause 0.3] Lass brenn'.
+geruest3;Ditt Jerüst ooch?
+stiel1;Mei Lungenlolli schmeckt nach Fichte.
+stiel2;Denn haste den verkehrt rum drin.
+stiel3;Ach, [pause 0.4] das is der Hammerstiel.
+torpedo1;Wer hat hier einen Lungentorpedo abgefeuert?
+torpedo2;Na, ick.
+torpedo3;Worauf hatten Sie gezielt?
+torpedo4;Op den Aschbecher.
+maenn1;Ditt Räuchermännchen für unterwegs, läuft ditt ooch alleene?
+maenn2;Bloß de Dreppe nunder. [pause 0.4] Da gullert's.
+kette1;Wer hat den Schachtmeisterschnuller angekettet?
+kette2;Isch. [pause 0.3] Der fällt mir sonst dauernd in'n Schacht.
+wurst1;Watt kost datt Kaminwürstchen?
+wurst2;Jeht nach Jewicht.
+wurst3;Zünd an. [pause 0.5] Ick wart.
+sarg1;Ihr Sargnagel liegt noch unter dem Amboss.
+sarg2;Nu, lass liegen.
+sarg3;Ich könnte ihn kurz anheben.
+sarg4;Isch hab's ni eilisch.
+lunte1;Wie lang ist die Lungenlunte noch?
+lunte2;Frag ma den Krieper. [pause 0.4] Der hat's andre Ende.

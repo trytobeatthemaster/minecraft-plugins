@@ -62,9 +62,14 @@ public final class Bubbles {
 
     /** Wichtige Ansage für alle in der Nähe, auch wenn sie gerade erst etwas gehört haben. */
     public void announce(Entity speaker, Layer layer, String name, String text) {
+        announce(speaker, layer, name, text, readingTicks(text));
+    }
+
+    /** Bei gesprochenen Ansagen gibt die Aufnahme die Dauer vor. */
+    public void announce(Entity speaker, Layer layer, String name, String text, int ticks) {
         Collection<Player> listeners = listeners(speaker);
         if (!listeners.isEmpty()) {
-            show(speaker, layer, name, text, listeners);
+            show(speaker, layer, name, text, listeners, ticks);
         }
     }
 
@@ -114,6 +119,10 @@ public final class Bubbles {
     }
 
     private void show(Entity speaker, Layer layer, String name, String text, Collection<Player> players) {
+        show(speaker, layer, name, text, players, readingTicks(text));
+    }
+
+    private void show(Entity speaker, Layer layer, String name, String text, Collection<Player> players, int ticks) {
         if (!stage.settings.bubbles() || !speaker.isValid()) {
             return;
         }
@@ -121,7 +130,6 @@ public final class Bubbles {
         if (name != null) {
             content = layer.title(name).appendNewline().append(content);
         }
-        int ticks = readingTicks(text);
         TextDisplay bubble = overhead(speaker, content, 0.45f, ticks);
         bubble.setVisibleByDefault(false);
         int now = Stage.now();
