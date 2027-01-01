@@ -148,10 +148,12 @@ class PulseTest {
         loose.pass(5500, 500);
         assertTrue(pulse.tick(loose.clock.time(), 5500).isEmpty());
         assertEquals(0.5, pulse.share(), 0.001);
+        assertEquals(book.state.lastDay() - 1, pulse.shown());
         loose.pass(DAY - 5500, 500);
         // Nach /time set wird es in der Welt nicht Morgen
         assertTrue(pulse.tick(loose.clock.time(), 9000).isEmpty());
         assertEquals(1, pulse.share());
+        assertEquals(book.state.lastDay(), pulse.shown());
         loose.pass(6000, 500);
         assertFalse(pulse.tick(loose.clock.time(), 15_000).isEmpty());
     }

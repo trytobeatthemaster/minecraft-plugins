@@ -124,7 +124,7 @@ public final class SettlementModule implements Listener {
         }
 
         NoticeBoard board(Township town) {
-            return boards.computeIfAbsent(town.id(), id -> new NoticeBoard(pulse.realm(), people, key));
+            return boards.computeIfAbsent(town.id(), id -> new NoticeBoard(pulse.realm(), people, pulse::shown, key));
         }
 
         void close() {

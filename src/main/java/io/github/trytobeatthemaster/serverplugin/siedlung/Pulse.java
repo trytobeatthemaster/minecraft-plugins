@@ -174,6 +174,11 @@ public final class Pulse {
         return Math.clamp((book.seen - book.reckoned) / (double) WORK, 0, 1);
     }
 
+    /** Der letzte Tag, von dem alles in der Welt zu sehen ist. */
+    public int shown() {
+        return realm.state().lastDay() - (share() < 1 ? 1 : 0);
+    }
+
     /** Was jetzt in der Welt stehen soll. */
     public List<Goal> goals(String place) {
         return book.page(place).shift.at(share());

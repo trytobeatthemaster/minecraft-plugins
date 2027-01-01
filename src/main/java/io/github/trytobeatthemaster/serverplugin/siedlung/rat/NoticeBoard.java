@@ -10,6 +10,7 @@ import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Realm;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
@@ -28,13 +29,16 @@ public final class NoticeBoard {
 
     private final Realm realm;
     private final Folk folk;
+    private final IntSupplier shown;
     private final Props board;
     private final Props pegs;
     private Entity button;
 
-    public NoticeBoard(Realm realm, Folk folk, NamespacedKey key) {
+    /** @param shown der letzte Tag, von dem schon alles in der Welt zu sehen ist */
+    public NoticeBoard(Realm realm, Folk folk, IntSupplier shown, NamespacedKey key) {
         this.realm = realm;
         this.folk = folk;
+        this.shown = shown;
         board = new Props(key);
         pegs = new Props(key);
     }
@@ -136,7 +140,7 @@ public final class NoticeBoard {
         if (!town.page().posters.isEmpty()) {
             sections.add(new Section("Letzter Rat", List.of(town.page().posters.getFirst())));
         }
-        List<String> latest = Bulletin.latest(town.settlement());
+        List<String> latest = Bulletin.latest(town.settlement(), shown.getAsInt());
         if (!latest.isEmpty()) {
             sections.add(new Section("Aus der Chronik", latest));
         }

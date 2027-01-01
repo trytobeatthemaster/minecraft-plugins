@@ -94,9 +94,13 @@ public final class Bulletin {
         }).toList();
     }
 
-    /** Die letzten Sätze der Ortschronik, der neueste zuerst. */
-    public static List<String> latest(Settlement place) {
-        List<Annals.Entry> all = place.annals().all();
+    /**
+     * Die letzten Sätze der Ortschronik, der neueste zuerst.
+     *
+     * @param day bis zu diesem Tag. Was heute fertig wird, steht erst am Abend da
+     */
+    public static List<String> latest(Settlement place, int day) {
+        List<Annals.Entry> all = place.annals().all().stream().filter(entry -> entry.day() <= day).toList();
         return all.subList(Math.max(0, all.size() - LATEST), all.size()).reversed().stream().map(Annals.Entry::text).toList();
     }
 
