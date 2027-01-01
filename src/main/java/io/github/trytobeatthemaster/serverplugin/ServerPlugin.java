@@ -143,6 +143,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         poker = new PokerModule(this, dens, residents, smoking);
         new AbortCommand(this, games);
         new StatusCommand(this);
+        new FreeCommand(this);
         new Shop(this, geld, christmas.planStore(), this::isPlaying);
         startMcp();
         getLogger().info("ServerPlugin " + getPluginMeta().getVersion() + " geladen");

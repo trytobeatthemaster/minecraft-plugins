@@ -16,6 +16,12 @@ Voraussetzung: Gradle 9.1 oder neuer. Das JDK 25 lädt Gradle bei Bedarf selbst 
     gradle build       # baut build/libs/ServerPlugin.jar
     gradle runServer   # startet einen lokalen Paper-Testserver mit dem Plugin
 
+## Leistung des Servers
+
+`/free` (auch `/leistung` oder `/ram`) zeigt jedem freien Arbeitsspeicher, CPU-Auslastung, TPS und wie viele Chunks und
+Entities geladen sind. Java räumt erst auf, wenn es eng wird. Viel belegter RAM bei Minecraft allein ist deshalb kein
+Problem, erst zusammen mit sinkenden TPS. Die CPU-Werte sind höchstens drei Sekunden alt.
+
 ## Weihnachtstaler
 
 Jeder hat ein Konto mit Weihnachtstalern, zum Start sind 100 drauf. Es gibt keine Münzen, also geht beim Tod nichts
