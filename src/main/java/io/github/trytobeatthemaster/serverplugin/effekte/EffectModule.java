@@ -52,11 +52,13 @@ public final class EffectModule implements TabExecutor, Listener {
     private final EffectRunner runner;
     private final SnowWings wings;
     private final Predicate<Player> busy;
+    private final CannonModule cannons;
     private final NamespacedKey toolKey;
     private final NamespacedKey showKey;
 
-    public EffectModule(JavaPlugin plugin, Predicate<Player> busy) {
+    public EffectModule(JavaPlugin plugin, Predicate<Player> busy, CannonModule cannons) {
         this.busy = busy;
+        this.cannons = cannons;
         runner = new EffectRunner(plugin);
         wings = new SnowWings(plugin, busy);
         toolKey = new NamespacedKey(plugin, "effekt_werkzeug");
@@ -99,6 +101,9 @@ public final class EffectModule implements TabExecutor, Listener {
                 toggleWings(clicker);
                 openMenu(clicker);
             });
+        menu.button(33, new ItemStack(Material.DISPENSER), Component.text("Schneekanone zum Aufstellen", NamedTextColor.AQUA),
+            List.of(gray("Macht echten Schnee, beliebig viele"), Component.text("Klicken: ins Inventar", NamedTextColor.YELLOW)),
+            false, clicker -> cannons.give(clicker));
         menu.button(40, new ItemStack(Material.BARRIER), Component.text("Meine Shows beenden", NamedTextColor.RED),
             List.of(), false, clicker -> {
                 clicker.closeInventory();

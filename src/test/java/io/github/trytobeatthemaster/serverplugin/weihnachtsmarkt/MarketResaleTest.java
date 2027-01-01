@@ -3,17 +3,35 @@ package io.github.trytobeatthemaster.serverplugin.weihnachtsmarkt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Haggling;
+import io.github.trytobeatthemaster.serverplugin.bewohner.handel.Wares;
 import io.github.trytobeatthemaster.serverplugin.geld.Resale;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 
 /** Was es an den Buden gibt, bringt beim Verkaufen immer weniger, als es kostet. Auch ohne die Kennung "gekauft". */
 class MarketResaleTest {
+
+    @Test
+    void dorfwareBringtAuchAlsMarktwareKeinenGewinn() {
+        for (Wares.Ware ware : Wares.sold()) {
+            double worth = Resale.taler(ware.item());
+            for (List<Treats.Ware> stall : Treats.WARES.values()) {
+                for (Treats.Ware treat : stall) {
+                    if (treat.material().getKey().getKey().equals(ware.item())) {
+                        assertEquals(0, treat.amount() * worth, treat.name());
+                    }
+                }
+            }
+            assertTrue(worth * ware.amount() < Haggling.cheapest(ware), ware.item());
+        }
+    }
 
     @Test
     void jedeBudeHatWare() {

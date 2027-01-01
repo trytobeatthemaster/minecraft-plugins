@@ -436,6 +436,11 @@ handel | schmied | Hält ewig. Und wenn nicht, war es das Wetter.
 handel | bibliothekar | Bücher gebe ich nicht her. Aber dem Dorf fehlt so einiges.
 handel | zählt | Eins, zwei, drei ... ja, es ist noch alles da. Was darf es sein?
 
+handel.besorgt | | Ich hab noch mal hinten nachgesehen. {ware} kann ich dir heute anbieten.
+handel.besorgt | | Gut, dass du fragst! {ware} hab ich heute für dich besorgt.
+handel.besorgt | freund | Für dich bin ich extra auf den Dachboden gestiegen. {ware}, frisch entstaubt!
+handel.besorgt | sparsam | {ware} hab ich noch. Den Preis hab ich zweimal nachgerechnet.
+
 handel.nichts | | Gerade habe ich nichts, und mir fehlt auch nichts. Ein seltener Zustand.
 handel.nichts | | Nichts zu holen, nichts zu bringen. Schau später noch einmal vorbei.
 handel.nichts | sparsam | Der Vorrat ist leer, und leer verkaufe ich nicht. Noch nicht.

@@ -71,10 +71,10 @@ record Prompt(String facts, String before, String question) {
         if (talk.bargains().isEmpty()) {
             facts.line("Geschäfte", talk.closed().isEmpty() ? "keine" : "keine, " + talk.closed());
         } else {
-            facts.line("Geschäfte", " ");
-            for (Bargain bargain : talk.bargains()) {
-                facts.raw((talk.bargains().indexOf(bargain) + 1) + " " + bargain.line());
-            }
+            facts.offers("Geschäfte", talk.bargains());
+        }
+        if (!talk.requests().isEmpty()) {
+            facts.offers("Könntest du besorgen", talk.requests());
         }
         Page before = new Page(masks);
         before.line("Erlaubt", talk.allowed().stream().sorted().map(Intent::id).collect(Collectors.joining(", ")));
@@ -112,6 +112,13 @@ record Prompt(String facts, String before, String question) {
         private void line(String label, String content) {
             if (!content.isEmpty()) {
                 raw((label + ": " + masks.hide(content)).stripTrailing());
+            }
+        }
+
+        private void offers(String title, List<Bargain> offers) {
+            line(title, " ");
+            for (int i = 0; i < offers.size(); i++) {
+                raw((i + 1) + " " + masks.hide(offers.get(i).line()));
             }
         }
 

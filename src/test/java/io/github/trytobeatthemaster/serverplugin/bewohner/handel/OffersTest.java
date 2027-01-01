@@ -144,4 +144,84 @@ class OffersTest {
             assertTrue(Wares.bought().stream().noneMatch(raw -> raw.fits().test(ware.item())), ware.item());
         }
     }
+
+    @Test
+    void natureAndWordStayWithinBothLimits() {
+        assertEquals(19, Haggling.price(20, Supply.GENUG, Standing.FREMD, false, 1));
+        assertEquals(21, Haggling.price(20, Supply.GENUG, Standing.FREMD, false, -2));
+        assertEquals(17, Haggling.price(20, Supply.GENUG, Standing.ENG_BEFREUNDET, true, 2));
+        for (Wares.Ware ware : Wares.sold()) {
+            int cheapest = Integer.MAX_VALUE;
+            for (Supply supply : List.of(Supply.KNAPP, Supply.GENUG, Supply.REICHLICH)) {
+                int list = Haggling.list(ware.price(), supply);
+                for (Standing standing : Standing.values()) {
+                    for (int trait = -2; trait <= 2; trait++) {
+                        for (boolean word : List.of(true, false)) {
+                            int price = Haggling.price(ware.price(), supply, standing, word, trait);
+                            assertTrue(price * 100 >= list * Haggling.LOWEST_PERCENT && price * 100 <= list * 105, ware.item());
+                            cheapest = Math.min(cheapest, price);
+                        }
+                    }
+                }
+            }
+            assertEquals(cheapest, Haggling.cheapest(ware), ware.item());
+        }
+    }
+
+    private Offers desk(String job, Standing standing, int day, String fetched) {
+        return new Offers(BERTA, job, true, standing, true, 1, day, fetched, USUAL::get);
+    }
+
+    private List<Offer> sales(Offers offers) {
+        return offers.today().stream().filter(offer -> offer.kind() == Offer.Kind.KAUF).toList();
+    }
+
+    @Test
+    void everyJobHasAStableDailySelectionAndOnlyTheRestCanBeFetched() {
+        for (String job : List.of("farmer", "fisherman", "shepherd", "butcher", "fletcher", "librarian", "cartographer", "cleric",
+            "mason", "leatherworker", "armorer", "weaponsmith", "toolsmith")) {
+            Offers usual = desk(job, Standing.FREMD, 0, null);
+            assertEquals(1, sales(usual).size(), job);
+            assertTrue(usual.requests().size() >= 2 && usual.requests().size() <= 4, job);
+            Set<Wares.Ware> second = new HashSet<>();
+            for (int day = 0; day < 40; day++) {
+                Offers friend = desk(job, Standing.BEFREUNDET, day, null);
+                List<Offer> sales = sales(friend);
+                assertEquals(2, sales.size(), job);
+                assertEquals(sales(usual).getFirst().ware(), sales.getFirst().ware());
+                assertEquals(sales.getLast().ware(), sales(desk(job, Standing.ENG_BEFREUNDET, day, null)).getLast().ware());
+                second.add(sales.getLast().ware());
+                assertEquals(usual.requests().size() - 1, friend.requests().size());
+                for (Offer extra : friend.requests()) {
+                    assertFalse(sales.contains(extra));
+                    assertTrue(Wares.sold().contains(extra.ware()));
+                    assertTrue(Wares.speaksOf(extra.label(), extra.words()), extra.label());
+                    Offers after = desk(job, Standing.BEFREUNDET, day, extra.ware().item());
+                    assertTrue(after.requests().isEmpty());
+                    assertTrue(sales(after).contains(extra));
+                    assertEquals(3, sales(after).size());
+                    Supply stock = extra.ware().from() == null ? Supply.GENUG : USUAL.get(extra.ware().from());
+                    assertEquals(Haggling.price(extra.ware().price(), stock, Standing.BEFREUNDET, true, 1), extra.price());
+                }
+            }
+            assertTrue(second.size() > 1, job);
+        }
+    }
+
+    @Test
+    void requestsRespectTrustJobAndStock() {
+        for (Standing low : List.of(Standing.MISSTRAUISCH, Standing.VERFEINDET)) {
+            assertTrue(desk("farmer", low, 2, null).requests().isEmpty());
+        }
+        assertTrue(desk("none", Standing.BEFREUNDET, 2, null).requests().isEmpty());
+        assertTrue(new Offers(BERTA, "farmer", false, Standing.BEFREUNDET, false, 2, 4, null, USUAL::get).requests().isEmpty());
+        Offers empty = new Offers(BERTA, "farmer", true, Standing.BEFREUNDET, false, 1, 4, null, good -> Supply.LEER);
+        assertTrue(empty.requests().isEmpty());
+        assertTrue(sales(empty).isEmpty());
+        assertEquals(2, empty.soldOut().size());
+        assertEquals(List.of("eisentür"), Wares.mentioned("Hast du Eisentüren?"));
+        assertEquals(List.of("ziegeltreppe"), Wares.mentioned("Ich brauche Ziegeltreppen"));
+        assertEquals(List.of("kartentisch"), Wares.mentioned("Einen Kartentisch bitte"));
+        assertEquals(1, sales(desk("farmer", Standing.FREMD, 2, "diamond")).size());
+    }
 }

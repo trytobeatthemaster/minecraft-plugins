@@ -10,6 +10,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Trait;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.geld.Source;
 import io.github.trytobeatthemaster.serverplugin.geld.Taler;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -47,18 +48,17 @@ public final class TradeDesk implements Bargains {
 
     @Override
     public boolean trades(Resident who) {
-        return who.mind().adult();
+        return who.mind().adult() && who.villager().isAdult();
     }
 
     private List<Offer> offers(Resident who, UUID player) {
-        Mind mind = who.mind();
-        boolean word = book.soft(player, mind.id(), today());
-        return offers(who, mind.bonds().standing(player), word);
+        return selection(who, player, book.soft(player, who.mind().id(), today())).today();
     }
 
-    private List<Offer> offers(Resident who, Standing standing, boolean word) {
+    private Offers selection(Resident who, UUID player, boolean word) {
         Mind mind = who.mind();
-        return Offers.of(mind.id(), mind.profession(), mind.adult(), standing, word,
+        return new Offers(mind.id(), who.villager().getProfession().getKey().getKey(), trades(who), mind.bonds().standing(player), word,
+            mind.traits().get(Trait.GROSSZUEGIG), today(), book.fetched(player, mind.id(), today()),
             good -> Supply.of(stock.level(who.village().id(), good)));
     }
 
@@ -101,17 +101,73 @@ public final class TradeDesk implements Bargains {
         if (refusal(who, player) != null) {
             return List.of();
         }
-        Hold hold = new Hold(player);
+        UUID id = player.getUniqueId();
+        return describe(player, offers(who, id), book.fetched(id, who.mind().id(), today()), false);
+    }
+
+    @Override
+    public List<Bargain> display(Resident who, Player player) {
+        UUID id = player.getUniqueId();
+        if (residents.real().actor(player).isEmpty()) {
+            return List.of();
+        }
+        Offers offers = selection(who, id, book.soft(id, who.mind().id(), today()));
+        List<Bargain> display = new ArrayList<>(describe(player, offers.today(), offers.fetched(), left(who, id) == 0));
+        for (Wares.Ware ware : offers.soldOut()) {
+            Bargain.Icon icon = new Bargain.Icon(ware.item(), ware.amount(), Offer.Kind.KAUF, ware.item().equals(offers.fetched()));
+            display.add(new Bargain("", ware.pack(), "", "Gesperrt: Vorrat aufgebraucht", false, ware.words(), icon));
+        }
+        return display;
+    }
+
+    private List<Offer> available(Resident who, Player player) {
+        UUID id = player.getUniqueId();
+        if (residents.real().actor(player).isEmpty() || left(who, id) == 0 || purse.isClosed()) {
+            return List.of();
+        }
+        return selection(who, id, book.soft(id, who.mind().id(), today())).requests();
+    }
+
+    @Override
+    public List<Bargain> requests(Resident who, Player player) {
+        return describe(player, available(who, player), null, false);
+    }
+
+    @Override
+    public Optional<Answer> fetch(Resident who, Player player, String id) {
+        for (Offer offer : available(who, player)) {
+            if (offer.id().equals(id) && book.fetch(residents.real().actor(player).orElseThrow(), who.mind().id(), offer.ware(), today())) {
+                residents.remember();
+                return Optional.of(new Answer(Occasion.BESORGT, offer.ware().pack()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private List<Bargain> describe(Player player, List<Offer> offers, String fetched, boolean finished) {
         long balance = purse.balance(player);
-        long earnable = purse.isClosed() ? Long.MAX_VALUE : purse.leftToday(player, Source.SALES);
-        return offers(who, player.getUniqueId()).stream().map(offer -> {
+        long earnable = purse.leftToday(player, Source.SALES);
+        return offers.stream().map(offer -> {
+            Hold hold = new Hold(player);
             int has = offer.raw() == null ? 0 : hold.count(offer.raw());
-            boolean limit = offer.kind() == Offer.Kind.ABGABE && earnable < offer.price();
-            String hint = offer.raw() == null ? "Du bekommst " + offer.ware().pack() + " und bezahlst " + Taler.format(offer.price())
-                : limit ? "Fürs Verkaufen hast du heute schon alle Taler bekommen. Morgen geht es weiter, und zwar am echten Tag."
-                : "Du hast " + has + " von " + offer.rawAmount() + " dabei. Es zählen: " + offer.raw().kinds();
-            return new Bargain(offer.id(), offer.label(), offer.line(), hint, !limit && (offer.raw() == null ? balance >= offer.price()
-                : has >= offer.rawAmount()), offer.words());
+            String need = offer.raw() == null ? "Preis: " + Taler.format(offer.price())
+                : "Dabei: " + has + " von " + offer.rawAmount() + ". " + offer.raw().kinds();
+            String reason = finished ? "Tagesgrenze für dieses Dorf" : purse.isClosed() ? "Bank geschlossen"
+                : offer.kind() == Offer.Kind.ABGABE && earnable < offer.price() ? "Tagesgrenze fürs Verkaufen"
+                : offer.raw() == null && balance < offer.price() ? "Es fehlen " + Taler.format(offer.price() - balance)
+                : has < offer.rawAmount() ? "Es fehlen " + (offer.rawAmount() - has) + " " + offer.raw().label()
+                : null;
+            if (reason == null && offer.ware() != null) {
+                if (offer.raw() != null) {
+                    hold.take(offer.raw(), offer.rawAmount());
+                }
+                if (!hold.put(goods(offer.ware()))) {
+                    reason = "Inventar voll";
+                }
+            }
+            boolean special = offer.ware() != null && offer.ware().item().equals(fetched);
+            return new Bargain(offer.id(), offer.label(), offer.line(), reason == null ? need : "Gesperrt: " + reason + ". " + need,
+                reason == null, offer.words(), offer.icon(special));
         }).toList();
     }
 
@@ -244,9 +300,8 @@ public final class TradeDesk implements Bargains {
     @Override
     public boolean mayHaggle(Resident who, Player player) {
         UUID id = player.getUniqueId();
-        Standing standing = who.mind().bonds().standing(id);
-        return refusal(who, player) == null && !book.asked(id, who.mind().id(), today())
-            && !offers(who, standing, false).equals(offers(who, standing, true));
+        return !purse.isClosed() && refusal(who, player) == null && !book.asked(id, who.mind().id(), today())
+            && !selection(who, id, false).today().equals(selection(who, id, true).today());
     }
 
     @Override

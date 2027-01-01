@@ -31,6 +31,7 @@ public final class TradeBook {
         Map<String, Integer> deals = new HashMap<>();
         Set<UUID> asked = new HashSet<>();
         Set<UUID> soft = new HashSet<>();
+        Map<UUID, String> fetched = new HashMap<>();
     }
 
     private Map<String, Shelf> shelves = new HashMap<>();
@@ -67,6 +68,15 @@ public final class TradeBook {
         }
     }
 
+    String fetched(UUID player, UUID villager, int today) {
+        Day day = days.get(player);
+        return day != null && day.day == today ? day.fetched.get(villager) : null;
+    }
+
+    boolean fetch(Actor player, UUID villager, Wares.Ware ware, int today) {
+        return day(player, today).fetched.putIfAbsent(villager, ware.item()) == null;
+    }
+
     private Day day(Actor player, int today) {
         Day day = days.get(player.id());
         if (day == null || day.day != today) {
@@ -89,6 +99,11 @@ public final class TradeBook {
         });
         days = days == null ? new HashMap<>() : new HashMap<>(days);
         days.values().removeIf(day -> day == null || day.day != today || day.deals == null || day.asked == null || day.soft == null);
+        days.values().forEach(day -> {
+            if (day.fetched == null) {
+                day.fetched = new HashMap<>();
+            }
+        });
     }
 
     private static Map<Good, Integer> clean(Map<Good, Integer> loads) {
