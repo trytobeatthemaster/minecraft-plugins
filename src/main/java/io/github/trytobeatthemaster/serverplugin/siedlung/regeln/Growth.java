@@ -2,7 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.regeln;
 
 /**
  * Wie ein Ort wächst. Alles, was den Startort von anderen Orten unterscheidet, hängt an diesem Wert. Ist aus ihm ein
- * Städtchen geworden, gilt auch dort wieder das gewöhnliche Tempo.
+ * Städtchen geworden und das Wichtige aus dem Entwurf fertig, gilt auch dort wieder das gewöhnliche Tempo.
  */
 public enum Growth {
     RUHIG, STARTORT;

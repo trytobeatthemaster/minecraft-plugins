@@ -175,9 +175,13 @@ final class Today {
         return realm.gives(place, building);
     }
 
-    /** Der Startort lebt auf, bis er ein Städtchen ist. */
+    /** Der Startort lebt auf, bis er ein Städtchen ist und steht, was sein Entwurf wichtig nennt, etwa der Wall. */
     boolean hurries() {
-        return place.growth == Growth.STARTORT && houses() < Growth.TOWN;
+        return place.growth == Growth.STARTORT && (houses() < Growth.TOWN || isUnfinished());
+    }
+
+    private boolean isUnfinished() {
+        return new Intents(this).open().stream().anyMatch(intent -> intent.weight() == Intent.Weight.KERN && !intent.raising());
     }
 
     /** Seit Tagen kam nichts Neues dazu, und es entsteht auch gerade nichts. */
