@@ -10,6 +10,8 @@ import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 
 /** Ein Ort mit allem, was dazugehört: Lage in der Welt, Stand der Rechnung und was sich die Welt dazu merkt. Nur im Haupt-Thread. */
@@ -38,15 +40,34 @@ public record Township(Town town, Settlement settlement, Ledger.Page page) {
         if (world == null || !world.isChunkLoaded(town.x() >> 4, town.z() >> 4)) {
             return null;
         }
-        int top = world.getHighestBlockYAt(town.x(), town.z(), HeightMap.MOTION_BLOCKING_NO_LEAVES);
-        int y = top;
+        Block bell = bellBlock(world);
+        int y = bell == null ? top(world) + 1 : bell.getY();
+        return new Location(world, town.x() + 0.5, y, town.z() + 0.5);
+    }
+
+    private int top(World world) {
+        return world.getHighestBlockYAt(town.x(), town.z(), HeightMap.MOTION_BLOCKING_NO_LEAVES);
+    }
+
+    /** null, wenn dort keine hängt. */
+    private Block bellBlock(World world) {
+        int top = top(world);
         for (int i = 0; i < BELL_DEPTH; i++) {
-            if (world.getBlockAt(town.x(), top - i, town.z()).getType() == Material.BELL) {
-                y = top - i - 1;
-                break;
+            Block block = world.getBlockAt(town.x(), top - i, town.z());
+            if (block.getType() == Material.BELL) {
+                return block;
             }
         }
-        return new Location(world, town.x() + 0.5, y + 1, town.z() + 0.5);
+        return null;
+    }
+
+    /** Stellt die Glocke auf, wenn die Karte keine mitbringt. Der Chunk muss geladen sein. */
+    void hangBell() {
+        if (bellBlock(world()) == null) {
+            Block foot = world().getBlockAt(town.x(), top(world()), town.z());
+            foot.setType(Material.STONE_BRICKS);
+            foot.getRelative(BlockFace.UP).setType(Material.BELL);
+        }
     }
 
     /** Boden an dieser Stelle, null wenn dort nichts geladen ist oder niemand stehen kann. */

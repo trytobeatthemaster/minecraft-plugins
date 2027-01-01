@@ -198,6 +198,8 @@ public final class SettlementModule implements Listener {
     private final Map<String, Depot> depots = new HashMap<>();
     /** Orte, deren Anfang gerade gebaut wird */
     private final Set<String> raising = new HashSet<>();
+    /** Mit so vielen Zielen wurde der Anfang eines Orts zuletzt gebaut */
+    private final Map<String, Integer> founded = new HashMap<>();
     private final Set<String> founding = new HashSet<>();
     private final Map<String, List<String>> notes = new LinkedHashMap<>();
     /** Glocke des Orts, um den es gerade geht */
@@ -447,14 +449,25 @@ public final class SettlementModule implements Listener {
             return;
         }
         List<Goal> goals = survey.withPaths(town.town(), life.pulse.goals(town.id()));
+        int known = founded.getOrDefault(town.id(), 0);
+        founded.put(town.id(), goals.size());
         works.found(town.town(), goals).whenComplete((done, problem) -> {
             if (problem != null) {
                 logger.log(Level.WARNING, "Der Anfang von " + town.town().name() + " ließ sich nicht bauen", problem);
                 return;
             }
-            logger.info("Der Anfang von " + town.town().name() + " steht");
-            town.page().raised = true;
-            dirty = true;
+            if (goals.size() > known) {
+                // Jeder neue Bauplatz braucht einen Weg zur Tür, und der wird erst jetzt vermessen
+                raising.remove(town.id());
+                return;
+            }
+            // Ohne Glocke finden sich die Bewohner nicht, und nicht jede Karte bringt eine mit
+            town.world().getChunkAtAsync(town.town().x() >> 4, town.town().z() >> 4).thenRun(() -> {
+                town.hangBell();
+                logger.info("Der Anfang von " + town.town().name() + " steht");
+                town.page().raised = true;
+                dirty = true;
+            });
         });
     }
 
