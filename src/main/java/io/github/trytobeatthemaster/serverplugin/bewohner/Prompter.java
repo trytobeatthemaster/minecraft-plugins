@@ -44,6 +44,11 @@ public interface Prompter {
         return List.of();
     }
 
+    /** Öffentliche Ortsnamen, die auch die Leitung kennen darf. */
+    default List<String> places() {
+        return List.of();
+    }
+
     /** Weitere Orte nach Namen für Aufträge, null wenn unbekannt. */
     default Target place(String name) {
         return null;

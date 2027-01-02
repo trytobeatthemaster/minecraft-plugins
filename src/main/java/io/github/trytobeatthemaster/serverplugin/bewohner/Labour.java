@@ -5,7 +5,10 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.Body;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Skill;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
+import org.bukkit.Location;
 
 /**
  * Arbeit, die ein Bewohner nur mit Hilfe von außen kann: sammeln, bringen und bauen. Die Orte liefern sie, der Körper bleibt derselbe.
@@ -26,6 +29,10 @@ public interface Labour {
 
     Set<Skill> skills();
 
+    default List<Location> sites() {
+        return List.of();
+    }
+
     /** null, wenn daraus nichts wird, etwa weil es die Baustelle nicht mehr gibt. */
     Body.Act begin(Action action, Resident resident);
 
@@ -39,6 +46,11 @@ public interface Labour {
             @Override
             public Set<Skill> skills() {
                 return Set.copyOf(all);
+            }
+
+            @Override
+            public List<Location> sites() {
+                return Stream.concat(first.sites().stream(), other.sites().stream()).toList();
             }
 
             @Override

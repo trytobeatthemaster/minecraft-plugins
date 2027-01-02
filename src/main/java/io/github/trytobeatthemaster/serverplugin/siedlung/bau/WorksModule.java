@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -783,6 +784,12 @@ public final class WorksModule implements Works, Listener {
             @Override
             public Set<Skill> skills() {
                 return Set.of(Skill.BUILD);
+            }
+
+            @Override
+            public List<Location> sites() {
+                return all().stream().filter(project -> project.yard != null).map(WorksModule.this::place)
+                    .filter(Objects::nonNull).map(BuildAct.Place::gate).toList();
             }
 
             @Override

@@ -355,6 +355,7 @@ Alle Sätze stehen in `src/main/resources/bewohner/antworten.txt`, dort ist auch
 | `/bewohner zeit` | Dorfzeit folgt `/tick sprint`, nur zum Testen |
 | `/bewohner steckbrief [Name]` | Wesen, Lage, Ziel, Erinnerungen und Beziehungen in kurzen Sätzen |
 | `/bewohner auftrag <Name>: <Schritt> ; <Schritt>` | Gibt einen Auftrag. Ohne alles weitere: alle Schritte, Bedingungen und Ziele |
+| `/bewohner leitung [Ziel]` | Lässt eine Gruppe ein Ziel verfolgen oder zeigt laufende Leitungen |
 | `/bewohner beispiel [Name]` | Fertige Szenen: Besuch, Suchtrupp, Aufführung, Wache, Verstecken |
 | `/bewohner beenden [Auftrag]`, `/bewohner marke <Name>` | Bricht Aufträge ab, setzt eine Marke, auf die jemand wartet |
 | `/bewohner sag <Name> <Text>` | Lässt einen Bewohner etwas sagen, mit "(Probe)" davor |
@@ -382,6 +383,29 @@ Einstellungen in der `config.yml` unter `bewohner`:
 | `bitten` | Kleine Bitten an Spieler mit Lohn |
 | `besuche` | Von sich aus grüßen, Freunden etwas bringen, harmlose Späße |
 | `deko` | Laternen an Türen und Schneemänner, reine Anzeige |
+
+### Eine Gruppe leiten lassen
+
+Als Admin im Spiel gibst du mit `/bewohner leitung` ein Ziel in höchstens 300 Zeichen vor. Sonnet verteilt die Rollen,
+nennt Ersatz und erfährt, wie es der Gruppe ergeht. Bei einer vereinbarten Marke, einem Ausfall oder am Ende der Gruppe
+kann es die Rollen neu verteilen, den Erfolg melden oder aufgeben.
+
+```
+/bewohner leitung Drei von euch suchen mit mir den Schlitten im Nordosten. Einer hält Wache und ruft uns bei Dunkelheit zurück.
+/bewohner leitung Zwei begleiten mich zum Dorf. Einer geht vor, der andere wartet auf Nachzügler. Kommt am Ende zu mir zurück.
+```
+
+Das ist eine Probe. Eine Suche spielt das Absuchen der Gegend vor. Tragen ist nur zu sehen. Angreifen, Sammeln und Bauen
+sind gesperrt. Pro Leitung gelten acht Figuren, fünf Runden und zwanzig Minuten. Zwischen Runden liegen mindestens zehn
+Sekunden. Zwei Leitungen können gleichzeitig laufen, eine je Spieler. `/bewohner leitung` zeigt die Kennungen,
+`/bewohner beenden l1` beendet eine Leitung und `/bewohner beenden` alle Leitungen und Aufträge. Ausloggen,
+Kartenwechsel und Umschalten der KI beenden laufende Leitungen ebenfalls.
+
+An Anthropic gehen das maskierte Ziel, die Lage mit Entfernungen und Richtungen und ein kurzer Verlauf.
+`/ki leitung an|aus` schaltet die Leitung um, `/ki` zeigt den Verbrauch. Unter `ki.leitung` gelten auch bei alten
+Konfigurationen `aktiv: true`, `modell: sonnet` und `hoechstens-dollar: 1.0` je Tag über alle Karten.
+Das Konto liegt in `ki-leitung.json`. Über MCP startet `lead_group` mit `player` und `goal` eine Leitung.
+`get_group_runs` zeigt laufende und die letzten fünf beendeten Leitungen mit Rollen und Rückmeldungen.
 
 ## Rauchen
 
@@ -600,6 +624,8 @@ Ohne `MCP_TOKEN` ist er aus.
 | `read_area` | Blöcke in einem Bereich lesen |
 | `get_regions` | Gebiete der Insel mit Zustand, wer dort gebaut hat und wer dort ist |
 | `set_region` | Gebiet oder Etappe öffnen, sperren oder zur Baustelle machen, ohne `confirm` nur Vorschau |
+| `lead_group` | Eine Leitung für einen angemeldeten Admin starten, nur mit Schreibzugriff |
+| `get_group_runs` | Laufende und zuletzt beendete Leitungen mit Runden, Rollen und Rückmeldungen |
 | `get_settlements` | Wachsende Orte mit Rang, Leuten, Baustellen und Wachstum in Prozent |
 | `get_settlement_plan` | Lage und offene Vorhaben eines Orts |
 | `change_settlement_plan` | Bis zu zwei geprüfte Änderungen mit Grund, nur mit Schreibzugriff |
@@ -642,7 +668,8 @@ Anmeldung „API key“ mit „Authorization: Bearer“ wählen und den Schlüss
 
 ## Sprachmodell
 
-Geht auch ohne: Dann reden Dorfbewohner mit ihrem Antwortbuch. Mit Schlüssel kosten zwei Dinge etwas:
+Ohne Schlüssel reden Dorfbewohner mit ihrem Antwortbuch. Mit Schlüssel kosten Stadtplanung, Gruppenleitung und
+die folgenden Anfragen Geld.
 
 - **Fragen von Admins** mit `/ki frag <Text>`. Was genau, steht unter jeder Antwort. `/ki neu` beginnt ein neues Gespräch.
 - **Freie Antworten von Dorfbewohnern.** Schluss ist am Tag bei 80 je Spieler, 300 insgesamt oder 0,25 US-Dollar, danach

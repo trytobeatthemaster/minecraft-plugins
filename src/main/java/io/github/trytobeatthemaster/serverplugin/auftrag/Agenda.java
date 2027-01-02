@@ -18,8 +18,7 @@ public final class Agenda {
         this.body = body;
     }
 
-    /** Siehe {@link Performer#accept}. Eigene Einwände der Figur vorher prüfen. */
-    public Refusal accept(Assignment assignment, Set<Skill> skills, Crew crew, Consumer<Report> reports) {
+    public Refusal check(Assignment assignment, Set<Skill> skills) {
         List<Skill> missing = assignment.steps().stream().map(step -> step.action().skill())
             .filter(skill -> skill != Skill.MARK && !skills.contains(skill)).distinct().toList();
         if (!missing.isEmpty()) {
@@ -31,6 +30,17 @@ public final class Agenda {
             if (order < 0 || order == 0 && !assignment.by().equals(running.by())) {
                 return new Refusal(Reason.BUSY);
             }
+        }
+        return null;
+    }
+
+    /** Siehe {@link Performer#accept}. Eigene Einwände der Figur vorher prüfen. */
+    public Refusal accept(Assignment assignment, Set<Skill> skills, Crew crew, Consumer<Report> reports) {
+        Refusal refusal = check(assignment, skills);
+        if (refusal != null) {
+            return refusal;
+        }
+        if (current() != null) {
             close(Reason.REPLACED);
             if (current() != null) {
                 // Der Verdrängte hat auf die Meldung hin sofort etwas Neues erteilt

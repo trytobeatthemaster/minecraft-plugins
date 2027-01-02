@@ -20,6 +20,24 @@ class PlanningBudgetTest {
     }
 
     @Test
+    void readsTheOldFileAndSettlesParallelReservationsInEitherOrder() throws IOException {
+        Files.writeString(folder.resolve("konto.json"), """
+            {"date":"2027-01-01","dollars":0.25,"last":{"hafen":1798847700000}}""");
+        var budget = restart(0);
+        assertEquals(0.25, budget.spent());
+        assertNotNull(budget.problem("hafen", false, 0.1, 1));
+        var first = budget.reserve(0.5, 1);
+        var second = budget.reserve(0.25, 1);
+        assertNull(budget.reserve(0.01, 1));
+        assertEquals(1, restart(1).spent());
+        budget.settle(second, 0.1);
+        budget.settle(first, 0.05);
+        assertEquals(0.4, restart(1).spent(), 1e-9);
+        assertNotNull(restart(1).problem("hafen", false, 0.1, 1));
+        assertNull(restart(900).problem("hafen", false, 0.1, 1));
+    }
+
+    @Test
     void cannotSendBeforeSaving() throws IOException {
         var budget = restart(0);
         Files.createDirectory(folder.resolve("konto.json.neu"));

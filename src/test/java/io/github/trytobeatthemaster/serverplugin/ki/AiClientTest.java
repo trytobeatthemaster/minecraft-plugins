@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.ki;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -264,6 +265,35 @@ class AiClientTest {
             assertFalse(failure.getMessage().contains(KEY));
         }
         assertEquals(4, requests, "keine Wiederholung");
+    }
+
+    @Test
+    void leadingUsesItsOwnSchemaEffortAndAccount(@TempDir Path folder) throws IOException {
+        var budget = new PlanningBudget(folder.resolve("ki-leitung.json"), Clock.systemUTC());
+        try (AiClient client = new AiClient(KEY, "http://127.0.0.1:" + server.getAddress().getPort())) {
+            var leader = new AiLeader(budget, () -> client, AiKey.of(KEY), AiModel.SONNET, 1, true, Runnable::run);
+            reply = message("max_tokens", "{\"type\":\"text\",\"text\":\"abgeschnitten\"}");
+            var answer = leader.ask("Wache").join();
+            assertEquals("", answer.json());
+            assertEquals(0.022, answer.cost(), 1e-9);
+            assertEquals(answer.cost(), budget.spent());
+            var sent = JsonParser.parseString(received).getAsJsonObject();
+            assertEquals(6000, sent.get("max_tokens").getAsInt());
+            assertEquals(AiModel.SONNET.id(), sent.get("model").getAsString());
+            var config = sent.getAsJsonObject("output_config");
+            assertEquals("medium", config.get("effort").getAsString());
+            var schema = config.getAsJsonObject("format").getAsJsonObject("schema");
+            var role = schema.getAsJsonObject("properties").getAsJsonObject("rollen").getAsJsonObject("items");
+            for (var object : List.of(schema, role)) {
+                assertFalse(object.get("additionalProperties").getAsBoolean());
+                assertEquals(4, object.getAsJsonArray("required").size());
+            }
+            leader.switchOn(false);
+            assertNotNull(leader.ask("Wache").join().problem());
+            assertNotNull(new AiLeader(budget, () -> client, AiKey.of(""), AiModel.SONNET, 1, true, Runnable::run).problem());
+            assertNotNull(new AiLeader(budget, () -> client, AiKey.of(KEY), AiModel.SONNET, 0, true, Runnable::run).problem());
+            assertEquals(1, requests);
+        }
     }
 
     private String failure(int code, String type, String text) {

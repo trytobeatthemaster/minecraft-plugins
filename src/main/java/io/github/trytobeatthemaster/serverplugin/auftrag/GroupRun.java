@@ -55,14 +55,33 @@ public final class GroupRun {
 
     /** @return null, wenn alle nötigen Rollen besetzt sind. Sonst läuft nichts, und es kommt auch keine Rückmeldung */
     public Refusal start() {
+        return start(false);
+    }
+
+    /** Erst die ganze Besetzung prüfen, bevor schon der erste Wechsel eine nötige Rolle frei macht. */
+    public Refusal startReplacing(GroupRun previous) {
+        if (previous != null && !previous.closed()) {
+            Refusal refusal = new GroupRun(group, find, reports).start(true);
+            if (refusal != null) {
+                return refusal;
+            }
+            // Wer nicht wieder mitkommt, darf den Heimweg antreten.
+            previous.cancel(Reason.CANCELLED);
+        }
+        return start();
+    }
+
+    private Refusal start(boolean check) {
         for (Part part : group.parts()) {
             Member member = new Member(part);
             List<String> refusals = new ArrayList<>();
-            if (hire(member, refusals)) {
+            if (hire(member, refusals, check)) {
                 active.put(part.role(), member);
             } else if (part.required()) {
                 closed = true;
-                release(Reason.CANCELLED);
+                if (!check) {
+                    release(Reason.CANCELLED);
+                }
                 return new Refusal(Reason.UNABLE, "Niemand übernimmt die Rolle " + part.role() + ". "
                     + (refusals.isEmpty() ? "Es ist keine Figur dafür genannt." : String.join(". ", refusals) + "."));
             }
@@ -91,11 +110,11 @@ public final class GroupRun {
     /** Wer gerade welche Rolle hat, nach Rolle. */
     public Map<String, String> cast() {
         Map<String, String> cast = new HashMap<>();
-        active.forEach((role, member) -> cast.put(role, member.performer.sheet().id()));
+        active.forEach((role, member) -> cast.put(role, member.performer.brief().id()));
         return cast;
     }
 
-    private boolean hire(Member member, List<String> refusals) {
+    private boolean hire(Member member, List<String> refusals, boolean check) {
         for (String id : member.part.candidates()) {
             if (!member.tried.add(id)) {
                 continue;
@@ -105,7 +124,7 @@ public final class GroupRun {
                 refusals.add(id + " ist nicht da");
                 continue;
             }
-            Target.Being figure = performer.sheet().target();
+            Target.Being figure = performer.brief().target();
             if (crew.has(figure)) {
                 refusals.add(id + " hat schon eine Rolle");
                 continue;
@@ -114,7 +133,7 @@ public final class GroupRun {
             Assignment assignment = new Assignment(group.id(), group.by(), group.purpose(), group.rank(),
                 member.part.role(), group.probe(), group.seconds(), steps.subList(member.offset, steps.size()));
             int hire = ++member.hire;
-            Refusal refusal = performer.accept(assignment, crew, report -> {
+            Refusal refusal = check ? performer.check(assignment) : performer.accept(assignment, crew, report -> {
                 // Späte Meldungen eines Vorgängers gehen niemanden mehr etwas an
                 if (member.hire == hire) {
                     receive(member, report);
@@ -148,12 +167,12 @@ public final class GroupRun {
         } else if (report.reason().dropsOut()) {
             crew.drop(role);
             member.offset += report.step() - 1;
-            boolean replaced = hire(member, new ArrayList<>());
+            boolean replaced = hire(member, new ArrayList<>(), false);
             if (!replaced) {
                 active.remove(role);
             }
             reports.accept(new Report(group.id(), report.figure(), role, Report.Kind.RECAST, shifted.step(),
-                report.reason(), replaced ? member.performer.sheet().id() : ""));
+                report.reason(), replaced ? member.performer.brief().id() : ""));
             if (!replaced && member.part.required()) {
                 finish(Report.Kind.FAILED, report.reason());
             }

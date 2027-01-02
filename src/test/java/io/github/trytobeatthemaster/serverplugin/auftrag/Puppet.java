@@ -53,6 +53,11 @@ final class Puppet implements Performer, Body {
     }
 
     @Override
+    public Refusal check(Assignment assignment) {
+        return agenda.check(assignment, skills);
+    }
+
+    @Override
     public Refusal accept(Assignment assignment, Crew crew, Consumer<Report> reports) {
         return agenda.accept(assignment, skills, crew, reports);
     }

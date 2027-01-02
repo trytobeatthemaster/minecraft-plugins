@@ -55,15 +55,23 @@ public final class PlanningBudget {
         this.rejected = rejected;
     }
 
-    public String problem(String place, boolean manual, double maximum, double limit) {
+    public String problem(double maximum, double limit) {
         if (rejected) {
-            return "Schlüssel abgelehnt. Nach Korrektur /ki stadtplanung an.";
+            return "Der Schlüssel wurde abgelehnt.";
         }
         if (account == null) {
             return "Verbrauch nicht lesbar.";
         }
         if (!(maximum + spent() <= limit)) {
-            return "Tagesgrenze der Stadtplanung erreicht.";
+            return "Die Tagesgrenze ist erreicht.";
+        }
+        return null;
+    }
+
+    public String problem(String place, boolean manual, double maximum, double limit) {
+        String problem = problem(maximum, limit);
+        if (problem != null) {
+            return rejected ? "Schlüssel abgelehnt. Nach Korrektur /ki stadtplanung an." : problem;
         }
         Long last = account.last.get(place);
         return !manual && last != null && clock.millis() - last < WAIT ? "Wartezeit von 15 Minuten." : null;
@@ -78,19 +86,41 @@ public final class PlanningBudget {
         return LocalDate.now(clock).toString();
     }
 
-    /** Nur im Hintergrund und mit dem einzigen laufenden Auftrag. */
-    public boolean reserve(String place, boolean manual, double maximum, double limit) throws IOException {
+    /** Gleichzeitige Anfragen rechnen mit dem Tag ihrer Buchung ab, auch über Mitternacht. */
+    public record Booking(String date, double maximum) {
+    }
+
+    public synchronized Booking reserve(double maximum, double limit) throws IOException {
+        if (problem(maximum, limit) != null) {
+            return null;
+        }
+        return book(maximum, account.last);
+    }
+
+    public synchronized void settle(Booking booking, double actual) throws IOException {
+        if (account.date.equals(booking.date)) {
+            settle(booking.maximum, actual);
+        }
+    }
+
+    /** Stadtplanung mit Wartezeit je Ort und nur einer laufenden Anfrage. */
+    public synchronized boolean reserve(String place, boolean manual, double maximum, double limit) throws IOException {
         if (problem(place, manual, maximum, limit) != null) {
             return false;
         }
         Map<String, Long> last = new HashMap<>(account.last);
         last.put(place, clock.millis());
-        String date = today();
-        save(new Account(date, (account.date.equals(date) ? account.dollars : 0) + maximum, last));
+        book(maximum, last);
         return true;
     }
 
-    public void settle(double maximum, double actual) throws IOException {
+    private Booking book(double maximum, Map<String, Long> last) throws IOException {
+        String date = today();
+        save(new Account(date, (account.date.equals(date) ? account.dollars : 0) + maximum, last));
+        return new Booking(date, maximum);
+    }
+
+    public synchronized void settle(double maximum, double actual) throws IOException {
         save(new Account(account.date, Math.max(0, account.dollars - maximum) + actual, account.last));
     }
 

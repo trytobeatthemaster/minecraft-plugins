@@ -15,6 +15,7 @@ import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Objections;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Portrait;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Priority;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
@@ -28,14 +29,23 @@ record ResidentPerformer(Residents residents, Resident resident) implements Perf
 
     @Override
     public Sheet sheet() {
+        return sheet(true);
+    }
+
+    @Override
+    public Sheet brief() {
+        return sheet(false);
+    }
+
+    private Sheet sheet(boolean notes) {
         Mind mind = resident.mind();
         Location at = resident.villager().getLocation();
         String title = mind.title();
-        String role = title.contains(", ") ? title.substring(title.lastIndexOf(", ") + 2) : "Dorfbewohner";
+        String role = title.length() > mind.name().length() ? title.substring(mind.name().length() + 2) : "Dorfbewohner";
         Assignment order = resident.agenda.current();
         return new Sheet(mind.key(), resident.villager().getUniqueId(), Portrait.plain(mind.name()), role,
             mind.mood(residents.clock().time()).title(), doing(order), new Spot(at.getWorld().getName(), at.x(), at.y(), at.z()),
-            residents.skills(), Portrait.of(mind, residents.clock().time(), residents::nameOf, residents::describe),
+            residents.skills(), notes ? Portrait.of(mind, residents.clock().time(), residents::nameOf, residents::describe) : List.of(),
             resident.villager().isSleeping() || residents.inEvent(resident) || order != null && order.rank() != Rank.EVERYDAY);
     }
 
@@ -72,8 +82,12 @@ record ResidentPerformer(Residents residents, Resident resident) implements Perf
     }
 
     @Override
-    public Refusal accept(Assignment wanted, Crew crew, Consumer<Report> reports) {
-        Assignment assignment = wanted.within(Objections.LONGEST);
+    public Refusal check(Assignment assignment) {
+        Refusal objection = objection(assignment);
+        return objection != null ? objection : resident.agenda.check(assignment, residents.skills());
+    }
+
+    private Refusal objection(Assignment assignment) {
         if (!resident.alive()) {
             return new Refusal(Reason.LOST);
         }
@@ -86,10 +100,19 @@ record ResidentPerformer(Residents residents, Resident resident) implements Perf
         }
         String objection = Objections.to(resident.body.request(assignment), resident.mind(), residents.clock().time(),
             residents::nameOf).orElse(null);
+        return objection == null ? null : new Refusal(Reason.REFUSES, objection);
+    }
+
+    @Override
+    public Refusal accept(Assignment wanted, Crew crew, Consumer<Report> reports) {
+        Assignment assignment = wanted.within(Objections.LONGEST);
+        Refusal objection = objection(assignment);
         if (objection != null) {
-            villager.shakeHead();
-            resident.hand().sound(Sound.ENTITY_VILLAGER_NO, 0.5f, 1);
-            return new Refusal(Reason.REFUSES, objection);
+            if (objection.reason() == Reason.REFUSES) {
+                resident.villager().shakeHead();
+                resident.hand().sound(Sound.ENTITY_VILLAGER_NO, 0.5f, 1);
+            }
+            return objection;
         }
         Refusal refusal = resident.agenda.accept(assignment, residents.skills(), crew, report -> {
             reports.accept(report);

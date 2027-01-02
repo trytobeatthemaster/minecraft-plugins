@@ -80,13 +80,13 @@ public final class Muse implements Tongue {
     // ------------------------------------------------------------------- Namen
 
     /** Alle Spieler, die hier jemand kennt oder die gerade da sind, und alle Bewohner, die ein Spieler benannt hat. */
-    private Masks masks(Mind self, Player visitor) {
+    public Masks masks(Mind self, Player visitor) {
         Masks masks = new Masks();
         masks.visitor(visitor.getUniqueId(), visitor.getName());
         for (Player player : Bukkit.getOnlinePlayers()) {
             player(masks, player.getUniqueId(), player.getName());
         }
-        if (!Names.ours(self.name())) {
+        if (self != null && !Names.ours(self.name())) {
             masks.self(self.id(), self.name());
         }
         for (Resident resident : residents.living()) {

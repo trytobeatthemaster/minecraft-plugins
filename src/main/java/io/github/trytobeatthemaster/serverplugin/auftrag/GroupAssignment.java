@@ -26,6 +26,10 @@ public record GroupAssignment(String id, String by, String purpose, Rank rank, b
         }
     }
 
+    public static GroupAssignment probe(String id, String by, int seconds, List<Part> parts) {
+        return new GroupAssignment(id, by, "etwas ausprobieren", Rank.EVENT, true, seconds, parts);
+    }
+
     public GroupAssignment {
         parts = List.copyOf(parts);
         if (parts.isEmpty() || parts.size() > MOST_PARTS) {

@@ -15,7 +15,7 @@ public final class Troupes {
 
     /** null, wenn es sie nicht gibt oder sie nicht geladen ist. */
     public Performer find(String id) {
-        return all().stream().filter(performer -> performer.sheet().id().equalsIgnoreCase(id)).findFirst().orElse(null);
+        return all().stream().filter(performer -> performer.brief().id().equalsIgnoreCase(id)).findFirst().orElse(null);
     }
 
     /** Die Nächsten zuerst. */

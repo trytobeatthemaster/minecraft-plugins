@@ -33,12 +33,18 @@ public final class Notation {
 
     private final Function<String, Target> names;
     private final Set<String> roles;
+    private final Target player;
 
     /**
      * @param names Orte, Spieler und Figuren nach Namen, auch Koordinaten. null für Unbekanntes
      * @param roles Rollen der Gruppe, leer bei einem einzelnen Auftrag
      */
     public Notation(Function<String, Target> names, Set<String> roles) {
+        this(names, roles, Target.PLAYER);
+    }
+
+    public Notation(Function<String, Target> names, Set<String> roles, Target player) {
+        this.player = player;
         this.names = names;
         this.roles = roles.stream().map(role -> role.strip().toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
     }
@@ -207,7 +213,7 @@ public final class Notation {
         }
         Target target = switch (lower) {
             case "ich" -> Target.SELF;
-            case "spieler" -> Target.PLAYER;
+            case "spieler" -> player;
             case "zuhause" -> Target.HOME;
             default -> names.apply(name);
         };

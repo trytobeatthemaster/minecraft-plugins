@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
  *
  * Vor dem Doppelpunkt stehen Rolle und Kandidaten, der Beste zuerst. Ein Fragezeichen heißt: Es geht auch ohne.
  */
-final class OrderLine {
+public final class OrderLine {
 
     static final String HELP = "<Name>: <Schritt> ; <Schritt> oder <Rolle>=<Name>,<Ersatz>: <Schritte> // <Rolle>?=<Name>: <Schritte>";
 
@@ -47,12 +47,18 @@ final class OrderLine {
                 throw new IllegalArgumentException("Die Rolle " + role + " gibt es doppelt.");
             }
         }
-        Notation notation = new Notation(names, bodies.keySet().stream().map(OrderLine::bare).collect(Collectors.toSet()));
-        List<Part> parts = new ArrayList<>();
-        bodies.forEach((role, body) -> parts.add(new Part(bare(role), Arrays.stream(body[0].split(",")).map(OrderLine::bare).toList(),
-            !role.endsWith("?"), notation.steps(Arrays.stream(body[1].split(";")).map(String::strip).filter(step -> !step.isEmpty())
-                .toList()))));
-        return parts;
+        List<Role> roles = new ArrayList<>();
+        bodies.forEach((role, body) -> roles.add(new Role(bare(role), Arrays.stream(body[0].split(",")).map(OrderLine::bare).toList(),
+            !role.endsWith("?"), Arrays.stream(body[1].split(";")).map(String::strip).filter(step -> !step.isEmpty()).toList())));
+        return parse(roles, names, Target.PLAYER);
+    }
+
+    public record Role(String name, List<String> candidates, boolean required, List<String> lines) {
+    }
+
+    public static List<Part> parse(List<Role> roles, Function<String, Target> names, Target player) {
+        Notation notation = new Notation(names, roles.stream().map(Role::name).collect(Collectors.toSet()), player);
+        return roles.stream().map(role -> new Part(role.name(), role.candidates(), role.required(), notation.steps(role.lines()))).toList();
     }
 
     private static String bare(String name) {

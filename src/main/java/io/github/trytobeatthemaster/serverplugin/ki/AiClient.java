@@ -75,6 +75,7 @@ final class AiClient implements AutoCloseable {
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
     /** Nachdenken zählt mit, deshalb mehr, als eine kurze Antwort braucht. */
     private static final long MAX_TOKENS = 3000;
+    static final long LEAD_TOKENS = 6000;
     static final long PLAN_TOKENS = 8000;
     private static final long REPLY_TOKENS = 1024;
 
@@ -127,15 +128,19 @@ final class AiClient implements AutoCloseable {
      * @param blocks       einzelne Textblöcke der Nachricht
      */
     Reply reply(AiModel model, String instructions, Map<String, Object> schema, List<String> blocks, Duration limit) throws Failure {
-        return reply(model, instructions, schema, blocks, limit, REPLY_TOKENS, null);
+        return reply(model, instructions, schema, blocks, limit, REPLY_TOKENS, OutputConfig.Effort.LOW, null);
     }
 
     Reply plan(AiModel model, String instructions, Map<String, Object> schema, String text, byte[] png) throws Failure {
-        return reply(model, instructions, schema, List.of(text), Duration.ofSeconds(150), PLAN_TOKENS, png);
+        return reply(model, instructions, schema, List.of(text), Duration.ofSeconds(150), PLAN_TOKENS, OutputConfig.Effort.LOW, png);
+    }
+
+    Reply lead(AiModel model, String instructions, Map<String, Object> schema, String text) throws Failure {
+        return reply(model, instructions, schema, List.of(text), TIMEOUT, LEAD_TOKENS, OutputConfig.Effort.MEDIUM, null);
     }
 
     private Reply reply(AiModel model, String instructions, Map<String, Object> schema, List<String> blocks, Duration limit,
-                        long tokens, byte[] png) throws Failure {
+                        long tokens, OutputConfig.Effort effort, byte[] png) throws Failure {
         List<ContentBlockParam> content = new ArrayList<>();
         if (png != null) {
             var source = Base64ImageSource.builder().mediaType(Base64ImageSource.MediaType.IMAGE_PNG)
@@ -149,7 +154,7 @@ final class AiClient implements AutoCloseable {
         MessageCreateParams params = MessageCreateParams.builder().model(model.id()).maxTokens(tokens)
             .systemOfTextBlockParams(List.of(TextBlockParam.builder().text(instructions)
                 .cacheControl(CacheControlEphemeral.builder().build()).build()))
-            .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW)
+            .outputConfig(OutputConfig.builder().effort(effort)
                 .format(JsonOutputFormat.builder().schema(format.build()).build()).build())
             .addUserMessageOfContentBlockParams(content).build();
         return send(limit, () -> {
