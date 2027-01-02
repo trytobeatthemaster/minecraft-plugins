@@ -127,7 +127,7 @@ commands:
     permission: ski.fahren
   ki:
     description: Mit dem Sprachmodell chatten, Schlüssel prüfen und Modell wählen
-    usage: /<command> [frag <Text>|neu|modell <Name>|gespräche <an|aus>|stadtplanung <an|aus>]
+    usage: /<command> [frag <Text>|neu|modell <Name>|gespräche <an|aus>|stadtplanung <an|aus>|leitung <an|aus>]
     permission: ki.verwalten
   kreatur:
     description: Weihnachts-Mobs erzeugen, Lichterfest und Geschenkeraub starten
@@ -141,7 +141,7 @@ commands:
     permission: haus.bauen
   bewohner:
     description: Zeigt, was Dorfbewohner vorhaben und warum, und schaltet ihr eigenes Leben an und aus
-    usage: /<command> [info|steckbrief|liste|an|aus|tu|holen|zeit|auftrag|beispiel|beenden|marke|sag] [Name] oder /<command> ki [an|aus]
+    usage: /<command> [info|steckbrief|liste|an|aus|tu|holen|zeit|auftrag|leitung [Ziel]|beispiel|beenden|marke|sag] [Name] oder /<command> ki [an|aus]
     permission: bewohner.reden
   siedlung:
     description: Aushang des Orts, was gebaut wird und warum. Für Admins auch Stand, Wachstum, Pause und Zeitraffer

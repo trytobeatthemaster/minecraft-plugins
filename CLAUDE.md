@@ -77,6 +77,7 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Aufträge an Bewohner: Schritte führt `bewohner/OrderBody` aus, weite Wege nur über `koerper/Route`, Ablehnungen stehen
   in `verstand/Objections`, Beispiele zum Ausprobieren in `Sample`. Was Spieler zu Bewohnern sagen, geht nur durch
   `Hearing`, wer ihnen eine Antwort vorsagen will, setzt einen `Prompter`
+- Gruppenleitung in `bewohner/leitung` ohne Bukkit, Spielanschluss in `GroupGuide`, Anfragen und Tageskonto über `ki/AiLeader`
 - Zählt eine Tat an Bewohnern oder war es Ausprobieren? Das entscheidet nur `Happenings.encounter`. Den Ruf von Vanilla schützt
   `Repute`, Tote liegen 30 Tage im Archiv des `MindStore`
 - Eine Figur gehört immer nur einem: Wer Dorfbewohner führt (Raucherpause, Förster, Bewohner), holt sie nur über

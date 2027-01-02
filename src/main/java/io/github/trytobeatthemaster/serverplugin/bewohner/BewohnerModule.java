@@ -3,11 +3,13 @@ package io.github.trytobeatthemaster.serverplugin.bewohner;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Troupes;
 import io.github.trytobeatthemaster.serverplugin.bewohner.koerper.Acts;
+import io.github.trytobeatthemaster.serverplugin.bewohner.leitung.Leads;
 import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.FavorCommand;
 import io.github.trytobeatthemaster.serverplugin.bewohner.miteinander.Fellowship;
 import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.Muse;
 import io.github.trytobeatthemaster.serverplugin.bewohner.sprache.OptOut;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
+import io.github.trytobeatthemaster.serverplugin.ki.AiLeader;
 import io.github.trytobeatthemaster.serverplugin.ki.AiTalks;
 import io.github.trytobeatthemaster.serverplugin.koennen.Skills;
 import io.github.trytobeatthemaster.serverplugin.kreaturen.CreatureModule;
@@ -41,6 +43,7 @@ public final class BewohnerModule {
     private Prompter prompter = Prompter.NONE;
     private Labour labour = Labour.NONE;
     private final OrderDesk desk;
+    private final GroupGuide guide;
     private final Supplier<List<Location>> festive;
     private final Purse purse;
     private final AiTalks ai;
@@ -60,10 +63,11 @@ public final class BewohnerModule {
      * @param playing  ist gerade in einem Minispiel
      * @param festive  Mitten von Weihnachtsbaum, Krippe, Markt und Ähnlichem zum Bestaunen
      * @param ai       für freie Antworten im Gespräch
+     * @param leader   für Gruppenaufträge
      * @param aliases  wie ein Spieler sonst noch heißt: Konto und Nick
      */
     public BewohnerModule(JavaPlugin plugin, CreatureModule creatures, Troupes troupes, Purse purse,
-                          Predicate<Player> playing, Supplier<List<Location>> festive, AiTalks ai,
+                          Predicate<Player> playing, Supplier<List<Location>> festive, AiTalks ai, AiLeader leader,
                           Function<UUID, List<String>> aliases) {
         this.festive = festive;
         this.plugin = plugin;
@@ -74,6 +78,7 @@ public final class BewohnerModule {
         optOut = new OptOut(plugin);
         real = new RealPlay(playing);
         desk = new OrderDesk(troupes);
+        guide = new GroupGuide(this, leader);
         Acts.check(plugin.getLogger());
         BewohnerCommand command = new BewohnerCommand(this);
         plugin.getCommand("bewohner").setExecutor(command);
@@ -126,12 +131,14 @@ public final class BewohnerModule {
         plugin.getServer().getPluginManager().registerEvents(happenings, plugin);
         plugin.getServer().getPluginManager().registerEvents(residents.hearing(), plugin);
         creatures.setDwellers(residents);
-        fellowship = new Fellowship(plugin, residents, purse, settings.favors(), settings.visits(),
-            new Muse(residents, ai, optOut, aliases));
+        guide.muse = new Muse(residents, ai, optOut, aliases);
+        plugin.getServer().getPluginManager().registerEvents(guide, plugin);
+        fellowship = new Fellowship(plugin, residents, purse, settings.favors(), settings.visits(), guide.muse);
         for (World world : Bukkit.getWorlds()) {
             world.getEntitiesByClass(Villager.class).forEach(residents::welcome);
         }
         tasks = List.of(Bukkit.getScheduler().runTaskTimer(plugin, residents::tick, 1, 1),
+            Bukkit.getScheduler().runTaskTimer(plugin, guide.leads::tick, 1, 5),
             Bukkit.getScheduler().runTaskTimer(plugin, this::attention, ATTENTION_TICKS, ATTENTION_TICKS));
     }
 
@@ -155,6 +162,9 @@ public final class BewohnerModule {
             return;
         }
         tasks.forEach(BukkitTask::cancel);
+        HandlerList.unregisterAll(guide);
+        guide.leads.cancel(null);
+        guide.muse = null;
         HandlerList.unregisterAll(happenings);
         happenings.close();
         HandlerList.unregisterAll(residents.hearing());
@@ -179,7 +189,7 @@ public final class BewohnerModule {
     /** Ab jetzt kann er den Bewohnern vorsagen, {@link Prompter#NONE} für niemanden. */
     public void setPrompter(Prompter prompter) {
         this.prompter = prompter;
-        desk.setPlaces(prompter::place);
+        desk.setPlaces(prompter);
         if (residents != null) {
             residents.hearing().setPrompter(prompter);
         }
@@ -191,6 +201,17 @@ public final class BewohnerModule {
         if (residents != null) {
             residents.setLabour(labour);
         }
+    }
+
+    public String lead(Player player, String goal) {
+        if (residents == null || !player.isOnline() || !player.hasPermission(BewohnerCommand.PERMISSION)) {
+            throw new IllegalArgumentException("Die Leitung braucht aktive Bewohner und einen angemeldeten Admin.");
+        }
+        return guide.leads.start(player.getUniqueId(), goal);
+    }
+
+    public Leads leads() {
+        return guide.leads;
     }
 
     OrderDesk desk() {

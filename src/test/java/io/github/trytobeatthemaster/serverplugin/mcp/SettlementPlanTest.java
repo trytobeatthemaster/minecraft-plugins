@@ -14,7 +14,22 @@ class SettlementPlanTest {
         Plugin plugin = (Plugin) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Plugin.class},
             (proxy, method, args) -> null);
         McpConfig config = new McpConfig(Map.of(), "", 0, readOnly, Set.of(), List.of());
-        return new ServerTools(plugin, config, null, null, null, null).all();
+        return new ServerTools(plugin, config, null, null, null, null, null).all();
+    }
+
+    @Test
+    void onlyWritersCanStartGroups() {
+        for (boolean readOnly : List.of(true, false)) {
+            var tools = tools(readOnly);
+            assertTrue(tools.stream().anyMatch(tool -> tool.name().equals("get_group_runs") && tool.readOnly()));
+            var lead = tools.stream().filter(tool -> tool.name().equals("lead_group")).findFirst();
+            assertEquals(!readOnly, lead.isPresent());
+            lead.ifPresent(tool -> {
+                assertFalse(tool.readOnly());
+                assertEquals(Set.of("goal", "player"), tool.inputSchema().getAsJsonObject("properties").keySet());
+                assertEquals(2, tool.inputSchema().getAsJsonArray("required").size());
+            });
+        }
     }
 
     @Test

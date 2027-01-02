@@ -89,12 +89,27 @@ final class BewohnerCommand implements TabExecutor {
                 : "Die Dorfzeit läuft wieder höchstens in echter Geschwindigkeit.");
             case "steckbrief" -> portrait(sender, rest(args, 1));
             case "auftrag" -> order(sender, rest(args, 1));
+            case "leitung" -> {
+                if (!(sender instanceof Player player)) {
+                    problem(sender, "Nur Spieler können eine Gruppe leiten.");
+                } else if (args.length == 1) {
+                    say(sender, module.leads().list());
+                } else {
+                    try {
+                        say(sender, "Leitung " + module.lead(player, rest(args, 1)) + " beginnt.");
+                    } catch (IllegalArgumentException e) {
+                        problem(sender, e.getMessage());
+                    }
+                }
+            }
             case "beispiel" -> sample(sender, rest(args, 1));
             case "beenden" -> {
-                if (module.desk().cancel(args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null)) {
+                String id = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null;
+                boolean ended = module.leads().cancel(id);
+                if (module.desk().cancel(id) || ended) {
                     say(sender, "Beendet.");
                 } else {
-                    problem(sender, "Den gibt es nicht. Es laufen: " + module.desk().list());
+                    problem(sender, "Den gibt es nicht. " + module.desk().list() + " " + module.leads().list());
                 }
             }
             case "marke" -> {
@@ -389,12 +404,12 @@ final class BewohnerCommand implements TabExecutor {
         } else if (!sender.hasPermission(PERMISSION)) {
             options = args.length == 1 ? Stream.of("ki") : options;
         } else if (args.length == 1) {
-            options = Stream.of("info", "liste", "an", "aus", "tu", "holen", "zeit", "steckbrief", "auftrag", "beispiel", "beenden",
+            options = Stream.of("info", "liste", "an", "aus", "tu", "holen", "zeit", "steckbrief", "auftrag", "leitung", "beispiel", "beenden",
                 "marke", "sag", "ki");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("beispiel")) {
             options = Arrays.stream(Sample.values()).map(Sample::word);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("beenden")) {
-            options = module.desk().ids().stream();
+            options = Stream.concat(module.desk().ids().stream(), module.leads().ids().stream());
         } else if (args.length == 2 && args[0].equalsIgnoreCase("tu")) {
             options = Deeds.ALL.stream().filter(deed -> !deed.shared()).map(deed -> deed.id());
         } else if (module.residents() != null && (args.length == 2 && List.of("info", "steckbrief", "sag").contains(args[0].toLowerCase(Locale.ROOT))

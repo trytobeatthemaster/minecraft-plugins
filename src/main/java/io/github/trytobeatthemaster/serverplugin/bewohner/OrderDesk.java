@@ -5,7 +5,6 @@ import io.github.trytobeatthemaster.serverplugin.auftrag.GroupAssignment;
 import io.github.trytobeatthemaster.serverplugin.auftrag.GroupAssignment.Part;
 import io.github.trytobeatthemaster.serverplugin.auftrag.GroupRun;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Performer;
-import io.github.trytobeatthemaster.serverplugin.auftrag.Rank;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Reason;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Refusal;
 import io.github.trytobeatthemaster.serverplugin.auftrag.Report;
@@ -17,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -40,7 +38,7 @@ final class OrderDesk {
 
     private final Troupes troupes;
     private final Map<String, Running> running = new LinkedHashMap<>();
-    private Function<String, Target> places = name -> null;
+    private Prompter places = Prompter.NONE;
     private int lastId;
 
     OrderDesk(Troupes troupes) {
@@ -48,7 +46,7 @@ final class OrderDesk {
     }
 
     /** Bekannte Orte, Spieler und Figuren nach Namen. */
-    void setPlaces(Function<String, Target> places) {
+    void setPlaces(Prompter places) {
         this.places = places;
     }
 
@@ -63,7 +61,7 @@ final class OrderDesk {
         }
         List<Part> parts = OrderLine.parse(text, this::target);
         String id = "t" + ++lastId;
-        GroupRun run = new GroupRun(new GroupAssignment(id, CLIENT, "etwas ausprobieren", Rank.EVENT, true, SECONDS, parts),
+        GroupRun run = new GroupRun(GroupAssignment.probe(id, CLIENT, SECONDS, parts),
             troupes::find, report -> {
                 if (report.last() && report.figure().isEmpty()) {
                     running.remove(id);
@@ -103,7 +101,17 @@ final class OrderDesk {
             return new Target.Being(player.getName(), player.getUniqueId());
         }
         Performer performer = troupes.find(name);
-        return performer != null ? performer.sheet().target() : places.apply(name);
+        return performer != null ? performer.sheet().target() : places.place(name);
+    }
+
+    Map<String, Spot> places() {
+        Map<String, Spot> known = new LinkedHashMap<>();
+        for (String name : places.places()) {
+            if (places.place(name) instanceof Target.Place place) {
+                known.put(name, place.spot());
+            }
+        }
+        return known;
     }
 
     String list() {

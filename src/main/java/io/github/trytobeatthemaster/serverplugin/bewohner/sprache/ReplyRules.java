@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * <p>Ein Wortfilter fängt nicht jede Formulierung. Das geht in Ordnung, weil aus dem Text nie eine Wirkung entsteht: Waren und
  * Preise stehen in den Knöpfen, und die kommen aus den Regeln.
  */
-final class ReplyRules {
+public final class ReplyRules {
 
     /** Passt ins Fenster, wie die Sätze im Antwortbuch. */
     static final int LONGEST = 140;
@@ -83,12 +83,23 @@ final class ReplyRules {
             : new Verdict(new Said(shown, intent, bargain), null);
     }
 
+    /** Auch bei einer Probe sprechen Bewohner ohne Befehle, Technik und Beschimpfungen. */
+    public static boolean suitable(String text) {
+        return !DASH.matcher(text).find() && !ODD.matcher(text).find() && !text.contains("{") && !text.contains("}")
+            && speech(text) == null;
+    }
+
     private static Fault fault(String text, Bargain bargain) {
+        Fault fault = speech(text);
+        return fault != null ? fault : Fairness.check(Masks.withoutSlots(text), bargain);
+    }
+
+    private static Fault speech(String text) {
         // Die Nummer in {freund1} ist keine Zahl
         String spoken = Masks.withoutSlots(text);
         return text.contains("@") || text.contains("<") || text.contains(">") || LINK.matcher(text).find() || COMMAND.matcher(text).find()
             ? Fault.BEFEHL : OUT_OF_ROLE.matcher(spoken).find() ? Fault.ROLLE : !Manners.decent(spoken) ? Fault.UNFLAETIG
-            : Fairness.check(spoken, bargain);
+            : null;
     }
 
     private static JsonObject parse(String json) {

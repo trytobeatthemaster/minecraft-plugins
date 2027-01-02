@@ -29,7 +29,7 @@ public final class Maps {
     private static final String JOURNAL = "umzug.txt";
     /** Gehört zum Server oder zu Personen, nicht zu einer Karte. */
     private static final Set<String> SHARED = Set.of(FILE, STORE, "config.yml", "ki-modell.txt", "ki-verbrauch.json",
-        "ki-stadtplanung.json", "ki-stadtplanung.json.neu",
+        "ki-stadtplanung.json", "ki-stadtplanung.json.neu", "ki-leitung.json", "ki-leitung.json.neu",
         "rennrekorde.yml", "schneeball-sicherungen");
     /** Selbst gebaute Vorlagen gelten auf jeder Karte. */
     private static final Path TEMPLATES = Path.of("weihnachten", "strukturen");

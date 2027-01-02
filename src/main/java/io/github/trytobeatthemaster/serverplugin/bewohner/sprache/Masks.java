@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * Ersetzt Namen von Spielern und alles, was Spieler benannt haben, durch Platzhalter und zurück. Nur die Platzhalter verlassen
  * den Server.
  */
-final class Masks {
+public final class Masks {
 
     private static final Pattern SLOT = Pattern.compile("\\{([^{}]*)}");
     private static final int SHORTEST_STEM = 3;
@@ -40,7 +40,7 @@ final class Masks {
     private int friends;
     private int neighbours;
 
-    void visitor(UUID id, String name) {
+    public void visitor(UUID id, String name) {
         addPlayer(id, name, "{besucher}");
     }
 
@@ -126,12 +126,12 @@ final class Masks {
     }
 
     /** So darf der Text hinausgehen. */
-    String hide(String text) {
+    public String hide(String text) {
         return hide(text, aliases);
     }
 
     /** Für alles, was ein Spieler getippt hat: ersetzt auch Teile von Namen und Abwandlungen. */
-    String hideTyped(String text) {
+    public String hideTyped(String text) {
         return hide(hide(text), typed);
     }
 

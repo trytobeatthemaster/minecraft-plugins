@@ -84,6 +84,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private Foresters foresters;
     private AiModule ai;
     private PlanningBudget planning;
+    private PlanningBudget leading;
     private HouseModule houses;
     private SmokeModule smoking;
     private GroundsModule grounds;
@@ -146,9 +147,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         effects = new EffectModule(this, this::isPlaying, cannons);
         skis = new SkiModule(this, this::isPlaying);
         if (planning == null) {
+            leading = new PlanningBudget(getDataPath().resolve("ki-leitung.json"), Clock.systemDefaultZone());
             planning = new PlanningBudget(getDataPath().resolve("ki-stadtplanung.json"), Clock.systemDefaultZone());
         }
-        ai = new AiModule(this, planning);
+        ai = new AiModule(this, planning, leading);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         foresters = new Foresters(this, placedLogs, creatures);
         smoking = new SmokeModule(this, creatures, this::isPlaying);
@@ -157,7 +159,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         // Alle Figuren, die Aufträge annehmen
         Troupes troupes = new Troupes();
         residents = new BewohnerModule(this, creatures, troupes, geld.purse(), this::isPlaying, this::festivePlaces,
-            ai.talks(), nick::names);
+            ai.talks(), ai.leader(), nick::names);
         troupes.register(residents::performers);
         Dens dens = new Dens(this);
         houses = new HouseModule(this, placedLogs, regions, dens);
@@ -314,7 +316,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
             }
             EventLog events = new EventLog();
             mcpServer = new McpServer(config, getPluginMeta().getVersion(),
-                new ServerTools(this, config, events, regions, foresters, settlements).all(), getLogger());
+                new ServerTools(this, config, events, regions, foresters, settlements, residents).all(), getLogger());
             getServer().getPluginManager().registerEvents(events, this);
             getLogger().info("MCP-Zugang läuft auf " + config.host() + ":" + config.port() + "/mcp für "
                 + String.join(", ", config.tokens().keySet())

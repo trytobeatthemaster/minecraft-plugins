@@ -8,6 +8,11 @@ public interface Performer {
 
     Sheet sheet();
 
+    /** Für Besetzung und Lage reichen die öffentlichen Angaben ohne Erinnerungen. */
+    default Sheet brief() {
+        return sheet();
+    }
+
     /**
      * Sagt sofort etwas, ohne einen laufenden Auftrag zu unterbrechen.
      *
@@ -21,6 +26,9 @@ public interface Performer {
     default Refusal rehearse(String text) {
         return say(text, null, Rank.EVENT);
     }
+
+    /** Wie accept, aber nur prüfen. Der bisherige Auftrag läuft weiter. */
+    Refusal check(Assignment assignment);
 
     /**
      * @param crew    die Gruppe, sonst ein neues {@link Crew}
