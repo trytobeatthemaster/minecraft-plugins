@@ -48,7 +48,7 @@ final class Plots {
     private final int bellX;
     private final int bellZ;
     private final Catalog catalog;
-    private final TownPlan plan;
+    TownPlan plan;
     private final Allotment allotment;
     /** null, solange das Gelände noch nie vermessen wurde */
     private Chart chart;
@@ -72,6 +72,15 @@ final class Plots {
         this.catalog = catalog;
         this.plan = plan;
         this.allotment = allotment;
+    }
+
+    Plots copy() {
+        Plots copy = new Plots(bellX, bellZ, catalog, plan, allotment.copy());
+        copy.chart = chart;
+        copy.spoilt.addAll(spoilt);
+        copy.spoiltPaths.addAll(spoiltPaths);
+        copy.wanted = wanted == null ? null : Set.copyOf(wanted);
+        return copy;
     }
 
     int changes() {

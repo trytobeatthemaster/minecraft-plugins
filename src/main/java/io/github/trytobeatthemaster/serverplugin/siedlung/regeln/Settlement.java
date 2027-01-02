@@ -209,14 +209,32 @@ public final class Settlement {
 
     /** Eine neue Fassung des Entwurfs, etwa mit einer neuen Gebäudeart. false, wenn sie nicht neuer ist als die alte. */
     public boolean replan(TownPlan next) {
-        if (next.version() <= plan.version()) {
+        if (next.base() < plan.base() || next.base() == plan.base() && next.amendments() <= plan.amendments()) {
             return false;
         }
+        restorePlan(next);
+        return true;
+    }
+
+    /** Die gesicherte plan.json gilt auch nach Rückgriff auf die vorige Kopie. */
+    public void restorePlan(TownPlan next) {
         Set<Integer> used = new LinkedHashSet<>();
         buildings.forEach(building -> used.add(building.lot));
         underway().forEach(project -> used.add(project.motion().plot() == null ? 0 : project.motion().plot().lot()));
-        plan = plan.replacedBy(next, begun(), used);
-        return true;
+        TownPlan before = plan;
+        plan = before.replacedBy(next, begun(), used);
+        // Ein ausgehängter Antrag darf kein inzwischen gestrichenes Vorhaben anfangen.
+        if (agenda.stream().anyMatch(motion -> !motion.intent().isEmpty() && before.intents().stream()
+            .anyMatch(intent -> intent.id().equals(motion.intent()) && !plan.intents().contains(intent)))) {
+            agenda.clear();
+            pegsPulled = false;
+            words.clear();
+        }
+        dropped.removeIf(id -> plan.intents().stream().noneMatch(intent -> intent.id().equals(id)));
+    }
+
+    public Set<String> dropped() {
+        return Set.copyOf(dropped);
     }
 
     /** Vorhaben, die schon stehen oder an denen gebaut wird. Daran ändert kein Nachtrag mehr etwas. */

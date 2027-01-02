@@ -2,6 +2,7 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.rat;
 
 import io.github.trytobeatthemaster.serverplugin.siedlung.Props;
 import io.github.trytobeatthemaster.serverplugin.siedlung.Township;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Drafts.Note;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Bulletin;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Citizen;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Folk;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
@@ -30,12 +32,14 @@ public final class NoticeBoard {
     private final Realm realm;
     private final Folk folk;
     private final IntSupplier shown;
+    private final Supplier<List<Note>> changes;
     private final Props board;
     private final Props pegs;
     private Entity button;
 
     /** @param shown der letzte Tag, von dem schon alles in der Welt zu sehen ist */
-    public NoticeBoard(Realm realm, Folk folk, IntSupplier shown, NamespacedKey key) {
+    public NoticeBoard(Realm realm, Folk folk, IntSupplier shown, NamespacedKey key, Supplier<List<Note>> changes) {
+        this.changes = changes;
         this.realm = realm;
         this.folk = folk;
         this.shown = shown;
@@ -142,6 +146,10 @@ public final class NoticeBoard {
                 + (motion.why().isEmpty() ? "" : " " + motion.why())).toList();
         if (!motions.isEmpty()) {
             sections.add(new Section("Nächster Rat", motions));
+        }
+        List<String> latestChanges = changes.get().reversed().stream().limit(3).map(Note::line).toList();
+        if (!latestChanges.isEmpty()) {
+            sections.add(new Section("Was wir anders planen", latestChanges));
         }
         if (!town.page().posters.isEmpty()) {
             sections.add(new Section("Letzter Rat", List.of(town.page().posters.getFirst())));

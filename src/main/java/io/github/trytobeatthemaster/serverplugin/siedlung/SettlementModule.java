@@ -1,23 +1,27 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung;
 
 import io.github.trytobeatthemaster.serverplugin.SurvivalWorld;
-import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Section;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Actor;
 import io.github.trytobeatthemaster.serverplugin.bewohner.BewohnerModule;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Labour;
 import io.github.trytobeatthemaster.serverplugin.bewohner.Residents;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Mind;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Point;
+import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Section;
 import io.github.trytobeatthemaster.serverplugin.geld.Purse;
 import io.github.trytobeatthemaster.serverplugin.hausbau.Style;
+import io.github.trytobeatthemaster.serverplugin.ki.AiPlanner;
 import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Drafts;
 import io.github.trytobeatthemaster.serverplugin.siedlung.lager.Depot;
 import io.github.trytobeatthemaster.serverplugin.siedlung.lager.Helpers;
 import io.github.trytobeatthemaster.serverplugin.siedlung.leute.Inhabitants;
 import io.github.trytobeatthemaster.serverplugin.siedlung.leute.Townspeople;
+import io.github.trytobeatthemaster.serverplugin.siedlung.planer.PlanRules;
+import io.github.trytobeatthemaster.serverplugin.siedlung.planer.Situation;
 import io.github.trytobeatthemaster.serverplugin.siedlung.rat.Helping;
 import io.github.trytobeatthemaster.serverplugin.siedlung.rat.NoticeBoard;
 import io.github.trytobeatthemaster.serverplugin.siedlung.rat.SettlementCommand;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Bulletin;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Change;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Citizen;
@@ -35,6 +39,8 @@ import io.github.trytobeatthemaster.serverplugin.wald.Woodland;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,6 +53,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -96,6 +104,7 @@ public final class SettlementModule implements Listener {
         final Residents residents;
         final Townspeople people;
         final Pulse pulse;
+        final Surroundings surroundings;
         final Inhabitants inhabitants;
         final Helping helping;
         final Map<String, NoticeBoard> boards = new HashMap<>();
@@ -107,7 +116,8 @@ public final class SettlementModule implements Listener {
             this.residents = residents;
             people = new Townspeople(residents.minds(), residents.chronicle(), residents.clock(), () -> bell);
             Realm realm = new Realm(book.state, catalog);
-            pulse = new Pulse(book, realm, people, new Surroundings(residents, people), id -> works.standing(towns.get(id).town()));
+            surroundings = new Surroundings(residents, people);
+            pulse = new Pulse(book, realm, people, surroundings, id -> works.standing(towns.get(id).town()));
             inhabitants = new Inhabitants(residents, works, realm, towns, key, logger, gathering);
             helping = new Helping(residents.real(), purse, pulse, new Helpers(book.helpers), works, survey, key, () -> ledger.save(book, false));
             Bukkit.getPluginManager().registerEvents(inhabitants, plugin);
@@ -136,7 +146,8 @@ public final class SettlementModule implements Listener {
         }
 
         NoticeBoard board(Township town) {
-            return boards.computeIfAbsent(town.id(), id -> new NoticeBoard(pulse.realm(), people, pulse::shown, key));
+            return boards.computeIfAbsent(town.id(), id -> new NoticeBoard(pulse.realm(), people, pulse::shown, key,
+                () -> drafts.get(id).plan().history().latest()));
         }
 
         void close() {
@@ -197,6 +208,12 @@ public final class SettlementModule implements Listener {
     private record Draft(Town town, Drafts.Plan plan) {
     }
 
+    private static final String BUSY = "Es läuft schon eine Stadtplanung.";
+    private static final int ATTEMPTS = 30;
+    private static final int BETWEEN_ATTEMPTS = 40;
+    private final AiPlanner planner;
+    private volatile boolean closed;
+    private final Map<String, CompletableFuture<String>> pending = new ConcurrentHashMap<>();
     private final JavaPlugin plugin;
     private final Logger logger;
     private final Survey survey;
@@ -237,7 +254,8 @@ public final class SettlementModule implements Listener {
      * @param catalog  alles, was gebaut werden kann
      */
     public SettlementModule(JavaPlugin plugin, Survey survey, Works works, Labour building, Catalog catalog, BewohnerModule dwellers,
-                            Purse purse, Woodland woodland) {
+                            Purse purse, Woodland woodland, AiPlanner planner) {
+        this.planner = planner;
         this.plugin = plugin;
         this.survey = survey;
         this.works = works;
@@ -322,7 +340,9 @@ public final class SettlementModule implements Listener {
         drafts.put(id, new Draft(town, plan));
         survey.open(town, plan);
         if (settlement != null) {
-            settlement.replan(plan.town().plan());
+            if (!settlement.plan().equals(plan.town().plan())) {
+                settlement.restorePlan(plan.town().plan());
+            }
             towns.put(id, new Township(town, settlement, book.page(id)));
             // Lädt nur, was noch nie vermessen wurde. Ohne ganze Karte ruht der Ort, das Warum steht in survey.problems
             survey.prepare(town);
@@ -386,7 +406,11 @@ public final class SettlementModule implements Listener {
             town.visitedBy(player) && life.residents.real().actor(player).isPresent()));
         if (towns.values().stream().allMatch(town -> survey.isReady(town.town()))) {
             aimBell(towns.values().iterator().next());
+            int before = book.state.lastDay();
             reckoned(life.pulse.tick(life.residents.clock().time(), dayTime));
+            if (book.state.lastDay() > before) {
+                morning(List.copyOf(towns.values()), book.state.lastDay());
+            }
         }
         later(3, () -> towns.values().forEach(this::aim));
         later(6, () -> towns.values().forEach(this::show));
@@ -399,6 +423,189 @@ public final class SettlementModule implements Listener {
                 ledger.save(book, false);
             }
         });
+    }
+
+    // ---------------------------------------------------------- Stadtplanung
+
+    /** Jeder Ort kommt einmal an die Reihe. Nach dem nächsten Tag verfällt der Rest. */
+    private void morning(List<Township> waiting, int day) {
+        for (int i = 0; i < waiting.size() && book.state.lastDay() == day; i++) {
+            if (plan(waiting.get(i), false, waiting.subList(i + 1, waiting.size())) == null) {
+                return;
+            }
+        }
+    }
+
+    public String plan(Township town) {
+        String problem = plan(town, true, List.of());
+        return problem != null ? problem : "Die Leute beraten. Das Ergebnis steht unter /siedlung stand.";
+    }
+
+    private String paused(Township town) {
+        if (closed || problem() != null || life.residents != dwellers.residents() || life.pulse.resting()
+            || !town.settlement().grows() || Bulletin.waitsForVisit(town.settlement()) && !town.page().visited) {
+            return "Der Ort ruht gerade.";
+        }
+        return !life.residents.real().anyone() ? "Gerade spielt niemand in Survival." : null;
+    }
+
+    private String plan(Township town, boolean manual, List<Township> waiting) {
+        try {
+            String place = town.town().world() + "/" + town.id();
+            String problem = planner.problem(place, manual);
+            if (problem == null) {
+                problem = paused(town);
+            }
+            if (problem == null && !survey.isReady(town.town())) {
+                problem = "Das Gelände wird gerade vermessen, gleich noch einmal versuchen.";
+            }
+            if (problem == null && pending.containsKey(town.id())) {
+                problem = BUSY;
+            }
+            if (problem != null) {
+                return problem;
+            }
+            Situation morning = situation(town);
+            Life now = life;
+            int started = planner.generation();
+            if (!planner.start()) {
+                return BUSY;
+            }
+            String name = town.town().name();
+            Thread.ofVirtual().start(() -> {
+                AiPlanner.Answer answer = planner.ask(place, manual, started, morning);
+                if (closed) {
+                    logPlan(name, "Karte geschlossen.", answer.cost());
+                    return;
+                }
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (closed || life != now || started != planner.generation()) {
+                        logPlan(name, "Planung inzwischen ausgeschaltet.", answer.cost());
+                        return;
+                    }
+                    settle(town, answer.judge()).thenAccept(result -> {
+                        logPlan(name, result, answer.cost());
+                        if (!closed && life == now && started == planner.generation()) {
+                            morning(waiting, morning.day());
+                        }
+                    });
+                });
+            });
+            return null;
+        } catch (RuntimeException | LinkageError e) {
+            return record(town, "Stadtplanung nicht verfügbar (" + e.getClass().getSimpleName() + ").");
+        }
+    }
+
+    private void logPlan(String name, String result, double cost) {
+        logger.info(String.format(Locale.GERMANY, "Stadtplanung %s, %s (%.6f USD)", name, result.replaceAll("\\p{Cntrl}", " "), cost));
+    }
+
+    private Set<String> playerNames() {
+        return life.surroundings.players().stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public Situation situation(Township town) {
+        return Situation.capture(life.pulse.realm(), town.settlement(), drafts.get(town.id()).plan(), survey.land(town.town()), playerNames());
+    }
+
+    /**
+     * Prüft einen Vorschlag gegen den Stand von jetzt und übernimmt ihn. Ändert sich dabei etwas am Ort, prüft er ihn noch einmal:
+     * In einem belebten Ort setzt ständig jemand einen Block, und jedes Mal wird neu vermessen.
+     *
+     * @param judge läuft im Hintergrund
+     */
+    public CompletableFuture<String> settle(Township town, Function<Situation, PlanRules.Result> judge) {
+        CompletableFuture<String> done = new CompletableFuture<>();
+        if (closed || life == null || towns.get(town.id()) != town) {
+            done.complete("Ort inzwischen geschlossen.");
+        } else if (pending.putIfAbsent(town.id(), done) != null) {
+            return CompletableFuture.completedFuture(record(town, BUSY));
+        } else {
+            done.whenComplete((status, failure) -> pending.remove(town.id(), done));
+            settle(new Attempt(town, judge, life, planner.generation(), done), ATTEMPTS);
+        }
+        return done;
+    }
+
+    private record Attempt(Township town, Function<Situation, PlanRules.Result> judge, Life life, int generation,
+                           CompletableFuture<String> done) {
+    }
+
+    private void settle(Attempt attempt, int left) {
+        Township town = attempt.town();
+        if (isOver(attempt)) {
+            return;
+        }
+        String problem = paused(town);
+        if (problem != null) {
+            attempt.done().complete(record(town, problem));
+            return;
+        }
+        if (left == 0) {
+            attempt.done().complete(record(town, "Am Ort ändert sich gerade zu viel, es bleibt beim alten Plan."));
+            return;
+        }
+        if (!survey.isReady(town.town())) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> settle(attempt, left - 1), BETWEEN_ATTEMPTS);
+            return;
+        }
+        Situation fresh = situation(town);
+        CompletableFuture.supplyAsync(() -> attempt.judge().apply(fresh), command -> Thread.ofVirtual().start(command))
+            .thenCompose(result -> result.next() == null ? CompletableFuture.completedFuture(new Checked(result, null))
+                : ledger.prepare(town.town().folder(), result.encoded()).thenApply(prepared -> new Checked(result, prepared)))
+            .whenComplete((checked, failure) -> {
+                if (!closed) {
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (isOver(attempt)) {
+                            return;
+                        }
+                        if (failure != null) {
+                            attempt.done().complete(record(town, "Plan konnte nicht gesichert werden."));
+                        } else if (checked.prepared() == null) {
+                            attempt.done().complete(record(town, checked.result().status()));
+                        } else if (paused(town) != null || isOutdated(town, fresh)) {
+                            settle(attempt, left - 1);
+                        } else {
+                            attempt.done().complete(install(town, checked.result(), checked.prepared()));
+                        }
+                    });
+                }
+            });
+    }
+
+    /** @param prepared null, wenn nichts zu übernehmen ist */
+    private record Checked(PlanRules.Result result, Drafts.Prepared prepared) {
+    }
+
+    private boolean isOver(Attempt attempt) {
+        if (closed || life != attempt.life() || planner.generation() != attempt.generation()) {
+            attempt.done().complete("Planung unterbrochen.");
+        }
+        return attempt.done().isDone();
+    }
+
+    private boolean isOutdated(Township town, Situation seen) {
+        return !survey.isReady(town.town()) || survey.terrain(town.town()) != seen.land().terrain()
+            || !seen.current(life.pulse.realm(), town.settlement(), drafts.get(town.id()).plan(), playerNames());
+    }
+
+    private String install(Township town, PlanRules.Result result, Drafts.Prepared prepared) {
+        try {
+            prepared.install();
+        } catch (IOException | RuntimeException e) {
+            return record(town, "Plan konnte nicht gesichert werden.");
+        }
+        town.settlement().restorePlan(result.next().town().plan());
+        drafts.put(town.id(), new Draft(town.town(), result.next()));
+        survey.open(town.town(), result.next());
+        return record(town, result.status());
+    }
+
+    private String record(Township town, String status) {
+        town.page().planning = Instant.now().truncatedTo(ChronoUnit.SECONDS) + " " + status;
+        dirty = true;
+        return status;
     }
 
     private void aimBell(Township town) {
@@ -668,6 +875,9 @@ public final class SettlementModule implements Listener {
 
     /** Vor den Bewohnern abschalten, sonst fehlt ihr letzter Stand. */
     public void disable() {
+        closed = true;
+        List.copyOf(pending.values()).forEach(done -> done.complete("Karte geschlossen."));
+        pending.clear();
         if (task != null) {
             task.cancel();
             searches.cancel();

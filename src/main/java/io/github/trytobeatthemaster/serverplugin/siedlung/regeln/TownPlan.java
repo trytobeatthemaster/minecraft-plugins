@@ -8,9 +8,17 @@ import java.util.stream.Collectors;
 /**
  * Was der Stadtentwurf einem Ort mitgibt: Vorhaben und Bauplätze. Er sagt, was und wo, nie wann. Das entscheidet der Rat.
  *
- * @param version Fassung, jeder Nachtrag zählt eins weiter. 0 ist ein Ort ohne Entwurf
+ * @param version Laufende Nummer für alte Nachtragsdateien. Grundfassung plus Nachträge. 0 ist ein Ort ohne Entwurf
  */
-public record TownPlan(int version, List<Intent> intents, List<Lot> lots) {
+public record TownPlan(int version, List<Intent> intents, List<Lot> lots, int amendments) {
+
+    public TownPlan(int version, List<Intent> intents, List<Lot> lots) {
+        this(version, intents, lots, 0);
+    }
+
+    public int base() {
+        return version - amendments;
+    }
 
     public static final TownPlan NONE = new TownPlan(0, List.of(), List.of());
 
@@ -36,6 +44,6 @@ public record TownPlan(int version, List<Intent> intents, List<Lot> lots) {
         List<Lot> ground = new ArrayList<>(used);
         next.lots.stream().filter(lot -> used.stream().noneMatch(old -> old.id() == lot.id() || old.meets(lot)))
             .forEach(ground::add);
-        return new TownPlan(next.version, all, ground);
+        return new TownPlan(next.version, all, ground, next.amendments);
     }
 }

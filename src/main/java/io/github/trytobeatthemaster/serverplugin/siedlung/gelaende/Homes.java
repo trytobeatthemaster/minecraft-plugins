@@ -44,7 +44,7 @@ record Homes(Mask built, Mask around, Mask closed) {
     }
 
     /** Alles, was mit first zusammenhängt. Nimmt es aus open heraus. */
-    private static BitSet group(BitSet open, Mask frame, int first) {
+    static BitSet group(BitSet open, Mask frame, int first) {
         BitSet group = new BitSet();
         ArrayDeque<Integer> queue = new ArrayDeque<>();
         queue.add(first);

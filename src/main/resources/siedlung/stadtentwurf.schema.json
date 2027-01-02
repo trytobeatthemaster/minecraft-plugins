@@ -17,7 +17,7 @@
   },
   "fassung": {
    "type": "integer",
-   "description": "Beginnt mit 1. Jeder Nachtrag zählt eins weiter, das macht der Planer"
+   "description": "Grundfassung ab 1. Nachträge werden getrennt gezählt"
   },
   "teil_von": {
    "type": "string",

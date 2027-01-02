@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "aenderung": {"type": "boolean"},
+    "grund": {"type": "string"},
+    "schritte": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "aktion": {"type": "string", "enum": ["neu", "aendern", "streichen", "vorziehen"]},
+          "id": {"type": "string"},
+          "bau": {"type": "string"},
+          "wo": {"type": "string"},
+          "etappe": {"type": "string", "enum": ["", "dorf", "staedtchen", "stadt"]}
+        },
+        "required": ["aktion", "id", "bau", "wo", "etappe"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["aenderung", "grund", "schritte"],
+  "additionalProperties": false
+}

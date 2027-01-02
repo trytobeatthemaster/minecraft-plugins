@@ -24,7 +24,7 @@ import org.bukkit.entity.Player;
 public final class SettlementCommand implements TabExecutor {
 
     private static final String ADMIN = "siedlung.admin";
-    private static final List<String> ACTIONS = List.of("stand", "wachstum", "anhalten", "weiter", "tag", "tempo", "zurück", "gründen");
+    private static final List<String> ACTIONS = List.of("stand", "planen", "wachstum", "anhalten", "weiter", "tag", "tempo", "zurück", "gründen");
     /** Ab hier zählen die Wege, die es im Ort einfach gibt */
     private static final int PATHS = 1_000_000;
     private static final int MOST_DAYS = 12;
@@ -61,6 +61,11 @@ public final class SettlementCommand implements TabExecutor {
             return true;
         }
         switch (action) {
+            case "planen" -> {
+                Township town = args.length == 2 ? GrowthDesk.find(module.towns(), args[1]).orElse(null)
+                    : args.length == 1 && module.towns().size() == 1 ? module.towns().iterator().next() : null;
+                tell(sender, town == null ? "Welcher Ort? /siedlung planen <Ort>" : module.plan(town), NamedTextColor.YELLOW);
+            }
             case "stand" -> module.towns().forEach(town -> report(sender, town, pulse));
             case "wachstum" -> growth(sender, List.of(args).subList(1, args.length));
             case "anhalten" -> {
@@ -117,6 +122,7 @@ public final class SettlementCommand implements TabExecutor {
         tell(sender, settlement.heads() + " Leute, " + settlement.buildings().size() + " Bauten, davon verfallen " + ruins
             + ". Vorrat für " + Math.round(settlement.foodDays()) + " Tage", NamedTextColor.GRAY);
         tell(sender, module.gathering(town), NamedTextColor.GRAY);
+        tell(sender, "Stadtplanung: " + (town.page().planning.isEmpty() ? "noch keine" : town.page().planning), NamedTextColor.GRAY);
         tell(sender, GrowthDesk.line(town), settlement.pace() == Settlement.NORMAL_PACE ? NamedTextColor.GRAY : NamedTextColor.AQUA);
         String sites = module.works().sites(town.town()).stream().filter(site -> site.building() < PATHS)
             .filter(site -> site.state() != Works.State.WARTET || site.shown() < 1)
@@ -216,7 +222,7 @@ public final class SettlementCommand implements TabExecutor {
         boolean growth = args.length == 3 && args[0].equalsIgnoreCase("wachstum");
         Stream<String> all = args.length == 1 ? ACTIONS.stream() : growth ? Stream.of("100", "0", "50", "150", "200") : args.length != 2 ? Stream.of()
             : switch (args[0].toLowerCase(Locale.ROOT)) {
-                case "wachstum" -> module.towns().stream().map(Township::id);
+                case "wachstum", "planen" -> module.towns().stream().map(Township::id);
                 case "tag" -> Stream.of("1", "3", "12");
                 case "tempo" -> Stream.of("1", "5", "20");
                 case "gründen" -> module.unfounded().stream();

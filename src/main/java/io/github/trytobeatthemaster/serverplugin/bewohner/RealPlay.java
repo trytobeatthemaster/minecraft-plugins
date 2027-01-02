@@ -39,7 +39,7 @@ public final class RealPlay {
     }
 
     /** Irgendjemand spielt gerade wirklich, auch im Nether oder im Ende. Dann vergeht im Dorf Zeit. */
-    boolean anyone() {
+    public boolean anyone() {
         return Bukkit.getOnlinePlayers().stream().anyMatch(player -> SurvivalWorld.isSurvival(player) && !playing.test(player));
     }
 

@@ -60,7 +60,7 @@ public final class GroundsModule implements Survey, Footprints.Watch {
     private static final class Place {
 
         private final Territory territory;
-        private final Drafts.Plan plan;
+        private Drafts.Plan plan;
         /** Sekunden seit der ersten und seit der letzten Änderung, -1 wenn die Karte stimmt */
         private int waiting = -1;
         private int quiet;
@@ -122,6 +122,13 @@ public final class GroundsModule implements Survey, Footprints.Watch {
      */
     @Override
     public void open(Town town, Drafts.Plan plan) {
+        Place current = places.get(town.id());
+        // Ein Nachtrag lässt die Vermessung, Baustellen, Schonungen und Wege unverändert.
+        if (current != null && plan != null && current.plan != null && current.plan.base() == plan.base()) {
+            current.plan = plan;
+            current.territory.plots.plan = plan.town().plan();
+            return;
+        }
         Place old = places.remove(town.id());
         broken.remove(town.id());
         TownLayout layout = plan == null ? TownLayout.bare(town.x(), town.z()) : plan.layout();
@@ -242,6 +249,12 @@ public final class GroundsModule implements Survey, Footprints.Watch {
         if (place != null && place.territory.keep(sites)) {
             place.redraw();
         }
+    }
+
+    @Override
+    public Land land(Town town) {
+        Territory territory = places.get(town.id()).territory;
+        return new Land(territory.terrain(), territory.plots);
     }
 
     @Override

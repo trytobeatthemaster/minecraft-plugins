@@ -2,21 +2,31 @@ package io.github.trytobeatthemaster.serverplugin.ki;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Drafts;
+import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.ExampleLand;
+import io.github.trytobeatthemaster.serverplugin.siedlung.planer.PlanningBudget;
+import io.github.trytobeatthemaster.serverplugin.siedlung.planer.Situation;
+import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.ExampleDays;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class AiClientTest {
 
@@ -154,6 +164,57 @@ class AiClientTest {
         assertEquals(1, sent.getAsJsonArray("messages").size());
         assertEquals(2, sent.getAsJsonArray("messages").get(0).getAsJsonObject().getAsJsonArray("content").size());
         assertFalse(sent.has("thinking") || sent.has("temperature") || sent.has("tools"), received);
+    }
+
+    @Test
+    void sendsThePlanWithPngAndFourThousandTokens() throws AiClient.Failure {
+        reply = message("end_turn", """
+            {"type":"text","text":"%s"}""".formatted(JSON));
+        try (AiClient client = new AiClient(KEY, "http://127.0.0.1:" + server.getAddress().getPort())) {
+            var answer = client.plan(AiModel.SONNET, "Planung", Map.of("type", "object"), "Lage", new byte[]{1, 2, 3});
+            assertTrue(answer.complete());
+            assertEquals(0.022, answer.cost(), 1e-9);
+            var sent = JsonParser.parseString(received).getAsJsonObject();
+            assertEquals(8000, sent.get("max_tokens").getAsInt());
+            assertEquals("low", sent.getAsJsonObject("output_config").get("effort").getAsString());
+            var content = sent.getAsJsonArray("messages").get(0).getAsJsonObject().getAsJsonArray("content");
+            var source = content.get(0).getAsJsonObject().getAsJsonObject("source");
+            assertEquals("image/png", source.get("media_type").getAsString());
+            assertEquals("AQID", source.get("data").getAsString());
+            assertEquals("Lage", content.get(1).getAsJsonObject().get("text").getAsString());
+            client.plan(AiModel.SONNET, "Planung", Map.of("type", "object"), "Lage", null);
+            assertFalse(received.contains("image/png"));
+        }
+    }
+
+    @Test
+    void billsDiscardedPlansAndPausesOnBadKey(@TempDir Path folder) throws IOException {
+        ExampleLand.write(folder);
+        var realm = new ExampleDays().realm();
+        var place = realm.state().places().getFirst();
+        var plan = Drafts.load(folder, realm.catalog(), place.begun(), Set.of()).plan().orElseThrow();
+        var town = Situation.capture(realm, place, plan, ExampleLand.survey(plan), Set.of());
+        var budget = new PlanningBudget(folder.resolve("konto.json"), Clock.systemUTC());
+        try (AiClient client = new AiClient(KEY, "http://127.0.0.1:" + server.getAddress().getPort())) {
+            var planner = new AiPlanner(budget, () -> client, AiKey.of(KEY), AiModel.SONNET, 1, true);
+            reply = message("max_tokens", "{\"type\":\"text\",\"text\":\"{\"}");
+            assertTrue(planner.start());
+            var answer = planner.ask("hafen", false, planner.generation(), town);
+            assertTrue(answer.judge().apply(town).status().contains("abgeschnitten"), answer.judge().apply(town).status());
+            assertEquals(0.022, budget.spent(), 1e-9);
+            assertTrue(received.contains("Dorftag") && received.contains("image/png") && received.contains("schritte"));
+            assertFalse(received.contains(KEY) || received.contains(place.uuid().toString()));
+            assertTrue(planner.problem("hafen", false).contains("Wartezeit"));
+            status = 401;
+            reply = "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"" + KEY + "\"}}";
+            assertTrue(planner.start());
+            assertFalse(planner.ask("hafen", true, planner.generation(), town).judge().apply(town).status().contains(KEY));
+            assertTrue(planner.problem("hafen", true).contains("abgelehnt"));
+            assertEquals(0.022, budget.spent(), 1e-9);
+            planner.switchOn(true);
+            assertNull(planner.problem("hafen", true));
+            assertEquals(2, requests);
+        }
     }
 
     @Test

@@ -7,8 +7,10 @@ import com.anthropic.core.ObjectMappers;
 import com.anthropic.core.RequestOptions;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.models.messages.Base64ImageSource;
 import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.ContentBlockParam;
+import com.anthropic.models.messages.ImageBlockParam;
 import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
@@ -18,6 +20,8 @@ import com.anthropic.models.messages.TextBlockParam;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.InterruptedIOException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -71,6 +75,7 @@ final class AiClient implements AutoCloseable {
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
     /** Nachdenken zählt mit, deshalb mehr, als eine kurze Antwort braucht. */
     private static final long MAX_TOKENS = 3000;
+    static final long PLAN_TOKENS = 8000;
     private static final long REPLY_TOKENS = 1024;
 
     private final AnthropicClient client;
@@ -122,16 +127,31 @@ final class AiClient implements AutoCloseable {
      * @param blocks       einzelne Textblöcke der Nachricht
      */
     Reply reply(AiModel model, String instructions, Map<String, Object> schema, List<String> blocks, Duration limit) throws Failure {
+        return reply(model, instructions, schema, blocks, limit, REPLY_TOKENS, null);
+    }
+
+    Reply plan(AiModel model, String instructions, Map<String, Object> schema, String text, byte[] png) throws Failure {
+        return reply(model, instructions, schema, List.of(text), Duration.ofSeconds(150), PLAN_TOKENS, png);
+    }
+
+    private Reply reply(AiModel model, String instructions, Map<String, Object> schema, List<String> blocks, Duration limit,
+                        long tokens, byte[] png) throws Failure {
+        List<ContentBlockParam> content = new ArrayList<>();
+        if (png != null) {
+            var source = Base64ImageSource.builder().mediaType(Base64ImageSource.MediaType.IMAGE_PNG)
+                .data(Base64.getEncoder().encodeToString(png)).build();
+            content.add(ContentBlockParam.ofImage(ImageBlockParam.builder().source(source).build()));
+        }
+        blocks.forEach(block -> content.add(ContentBlockParam.ofText(TextBlockParam.builder().text(block).build())));
         var format = JsonOutputFormat.Schema.builder();
         schema.forEach((key, value) -> format.putAdditionalProperty(key, JsonValue.from(value)));
         // Kein thinking: Haiku denkt von selbst, und die größeren Modelle lehnen Abschalten ab
-        MessageCreateParams params = MessageCreateParams.builder().model(model.id()).maxTokens(REPLY_TOKENS)
+        MessageCreateParams params = MessageCreateParams.builder().model(model.id()).maxTokens(tokens)
             .systemOfTextBlockParams(List.of(TextBlockParam.builder().text(instructions)
                 .cacheControl(CacheControlEphemeral.builder().build()).build()))
             .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW)
                 .format(JsonOutputFormat.builder().schema(format.build()).build()).build())
-            .addUserMessageOfContentBlockParams(blocks.stream()
-                .map(block -> ContentBlockParam.ofText(TextBlockParam.builder().text(block).build())).toList()).build();
+            .addUserMessageOfContentBlockParams(content).build();
         return send(limit, () -> {
             Message message = once.messages().create(params, RequestOptions.builder().timeout(limit).build());
             var usage = message.usage();

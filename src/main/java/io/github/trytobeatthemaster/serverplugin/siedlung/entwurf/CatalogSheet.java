@@ -17,6 +17,11 @@ public final class CatalogSheet {
     private CatalogSheet() {
     }
 
+    public static String shortList(Catalog catalog) {
+        return catalog.all().stream().map(work -> work.id() + " (" + work.spot().id() + ")")
+            .collect(java.util.stream.Collectors.joining(", "));
+    }
+
     public static String json(Catalog catalog) {
         JsonObject all = new JsonObject();
         for (Work work : catalog.all()) {

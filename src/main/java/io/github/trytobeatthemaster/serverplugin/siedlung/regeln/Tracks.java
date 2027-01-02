@@ -56,6 +56,12 @@ public final class Tracks {
         return paved;
     }
 
+    Tracks snapshot() {
+        Tracks copy = new Tracks();
+        copy.paths = paths.clone();
+        return copy;
+    }
+
     public Path at(int x, int z) {
         int index = index(x, z);
         return Path.values()[index < 0 ? 0 : paths[index]];

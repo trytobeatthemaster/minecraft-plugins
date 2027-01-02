@@ -3,9 +3,12 @@ package io.github.trytobeatthemaster.serverplugin.siedlung.regeln;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /** Platzwahl. Häuser suchen Wege und Nachbarn, der Steg das Ufer, der Turm die Aussicht. */
-final class Sites {
+public final class Sites {
 
     static final int REACH = 64;
     private static final int CANDIDATES = 24;
@@ -32,6 +35,54 @@ final class Sites {
         this.today = today;
         place = today.place;
         terrain = today.terrain;
+    }
+
+    /** Nur was die Platzsuche liest, ohne Bürger, Chronik und Lager. */
+    public static Sites snapshot(Realm realm, Settlement place, Terrain terrain) {
+        State state = new State();
+        for (Settlement other : realm.state().places()) {
+            Settlement copy = new Settlement(other.id(), other.uuid(), "", other.nature(), 0, 0);
+            state.add(copy);
+            for (Building building : other.buildings) {
+                Building one = copy.found(building.number(), building.work(), building.stage(), building.x(), building.z(), 0);
+                one.lot = building.lot;
+                one.intents.addAll(building.intents);
+                one.ruin = building.ruin;
+                one.mended = building.mended;
+            }
+        }
+        Settlement copy = state.find(place.id());
+        copy.growth = place.growth;
+        copy.rank = place.rank;
+        copy.dropped.addAll(place.dropped);
+        copy.plan = place.plan;
+        copy.tracks = place.tracks.snapshot();
+        place.underway().forEach(project -> copy.waiting.add(new Project(project.motion(), project.number(), 0, 0)));
+        return new Sites(new Today(realm.state().lastDay(), new Realm(state, realm.catalog()), copy, terrain, null,
+            false, false, Set.of(), Nudges.NONE, List.of()));
+    }
+
+    public boolean allows(Work work) {
+        return work.fits(place);
+    }
+
+    public boolean current(TownPlan active) {
+        return place.plan == active;
+    }
+
+    public Set<String> missing() {
+        return Ranks.needed(today).stream().map(Craft::id).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public boolean free(Lot lot) {
+        return place.free(lot) && !closed(lot) && !new Intents(today).promised(lot);
+    }
+
+    /** Wie im Rat, danach muss die Vermessung den Vorschlag noch bestätigen. */
+    public boolean fits(Intent intent, int number, Predicate<Goal> accepts) {
+        Work work = today.realm.work(intent.work());
+        List<Plot> choices = work.land() || work.staked() ? best(work, intent) : List.of(new Plot(0, 0, 0));
+        return choices.stream().anyMatch(plot -> accepts.test(new Goal(number, work.id(), plot.lot(), plot.x(), plot.z(), 0, false, 1, 0)));
     }
 
     /** Die besten zwei Plätze, bester zuerst. Leer, wenn nirgends Platz ist. */

@@ -102,6 +102,9 @@ Dieses Repo enthält das Paper-Plugin `ServerPlugin` für den Minecraft-Server.
 - Wie schnell ein Ort wächst, sagt `Settlement.pace` in Prozent, geändert nur über `SettlementModule.setPace` (Befehl und MCP). Es
   gilt für Rat, Bauen, Baustoff und Zuzug, nie für Hunger, Winter oder Streit. 100 muss genau den gewöhnlichen Ablauf ergeben.
   Wartezeiten zwischen Bauten nur über `Settlement.patience`
+- Stadtplanung: Nur der normale Dorftag stößt Sonnet an. Modell und MCP gehen durch `siedlung/planer/PlanRules`, übernommen wird nur
+  über `SettlementModule.settle`: Es prüft gegen den Stand von jetzt, sichert erst `plan.json` und fängt neu an, wenn sich der Ort
+  dabei ändert. Die Grundfassung zählt nur bei neuen Grundplänen weiter
 - Was im Plan auf einem Platz mit Lage `anlage` steht (Mole, Leuchtfeuer, Wall), entsteht erst, wenn alles aus `nach` steht, dafür auch im
   vollen Ort (`Intents`). Was ein Ort unbedingt fertig bauen soll, bekommt im Plan das Gewicht `kern`
 - Haustüren: `Parcel.curb` sagt dem Haus, wie hoch die Straße vor jedem Feld liegt (`Site.curbed`), die Treppe baut `Groundwork`. Vor der
