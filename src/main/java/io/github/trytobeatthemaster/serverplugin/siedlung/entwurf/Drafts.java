@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.siedlung.entwurf;
 
+import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -15,19 +16,51 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Der Stadtplan eines Orts auf der Platte. Entwurf und Zielplan kommen mit der Karte, neuere Fassungen bringt das Plugin mit. Ist der Ort gegründet, gilt nur noch die eingefrorene
  * Kopie {@code plan.json}, bis eine höhere Fassung oder ein Nachtrag durch die Prüfung kommt. Kaputte Dateien ändern nichts.
  */
 public final class Drafts {
+
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+
+    public record Note(int day, String what, String reason) {
+        public String line() {
+            return what + " " + reason;
+        }
+    }
+
+    /** Streichtage reichen weiter zurück als die fünf letzten Meldungen. */
+    public record History(int count, List<Note> latest, List<Integer> cuts) {
+        static final History EMPTY = new History(0, List.of(), List.of());
+
+        public History {
+            latest = List.copyOf(latest);
+            cuts = List.copyOf(cuts);
+        }
+
+        public History added(int day, List<Note> changes, int removed) {
+            List<Note> notes = new ArrayList<>(latest);
+            notes.addAll(changes);
+            List<Integer> days = new ArrayList<>(cuts);
+            days.removeIf(then -> then <= day - 7);
+            for (int i = 0; i < removed; i++) {
+                days.add(day);
+            }
+            return new History(count + 1, notes.subList(Math.max(0, notes.size() - 5), notes.size()), days);
+        }
+    }
 
     static final String FROZEN = "plan.json";
     static final String BEFORE = "plan-vorher.json";
@@ -40,10 +73,55 @@ public final class Drafts {
      * @param name   Name des Orts aus dem Ortsblatt, sonst die Kennung
      * @param frozen liegt schon als eingefrorene Kopie da
      */
-    public record Plan(JsonObject draft, JsonObject target, TownDraft town, TownLayout layout, String name, boolean frozen) {
+    public record Plan(JsonObject draft, JsonObject target, TownDraft town, TownLayout layout, String name, boolean frozen,
+                       JsonObject sheet, History history) {
+
+        public JsonObject draft() {
+            return draft.deepCopy();
+        }
+
+        public JsonObject target() {
+            return target.deepCopy();
+        }
+
+        public JsonObject sheet() {
+            return sheet == null ? null : sheet.deepCopy();
+        }
+
+        public int base() {
+            return town.plan().base();
+        }
+
+        /** DraftCheck zählt für alte Nachtragsdateien weiter. Auf der Platte bleibt die Grundfassung. */
+        public Plan amended(JsonObject checked, History changes) {
+            JsonObject updated = checked.deepCopy();
+            updated.addProperty("fassung", base());
+            // Ein verlegtes oder gestrichenes Vorhaben hält seinen alten Platz nicht weiter fest.
+            JsonObject ground = target.deepCopy();
+            var intents = updated.getAsJsonArray("vorhaben").asList().stream().map(item -> item.getAsJsonObject())
+                .collect(Collectors.toMap(item -> item.get("id").getAsString(), item -> item));
+            Set<String> released = new HashSet<>();
+            for (var element : draft.getAsJsonArray("vorhaben")) {
+                JsonObject old = element.getAsJsonObject();
+                String id = old.get("id").getAsString();
+                JsonObject next = intents.get(id);
+                if (next == null || !old.get("wo").equals(next.get("wo")) || !old.get("bau").equals(next.get("bau"))) {
+                    released.add(id);
+                }
+            }
+            for (var element : ground.getAsJsonArray("bauplaetze")) {
+                JsonObject lot = element.getAsJsonObject();
+                if (lot.has("vorhaben") && released.contains(lot.get("vorhaben").getAsString())) {
+                    lot.remove("vorhaben");
+                }
+            }
+            String text = ground.toString();
+            TownDraft design = TownDraft.read(updated.toString(), text).numbered(changes.count());
+            return new Plan(updated, ground, design, TownLayout.read(text), name, frozen, sheet, changes);
+        }
 
         public int version() {
-            return draft.get("fassung").getAsInt();
+            return town.plan().version();
         }
 
         public String style() {
@@ -101,17 +179,35 @@ public final class Drafts {
 
     /** Ab jetzt gilt genau dieser Plan. Gehört zur Gründung. */
     public static void freeze(Path folder, Plan plan) throws IOException {
+        freeze(folder, encoded(plan));
+    }
+
+    public static String encoded(Plan plan) {
         JsonObject file = new JsonObject();
-        file.addProperty("pruefsumme", sum(plan.draft, plan.target));
+        file.add("nachtraege", GSON.toJsonTree(plan.history));
+        file.addProperty("pruefsumme", sum(plan.draft, plan.target, file));
         file.add("entwurf", plan.draft);
         file.add("zielplan", plan.target);
+        return GSON.toJson(file);
+    }
+
+    public static void freeze(Path folder, String encoded) throws IOException {
+        prepare(folder, encoded).install();
+    }
+
+    public interface Prepared {
+        void install() throws IOException;
+    }
+
+    /** Pro Ort nur eine offene Änderung. Bis zum Umbenennen gilt die alte Datei. */
+    public static Prepared prepare(Path folder, String encoded) throws IOException {
         Path target = folder.resolve(FROZEN);
         if (Files.exists(target)) {
             Files.copy(target, folder.resolve(BEFORE), StandardCopyOption.REPLACE_EXISTING);
         }
         Path temp = folder.resolve(FROZEN + ".tmp");
-        Files.writeString(temp, new GsonBuilder().disableHtmlEscaping().create().toJson(file));
-        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        Files.writeString(temp, encoded, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.SYNC);
+        return () -> Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     private Plan current(Catalog catalog, Set<String> begun, Set<String> players) {
@@ -141,11 +237,12 @@ public final class Drafts {
             }
             JsonObject draft = file.getAsJsonObject("entwurf");
             JsonObject target = file.getAsJsonObject("zielplan");
-            if (!sum(draft, target).equals(file.get("pruefsumme").getAsString())) {
+            if (!sum(draft, target, file).equals(file.get("pruefsumme").getAsString())) {
                 notes.add(name + ": Prüfsumme stimmt nicht");
                 return null;
             }
-            return plan(draft, target, true);
+            History history = file.has("nachtraege") ? GSON.fromJson(file.get("nachtraege"), History.class) : History.EMPTY;
+            return plan(draft, target, true, history);
         } catch (IOException | RuntimeException e) {
             notes.add(name + " nicht lesbar: " + e.getMessage());
             return null;
@@ -157,7 +254,7 @@ public final class Drafts {
         try {
             JsonObject draft = files.read(DRAFT);
             JsonObject target = files.read(TARGET);
-            if (draft == null || target == null || now != null && version(draft) <= now.version()) {
+            if (draft == null || target == null || now != null && version(draft) <= now.base()) {
                 return now;
             }
             if (now != null && !now.draft.get("ort").equals(draft.get("ort"))) {
@@ -183,9 +280,8 @@ public final class Drafts {
             if (amendment == null || amendment.get("zu_fassung").getAsInt() != now.version()) {
                 return now;
             }
-            JsonObject target = now.target.deepCopy();
-            target.addProperty("fassung", now.version() + 1);
-            return adopt(now, DraftCheck.amend(now.draft, amendment, setting), target, AMENDMENT, setting.catalog());
+            amendment.addProperty("zu_fassung", now.base());
+            return adopt(now, DraftCheck.amend(now.draft, amendment, setting), now.target, AMENDMENT, setting.catalog());
         } catch (IOException | RuntimeException e) {
             notes.add(AMENDMENT + " nicht übernommen: " + e.getMessage());
             return now;
@@ -197,7 +293,10 @@ public final class Drafts {
         if (!report.accepted()) {
             return now;
         }
-        Plan next = plan(report.draft(), target, now != null && now.frozen);
+        Plan next = source.equals(AMENDMENT)
+            ? now.amended(report.draft(), new History(now.history.count + 1, now.history.latest, now.history.cuts))
+            : plan(report.draft(), target, now != null && now.frozen, now == null ? History.EMPTY
+                : new History(0, now.history.latest(), now.history.cuts()));
         List<Finding> findings = LayoutCheck.check(next.layout, next.town.plan(), catalog);
         new Report(null, findings).lines().forEach(line -> notes.add(TARGET + ": " + line));
         if (!LayoutCheck.accepts(findings)) {
@@ -209,11 +308,11 @@ public final class Drafts {
         return next;
     }
 
-    private Plan plan(JsonObject draft, JsonObject target, boolean frozen) {
+    private Plan plan(JsonObject draft, JsonObject target, boolean frozen, History history) {
         String text = target.toString();
         String id = draft.get("ort").getAsString();
-        return new Plan(draft, target, TownDraft.read(draft.toString(), text), TownLayout.read(text),
-            sheet != null && sheet.has("name") ? sheet.get("name").getAsString() : id, frozen);
+        return new Plan(draft, target, TownDraft.read(draft.toString(), text).numbered(history.count()), TownLayout.read(text),
+            sheet != null && sheet.has("name") ? sheet.get("name").getAsString() : id, frozen, sheet, history);
     }
 
     private JsonObject sheet() {
@@ -244,9 +343,9 @@ public final class Drafts {
         return draft.get("fassung").getAsInt();
     }
 
-    private static String sum(JsonObject draft, JsonObject target) {
+    private static String sum(JsonObject draft, JsonObject target, JsonObject file) {
         try {
-            byte[] bytes = (draft + "\n" + target).getBytes(StandardCharsets.UTF_8);
+            byte[] bytes = (draft + "\n" + target + (file.has("nachtraege") ? "\n" + file.get("nachtraege") : "")).getBytes(StandardCharsets.UTF_8);
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

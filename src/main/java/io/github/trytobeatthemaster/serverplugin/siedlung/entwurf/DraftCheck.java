@@ -377,14 +377,18 @@ public final class DraftCheck {
 
     private void clean(JsonObject object, String key, int longest) {
         String text = text(object, key);
-        String fault = fault(text, longest);
+        String fault = fault(text, longest, setting.players);
         if (!fault.isEmpty()) {
             adjusted("Text gestrichen, " + fault);
             object.addProperty(key, "");
         }
     }
 
-    private String fault(String text, int longest) {
+    public static boolean sentence(String text, Set<String> players) {
+        return !text.isBlank() && fault(text, LONGEST_SENTENCE, players).isEmpty();
+    }
+
+    private static String fault(String text, int longest, Set<String> players) {
         if (text.length() > longest) {
             return text.length() + " statt höchstens " + longest + " Zeichen: " + shorten(text);
         }
@@ -394,7 +398,7 @@ public final class DraftCheck {
         if (SUSPICIOUS.matcher(text).find()) {
             return "Wort gehört nicht in einen Ortstext";
         }
-        return Stream.of(text.toLowerCase(Locale.ROOT).split("[^\\p{L}]+")).anyMatch(setting.players::contains) ? "Spielername" : "";
+        return Stream.of(text.toLowerCase(Locale.ROOT).split("[^\\p{L}]+")).anyMatch(players::contains) ? "Spielername" : "";
     }
 
     // ---------------------------------------------------------------- Vorhaben

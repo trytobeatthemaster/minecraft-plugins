@@ -29,6 +29,7 @@ import io.github.trytobeatthemaster.serverplugin.schneeball.SnowballModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.SettlementModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.bau.WorksModule;
 import io.github.trytobeatthemaster.serverplugin.siedlung.gelaende.GroundsModule;
+import io.github.trytobeatthemaster.serverplugin.siedlung.planer.PlanningBudget;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.Catalog;
 import io.github.trytobeatthemaster.serverplugin.ski.SkiModule;
 import io.github.trytobeatthemaster.serverplugin.teleport.TeleportModule;
@@ -41,6 +42,7 @@ import io.github.trytobeatthemaster.serverplugin.weihnachten.Discoveries;
 import io.github.trytobeatthemaster.serverplugin.welten.IslandModule;
 import io.github.trytobeatthemaster.serverplugin.welten.WorldModule;
 import java.io.IOException;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -81,6 +83,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
     private WaldModule wald;
     private Foresters foresters;
     private AiModule ai;
+    private PlanningBudget planning;
     private HouseModule houses;
     private SmokeModule smoking;
     private GroundsModule grounds;
@@ -142,7 +145,10 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         cannons = new CannonModule(this, this::isPlaying, regions);
         effects = new EffectModule(this, this::isPlaying, cannons);
         skis = new SkiModule(this, this::isPlaying);
-        ai = new AiModule(this);
+        if (planning == null) {
+            planning = new PlanningBudget(getDataPath().resolve("ki-stadtplanung.json"), Clock.systemDefaultZone());
+        }
+        ai = new AiModule(this, planning);
         creatures = new CreatureModule(this, music.player(), this::isPlaying, christmas::places);
         foresters = new Foresters(this, placedLogs, creatures);
         smoking = new SmokeModule(this, creatures, this::isPlaying);
@@ -160,7 +166,7 @@ public final class ServerPlugin extends JavaPlugin implements Listener {
         works = new WorksModule(this, placedLogs, dens, Catalog.standard(), grounds, grounds::look, List.of(grounds.draftsman()));
         grounds.setHelp(works::isHelping);
         settlements = new SettlementModule(this, grounds, works, works.labour(), Catalog.standard().only(works::draws), residents,
-            geld.purse(), foresters.woodland());
+            geld.purse(), foresters.woodland(), ai.planner());
         roulette = new RouletteModule(this, geld.purse(), regions, this::isPlaying);
         skills = new SkillsModule(this, this::isPlaying, regions, residents, foresters, placedLogs);
         new AbortCommand(this, games);

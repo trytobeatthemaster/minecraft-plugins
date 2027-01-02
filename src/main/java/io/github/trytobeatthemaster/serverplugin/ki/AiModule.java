@@ -1,5 +1,6 @@
 package io.github.trytobeatthemaster.serverplugin.ki;
 
+import io.github.trytobeatthemaster.serverplugin.siedlung.planer.PlanningBudget;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** Schlüssel und Modell für alles, was ein Sprachmodell nutzt. Befehl /ki für Admins. */
 public final class AiModule implements TabExecutor {
 
+    private static final String PLANNING = "ki.stadtplanung.";
     private static final String TALKS = "ki.gespraeche.";
     private static final List<String> SWITCH = List.of("an", "aus");
     private static final String TALKS_ON = TALKS + "aktiv";
@@ -33,18 +35,22 @@ public final class AiModule implements TabExecutor {
     private final JavaPlugin plugin;
     private final AiKey key = AiKey.load();
     private final Path file;
+    private final AiPlanner planner;
     private final AiChat chat;
     private final AiTalks talks;
     /** Eine Verbindung für alles, entsteht erst bei der ersten Frage */
     private AiClient client;
     private volatile AiModel model;
 
-    public AiModule(JavaPlugin plugin) {
+    public AiModule(JavaPlugin plugin, PlanningBudget budget) {
         this.plugin = plugin;
         file = plugin.getDataPath().resolve("ki-modell.txt");
         model = load();
         chat = new AiChat(plugin, key, this::model, this::client);
         var config = plugin.getConfig();
+        planner = new AiPlanner(budget, this::client, key,
+            AiModel.find(config.getString(PLANNING + "modell", "sonnet")).orElse(AiModel.SONNET),
+            config.getDouble(PLANNING + "hoechstens-dollar", 1), config.getBoolean(PLANNING + "aktiv", true));
         talks = new AiTalks(plugin, key, this::model, this::client, new AiBudget(plugin.getDataPath().resolve("ki-verbrauch.json"),
             new AiBudget.Limits(config.getInt(TALKS + "antworten-je-spieler"), config.getInt(TALKS + "antworten-je-server"),
                 config.getDouble(TALKS + "hoechstens-dollar")), LocalDate::now, plugin.getLogger()),
@@ -58,6 +64,7 @@ public final class AiModule implements TabExecutor {
     }
 
     public void disable() {
+        planner.switchOn(false);
         talks.close();
         synchronized (this) {
             if (client != null) {
@@ -71,6 +78,10 @@ public final class AiModule implements TabExecutor {
             client = new AiClient(key.value().orElseThrow());
         }
         return client;
+    }
+
+    public AiPlanner planner() {
+        return planner;
     }
 
     /** Freie Antworten für Figuren im Spiel. */
@@ -109,8 +120,14 @@ public final class AiModule implements TabExecutor {
             chat.forget(sender);
         } else if (args[0].equalsIgnoreCase("gespräche") && args.length == 2 && SWITCH.contains(args[1].toLowerCase(Locale.ROOT))) {
             switchTalks(sender, args[1].equalsIgnoreCase("an"));
+        } else if (args[0].equalsIgnoreCase("stadtplanung") && args.length == 2 && SWITCH.contains(args[1].toLowerCase(Locale.ROOT))) {
+            boolean active = args[1].equalsIgnoreCase("an");
+            plugin.getConfig().set(PLANNING + "aktiv", active);
+            plugin.saveConfig();
+            planner.switchOn(active);
+            tell(sender, planner.status());
         } else if (!args[0].equalsIgnoreCase("modell") || args.length != 2) {
-            tell(sender, "Nutze /ki frag <Text>, /ki neu, /ki gespräche <an|aus> oder /ki modell <" + String.join("|", keys().toList()) + ">.");
+            tell(sender, "Nutze /ki frag <Text>, /ki neu, /ki stadtplanung <an|aus>, /ki gespräche <an|aus> oder /ki modell <" + String.join("|", keys().toList()) + ">.");
         } else {
             AiModel.find(args[1]).ifPresentOrElse(chosen -> choose(sender, chosen),
                 () -> tell(sender, "Das Modell " + args[1] + " kenne ich nicht. Zur Wahl stehen: " + String.join(", ", keys().toList()) + "."));
@@ -132,6 +149,7 @@ public final class AiModule implements TabExecutor {
                 .clickEvent(ClickEvent.suggestCommand("/ki modell " + option.key())));
         }
         talks(sender);
+        note(sender, planner.status());
     }
 
     /** Gespräche mit Dorfbewohnern: an oder aus, Verbrauch von heute und ob gerade etwas klemmt. */
@@ -192,9 +210,9 @@ public final class AiModule implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        Stream<String> options = args.length == 1 ? Stream.of("frag", "neu", "modell", "gespräche")
+        Stream<String> options = args.length == 1 ? Stream.of("frag", "neu", "modell", "gespräche", "stadtplanung")
             : args.length == 2 && args[0].equalsIgnoreCase("modell") ? keys()
-            : args.length == 2 && args[0].equalsIgnoreCase("gespräche") ? SWITCH.stream() : Stream.empty();
+            : args.length == 2 && (args[0].equalsIgnoreCase("gespräche") || args[0].equalsIgnoreCase("stadtplanung")) ? SWITCH.stream() : Stream.empty();
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.filter(option -> option.startsWith(typed)).toList();
     }

@@ -12,17 +12,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Prüft die Form einer Datei gegen ein JSON-Schema aus den Ressourcen. Kennt nur, was unsere beiden Schemas benutzen. Dieselben Dateien
+ * Prüft die Form einer Datei gegen ein JSON-Schema aus den Ressourcen. Kennt nur, was unsere Schemas benutzen. Dieselben Dateien
  * gehen später an die KI, deshalb steht die Form nirgends ein zweites Mal im Code.
  */
-final class Schema {
+public final class Schema {
 
     static final Schema DRAFT = new Schema("stadtentwurf");
     static final Schema AMENDMENT = new Schema("stadtentwurf-nachtrag");
 
     private final JsonObject root;
 
-    private Schema(String name) {
+    public Schema(String name) {
         try (InputStream in = Schema.class.getResourceAsStream("/siedlung/" + name + ".schema.json")) {
             root = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException e) {
@@ -30,8 +30,12 @@ final class Schema {
         }
     }
 
+    public JsonObject json() {
+        return root.deepCopy();
+    }
+
     /** Alle Verstöße, leer wenn die Form stimmt. */
-    List<String> errors(JsonElement element) {
+    public List<String> errors(JsonElement element) {
         List<String> errors = new ArrayList<>();
         check(element, root, "", errors);
         return errors;
@@ -70,6 +74,7 @@ final class Schema {
 
     private static boolean isType(JsonElement value, String type) {
         return switch (type) {
+            case "boolean" -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean();
             case "object" -> value.isJsonObject();
             case "array" -> value.isJsonArray();
             case "string" -> value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();

@@ -214,6 +214,26 @@ Arbeit dort von selbst weiter. Fehlt ein passendes Ziel, spielen sie den Gang wi
 `/siedlung stand` zeigt die gefundenen Bäume und Setzlinge und den Stand der Grube. Mit `/siedlung tag <n>` lassen sich
 Dorftage vorziehen. Mit `/bewohner zeit` folgt die Dorfzeit beim Ausprobieren dem Servertakt.
 
+### Stadtplanung
+
+Einmal am regulären Dorftag kann Sonnet bis zu zwei offene Vorhaben ergänzen, ändern, vorziehen oder streichen.
+Oft bleibt alles beim Alten. Das Modell erhält eine kurze Lage und eine gezeichnete Karte mit der Glocke als Bezugspunkt.
+Spielerbauten erscheinen als nummerierte Flächen. Die letzten drei Änderungen und ihre Gründe stehen im Aushang.
+
+Die Dorfuhr zählt 20 Minuten Spielzeit in Survival. Bei Baupause, ruhendem Ort oder fehlendem Schlüssel entfällt
+die Anfrage. Je Ort gelten mindestens 15 echte Minuten Abstand, auch nach einem Neustart. `/siedlung tag` löst
+keine Anfrage aus. Mit `/siedlung planen [Ort]` können Admins die Wartezeit überspringen. `/siedlung stand` zeigt das Ergebnis.
+
+In `config.yml` unter `ki.stadtplanung` gelten ab Werk `aktiv: true`, `modell: sonnet` und `hoechstens-dollar: 1.0`
+je Kalendertag für alle Karten zusammen. `/ki` zeigt den Verbrauch, `/ki stadtplanung an|aus` schaltet die Planung um.
+Nach einem abgelehnten Schlüssel ruht sie bis zum Neustart oder bis zum Einschalten. In `ki-stadtplanung.json`
+wird vor dem Senden der Höchstpreis reserviert. Bei einer Antwort zählt der tatsächliche Verbrauch, auch wenn sie
+verworfen wird. Geht die Verbindung ohne Abrechnung verloren, bleibt die Reservierung bestehen.
+
+In `plan.json` bleibt die Grundfassung erhalten. `nachtraege.count` zählt Ergänzungen dazu. Für eine manuelle
+`nachtrag.json` ist `zu_fassung` wie bisher die laufende Nummer, also Grundfassung plus Nachträge.
+Ein neuerer Grundplan ersetzt offene Änderungen. Angefangene Bauten behalten ihren Platz.
+
 ## Kreaturen und Ereignisse
 
 In der Survival-Welt werfen Dorfbewohner Schneebälle zurück, bedanken sich und schlagen Alarm. Der fahrende Händler lässt
@@ -581,6 +601,8 @@ Ohne `MCP_TOKEN` ist er aus.
 | `get_regions` | Gebiete der Insel mit Zustand, wer dort gebaut hat und wer dort ist |
 | `set_region` | Gebiet oder Etappe öffnen, sperren oder zur Baustelle machen, ohne `confirm` nur Vorschau |
 | `get_settlements` | Wachsende Orte mit Rang, Leuten, Baustellen und Wachstum in Prozent |
+| `get_settlement_plan` | Lage und offene Vorhaben eines Orts |
+| `change_settlement_plan` | Bis zu zwei geprüfte Änderungen mit Grund, nur mit Schreibzugriff |
 | `set_settlement_growth` | Wie schnell ein Ort wächst, 0 bis 300 Prozent, mit Grund fürs Protokoll |
 | `send_message` | In den Chat schreiben, als `[KI Tom]` |
 | `run_command` | Befehle mit Konsolenrechten ausführen |

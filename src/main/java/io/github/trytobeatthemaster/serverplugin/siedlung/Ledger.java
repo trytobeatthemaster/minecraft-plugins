@@ -3,6 +3,7 @@ package io.github.trytobeatthemaster.serverplugin.siedlung;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import io.github.trytobeatthemaster.serverplugin.bewohner.verstand.Point;
+import io.github.trytobeatthemaster.serverplugin.siedlung.entwurf.Drafts;
 import io.github.trytobeatthemaster.serverplugin.siedlung.regeln.State;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -17,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -77,6 +80,7 @@ public final class Ledger {
         public int site;
         /** Aushänge der letzten Räte, der neueste zuerst */
         public List<String> posters = new ArrayList<>();
+        public String planning = "";
         /** Wo der Villager eines Bürgers zuletzt stand. Wer hier fehlt, ist noch unterwegs */
         public Map<UUID, Point> bodies = new LinkedHashMap<>();
         /** Wurde zum Zombie und kann noch geheilt werden */
@@ -185,6 +189,16 @@ public final class Ledger {
             channel.force(true);
         }
         Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    CompletableFuture<Drafts.Prepared> prepare(Path folder, String encoded) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return Drafts.prepare(folder, encoded);
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, worker);
     }
 
     /** Wartet, bis alles auf der Platte ist. */

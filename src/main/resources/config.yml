@@ -80,6 +80,11 @@ siedlungen:
 # Freie Antworten von Dorfbewohnern über das Sprachmodell. Braucht ANTHROPIC_API_KEY.
 # Ohne ihn und über den Grenzen antworten sie aus ihrem Antwortbuch. Den Verbrauch zeigt /ki
 ki:
+  stadtplanung:
+    aktiv: true
+    modell: sonnet
+    # US-Dollar je Kalendertag für alle Orte und Karten zusammen
+    hoechstens-dollar: 1.0
   gespraeche:
     aktiv: true
     # Antworten am Tag, gezählt wird jede Anfrage

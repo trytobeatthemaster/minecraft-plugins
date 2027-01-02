@@ -58,16 +58,22 @@ final class Today {
     private List<Person> adults;
 
     Today(int day, Realm realm, Settlement place, Outside outside, Nudges nudges, List<Change> changes) {
+        this(day, realm, place, outside.terrain(place.id()), outside.folk(), outside.open(), outside.visited(place.id()),
+            outside.players(), nudges, changes);
+    }
+
+    Today(int day, Realm realm, Settlement place, Terrain terrain, Folk folk, boolean open, boolean visited,
+          Set<String> names, Nudges nudges, List<Change> changes) {
         this.day = day;
         this.realm = realm;
         this.place = place;
         this.nudges = nudges;
         this.changes = changes;
-        terrain = outside.terrain(place.id());
-        folk = outside.folk();
-        open = outside.open();
-        visited = outside.visited(place.id());
-        players = outside.players().stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+        this.terrain = terrain;
+        this.folk = folk;
+        this.open = open;
+        this.visited = visited;
+        players = names.stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
         luck = new Luck(place.uuid(), day);
         narrator = new Narrator(this);
     }

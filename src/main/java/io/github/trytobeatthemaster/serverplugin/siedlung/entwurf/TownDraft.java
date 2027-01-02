@@ -24,7 +24,7 @@ public final class TownDraft {
 
     /** So viele Tage braucht die erste Baustelle vom Anfang noch, jede weitere so viel länger */
     private static final int FIRST_SITE = 6;
-    static final List<String> PHASES = List.of("anfang", "dorf", "staedtchen", "stadt");
+    public static final List<String> PHASES = List.of("anfang", "dorf", "staedtchen", "stadt");
 
     /** Was am Anfang schon dasteht. */
     public enum Beginning { ALT_BEWOHNT, ALT_VERFALLEN, BAUSTELLE }
@@ -43,6 +43,10 @@ public final class TownDraft {
 
     public TownPlan plan() {
         return plan;
+    }
+
+    TownDraft numbered(int amendments) {
+        return new TownDraft(new TownPlan(plan.base() + amendments, plan.intents(), plan.lots(), amendments), beginning);
     }
 
     public List<Old> beginning() {
